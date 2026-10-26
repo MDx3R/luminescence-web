@@ -2,6 +2,7 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Check } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,61 @@ function MenuRadioItem({
   );
 }
 
+/** Переключатель в меню: подпись слева, тумблер справа. Меню не закрывает. */
+function MenuSwitchItem({
+  className,
+  children,
+  ...props
+}: MenuPrimitive.CheckboxItem.Props) {
+  return (
+    <MenuPrimitive.CheckboxItem
+      closeOnClick={false}
+      className={cn(menuItemClassName, "group", className)}
+      {...props}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="ml-auto inline-flex h-[15px] w-[26px] shrink-0 items-center justify-start rounded-full bg-checkbox p-0.5 group-data-checked:justify-end group-data-checked:bg-accent"
+      >
+        <span className="size-[11px] rounded-full bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.2)]" />
+      </span>
+    </MenuPrimitive.CheckboxItem>
+  );
+}
+
+/** Пояснение в начале меню: что выбирается и на что влияет. */
+function MenuCaption({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "px-2 pt-1 pb-1.5 text-label text-muted-foreground",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function MenuGroup(props: MenuPrimitive.Group.Props) {
+  return <MenuPrimitive.Group {...props} />;
+}
+
+function MenuGroupLabel({
+  className,
+  ...props
+}: MenuPrimitive.GroupLabel.Props) {
+  return (
+    <MenuPrimitive.GroupLabel
+      className={cn(
+        "px-2 pt-1 pb-0.5 text-caption font-semibold tracking-[0.02em] text-subtle-foreground",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
 function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator
@@ -100,10 +156,14 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
 
 export {
   Menu,
+  MenuCaption,
   MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
   MenuItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
+  MenuSwitchItem,
   MenuTrigger,
 };

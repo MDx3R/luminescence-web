@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatClock,
+  formatDayTime,
   formatInteger,
   formatRelevance,
   formatRubles,
@@ -36,6 +37,10 @@ describe("format", () => {
 
   it("formats the time of day in Moscow", () => {
     expect(formatClock("2026-10-25T11:02:00Z")).toBe("14:02");
+  });
+
+  it("formats day and time in Moscow", () => {
+    expect(formatDayTime("2026-10-24T12:40:00Z")).toBe("24.10 15:40");
   });
 
   it("rounds shares and marks tiny ones", () => {

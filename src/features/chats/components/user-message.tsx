@@ -17,7 +17,7 @@ export function UserMessageBubble({
     <div
       className={cn(
         "flex flex-col gap-1.5 self-end rounded-xl bg-separator px-[13px] py-[9px] leading-normal",
-        compact ? "max-w-[92%] px-3 text-ui" : "max-w-[78%] text-title"
+        compact ? "max-w-[92%] px-3 text-body" : "max-w-[78%] text-title"
       )}
     >
       {message.quote && (

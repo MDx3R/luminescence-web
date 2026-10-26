@@ -284,3 +284,52 @@ export function LibraryDocumentIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Визуальный режим редактора: строки текста. */
+export function VisualModeIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M5 6h14M5 11h10M5 16h14M5 21h8" />
+    </Icon>
+  );
+}
+
+/** Исходный Markdown: значок M↓. */
+export function MarkdownIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
+      <path d="M6 15V9l2.5 3L11 9v6M15.5 9v6M13.5 13l2 2 2-2" />
+    </Icon>
+  );
+}
+
+/** Спросить ассистента: четырёхлучевая звезда. */
+export function AssistantSparkIcon(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <path d="M12 2.5 13.9 9 20.5 11 13.9 13 12 19.5 10.1 13 3.5 11 10.1 9z" />
+    </Icon>
+  );
+}
+
+/** Отправить фрагмент в чат: облачко со стрелкой. */
+export function SendToChatIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="m11 8.5 3 2-3 2" />
+    </Icon>
+  );
+}
+
+/** Автодополнение: строки, последняя дописывается. */
+export function AutocompleteIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h10M4 12h6" />
+      <path d="M4 17h4" strokeDasharray="1.5 2.5" />
+      <path d="M15 11l5 3-5 3z" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}

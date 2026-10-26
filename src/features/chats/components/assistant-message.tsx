@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Copy, Info, RotateCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Info, RotateCw } from "lucide-react";
+import { useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -12,6 +12,7 @@ import {
 import { answerDuration, answerPlainText } from "@/features/chats/answer";
 import { AnswerBody } from "@/features/chats/components/answer-body";
 import { COMPOSER_INPUT_ID } from "@/features/chats/components/composer";
+import { CopyButton } from "@/features/chats/components/copy-button";
 import { FileEdits } from "@/features/chats/components/file-edits";
 import { FollowUps } from "@/features/chats/components/follow-ups";
 import { GenerationInfo } from "@/features/chats/components/generation-info";
@@ -171,44 +172,5 @@ function FinishedAnswerFooter({
         onAsk={onAsk}
       />
     </>
-  );
-}
-
-/** Сколько держится отметка «Скопировано». */
-const COPIED_MS = 1500;
-
-/** Копирует ответ и коротко показывает, получилось ли. */
-function CopyButton({ text }: { text: string }) {
-  const [result, setResult] = useState<"copied" | "failed" | null>(null);
-
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(() => setResult(null), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [result]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setResult("copied");
-    } catch {
-      setResult("failed");
-    }
-  }
-
-  return (
-    <IconButton
-      size="action"
-      label={
-        result === "copied"
-          ? "Скопировано"
-          : result === "failed"
-            ? "Не удалось скопировать"
-            : "Копировать"
-      }
-      onClick={() => void copy()}
-    >
-      {result === "copied" ? <Check className="text-success" /> : <Copy />}
-    </IconButton>
   );
 }

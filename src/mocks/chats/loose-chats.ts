@@ -3,7 +3,7 @@ import { CITED } from "@/mocks/chats/cited";
 import { demoGeneration } from "@/mocks/chats/generation";
 
 const ABSTRACT_RU =
-  "В работе исследуется применение генерации с извлечением (RAG) в учебных ассистентах вузов. На данных опроса 214 студентов показано, что ответы со ссылками на материалы курса студенты проверяют чаще и оценивают как более надёжные.";
+  "В работе исследуется применение генерации с извлечением (RAG) в учебных ассистентах вузов. На данных опроса 612 студентов показано, что ответы со ссылками на материалы курса студенты проверяют чаще и оценивают как более надёжные.";
 
 const TRANSLATION_STEPS: AnswerStep[] = [
   {
@@ -53,7 +53,7 @@ const TRANSLATION_CHAT: ChatTranscript = {
       blocks: [
         {
           kind: "code",
-          text: "This paper examines the use of retrieval-augmented generation (RAG) in university teaching assistants. Survey data from 214 students show that students verify answers citing course materials more often and rate them as more reliable.",
+          text: "This paper examines the use of retrieval-augmented generation (RAG) in university teaching assistants. Survey data from 612 students show that students verify answers citing course materials more often and rate them as more reliable.",
         },
         {
           kind: "paragraph",
@@ -119,7 +119,7 @@ const TRANSLATION_CHAT: ChatTranscript = {
         {
           kind: "paragraph",
           content: [
-            "We study RAG-based teaching assistants. A survey of 214 students shows that answers citing course materials",
+            "We study RAG-based teaching assistants. A survey of 612 students shows that answers citing course materials",
           ],
         },
       ],

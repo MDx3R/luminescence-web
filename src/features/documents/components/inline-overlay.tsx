@@ -1,0 +1,251 @@
+"use client";
+
+import {
+  getTextBetween,
+  getTextSerializersFromSchema,
+  type Editor,
+} from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
+import { useEditorState } from "@tiptap/react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { FormatToolbar } from "@/features/documents/components/format-toolbar";
+import {
+  InlineAskPanel,
+  InlineDiffPanel,
+} from "@/features/documents/components/inline-ai-panel";
+import { inlineEditKey } from "@/features/documents/editor/inline-edit";
+import {
+  type InlineAction,
+  customVariant,
+  inlineVariants,
+} from "@/features/documents/inline-actions";
+import type { DocumentText } from "@/features/documents/model";
+import { useDocumentStore } from "@/features/documents/store/document-store-context";
+
+/** Что знает инлайн-редактор о документе и чате рядом с ним. */
+export type InlineConfig = {
+  /** Путь документа в цитате, которая уходит в чат. */
+  quotePath: string;
+  /** Вопрос к фрагменту, если в поле ничего не написано. */
+  defaultQuestion: string;
+  /** Ассистент, который предлагает правку. */
+  assistantName: string;
+  sendToChatLabel: string;
+};
+
+/** Что сейчас предложено: действие или свой запрос, и номер варианта. */
+type Proposal =
+  | { kind: "action"; action: InlineAction; attempt: number }
+  | { kind: "custom"; request: string };
+
+type Anchor = { toolbarTop: number; panelTop: number; left: number };
+
+/** Панель оформления стоит над строкой выделения с этим зазором. */
+const TOOLBAR_OFFSET = 40;
+/** ИИ-панель чуть заходит на нижний край абзаца, как в макете. */
+const PANEL_OVERLAP = 4;
+
+function useInlineState(editor: Editor) {
+  return useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const { selection } = current.state;
+      return {
+        from: selection.from,
+        to: selection.to,
+        textSelected: !selection.empty && selection instanceof TextSelection,
+        focused: current.isFocused,
+        inline: inlineEditKey.getState(current.state) ?? null,
+        docSize: current.state.doc.content.size,
+      };
+    },
+  });
+}
+
+/** Положение панелей относительно статьи: над выделением и под его абзацем. */
+function useAnchor(
+  editor: Editor,
+  article: RefObject<HTMLElement | null>,
+  range: { from: number; to: number } | null,
+  /** Меняется, когда панели или текст сдвигают вёрстку. */
+  layoutKey: string
+): Anchor | null {
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const from = range?.from;
+  const to = range?.to;
+
+  useLayoutEffect(() => {
+    const container = article.current;
+    if (!container || from === undefined || to === undefined) return;
+    function measure() {
+      if (!container || from === undefined || to === undefined) return;
+      const box = container.getBoundingClientRect();
+      const $to = editor.state.doc.resolve(to);
+      const block = editor.view.nodeDOM($to.depth > 0 ? $to.before(1) : to);
+      if (!(block instanceof HTMLElement)) return;
+      const blockBox = block.getBoundingClientRect();
+      setAnchor({
+        toolbarTop:
+          editor.view.coordsAtPos(from).top - box.top - TOOLBAR_OFFSET,
+        panelTop: blockBox.bottom - box.top - PANEL_OVERLAP,
+        left: blockBox.left - box.left,
+      });
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [editor, article, from, to, layoutKey]);
+
+  return range ? anchor : null;
+}
+
+/**
+ * Инлайн-редактор поверх текста: панель оформления над выделением,
+ * ИИ-панель под ним и решение по предложенной правке.
+ */
+export function InlineOverlay({
+  editor,
+  text,
+  config,
+  article,
+}: {
+  editor: Editor;
+  text: DocumentText;
+  config: InlineConfig;
+  article: RefObject<HTMLElement | null>;
+}) {
+  const sendToChat = useDocumentStore((state) => state.sendToChat);
+  const state = useInlineState(editor);
+  const [popupOpen, setPopupOpen] = useState(false);
+  // Фокус ушёл с текста на панель с клавиатуры: панель не прячется.
+  const [focusInside, setFocusInside] = useState(false);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  const { inline } = state;
+  const stage = inline
+    ? inline.proposal
+      ? "diff"
+      : "ask"
+    : state.textSelected && (state.focused || popupOpen || focusInside)
+      ? "format"
+      : null;
+  const range = inline ?? (stage ? state : null);
+  const anchor = useAnchor(editor, article, range, `${stage}:${state.docSize}`);
+
+  // Клик мимо панели закрывает её, пока правка не предложена.
+  useEffect(() => {
+    // Окна ссылки и источников панели открыты вне неё: клик в них не мимо.
+    if (stage !== "ask" || popupOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (overlayRef.current?.contains(event.target as Node)) return;
+      editor.commands.closeInlineEdit();
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [editor, stage, popupOpen]);
+
+  if (!stage || !anchor || !range) return null;
+
+  const fragment = getTextBetween(editor.state.doc, range, {
+    textSerializers: getTextSerializersFromSchema(editor.schema),
+  });
+
+  function propose(next: Proposal) {
+    const variant =
+      next.kind === "custom"
+        ? {
+            label: `По запросу: «${next.request}»`,
+            text: customVariant(text.inlineDemo, fragment),
+          }
+        : {
+            label: next.action.label,
+            text: pickVariant(next.action, next.attempt),
+          };
+    setProposal(next);
+    editor.commands.proposeInlineEdit(variant);
+  }
+
+  function variantsOf(action: InlineAction): string[] {
+    return inlineVariants(
+      text.inlineDemo,
+      fragment,
+      action.id,
+      text.citations.length
+    );
+  }
+
+  function pickVariant(action: InlineAction, attempt: number): string {
+    const variants = variantsOf(action);
+    return variants[attempt % variants.length] ?? fragment;
+  }
+
+  function close() {
+    editor.chain().closeInlineEdit().focus().run();
+  }
+
+  return (
+    <div
+      ref={overlayRef}
+      onFocus={() => setFocusInside(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocusInside(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") close();
+      }}
+    >
+      {stage !== "diff" && (
+        <FormatToolbar
+          editor={editor}
+          citations={text.citations}
+          onPopupChange={setPopupOpen}
+          onAsk={() => editor.commands.openInlineEdit()}
+          style={{ top: anchor.toolbarTop, left: anchor.left }}
+        />
+      )}
+      {stage === "ask" && (
+        <InlineAskPanel
+          citeHint={text.inlineDemo?.citeFrom ?? "из источников документа"}
+          sendToChatLabel={config.sendToChatLabel}
+          onAsk={(request) => propose({ kind: "custom", request })}
+          onSendToChat={(request) => {
+            sendToChat(request || config.defaultQuestion, {
+              path: config.quotePath,
+              text: fragment,
+            });
+            editor.commands.closeInlineEdit();
+          }}
+          onAction={(action) => propose({ kind: "action", action, attempt: 0 })}
+          style={{ top: anchor.panelTop, left: anchor.left }}
+        />
+      )}
+      {stage === "diff" && inline?.proposal && (
+        <InlineDiffPanel
+          label={inline.proposal.label}
+          assistantName={config.assistantName}
+          onAccept={() => editor.chain().acceptInlineEdit().focus().run()}
+          onReject={close}
+          onRetry={
+            proposal?.kind === "action" &&
+            variantsOf(proposal.action).length > 1
+              ? () => propose({ ...proposal, attempt: proposal.attempt + 1 })
+              : undefined
+          }
+          onRefine={() => editor.commands.proposeInlineEdit(null)}
+          style={{ top: anchor.panelTop, left: anchor.left }}
+        />
+      )}
+    </div>
+  );
+}

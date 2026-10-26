@@ -15,3 +15,5 @@ export const TOKEN_FORMS = ["токен", "токена", "токенов"] as c
 export const FILE_FORMS = ["файл", "файла", "файлов"] as const;
 export const LINE_FORMS = ["строка", "строки", "строк"] as const;
 export const VERSION_FORMS = ["версия", "версии", "версий"] as const;
+export const SCOPE_FORMS = ["область", "области", "областей"] as const;
+export const TAG_FORMS = ["тег", "тега", "тегов"] as const;

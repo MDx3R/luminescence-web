@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/base.css" layer(base);
+@import "./document-prose.css" layer(components);
 
 /*
  * Токены макета v60. Тема только светлая: тёплый off-white, тонкие границы,
@@ -73,11 +74,21 @@
   --color-diff-removed: #8f2a2a;
   --color-diff-removed-soft: #fdf1f1;
   --color-diff-removed-sign: #c53030;
+  --color-inline-removed: #fdecec;
+  --color-inline-added-foreground: #1e5e3c;
   /* Правка из чата, ещё не сохранённая в версию источника. */
   --color-chat-edit-soft: #f1f8f4;
   --color-chat-edit-border: var(--color-minimap-terminal);
   /* Выделение, к которому открыт инлайн-редактор. */
   --color-selection: #d9e2fb;
+  /* Тёмная панель оформления над выделением. */
+  --color-toolbar-raised: #33322f;
+  --color-toolbar-accent: #c9c8f5;
+  --color-toolbar-separator: #4a4844;
+  --color-toolbar-hover: rgb(255 255 255 / 0.1);
+  --color-toolbar-pressed: rgb(255 255 255 / 0.15);
+  /* Галочка в тёмном уведомлении. */
+  --color-toast-check: var(--color-minimap-terminal);
 
   /* Шаги ответа и ссылки: источники библиотеки синие, веб — бирюзовый. */
   --color-source: var(--color-group);
@@ -106,6 +117,7 @@
   --color-label-blue: #1d4ed8;
   --color-label-blue-soft: #e8f0fe;
   --color-label-blue-hover: #d6e4fd;
+  --color-label-blue-border: #b8ccf5;
   --color-label-purple: #6b3fa0;
   --color-label-purple-soft: #f3eefb;
 
@@ -115,6 +127,8 @@
   --shadow-composer: 0 1px 3px rgb(31 30 29 / 0.05);
   /* Окна над полем ввода: крупнее меню. */
   --shadow-dialog: 0 12px 32px rgb(31 30 29 / 0.14);
+  /* Тёмные панели: оформление над выделением и уведомления. */
+  --shadow-dark: 0 6px 18px rgb(31 30 29 / 0.22);
 
   --animate-spin-fast: spin 0.9s linear infinite;
   /* «печатает…» и запись голоса. */

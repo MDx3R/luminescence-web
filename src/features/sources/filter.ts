@@ -4,7 +4,10 @@ import type { KnowledgeScope, Source } from "@/features/sources/model";
 export type SourceFilter =
   { kind: "scope"; scopeId: string } | { kind: "tag"; tag: string };
 
-export function isInScope(source: Source, scope: KnowledgeScope): boolean {
+export function isInScope(
+  source: Pick<Source, "tags">,
+  scope: KnowledgeScope
+): boolean {
   return (
     source.tags.some((tag) => scope.anyOf.includes(tag)) &&
     !source.tags.some((tag) => scope.exclude.includes(tag))

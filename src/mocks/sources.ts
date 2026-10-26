@@ -6,7 +6,7 @@ export const SOURCES: Source[] = [
     name: "Оформление ссылок на препринты.md",
     kind: "chat",
     version: 2,
-    tags: ["вуз/методички", "препринт"],
+    tags: ["вуз/методички"],
     folderIds: ["ml-coursework"],
   },
   {

@@ -3,19 +3,28 @@
 import { citedSource } from "@/features/chats/answer";
 import { CitationButton } from "@/features/chats/components/citation";
 import type { AssistantMessage } from "@/features/chats/model";
+import { cn } from "@/lib/utils";
 
 /** Текст ответа: абзацы со ссылками и блоки кода; у пишущегося — курсор. */
 export function AnswerBody({
   message,
   onCitationClick,
+  className,
 }: {
   message: AssistantMessage;
-  onCitationClick: () => void;
+  /** Без него ссылки только подсказывают источник. */
+  onCitationClick?: () => void;
+  className?: string;
 }) {
   const lastIndex = message.blocks.length - 1;
 
   return (
-    <div className="flex flex-col gap-2.5 text-title leading-[1.6]">
+    <div
+      className={cn(
+        "flex flex-col gap-2.5 text-title leading-[1.6]",
+        className
+      )}
+    >
       {message.blocks.map((block, index) =>
         block.kind === "code" ? (
           <pre
