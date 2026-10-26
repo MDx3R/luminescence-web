@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import { type ComponentType, type SVGProps, Suspense } from "react";
+import { Suspense } from "react";
 
 import {
   GraphChatsIcon,
@@ -9,20 +8,18 @@ import {
   NodePropertiesIcon,
 } from "@/components/icons";
 import { PendingNote } from "@/components/pending-note";
-import { IconButton } from "@/components/ui/icon-button";
+import {
+  SidePanelHeader,
+  type SidePanelTab,
+} from "@/components/side-panel-header";
 import { IndicatorDot } from "@/components/ui/indicator-dot";
-import { Tabs, TabsIconTab, TabsList, TabsPanel } from "@/components/ui/tabs";
-import { ToolbarDivider } from "@/components/ui/toolbar-divider";
+import { Tabs, TabsPanel } from "@/components/ui/tabs";
 import { NodeInspector } from "@/features/graph-editor/inspector/node-inspector";
 import type { InspectorTab } from "@/features/graph-editor/store/editor-store";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { useGraphSummary } from "@/features/graphs/hooks";
 
-const TABS: {
-  value: InspectorTab;
-  label: string;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-}[] = [
+const TABS: SidePanelTab<InspectorTab>[] = [
   { value: "node", label: "Свойства узла", icon: NodePropertiesIcon },
   { value: "graph", label: "Настройки графа", icon: GraphIcon },
   { value: "chats", label: "Чаты с этим графом", icon: GraphChatsIcon },
@@ -39,7 +36,11 @@ export function InspectorPanel() {
   const toggleInspector = useEditorStore((state) => state.toggleInspector);
   const graphId = useEditorStore((state) => state.graphId);
   const hasWaitingRuns = (useGraphSummary(graphId)?.runs.waiting ?? 0) > 0;
-  const activeLabel = TABS.find((item) => item.value === tab)?.label;
+  const tabs = TABS.map((item) =>
+    item.value === "chats" && hasWaitingRuns
+      ? { ...item, badge: <IndicatorDot /> }
+      : item
+  );
 
   return (
     <Tabs
@@ -50,27 +51,12 @@ export function InspectorPanel() {
       className="h-full min-w-0 bg-surface"
       render={<aside aria-label="Настройки" />}
     >
-      <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border px-2">
-        <TabsList variant="icons" aria-label="Панели настроек">
-          {TABS.map(({ value, label, icon: Icon }) => (
-            <TabsIconTab key={value} value={value} label={label}>
-              <Icon />
-              {value === "chats" && hasWaitingRuns && <IndicatorDot />}
-            </TabsIconTab>
-          ))}
-        </TabsList>
-        <ToolbarDivider />
-        <span className="flex-1 truncate pl-1 text-ui text-muted-foreground">
-          {activeLabel}
-        </span>
-        <IconButton
-          label="Скрыть панель"
-          tooltipAlign="end"
-          onClick={toggleInspector}
-        >
-          <ChevronRight />
-        </IconButton>
-      </div>
+      <SidePanelHeader
+        label="Панели настроек"
+        tabs={tabs}
+        activeTab={tab}
+        onClose={toggleInspector}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <TabsPanel value="node">
           <Suspense>

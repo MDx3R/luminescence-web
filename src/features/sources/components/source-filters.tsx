@@ -1,10 +1,11 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import { LayersIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { MoreToggle, useCollapsedList } from "@/components/ui/more-toggle";
 import { TAG_TONE_CLASS } from "@/features/sources/components/tag-label";
 import {
   type SourceFilter,
@@ -151,26 +152,17 @@ function Collapsible<Item>({
   mono: boolean;
   children: (item: Item) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const hidden = items.length - visibleCount;
-  const shown = open || hidden <= 0 ? items : items.slice(0, visibleCount);
+  const { shown, hidden, open, toggle } = useCollapsedList(items, visibleCount);
 
   return (
     <div className="flex flex-wrap gap-1">
       {shown.map(children)}
-      {hidden > 0 && (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className={cn(
-            "cursor-pointer rounded border border-dashed border-input px-1.5 py-0.5 text-muted-foreground hover:bg-hover",
-            mono ? "font-mono text-micro" : "text-meta"
-          )}
-        >
-          {open ? "− свернуть" : `+ ещё ${hidden}`}
-        </button>
-      )}
+      <MoreToggle
+        hidden={hidden}
+        open={open}
+        onToggle={toggle}
+        className={cn(mono && "font-mono text-micro")}
+      />
     </div>
   );
 }
