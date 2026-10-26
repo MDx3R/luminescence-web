@@ -15,14 +15,32 @@ export type StatusBadge = {
   tooltip: string;
 };
 
-/** Подсказка у значка чата: статус и, если есть, причина. */
-export function chatStatusTooltip(chat: ChatEntry): string {
-  if (!chat.status) return "";
-  const label = STATUS_LABEL[chat.status];
-  return chat.statusReason ? `${label}: ${chat.statusReason}` : label;
+/**
+ * Значок статуса чата с подсказкой: статус, для свёрнутой папки ещё и имя
+ * чата, и причина, если она есть. У тихого чата значка нет.
+ */
+export function toStatusBadge(
+  chat: ChatEntry,
+  { withChatName = false } = {}
+): StatusBadge | null {
+  if (!chat.status) return null;
+  const label = withChatName
+    ? `${STATUS_LABEL[chat.status]} в чате «${chat.name}»`
+    : STATUS_LABEL[chat.status];
+  return {
+    chatId: chat.id,
+    status: chat.status,
+    tooltip: chat.statusReason ? `${label}: ${chat.statusReason}` : label,
+  };
 }
 
 const VISIBLE_STATUSES = 2;
+
+function activityTime(chat: ChatEntry): number {
+  return chat.lastActivityAt
+    ? Date.parse(chat.lastActivityAt)
+    : Number.NEGATIVE_INFINITY;
+}
 
 /**
  * Статусы свёрнутой папки: два самых свежих видны значками, остальные
@@ -33,22 +51,8 @@ export function summarizeFolderStatuses(folder: Folder): {
   hidden: StatusBadge[];
 } {
   const badges = listFolderChats(folder)
-    .filter(
-      (chat): chat is ChatEntry & { status: ChatStatus } =>
-        chat.status !== undefined
-    )
-    .sort(
-      (a, b) =>
-        (a.minutesAgo ?? Number.POSITIVE_INFINITY) -
-        (b.minutesAgo ?? Number.POSITIVE_INFINITY)
-    )
-    .map((chat) => ({
-      chatId: chat.id,
-      status: chat.status,
-      tooltip: `${STATUS_LABEL[chat.status]} в чате «${chat.name}»${
-        chat.statusReason ? `: ${chat.statusReason}` : ""
-      }`,
-    }));
+    .toSorted((a, b) => activityTime(b) - activityTime(a))
+    .flatMap((chat) => toStatusBadge(chat, { withChatName: true }) ?? []);
   return {
     visible: badges.slice(0, VISIBLE_STATUSES),
     hidden: badges.slice(VISIBLE_STATUSES),

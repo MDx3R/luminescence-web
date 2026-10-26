@@ -1,7 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import {
+  ChevronDown,
   Folder,
   PanelLeft,
   PanelRight,
@@ -13,6 +13,8 @@ import {
 import { useEffect } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { IndicatorDot } from "@/components/ui/indicator-dot";
+import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import {
   Tooltip,
   TooltipContent,
@@ -20,7 +22,7 @@ import {
 } from "@/components/ui/tooltip";
 import { hasIssue } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
-import { graphQueries } from "@/features/graphs/api";
+import { useGraphSummary } from "@/features/graphs/hooks";
 import { describeGraph } from "@/features/graphs/summary";
 import { cn } from "@/lib/utils";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -39,8 +41,7 @@ export function EditorHeader() {
   const sidebarOpen = useWorkspaceStore((state) => state.sidebarOpen);
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
 
-  const { data: summaries } = useQuery(graphQueries.list());
-  const summary = summaries?.find((graph) => graph.id === graphId);
+  const summary = useGraphSummary(graphId);
 
   const runLabel = hasIssues
     ? "Запуск заблокирован: исправьте ошибки графа"
@@ -57,7 +58,7 @@ export function EditorHeader() {
       >
         <PanelLeft />
       </IconButton>
-      <Divider />
+      <ToolbarDivider />
       <Tooltip>
         <TooltipTrigger
           render={<h1 />}
@@ -79,12 +80,7 @@ export function EditorHeader() {
         className={cn(!dirty && "text-subtle-foreground")}
       >
         <Save />
-        {dirty && (
-          <span
-            aria-hidden
-            className="absolute top-1 right-1 size-[7px] rounded-full border-[1.5px] border-background bg-warning"
-          />
-        )}
+        {dirty && <IndicatorDot ring="background" />}
       </IconButton>
       <IconButton label="Отменить · Ctrl+Z" disabled>
         <Undo2 />
@@ -100,9 +96,7 @@ export function EditorHeader() {
         >
           <Folder aria-hidden className="size-3.5 text-muted-foreground" />
           {runFolder.name}
-          <span aria-hidden className="text-micro text-subtle-foreground">
-            ▾
-          </span>
+          <ChevronDown aria-hidden className="size-3 text-subtle-foreground" />
         </TooltipTrigger>
         <TooltipContent align="end">
           Папка запуска: итог сохранится в неё
@@ -120,7 +114,7 @@ export function EditorHeader() {
       >
         <Play className="size-3 fill-current" />
       </IconButton>
-      <Divider />
+      <ToolbarDivider />
       <IconButton
         label={
           inspectorOpen ? "Скрыть панель настроек" : "Показать панель настроек"
@@ -147,8 +141,4 @@ function useSaveShortcut(save: () => void) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [save]);
-}
-
-function Divider() {
-  return <span aria-hidden className="mx-1 h-5 w-px bg-border-strong" />;
 }

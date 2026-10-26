@@ -11,7 +11,7 @@ const entityAvatarVariants = cva(
         sm: "size-[22px] rounded-md text-caption",
         md: "size-6 rounded-md text-label",
         lg: "size-[26px] rounded-md text-label",
-        xl: "size-8 rounded-lg text-[14px]",
+        xl: "size-8 rounded-lg text-heading",
       },
     },
     defaultVariants: { size: "md" },

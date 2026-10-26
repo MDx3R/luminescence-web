@@ -1,7 +1,7 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { Wrench } from "lucide-react";
 
-import { GroupIcon } from "@/components/icons";
+import { LayersIcon } from "@/components/icons";
 import { HANDLE, type ToolFlowNode } from "@/features/graph-editor/model/flow";
 import {
   hiddenPortClassName,
@@ -31,7 +31,7 @@ export function ToolNode({ data, selected }: NodeProps<ToolFlowNode>) {
         )}
         style={{ color, ...(selected ? selectionGlow(color) : undefined) }}
       >
-        {data.variant === "group" ? <GroupIcon /> : <Wrench />}
+        {data.variant === "group" ? <LayersIcon /> : <Wrench />}
         {hasIssue && (
           <span
             aria-label={data.issue}

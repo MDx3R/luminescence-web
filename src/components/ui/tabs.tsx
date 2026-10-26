@@ -1,7 +1,14 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import type { ReactNode } from "react";
 
+import { iconButtonVariants } from "@/components/ui/icon-button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
@@ -38,6 +45,33 @@ function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
   );
 }
 
+/** Вкладка-иконка в шапке панели: подпись видна в подсказке. */
+function TabsIconTab({
+  value,
+  label,
+  children,
+}: {
+  value: TabsPrimitive.Tab.Props["value"];
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<TabsPrimitive.Tab value={value} />}
+        aria-label={label}
+        className={cn(
+          iconButtonVariants(),
+          "aria-selected:bg-active aria-selected:text-foreground"
+        )}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
@@ -48,4 +82,4 @@ function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
   );
 }
 
-export { Tabs, TabsList, TabsPanel, TabsTab };
+export { Tabs, TabsIconTab, TabsList, TabsPanel, TabsTab };

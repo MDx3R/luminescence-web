@@ -11,10 +11,11 @@ import {
 import { cn } from "@/lib/utils";
 
 const iconButtonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-selected:bg-active aria-selected:text-foreground",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
   {
     variants: {
       size: {
+        xs: "size-[22px] [&_svg]:size-3.5",
         sm: "size-7 [&_svg]:size-4",
         md: "size-[30px] [&_svg]:size-4",
         lg: "size-[34px] [&_svg]:size-[18px]",

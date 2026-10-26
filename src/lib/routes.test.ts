@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+
+import { parseScreen } from "@/lib/routes";
+
+describe("parseScreen", () => {
+  it("names the entity open at the path", () => {
+    expect(parseScreen("/chats/topic-choice")).toEqual({
+      screen: "chat",
+      id: "topic-choice",
+    });
+    expect(parseScreen("/graphs/essay")).toEqual({
+      screen: "graph",
+      id: "essay",
+    });
+  });
+
+  it("ignores screens without an entity", () => {
+    expect(parseScreen("/library")).toBeNull();
+    expect(parseScreen("/")).toBeNull();
+    expect(parseScreen("/chats/a/b")).toBeNull();
+    expect(parseScreen("/toString/x")).toBeNull();
+  });
+});

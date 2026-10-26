@@ -68,6 +68,7 @@ function useRememberWorkspacePath() {
   );
 
   useEffect(() => {
+    // usePathname типизирован как string, но это всегда открытый сейчас маршрут.
     if (!isLibraryPath(pathname)) rememberWorkspacePath(pathname as Route);
   }, [pathname, rememberWorkspacePath]);
 }

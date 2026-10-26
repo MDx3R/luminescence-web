@@ -2,12 +2,16 @@
 
 import { useMemo } from "react";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { createStageResolver } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
-import { cn } from "@/lib/utils";
 
 const stageButtonClassName =
-  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-[9px] py-[5px] text-ui whitespace-nowrap text-foreground hover:bg-hover disabled:cursor-default disabled:text-subtle-foreground disabled:hover:bg-transparent aria-pressed:bg-hover";
+  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-[9px] py-[5px] text-ui whitespace-nowrap text-foreground hover:bg-hover aria-disabled:cursor-default aria-disabled:text-subtle-foreground aria-disabled:hover:bg-transparent aria-pressed:bg-hover";
 
 /** Полоса этапов над холстом: клик выделяет узлы этапа. */
 export function StageStrip() {
@@ -42,32 +46,35 @@ export function StageStrip() {
         Все этапы
       </button>
       {stages.map((stage) => (
-        <button
-          key={stage.id}
-          type="button"
-          aria-pressed={focusedStageId === stage.id}
-          disabled={stage.inFolderChat}
-          title={
-            stage.inFolderChat
-              ? "Подготовка идёт в обычном чате папки до запуска графа"
-              : "Показать узлы этапа"
-          }
-          onClick={() => toggleStageFocus(stage.id)}
-          className={stageButtonClassName}
-        >
-          <span
-            className="font-mono text-meta"
-            style={{ color: stage.textColor }}
+        <Tooltip key={stage.id}>
+          <TooltipTrigger
+            // aria-disabled вместо disabled: у отключённой кнопки не видна подсказка.
+            aria-pressed={focusedStageId === stage.id}
+            aria-disabled={stage.inFolderChat}
+            onClick={() => {
+              if (!stage.inFolderChat) toggleStageFocus(stage.id);
+            }}
+            className={stageButtonClassName}
           >
-            {stage.id}
-          </span>
-          <span>{stage.name}</span>
-          <span className={cn("text-meta text-subtle-foreground")}>
+            <span
+              className="font-mono text-meta"
+              style={{ color: stage.textColor }}
+            >
+              {stage.id}
+            </span>
+            <span>{stage.name}</span>
+            <span className="text-meta text-subtle-foreground">
+              {stage.inFolderChat
+                ? "в чате папки"
+                : (nodeCounts.get(stage.id) ?? 0)}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
             {stage.inFolderChat
-              ? "в чате папки"
-              : (nodeCounts.get(stage.id) ?? 0)}
-          </span>
-        </button>
+              ? "Подготовка идёт в обычном чате папки до запуска графа"
+              : "Показать узлы этапа"}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );

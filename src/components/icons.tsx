@@ -148,6 +148,26 @@ export function FileIcon(props: IconProps) {
   );
 }
 
+/** Источник, сохранённый из ответа в чате. */
+export function SavedChatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8.5 9.5h7M8.5 12.5h4.5" />
+    </Icon>
+  );
+}
+
+/** Источник, сохранённый из документа папки. */
+export function FolderDocumentIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M8 12h8M8 15h5" />
+    </Icon>
+  );
+}
+
 export function UploadSourceIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -157,8 +177,8 @@ export function UploadSourceIcon(props: IconProps) {
   );
 }
 
-/** Группа инструментов: стопка слоёв. */
-export function GroupIcon(props: IconProps) {
+/** Стопка слоёв: группа инструментов и область знаний источников. */
+export function LayersIcon(props: IconProps) {
   return (
     <Icon strokeWidth={1.8} {...props}>
       <path d="M12 3 3 8l9 5 9-5z" />

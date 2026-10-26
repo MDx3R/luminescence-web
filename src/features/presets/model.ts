@@ -1,4 +1,4 @@
-import type { AvatarColor } from "@/features/graphs/model";
+import type { AvatarColor } from "@/lib/avatar";
 
 /** Пресет ассистента: начальная конфигурация агента для чатов и графов. */
 export type Preset = {

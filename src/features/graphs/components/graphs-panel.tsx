@@ -62,13 +62,13 @@ export function GraphsPanel() {
                   {describeGraph(graph)}
                 </span>
               </span>
-              {graph.waitingRuns > 0 && (
+              {graph.runs.waiting > 0 && (
                 <Tooltip>
                   <TooltipTrigger
                     render={<span />}
                     className="rounded-lg bg-warning-soft px-1.5 py-px text-micro text-warning-foreground"
                   >
-                    {graph.waitingRuns}
+                    {graph.runs.waiting}
                   </TooltipTrigger>
                   <TooltipContent align="end">Запуск ждёт вас</TooltipContent>
                 </Tooltip>

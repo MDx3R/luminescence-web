@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphSummary } from "@/features/graphs/model";
-import { describeGraph } from "@/features/graphs/summary";
+import { describeGraph, summarizeGraph } from "@/features/graphs/summary";
+import { COURSEWORK_GRAPH_ID, GRAPHS } from "@/mocks/graphs";
 
 const graph: GraphSummary = {
   id: "g",
@@ -10,8 +11,7 @@ const graph: GraphSummary = {
   avatar: { color: "#000", tint: "#fff" },
   agentCount: 5,
   hiltCount: 3,
-  runCount: 11,
-  waitingRuns: 0,
+  runs: { total: 11, waiting: 0 },
 };
 
 describe("describeGraph", () => {
@@ -20,8 +20,19 @@ describe("describeGraph", () => {
   });
 
   it("says when there are no runs yet", () => {
-    expect(describeGraph({ ...graph, agentCount: 2, runCount: 0 })).toBe(
-      "2 агента · 3 hilt · нет запусков"
-    );
+    expect(
+      describeGraph({ ...graph, agentCount: 2, runs: { total: 0, waiting: 0 } })
+    ).toBe("2 агента · 3 hilt · нет запусков");
+  });
+});
+
+describe("summarizeGraph", () => {
+  it("counts agents and hilt points from the graph itself", () => {
+    const coursework = GRAPHS.find((item) => item.id === COURSEWORK_GRAPH_ID)!;
+    expect(summarizeGraph(coursework)).toMatchObject({
+      agentCount: 5,
+      hiltCount: 3,
+      runs: { total: 0, waiting: 0 },
+    });
   });
 });

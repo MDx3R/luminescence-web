@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { FolderTree } from "@/features/folders/model";
-import { listChats, listDocuments } from "@/features/folders/tree";
+import {
+  findTopFolder,
+  listChats,
+  listDocuments,
+} from "@/features/folders/tree";
 
 const tree: FolderTree = {
   folders: [
@@ -30,5 +34,10 @@ describe("folder tree", () => {
 
   it("lists documents from nested folders", () => {
     expect(listDocuments(tree).map((doc) => doc.id)).toEqual(["doc-1"]);
+  });
+
+  it("finds the top folder of a nested entry", () => {
+    expect(findTopFolder(tree, "doc-1")?.id).toBe("root");
+    expect(findTopFolder(tree, "loose")).toBeUndefined();
   });
 });

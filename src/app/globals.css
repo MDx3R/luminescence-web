@@ -9,6 +9,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
+  --text-tiny: 10px;
   --text-micro: 10.5px;
   --text-caption: 11px;
   --text-meta: 11.5px;
@@ -22,14 +23,19 @@
   --color-chrome: #f4f3ee;
   --color-surface: #ffffff;
   --color-foreground: #1f1e1d;
+  /* Вторичный текст: роли, иконки, подписи полей. */
   --color-muted-foreground: #66645e;
+  /* Третичный: счётчики, время, моно-подписи групп, неактивное. */
   --color-subtle-foreground: #75726b;
 
+  /* Границы панелей и разделители областей. */
   --color-border: #e8e6dc;
+  /* Границы отдельных элементов на фоне: чипы, мини-карта, кнопки в рамке. */
   --color-border-strong: #e3e1d8;
   --color-input: #dad8ce;
   --color-separator: #f0eee7;
   --color-hover: #efede6;
+  /* Нажатое состояние; в макете совпадает с цветом границы панелей. */
   --color-active: #e8e6dc;
 
   --color-accent: #5b5bd6;
@@ -59,6 +65,12 @@
   --color-approve-foreground: #256d47;
   --color-approve-border: #b7dec9;
   --color-grid-dot: #d9d7cd;
+
+  /* Цветные теги источников; жёлтые и красные берут warning и danger. */
+  --color-label-blue: #1d4ed8;
+  --color-label-blue-soft: #e8f0fe;
+  --color-label-purple: #6b3fa0;
+  --color-label-purple-soft: #f3eefb;
 
   --radius-card: 10px;
   --shadow-node: 0 1px 2px rgb(31 30 29 / 0.06);

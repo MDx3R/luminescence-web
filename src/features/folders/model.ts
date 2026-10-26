@@ -10,13 +10,11 @@ export type ChatEntry = {
   name: string;
   /** Чат, начатый с графа, ведёт оркестратор. */
   startedFromGraph?: boolean;
-  /** Подпись справа: время последнего сообщения. */
-  meta?: string;
+  /** Время последнего события в чате, ISO 8601; у нового чата его нет. */
+  lastActivityAt?: string;
   status?: ChatStatus;
   /** Пояснение к статусу для подсказки. */
   statusReason?: string;
-  /** Давность последнего события: по ней папка выбирает свежие статусы. */
-  minutesAgo?: number;
 };
 
 export type DocumentEntry = {

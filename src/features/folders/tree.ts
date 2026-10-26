@@ -32,3 +32,13 @@ export function listDocuments(tree: FolderTree): DocumentEntry[] {
     (entry): entry is DocumentEntry => entry.kind === "document"
   );
 }
+
+/** Папка верхнего уровня, в которой лежит чат или документ. */
+export function findTopFolder(
+  tree: FolderTree,
+  entryId: string
+): Folder | undefined {
+  return tree.folders.find((folder) =>
+    flatten(folder.entries).some((entry) => entry.id === entryId)
+  );
+}
