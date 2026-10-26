@@ -82,6 +82,25 @@ export type GenerationInfo = {
   cacheSavingsRub: number;
 };
 
+/** Строка изменения: добавлена или удалена. */
+export type DiffLine = { sign: "+" | "-"; text: string };
+
+/**
+ * Изменение файла, которое ассистент внёс по ходу ответа: документа папки
+ * или текста источника. Его можно откатить.
+ */
+export type FileEdit = {
+  id: string;
+  target: "folder-document" | "source";
+  /** Путь внутри папки или имя источника. */
+  path: string;
+  added: number;
+  removed: number;
+  /** Первые строки изменения; остальные свёрнуты. */
+  lines: DiffLine[];
+  hiddenLines?: number;
+};
+
 type AssistantMessageBase = {
   role: "assistant";
   id: string;
@@ -92,6 +111,8 @@ type AssistantMessageBase = {
   steps: AnswerStep[];
   blocks: AnswerBlock[];
   hits: SourceHit[];
+  /** Файлы, которые ассистент изменил, отвечая. */
+  edits?: FileEdit[];
 };
 
 export type AssistantMessage = AssistantMessageBase &
@@ -115,7 +136,15 @@ export type AssistantMessage = AssistantMessageBase &
 /** Готовый ответ: со сведениями о генерации. */
 export type FinishedAnswer = Extract<AssistantMessage, { status: "done" }>;
 
-export type UserMessage = { role: "user"; id: string; text: string };
+/** Фрагмент документа, отправленный в чат вместе с вопросом. */
+export type QuotedFragment = { path: string; text: string };
+
+export type UserMessage = {
+  role: "user";
+  id: string;
+  text: string;
+  quote?: QuotedFragment;
+};
 
 export type ChatMessage = UserMessage | AssistantMessage;
 

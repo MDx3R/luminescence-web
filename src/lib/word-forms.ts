@@ -1,4 +1,4 @@
-/** Формы слов для formatCount в подписях чата. */
+/** Формы слов для formatCount. */
 export const SOURCE_FORMS = ["источник", "источника", "источников"] as const;
 export const DOCUMENT_FORMS = ["документ", "документа", "документов"] as const;
 export const ITEM_FORMS = ["пункт", "пункта", "пунктов"] as const;
@@ -12,3 +12,6 @@ export const CALL_FORMS = ["вызов", "вызова", "вызовов"] as co
 export const ERROR_FORMS = ["ошибка", "ошибки", "ошибок"] as const;
 export const ITERATION_FORMS = ["итерация", "итерации", "итераций"] as const;
 export const TOKEN_FORMS = ["токен", "токена", "токенов"] as const;
+export const FILE_FORMS = ["файл", "файла", "файлов"] as const;
+export const LINE_FORMS = ["строка", "строки", "строк"] as const;
+export const VERSION_FORMS = ["версия", "версии", "версий"] as const;

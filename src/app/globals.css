@@ -66,6 +66,19 @@
   --color-recording-wave: #e5a29c;
   --color-unread: #2563eb;
 
+  /* Изменения файлов в ответе ассистента и правки в редакторе. */
+  --color-diff-panel: #fcfbf8;
+  --color-diff-added: #1e4d33;
+  --color-diff-added-soft: #eef7f1;
+  --color-diff-removed: #8f2a2a;
+  --color-diff-removed-soft: #fdf1f1;
+  --color-diff-removed-sign: #c53030;
+  /* Правка из чата, ещё не сохранённая в версию источника. */
+  --color-chat-edit-soft: #f1f8f4;
+  --color-chat-edit-border: var(--color-minimap-terminal);
+  /* Выделение, к которому открыт инлайн-редактор. */
+  --color-selection: #d9e2fb;
+
   /* Шаги ответа и ссылки: источники библиотеки синие, веб — бирюзовый. */
   --color-source: var(--color-group);
   --color-source-soft: var(--color-label-blue-soft);

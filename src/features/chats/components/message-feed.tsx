@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { AssistantMessageView } from "@/features/chats/components/assistant-message";
+import { UserMessageBubble } from "@/features/chats/components/user-message";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 
 /**
@@ -33,11 +34,7 @@ export function MessageFeed() {
         <div className="mx-auto flex max-w-[720px] flex-col gap-[22px] px-6 pt-6 pb-4">
           {messages.map((message) =>
             message.role === "user" ? (
-              <div key={message.id} className="flex justify-end">
-                <p className="max-w-[78%] rounded-xl bg-separator px-[13px] py-[9px] text-title leading-normal whitespace-pre-wrap">
-                  {message.text}
-                </p>
-              </div>
+              <UserMessageBubble key={message.id} message={message} />
             ) : (
               <AssistantMessageView
                 key={message.id}

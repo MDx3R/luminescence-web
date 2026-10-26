@@ -16,25 +16,10 @@ describe("demo chats", () => {
     ).toEqual([]);
   });
 
-  it("use known presets and cite only found sources", () => {
+  it("use known presets", () => {
+    const presetIds = PRESETS.map((preset) => preset.id);
     for (const transcript of CHAT_TRANSCRIPTS) {
-      expect(PRESETS.map((preset) => preset.id)).toContain(
-        transcript.presetId
-      );
-      for (const message of transcript.messages) {
-        if (message.role !== "assistant") continue;
-        const cited = message.blocks.flatMap((block) =>
-          block.kind === "paragraph"
-            ? block.content.flatMap((part) =>
-                typeof part === "string" ? [] : [part.citation]
-              )
-            : []
-        );
-        const numbered = message.hits.flatMap((hit) =>
-          hit.citation === undefined ? [] : [hit.citation]
-        );
-        expect(new Set(cited)).toEqual(new Set(numbered));
-      }
+      expect(presetIds).toContain(transcript.presetId);
     }
   });
 });

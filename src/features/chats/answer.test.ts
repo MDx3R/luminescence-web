@@ -11,6 +11,7 @@ import {
 } from "@/features/chats/answer";
 import type { AssistantMessage } from "@/features/chats/model";
 import { CHAT_TRANSCRIPTS } from "@/mocks/chats";
+import { BIBLIOGRAPHY_CHAT } from "@/mocks/chats/bibliography";
 
 function assistantMessages(): AssistantMessage[] {
   return CHAT_TRANSCRIPTS.flatMap((transcript) =>
@@ -20,7 +21,11 @@ function assistantMessages(): AssistantMessage[] {
   );
 }
 
-const [done, streaming] = assistantMessages();
+const answers = BIBLIOGRAPHY_CHAT.messages.filter(
+  (message): message is AssistantMessage => message.role === "assistant"
+);
+const done = answers[0];
+const streaming = answers.find((message) => message.status === "streaming");
 if (!done || !streaming) throw new Error("demo chat needs two answers");
 
 describe("answer summary", () => {

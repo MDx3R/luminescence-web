@@ -81,6 +81,42 @@ const METHODOLOGY_CHAT: ChatTranscript = {
         { source: CITED.ragReview, citation: 2, relevance: 0.84 },
         { source: CITED.guidelinesRubric, citation: 3, relevance: 0.71 },
       ],
+      edits: [
+        {
+          id: "chapter-2-metrics",
+          target: "folder-document",
+          path: "Главы/Глава 2. Методология.md",
+          added: 14,
+          removed: 0,
+          lines: [
+            { sign: "+", text: "## 2.3 Метрики оценки" },
+            {
+              sign: "+",
+              text: "Качество ответов оцениваем по трём группам метрик:",
+            },
+            {
+              sign: "+",
+              text: "- Recall@k — доля вопросов, где нужный фрагмент попал в top-k [1];",
+            },
+          ],
+          hiddenLines: 11,
+        },
+        {
+          id: "topic-notes-metrics",
+          target: "folder-document",
+          path: "Заметки к теме.md",
+          added: 2,
+          removed: 1,
+          lines: [
+            { sign: "-", text: "Метрики: подумать" },
+            {
+              sign: "+",
+              text: "Метрики: Recall@k, groundedness, экспертная оценка 1–5",
+            },
+            { sign: "+", text: "Нужен размеченный набор вопросов, около 50" },
+          ],
+        },
+      ],
       followUps: [
         "Как собрать размеченный набор вопросов?",
         "Какой k брать для Recall@k?",

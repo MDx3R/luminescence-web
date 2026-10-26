@@ -12,14 +12,20 @@ import {
 import { answerDuration, answerPlainText } from "@/features/chats/answer";
 import { AnswerBody } from "@/features/chats/components/answer-body";
 import { COMPOSER_INPUT_ID } from "@/features/chats/components/composer";
+import { FileEdits } from "@/features/chats/components/file-edits";
 import { FollowUps } from "@/features/chats/components/follow-ups";
 import { GenerationInfo } from "@/features/chats/components/generation-info";
 import { ReasoningBlock } from "@/features/chats/components/reasoning-block";
 import { SourceChips } from "@/features/chats/components/source-chips";
-import type { AssistantMessage, FinishedAnswer } from "@/features/chats/model";
+import type {
+  AssistantMessage,
+  FileEdit,
+  FinishedAnswer,
+} from "@/features/chats/model";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { getModelOption } from "@/features/models/catalog";
 import { formatClock, formatWholeSeconds } from "@/lib/format";
+import { toggleInSet } from "@/lib/toggle";
 import { cn } from "@/lib/utils";
 
 /**
@@ -60,6 +66,7 @@ export function AssistantMessageView({
         message={message}
         onCitationClick={() => showOnMap(message.id)}
       />
+      {message.edits && <AnswerEdits edits={message.edits} />}
       <SourceChips message={message} />
       {message.status === "done" && (
         <FinishedAnswerFooter
@@ -72,6 +79,19 @@ export function AssistantMessageView({
         />
       )}
     </article>
+  );
+}
+
+/** Изменения файлов в ответе; откат на экране чата меняет только отметку. */
+function AnswerEdits({ edits }: { edits: FileEdit[] }) {
+  const [reverted, setReverted] = useState<ReadonlySet<string>>(new Set());
+
+  return (
+    <FileEdits
+      edits={edits}
+      reverted={reverted}
+      onToggleRevert={(edit) => setReverted((ids) => toggleInSet(ids, edit.id))}
+    />
   );
 }
 
