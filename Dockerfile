@@ -1,10 +1,19 @@
+# syntax=docker/dockerfile:1
+
 FROM node:22-alpine AS builder
 WORKDIR /app
-RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+# Версия pnpm из packageManager в package.json: сам package.json копируется
+# позже, чтобы правка скриптов не сбрасывала кэш зависимостей.
+ARG PNPM_VERSION=10.28.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+# Пакеты скачиваются только по lock-файлу: слой пересобирается, лишь когда
+# меняются сами зависимости.
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch --frozen-lockfile
 COPY . .
-RUN pnpm build
+RUN pnpm install --offline --frozen-lockfile
+# Кэш Next между сборками: пересобирается только изменённое.
+RUN --mount=type=cache,target=/app/.next/cache pnpm build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
