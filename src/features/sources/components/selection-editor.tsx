@@ -6,16 +6,18 @@ import { type ReactNode, useId, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MoreToggle, useCollapsedList } from "@/components/ui/more-toggle";
 import { SearchField } from "@/components/ui/search-field";
-import type { SourceSelection } from "@/features/chats/model";
+import { isInScope } from "@/features/sources/filter";
+import type {
+  KnowledgeScope,
+  Source,
+  SourceSelection,
+} from "@/features/sources/model";
 import {
+  type SelectionItem,
   selectedSources,
   selectionReasons,
   withoutExtension,
-} from "@/features/chats/source-selection";
-import type { SelectionItem } from "@/features/chats/store/chat-store";
-import { useChatStore } from "@/features/chats/store/chat-store-context";
-import { isInScope } from "@/features/sources/filter";
-import type { KnowledgeScope, Source } from "@/features/sources/model";
+} from "@/features/sources/selection";
 import { cn } from "@/lib/utils";
 
 /** Сколько строк списка видно до «Показать ещё». */
@@ -28,16 +30,18 @@ const VISIBLE_TAGS = 4;
  * документ, попавший через область или тег, отмечен промежуточным флажком.
  */
 export function SelectionEditor({
+  selection,
+  onToggle,
   sources,
   scopes,
   tags,
 }: {
+  selection: SourceSelection;
+  onToggle: (item: SelectionItem) => void;
   sources: Source[];
   scopes: KnowledgeScope[];
   tags: string[];
 }) {
-  const selection = useChatStore((state) => state.sources);
-  const toggleItem = useChatStore((state) => state.toggleSelectionItem);
   const [query, setQuery] = useState("");
   const [onlyMatched, setOnlyMatched] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<GroupId, boolean>>({
@@ -84,7 +88,7 @@ export function SelectionEditor({
                 <button
                   type="button"
                   aria-label={chip.removeLabel}
-                  onClick={() => toggleItem(chip.item)}
+                  onClick={() => onToggle(chip.item)}
                   className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded"
                 >
                   <X aria-hidden className="size-2.5 stroke-3" />
@@ -122,7 +126,7 @@ export function SelectionEditor({
                   sources.filter((source) => isInScope(source, scope)).length
                 }
                 checked={selection.scopeIds.includes(scope.id)}
-                onToggle={() => toggleItem({ kind: "scope", id: scope.id })}
+                onToggle={() => onToggle({ kind: "scope", id: scope.id })}
               />
             )}
           </CollapsedRows>
@@ -137,7 +141,7 @@ export function SelectionEditor({
             tags={tagRows}
             selected={selection.tags}
             showAll={searching}
-            onToggle={(tag) => toggleItem({ kind: "tag", tag })}
+            onToggle={(tag) => onToggle({ kind: "tag", tag })}
           />
         </Group>
         <Group
@@ -185,7 +189,7 @@ export function SelectionEditor({
                   }
                   checked={picked}
                   implied={!picked && reasons.length > 0}
-                  onToggle={() => toggleItem({ kind: "source", id: source.id })}
+                  onToggle={() => onToggle({ kind: "source", id: source.id })}
                 />
               );
             }}

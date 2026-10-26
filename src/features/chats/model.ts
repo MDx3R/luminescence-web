@@ -1,4 +1,5 @@
 import type { ModelChoice, ModelId } from "@/features/models/catalog";
+import type { SourceSelection } from "@/features/sources/model";
 
 /** Шаг хода ответа: выбор модели, рассуждение, вызов инструмента, ответ. */
 export type AnswerStepKind =
@@ -117,15 +118,6 @@ export type FinishedAnswer = Extract<AssistantMessage, { status: "done" }>;
 export type UserMessage = { role: "user"; id: string; text: string };
 
 export type ChatMessage = UserMessage | AssistantMessage;
-
-/** Где ассистент ищет источники для ответов чата. */
-export type SourceSelection = {
-  mode: "library" | "custom";
-  /** Выбор хранится и в режиме «Вся библиотека», чтобы к нему вернуться. */
-  scopeIds: string[];
-  tags: string[];
-  sourceIds: string[];
-};
 
 export type ChatTranscript = {
   chatId: string;

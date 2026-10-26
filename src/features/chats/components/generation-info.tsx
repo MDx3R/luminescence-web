@@ -12,10 +12,10 @@ import type {
   TokenShare,
   TokenShareKind,
 } from "@/features/chats/model";
-import { CALL_FORMS, TOKEN_FORMS } from "@/features/chats/word-forms";
 import { formatInteger, formatSeconds, formatShare } from "@/lib/format";
 import { formatCount, pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
+import { CALL_FORMS, TOKEN_FORMS } from "@/lib/word-forms";
 
 const TOKEN_SHARE: Record<TokenShareKind, { label: string; swatch: string }> = {
   "tool-results": { label: "Результаты инструментов", swatch: "bg-tool" },
