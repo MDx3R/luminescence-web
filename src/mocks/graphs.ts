@@ -2,15 +2,21 @@ import {
   NODE_SIZE,
   TOOL_ROW_GAP,
   toolSlotOffset,
-} from "@/features/graphs/layout";
+} from "@/features/graph-editor/model/layout";
 import type {
   AgentNode,
   Graph,
-  GraphSummary,
+  GraphRunStats,
   SettingRow,
   Stage,
   ToolNode,
 } from "@/features/graphs/model";
+import {
+  type GraphSpec,
+  INPUT_SETTINGS,
+  OUTPUT_SETTINGS,
+  buildGraph,
+} from "@/mocks/graph-builder";
 
 export const COURSEWORK_GRAPH_ID = "coursework-standard";
 
@@ -33,6 +39,8 @@ const STAGES: Stage[] = [
     textColor: "#8A5A0B",
   },
 ];
+
+const ML_COURSEWORK = { id: "ml-coursework", name: "ML-курсовая" };
 
 const AGENT_Y = 174;
 const HILT_Y = 192;
@@ -328,24 +336,16 @@ function placeTools(agent: AgentNode): ToolNode[] {
 const COURSEWORK_GRAPH: Graph = {
   id: COURSEWORK_GRAPH_ID,
   name: "Курсовая работа (стандарт)",
-  runFolder: { id: "ml-coursework", name: "ML-курсовая" },
+  initial: "К",
+  avatar: { color: "#5B5BD6", tint: "#EEEEFB" },
+  runFolder: ML_COURSEWORK,
   stages: STAGES,
   nodes: [
     {
       kind: "input",
       id: "input",
       position: { x: 16, y: TERMINAL_Y },
-      settings: [
-        {
-          label: "Задача",
-          value: "Текст запроса автора. Всегда есть и всегда обязательна",
-        },
-        {
-          label: "Входные документы",
-          value: "Можно прикреплять документы папки",
-        },
-        { label: "Название запуска", value: "Генерируется по задаче" },
-      ],
+      settings: INPUT_SETTINGS,
     },
     ...AGENTS,
     ...AGENTS.flatMap(placeTools),
@@ -409,21 +409,7 @@ const COURSEWORK_GRAPH: Graph = {
       kind: "output",
       id: "output",
       position: { x: 2250, y: TERMINAL_Y },
-      settings: [
-        {
-          label: "Что попадает в выход",
-          value: "Файлы, которые агенты передали в выход. Состав решают агенты",
-        },
-        {
-          label: "Шаблон .docx",
-          value: "ГОСТ 7.32-2017 (системный), для конвертации .md по запросу",
-        },
-        {
-          label: "Папка сохранения",
-          value: "Запуски / название графа / номер запуска",
-        },
-        { label: "Модель резюме", value: "Auto" },
-      ],
+      settings: OUTPUT_SETTINGS,
     },
   ],
   edges: [
@@ -519,80 +505,131 @@ const COURSEWORK_GRAPH: Graph = {
   ],
 };
 
-/** Граф без агентов: только Вход и Выход, как у только что созданного. */
-function emptyGraph(id: string, name: string): Graph {
-  return {
-    id,
-    name,
-    runFolder: COURSEWORK_GRAPH.runFolder,
-    stages: [],
-    nodes: COURSEWORK_GRAPH.nodes.filter(
-      (node) => node.kind === "input" || node.kind === "output"
-    ),
-    edges: [],
-  };
+function stage(id: number): Stage {
+  const found = STAGES.find((candidate) => candidate.id === id);
+  if (!found) throw new Error(`Нет этапа ${id}`);
+  return found;
 }
 
-export const GRAPH_SUMMARIES: GraphSummary[] = [
-  {
-    id: COURSEWORK_GRAPH_ID,
-    name: COURSEWORK_GRAPH.name,
-    initial: "К",
-    avatar: { color: "#5B5BD6", tint: "#EEEEFB" },
-    agentCount: 5,
-    hiltCount: 3,
-    runCount: 11,
-    waitingRuns: 1,
-  },
+const OTHER_GRAPHS: GraphSpec[] = [
   {
     id: "coursework-parallel",
     name: "Курсовая работа (параллельная)",
     initial: "К",
     avatar: { color: "#B45309", tint: "#FDF0E1" },
-    agentCount: 8,
-    hiltCount: 2,
-    runCount: 1,
-    waitingRuns: 0,
+    runFolder: ML_COURSEWORK,
+    stages: [stage(1), stage(2), stage(5), stage(6)],
+    steps: [
+      {
+        kind: "agents",
+        stageId: 2,
+        presetIds: ["literature-analyst", "methodologist", "researcher"],
+      },
+      {
+        kind: "hilt",
+        stageId: 2,
+        id: "materials-check",
+        name: "Сверка материалов",
+        instruction:
+          "Проверьте, что обзор, методология и данные согласованы между собой.",
+      },
+      { kind: "agents", stageId: 5, presetIds: ["writer"] },
+      {
+        kind: "agents",
+        stageId: 6,
+        presetIds: ["reviewer", "style-editor"],
+      },
+      {
+        kind: "hilt",
+        stageId: 6,
+        id: "final-check",
+        name: "Финальная проверка",
+        instruction: "Прочитайте текст и обе рецензии, затем примите работу.",
+      },
+    ],
   },
   {
     id: "literature-review",
     name: "Литературный обзор",
     initial: "Л",
     avatar: { color: "#0F7A70", tint: "#E3F3F1" },
-    agentCount: 2,
-    hiltCount: 1,
-    runCount: 3,
-    waitingRuns: 0,
+    runFolder: ML_COURSEWORK,
+    stages: [stage(2), stage(5)],
+    steps: [
+      { kind: "agents", stageId: 2, presetIds: ["literature-analyst"] },
+      {
+        kind: "hilt",
+        stageId: 2,
+        id: "review-check",
+        name: "Проверка обзора",
+        instruction:
+          "Проверьте охват источников и то, что каждый тезис подкреплён цитатой.",
+      },
+      { kind: "agents", stageId: 5, presetIds: ["style-editor"] },
+    ],
   },
   {
     id: "imrad-article",
     name: "Научная статья IMRaD",
     initial: "Н",
     avatar: { color: "#2563EB", tint: "#E8F0FE" },
-    agentCount: 4,
-    hiltCount: 2,
-    runCount: 1,
-    waitingRuns: 0,
+    runFolder: { id: "journal-article", name: "Статья в журнал" },
+    stages: [stage(2), stage(3), stage(5), stage(6)],
+    steps: [
+      { kind: "agents", stageId: 2, presetIds: ["literature-analyst"] },
+      { kind: "agents", stageId: 3, presetIds: ["methodologist"] },
+      {
+        kind: "hilt",
+        stageId: 3,
+        id: "design-approval",
+        name: "Утверждение дизайна",
+        instruction: "Убедитесь, что вопрос исследования и методы согласованы.",
+      },
+      { kind: "agents", stageId: 5, presetIds: ["writer"] },
+      { kind: "agents", stageId: 6, presetIds: ["reviewer"] },
+      {
+        kind: "hilt",
+        stageId: 6,
+        id: "submission-check",
+        name: "Готовность к подаче",
+        instruction: "Проверьте структуру IMRaD и требования журнала.",
+      },
+    ],
   },
   {
     id: "essay",
     name: "Эссе",
     initial: "Э",
     avatar: { color: "#A23FC0", tint: "#F8EDFB" },
-    agentCount: 2,
-    hiltCount: 1,
-    runCount: 0,
-    waitingRuns: 0,
+    runFolder: ML_COURSEWORK,
+    stages: [stage(5)],
+    steps: [
+      { kind: "agents", stageId: 5, presetIds: ["writer"] },
+      {
+        kind: "hilt",
+        stageId: 5,
+        id: "draft-check",
+        name: "Проверка черновика",
+        instruction: "Прочитайте черновик и отметьте, что доработать.",
+      },
+      { kind: "agents", stageId: 5, presetIds: ["style-editor"] },
+    ],
   },
 ];
 
 /**
- * Полностью собран только «Курсовая работа (стандарт)», остальные графы
- * в демо-данных открываются пустыми.
+ * Полностью, с инструментами и доработками, собран «Курсовая работа
+ * (стандарт)»; остальные графы собираются из цепочки шагов.
  */
 export const GRAPHS: Graph[] = [
   COURSEWORK_GRAPH,
-  ...GRAPH_SUMMARIES.filter(
-    (summary) => summary.id !== COURSEWORK_GRAPH_ID
-  ).map((summary) => emptyGraph(summary.id, summary.name)),
+  ...OTHER_GRAPHS.map(buildGraph),
 ];
+
+/** Статистика запусков: живёт отдельно от графа, в истории запусков. */
+export const GRAPH_RUN_STATS: Record<string, GraphRunStats> = {
+  [COURSEWORK_GRAPH_ID]: { total: 11, waiting: 1 },
+  "coursework-parallel": { total: 1, waiting: 0 },
+  "literature-review": { total: 3, waiting: 0 },
+  "imrad-article": { total: 1, waiting: 0 },
+};

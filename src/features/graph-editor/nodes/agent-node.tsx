@@ -2,12 +2,12 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { HANDLE, type AgentFlowNode } from "@/features/graph-editor/model/flow";
+import { toolSlotOffset } from "@/features/graph-editor/model/layout";
 import {
   handoffPortClassName,
   hiddenPortClassName,
   selectionGlow,
 } from "@/features/graph-editor/nodes/node-styles";
-import { toolSlotOffset } from "@/features/graphs/layout";
 
 export function AgentNode({ data, selected }: NodeProps<AgentFlowNode>) {
   const presetLine =

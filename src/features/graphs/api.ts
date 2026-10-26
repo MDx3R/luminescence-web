@@ -1,11 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import type { Graph, GraphSummary } from "@/features/graphs/model";
-import { GRAPH_SUMMARIES, GRAPHS } from "@/mocks/graphs";
+import { summarizeGraph } from "@/features/graphs/summary";
+import { GRAPH_RUN_STATS, GRAPHS } from "@/mocks/graphs";
 import { respond } from "@/mocks/respond";
 
 export function fetchGraphSummaries(): Promise<GraphSummary[]> {
-  return respond(GRAPH_SUMMARIES);
+  return respond(
+    GRAPHS.map((graph) => summarizeGraph(graph, GRAPH_RUN_STATS[graph.id]))
+  );
 }
 
 function fetchGraph(id: string): Promise<Graph | null> {

@@ -1,3 +1,5 @@
+import type { AvatarColor } from "@/lib/avatar";
+
 export type Position = { x: number; y: number };
 
 /** Строка «ключ — значение» в настройках узла, которые пока только читаются. */
@@ -6,18 +8,6 @@ export type SettingRow = {
   value: string;
   monospace?: boolean;
 };
-
-/** Цвет аватара: основной цвет и светлая подложка под букву. */
-export type AvatarColor = { color: string; tint: string };
-
-export const AVATAR_COLORS: readonly AvatarColor[] = [
-  { color: "#5B5BD6", tint: "#EEEEFB" },
-  { color: "#7C4DDB", tint: "#F2ECFC" },
-  { color: "#3D63DD", tint: "#EAF0FC" },
-  { color: "#A23FC0", tint: "#F8EDFB" },
-  { color: "#4B5BB8", tint: "#EDEFF9" },
-  { color: "#0F8A7E", tint: "#E3F3F1" },
-];
 
 export type Stage = {
   id: number;
@@ -106,20 +96,23 @@ export type GraphEdge =
 export type Graph = {
   id: string;
   name: string;
+  initial: string;
+  avatar: AvatarColor;
   runFolder: { id: string; name: string };
   stages: Stage[];
   nodes: GraphNode[];
   edges: GraphEdge[];
 };
 
-export type GraphSummary = {
-  id: string;
-  name: string;
-  initial: string;
-  avatar: AvatarColor;
+export type GraphRunStats = {
+  total: number;
+  /** Запуски, которые ждут решения человека. */
+  waiting: number;
+};
+
+/** Граф в списке «Мои агенты». */
+export type GraphSummary = Pick<Graph, "id" | "name" | "initial" | "avatar"> & {
   agentCount: number;
   hiltCount: number;
-  runCount: number;
-  /** Запуски, которые ждут решения человека. */
-  waitingRuns: number;
+  runs: GraphRunStats;
 };

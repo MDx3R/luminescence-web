@@ -1,5 +1,7 @@
 "use client";
 
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -11,6 +13,7 @@ import {
 import { useId } from "react";
 
 import { SaveAsPresetIcon } from "@/components/icons";
+import { PendingNote } from "@/components/pending-note";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
@@ -20,8 +23,8 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
 import type { AgentFlowNode } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
-import { AVATAR_COLORS } from "@/features/graphs/model";
 import { presetQueries } from "@/features/presets/api";
+import { AVATAR_PALETTE } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -72,12 +75,8 @@ export function AgentInspector({ node }: { node: AgentFlowNode }) {
           <GeneralTab node={node} />
         </TabsPanel>
         {TABS.slice(1).map((tab) => (
-          <TabsPanel
-            key={tab.value}
-            value={tab.value}
-            className="p-4 text-ui text-subtle-foreground"
-          >
-            Вкладка «{tab.label}» появится в следующей итерации.
+          <TabsPanel key={tab.value} value={tab.value}>
+            <PendingNote />
           </TabsPanel>
         ))}
       </Tabs>
@@ -109,28 +108,30 @@ function GeneralTab({ node }: { node: AgentFlowNode }) {
         />
       </Field>
       <Field label="Цвет аватара">
-        <div role="radiogroup" aria-label="Цвет аватара" className="flex gap-2">
-          {AVATAR_COLORS.map((avatar) => {
-            const checked = avatar.color === data.avatar.color;
-            return (
-              <button
-                key={avatar.color}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                aria-label={`Цвет ${avatar.color}`}
-                onClick={() => updateAgent(id, { avatar })}
-                className="size-[22px] cursor-pointer rounded-full"
-                style={{
-                  backgroundColor: avatar.color,
-                  boxShadow: checked
-                    ? `0 0 0 2px var(--color-surface), 0 0 0 3.5px ${avatar.color}`
-                    : undefined,
-                }}
-              />
+        <RadioGroup<string>
+          aria-label="Цвет аватара"
+          value={data.avatar.color}
+          onValueChange={(color) => {
+            const swatch = AVATAR_PALETTE.find(
+              (candidate) => candidate.avatar.color === color
             );
-          })}
-        </div>
+            if (swatch) updateAgent(id, { avatar: swatch.avatar });
+          }}
+          className="flex gap-2"
+        >
+          {AVATAR_PALETTE.map(({ label, avatar }) => (
+            <Radio.Root
+              key={avatar.color}
+              value={avatar.color}
+              aria-label={label}
+              className="size-[22px] cursor-pointer rounded-full data-checked:shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--swatch)]"
+              style={{
+                backgroundColor: avatar.color,
+                "--swatch": avatar.color,
+              }}
+            />
+          ))}
+        </RadioGroup>
       </Field>
       <Field label="Этап" htmlFor={`${fieldId}-stage`}>
         <NativeSelect
@@ -170,7 +171,6 @@ function PresetField({
       <div className="flex items-center gap-0.5">
         <button
           type="button"
-          aria-haspopup="listbox"
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-input bg-surface px-[9px] py-1.5 text-left text-body"
         >
           {preset && (

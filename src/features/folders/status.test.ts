@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Folder } from "@/features/folders/model";
 import {
-  chatStatusTooltip,
   summarizeFolderStatuses,
+  toStatusBadge,
 } from "@/features/folders/status";
 
 const folder: Folder = {
@@ -11,8 +11,20 @@ const folder: Folder = {
   id: "f",
   name: "Папка",
   entries: [
-    { kind: "chat", id: "a", name: "А", status: "unread", minutesAgo: 25 },
-    { kind: "chat", id: "b", name: "Б", status: "running", minutesAgo: 1 },
+    {
+      kind: "chat",
+      id: "a",
+      name: "А",
+      status: "unread",
+      lastActivityAt: "2026-10-25T13:45:00+03:00",
+    },
+    {
+      kind: "chat",
+      id: "b",
+      name: "Б",
+      status: "running",
+      lastActivityAt: "2026-10-25T14:09:00+03:00",
+    },
     { kind: "chat", id: "quiet", name: "Тихий" },
     {
       kind: "folder",
@@ -25,7 +37,7 @@ const folder: Folder = {
           name: "В",
           status: "error",
           statusReason: "нет доступа",
-          minutesAgo: 6,
+          lastActivityAt: "2026-10-25T14:04:00+03:00",
         },
       ],
     },
@@ -53,8 +65,20 @@ describe("summarizeFolderStatuses", () => {
   });
 });
 
-describe("chatStatusTooltip", () => {
-  it("is empty for a quiet chat", () => {
-    expect(chatStatusTooltip({ kind: "chat", id: "q", name: "Q" })).toBe("");
+describe("toStatusBadge", () => {
+  it("gives a quiet chat no badge", () => {
+    expect(toStatusBadge({ kind: "chat", id: "q", name: "Q" })).toBeNull();
+  });
+
+  it("names only the status and the reason in the chat row", () => {
+    expect(
+      toStatusBadge({
+        kind: "chat",
+        id: "p",
+        name: "Двойники",
+        status: "paused",
+        statusReason: "пауза на шаге «Писатель»",
+      })?.tooltip
+    ).toBe("Пауза: пауза на шаге «Писатель»");
   });
 });

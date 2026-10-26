@@ -8,7 +8,7 @@ type SearchFieldProps = Omit<ComponentProps<"input">, "type"> & {
   label: string;
 };
 
-export function SearchField({ label, className, ...props }: SearchFieldProps) {
+function SearchField({ label, className, ...props }: SearchFieldProps) {
   return (
     <label
       className={cn(
@@ -26,3 +26,5 @@ export function SearchField({ label, className, ...props }: SearchFieldProps) {
     </label>
   );
 }
+
+export { SearchField };

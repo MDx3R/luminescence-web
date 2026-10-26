@@ -1,6 +1,7 @@
-import type { Edge, Node } from "@xyflow/react";
+import { type Edge, MarkerType, type Node } from "@xyflow/react";
 
-import { NODE_SIZE } from "@/features/graphs/layout";
+import { MARKER_COLORS } from "@/features/graph-editor/model/canvas-colors";
+import { NODE_SIZE } from "@/features/graph-editor/model/layout";
 import type {
   AgentNode,
   Graph,
@@ -97,6 +98,11 @@ export function toFlowNodes(graph: Graph): EditorNode[] {
   return graph.nodes.map((node) => toFlowNode(node, graph));
 }
 
+/** Наконечники стрелок задаются на ребре: у доработки свой цвет. */
+function arrowTo(color: string): Edge["markerEnd"] {
+  return { type: MarkerType.ArrowClosed, width: 14, height: 14, color };
+}
+
 export function toFlowEdges(graph: Graph): EditorEdge[] {
   const connections: ConnectionFlowEdge[] = graph.nodes
     .filter((node): node is ToolNode => node.kind === "tool")
@@ -119,6 +125,7 @@ export function toFlowEdges(graph: Graph): EditorEdge[] {
         sourceHandle: HANDLE.reworkOut,
         target: edge.target,
         targetHandle: HANDLE.reworkIn,
+        markerEnd: arrowTo(MARKER_COLORS.rework),
         data: { label: edge.label, arcHeight: edge.arcHeight },
       };
     }
@@ -129,6 +136,7 @@ export function toFlowEdges(graph: Graph): EditorEdge[] {
       sourceHandle: HANDLE.out,
       target: edge.target,
       targetHandle: HANDLE.in,
+      markerEnd: arrowTo(MARKER_COLORS.edge),
       data: { label: edge.label },
     };
   });
@@ -163,6 +171,6 @@ export function createStageResolver(nodes: EditorNode[]): StageResolver {
 }
 
 /** Пока у узла есть ошибка конфигурации, запуск графа заблокирован. */
-export function hasIssue(node: EditorNode): node is ToolFlowNode {
+export function hasIssue(node: EditorNode): boolean {
   return node.type === "tool" && Boolean(node.data.issue);
 }

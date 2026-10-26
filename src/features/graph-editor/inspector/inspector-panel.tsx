@@ -1,6 +1,5 @@
 "use client";
 
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { ChevronRight } from "lucide-react";
 import { type ComponentType, type SVGProps, Suspense } from "react";
 
@@ -9,15 +8,15 @@ import {
   GraphIcon,
   NodePropertiesIcon,
 } from "@/components/icons";
-import { IconButton, iconButtonVariants } from "@/components/ui/icon-button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { PendingNote } from "@/components/pending-note";
+import { IconButton } from "@/components/ui/icon-button";
+import { IndicatorDot } from "@/components/ui/indicator-dot";
+import { Tabs, TabsIconTab, TabsList, TabsPanel } from "@/components/ui/tabs";
+import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import { NodeInspector } from "@/features/graph-editor/inspector/node-inspector";
 import type { InspectorTab } from "@/features/graph-editor/store/editor-store";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
+import { useGraphSummary } from "@/features/graphs/hooks";
 
 const TABS: {
   value: InspectorTab;
@@ -29,39 +28,38 @@ const TABS: {
   { value: "chats", label: "Чаты с этим графом", icon: GraphChatsIcon },
 ];
 
+function isInspectorTab(value: unknown): value is InspectorTab {
+  return TABS.some((tab) => tab.value === value);
+}
+
 /** Правая панель редактора: настройки узла, графа и его чаты. */
 export function InspectorPanel() {
   const tab = useEditorStore((state) => state.inspectorTab);
   const setTab = useEditorStore((state) => state.setInspectorTab);
   const toggleInspector = useEditorStore((state) => state.toggleInspector);
+  const graphId = useEditorStore((state) => state.graphId);
+  const hasWaitingRuns = (useGraphSummary(graphId)?.runs.waiting ?? 0) > 0;
   const activeLabel = TABS.find((item) => item.value === tab)?.label;
 
   return (
-    <TabsPrimitive.Root
+    <Tabs
       value={tab}
-      onValueChange={(value: InspectorTab) => setTab(value)}
-      className="flex h-full min-w-0 flex-col bg-surface"
+      onValueChange={(value) => {
+        if (isInspectorTab(value)) setTab(value);
+      }}
+      className="h-full min-w-0 bg-surface"
       render={<aside aria-label="Настройки" />}
     >
       <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border px-2">
-        <TabsPrimitive.List
-          aria-label="Панели настроек"
-          className="flex gap-0.5"
-        >
+        <TabsList variant="icons" aria-label="Панели настроек">
           {TABS.map(({ value, label, icon: Icon }) => (
-            <Tooltip key={value}>
-              <TooltipTrigger
-                render={<TabsPrimitive.Tab value={value} />}
-                aria-label={label}
-                className={iconButtonVariants()}
-              >
-                <Icon />
-              </TooltipTrigger>
-              <TooltipContent>{label}</TooltipContent>
-            </Tooltip>
+            <TabsIconTab key={value} value={value} label={label}>
+              <Icon />
+              {value === "chats" && hasWaitingRuns && <IndicatorDot />}
+            </TabsIconTab>
           ))}
-        </TabsPrimitive.List>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border-strong" />
+        </TabsList>
+        <ToolbarDivider />
         <span className="flex-1 truncate pl-1 text-ui text-muted-foreground">
           {activeLabel}
         </span>
@@ -74,26 +72,18 @@ export function InspectorPanel() {
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <TabsPrimitive.Panel value="node">
+        <TabsPanel value="node">
           <Suspense>
             <NodeInspector />
           </Suspense>
-        </TabsPrimitive.Panel>
-        <TabsPrimitive.Panel value="graph">
-          <PendingSection title="Настройки графа" />
-        </TabsPrimitive.Panel>
-        <TabsPrimitive.Panel value="chats">
-          <PendingSection title="Чаты с этим графом" />
-        </TabsPrimitive.Panel>
+        </TabsPanel>
+        <TabsPanel value="graph">
+          <PendingNote />
+        </TabsPanel>
+        <TabsPanel value="chats">
+          <PendingNote />
+        </TabsPanel>
       </div>
-    </TabsPrimitive.Root>
-  );
-}
-
-function PendingSection({ title }: { title: string }) {
-  return (
-    <p className="p-4 text-ui text-subtle-foreground">
-      Раздел «{title}» появится в следующей итерации.
-    </p>
+    </Tabs>
   );
 }

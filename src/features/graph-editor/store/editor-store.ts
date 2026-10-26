@@ -6,7 +6,6 @@ import {
 } from "@xyflow/react";
 import { createStore } from "zustand";
 
-import { withMarkers } from "@/features/graph-editor/edges/edge-types";
 import {
   type AgentNodeData,
   type EditorEdge,
@@ -66,7 +65,7 @@ export function createEditorStore(graph: Graph) {
     nodes: nodes.map((node) =>
       node === firstAgent ? { ...node, selected: true } : node
     ),
-    edges: toFlowEdges(graph).map(withMarkers),
+    edges: toFlowEdges(graph),
     focusedStageId: null,
     showStageFrames: true,
     inspectorOpen: true,

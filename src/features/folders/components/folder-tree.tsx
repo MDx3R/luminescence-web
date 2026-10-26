@@ -11,6 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { chatActivityLabel } from "@/features/folders/activity";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type {
   ChatEntry,
@@ -21,9 +22,10 @@ import type {
 } from "@/features/folders/model";
 import {
   type StatusBadge,
-  chatStatusTooltip,
   summarizeFolderStatuses,
+  toStatusBadge,
 } from "@/features/folders/status";
+import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -38,8 +40,6 @@ export function FolderTree({
   expandedIds,
   onToggleFolder,
 }: FolderTreeProps) {
-  const pathname = usePathname();
-
   return (
     <div className="flex flex-col gap-px">
       {tree.folders.map((folder) => (
@@ -48,11 +48,10 @@ export function FolderTree({
           folder={folder}
           expandedIds={expandedIds}
           onToggleFolder={onToggleFolder}
-          pathname={pathname}
         />
       ))}
       {tree.looseChats.map((chat) => (
-        <ChatRow key={chat.id} chat={chat} pathname={pathname} loose />
+        <ChatRow key={chat.id} chat={chat} loose />
       ))}
     </div>
   );
@@ -60,7 +59,6 @@ export function FolderTree({
 
 type FolderBranchProps = Omit<FolderTreeProps, "tree"> & {
   folder: Folder;
-  pathname: string;
   nested?: boolean;
 };
 
@@ -68,7 +66,6 @@ function FolderBranch({
   folder,
   expandedIds,
   onToggleFolder,
-  pathname,
   nested = false,
 }: FolderBranchProps) {
   const open = expandedIds.has(folder.id);
@@ -115,7 +112,6 @@ function FolderBranch({
               entry={entry}
               expandedIds={expandedIds}
               onToggleFolder={onToggleFolder}
-              pathname={pathname}
             />
           ))}
         </div>
@@ -132,28 +128,34 @@ function EntryRow({
     case "folder":
       return <FolderBranch folder={entry} nested {...branchProps} />;
     case "chat":
-      return <ChatRow chat={entry} pathname={branchProps.pathname} />;
+      return <ChatRow chat={entry} />;
     case "document":
-      return <DocumentRow document={entry} pathname={branchProps.pathname} />;
+      return <DocumentRow document={entry} />;
   }
+}
+
+/** Строка указывает на открытый сейчас экран. */
+function useIsCurrent(href: string): boolean {
+  return usePathname() === href;
 }
 
 function ChatRow({
   chat,
-  pathname,
   loose = false,
 }: {
   chat: ChatEntry;
-  pathname: string;
   loose?: boolean;
 }) {
   const href = routes.chat(chat.id);
+  const current = useIsCurrent(href);
   const Icon = chat.startedFromGraph ? GraphChatIcon : ChatIcon;
+  const activity = chatActivityLabel(chat, getNow());
+  const badge = toStatusBadge(chat);
 
   return (
     <Link
       href={href}
-      aria-current={pathname === href ? "page" : undefined}
+      aria-current={current ? "page" : undefined}
       className={cn(
         sidebarRowClassName,
         loose ? "gap-1.5 px-2 py-1.5" : "gap-[7px] px-2 py-[5px]"
@@ -175,39 +177,27 @@ function ChatRow({
       >
         {chat.name}
       </span>
-      {chat.meta && (
-        <span className="text-caption text-subtle-foreground">{chat.meta}</span>
+      {activity && (
+        <span className="text-caption text-subtle-foreground">{activity}</span>
       )}
-      {chat.status && (
-        <StatusWithTooltip
-          badge={{
-            chatId: chat.id,
-            status: chat.status,
-            tooltip: chatStatusTooltip(chat),
-          }}
-        />
-      )}
+      {badge && <StatusWithTooltip badge={badge} />}
     </Link>
   );
 }
 
-function DocumentRow({
-  document,
-  pathname,
-}: {
-  document: DocumentEntry;
-  pathname: string;
-}) {
+function DocumentRow({ document }: { document: DocumentEntry }) {
   const href = routes.document(document.id);
+  const current = useIsCurrent(href);
 
   return (
     <Link
       href={href}
-      aria-current={pathname === href ? "page" : undefined}
+      aria-current={current ? "page" : undefined}
       className={cn(sidebarRowClassName, "gap-[7px] px-2 py-[5px]")}
     >
       <DocumentIcon className="size-[15px] shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">{document.name}</span>
+      <span className="text-caption text-subtle-foreground">документ</span>
     </Link>
   );
 }

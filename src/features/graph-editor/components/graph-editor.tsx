@@ -51,8 +51,8 @@ function EditorLayout() {
         <Panel
           id="inspector"
           defaultSize={380}
-          minSize={340}
-          maxSize={440}
+          minSize={380}
+          maxSize={420}
           groupResizeBehavior="preserve-pixel-size"
         >
           <InspectorPanel />

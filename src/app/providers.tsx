@@ -1,23 +1,17 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { makeQueryClient } from "@/lib/query-client";
 
 let browserQueryClient: QueryClient | undefined;
 
-function createQueryClient() {
-  // Демо-данные не меняются на «сервере», перезапрашивать их незачем.
-  return new QueryClient({
-    defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
-  });
-}
-
 function getQueryClient() {
   // На сервере клиент свой у каждого запроса, в браузере — один на вкладку.
-  if (typeof window === "undefined") return createQueryClient();
-  browserQueryClient ??= createQueryClient();
+  if (typeof window === "undefined") return makeQueryClient();
+  browserQueryClient ??= makeQueryClient();
   return browserQueryClient;
 }
 

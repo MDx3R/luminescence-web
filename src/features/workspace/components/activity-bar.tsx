@@ -14,6 +14,7 @@ import {
   SourcesIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { IndicatorDot } from "@/components/ui/indicator-dot";
 import { graphQueries } from "@/features/graphs/api";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
 import { isGraphEditorPath, isLibraryPath, routes } from "@/lib/routes";
@@ -140,12 +141,7 @@ function SectionButton({ item }: { item: SectionItem }) {
       onClick={handleClick}
     >
       <Icon />
-      {item.badge && (
-        <span
-          aria-hidden
-          className="absolute top-[3px] right-[3px] size-2 rounded-full border-2 border-chrome bg-warning"
-        />
-      )}
+      {item.badge && <IndicatorDot ring="chrome" />}
     </IconButton>
   );
 }
@@ -153,5 +149,5 @@ function SectionButton({ item }: { item: SectionItem }) {
 /** Есть запуск графа, который ждёт решения человека. */
 function useHasWaitingRuns(): boolean {
   const { data } = useQuery(graphQueries.list());
-  return data?.some((graph) => graph.waitingRuns > 0) ?? false;
+  return data?.some((graph) => graph.runs.waiting > 0) ?? false;
 }

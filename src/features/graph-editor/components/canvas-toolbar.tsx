@@ -1,6 +1,8 @@
 "use client";
 
-import { MiniMap, useReactFlow, useViewport } from "@xyflow/react";
+import { useReactFlow, useViewport } from "@xyflow/react";
+import { Minus, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
   AutoLayoutIcon,
@@ -8,28 +10,9 @@ import {
   StageFramesIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
-import type { CanvasNode } from "@/features/graph-editor/model/flow";
+import { CanvasMinimap } from "@/features/graph-editor/components/canvas-minimap";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { cn } from "@/lib/utils";
-
-const MINIMAP_SIZE = { width: 180, height: 38 };
-
-/** Пастельные тона узлов на мини-карте, как в макете. */
-function minimapColor(node: CanvasNode): string {
-  switch (node.type) {
-    case "agent":
-      return "#C7C7F0";
-    case "hilt":
-      return "#EBCB8E";
-    case "tool":
-      return node.data.variant === "group" ? "#B9CDF5" : "#A6D8D2";
-    case "graphInput":
-    case "graphOutput":
-      return "#9BD3B8";
-    case "stageFrame":
-      return "transparent";
-  }
-}
 
 /** Нижняя панель холста: масштаб, раскладка, рамки этапов, легенда, мини-карта. */
 export function CanvasToolbar() {
@@ -41,13 +24,13 @@ export function CanvasToolbar() {
   return (
     <div className="flex h-[51px] shrink-0 items-center gap-1.5 border-t border-border px-3">
       <ZoomButton label="Уменьшить масштаб" onClick={() => zoomOut()}>
-        −
+        <Minus />
       </ZoomButton>
       <span className="min-w-[38px] text-center font-mono text-meta text-muted-foreground">
         {Math.round(zoom * 100)}%
       </span>
       <ZoomButton label="Увеличить масштаб" onClick={() => zoomIn()}>
-        +
+        <Plus />
       </ZoomButton>
       <IconButton
         size="sm"
@@ -70,21 +53,12 @@ export function CanvasToolbar() {
       </IconButton>
       <Legend />
       <div className="flex-1" />
-      <MiniMap<CanvasNode>
-        ariaLabel="Мини-карта"
-        nodeColor={minimapColor}
-        nodeBorderRadius={1}
-        maskColor="rgb(91 91 214 / 0.06)"
-        maskStrokeColor="#5B5BD6"
-        pannable
-        zoomable
-        style={MINIMAP_SIZE}
-        className="static! m-0! overflow-hidden rounded-md border border-border-strong bg-surface"
-      />
+      <CanvasMinimap />
     </div>
   );
 }
 
+/** Кнопки масштаба в рамке, как в макете, в отличие от остальных иконок. */
 function ZoomButton({
   label,
   onClick,
@@ -92,17 +66,17 @@ function ZoomButton({
 }: {
   label: string;
   onClick: () => void;
-  children: string;
+  children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
+    <IconButton
+      size="sm"
+      label={label}
       onClick={onClick}
-      className="size-7 cursor-pointer rounded-md border border-border-strong text-foreground hover:bg-hover"
+      className="border border-border-strong text-foreground"
     >
       {children}
-    </button>
+    </IconButton>
   );
 }
 

@@ -77,7 +77,8 @@ export function GraphCanvas() {
       defaultViewport={DEFAULT_VIEWPORT}
       minZoom={0.25}
       maxZoom={2}
-      // Удаление узлов и рёбер появится вместе с редактированием связей.
+      // Связи пока не редактируются: новые рёбра не тянутся, узлы не удаляются.
+      nodesConnectable={false}
       deleteKeyCode={null}
       aria-label="Холст графа"
       className="bg-chrome"
@@ -85,7 +86,7 @@ export function GraphCanvas() {
       <Background
         variant={BackgroundVariant.Dots}
         gap={18}
-        size={1}
+        size={2}
         color="var(--color-grid-dot)"
       />
     </ReactFlow>
