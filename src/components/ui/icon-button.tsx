@@ -1,0 +1,68 @@
+"use client";
+
+import { cva, type VariantProps } from "class-variance-authority";
+import type { ComponentProps, ReactNode } from "react";
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+const iconButtonVariants = cva(
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-selected:bg-active aria-selected:text-foreground",
+  {
+    variants: {
+      size: {
+        sm: "size-7 [&_svg]:size-4",
+        md: "size-[30px] [&_svg]:size-4",
+        lg: "size-[34px] [&_svg]:size-[18px]",
+      },
+      /** Открытый раздел или включённый режим. */
+      active: {
+        true: "bg-active text-foreground hover:bg-active",
+        false: "",
+      },
+    },
+    defaultVariants: { size: "md", active: false },
+  }
+);
+
+type IconButtonProps = Omit<ComponentProps<typeof TooltipTrigger>, "children"> &
+  VariantProps<typeof iconButtonVariants> & {
+    /** Подпись: показывается в подсказке и служит доступным именем. */
+    label: string;
+    tooltipSide?: ComponentProps<typeof TooltipContent>["side"];
+    tooltipAlign?: ComponentProps<typeof TooltipContent>["align"];
+    children: ReactNode;
+  };
+
+/** Кнопка-иконка с подсказкой: основной вид действий в интерфейсе. */
+function IconButton({
+  label,
+  size,
+  active,
+  tooltipSide = "bottom",
+  tooltipAlign = "center",
+  className,
+  children,
+  ...props
+}: IconButtonProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={label}
+        className={cn(iconButtonVariants({ size, active }), className)}
+        {...props}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side={tooltipSide} align={tooltipAlign}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export { IconButton, iconButtonVariants };

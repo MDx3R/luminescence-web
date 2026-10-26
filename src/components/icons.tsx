@@ -1,0 +1,224 @@
+import type { SVGProps } from "react";
+
+/**
+ * Иконки из макета, которых нет в lucide в нужном начертании.
+ * Общие глифы (стрелки, плюс, поиск, корзина) берутся из lucide-react.
+ */
+type IconProps = SVGProps<SVGSVGElement>;
+
+function Icon({ strokeWidth = 1.7, children, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={24}
+      height={24}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Граф: «Мои агенты». */
+export function GraphIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="9.5" width="5" height="5" rx="1.2" />
+      <rect x="16.5" y="3.5" width="5" height="5" rx="1.2" />
+      <rect x="16.5" y="15.5" width="5" height="5" rx="1.2" />
+      <path d="M7.5 12h4M11.5 12V6h5M11.5 12v6h5" />
+    </Icon>
+  );
+}
+
+/** Карточка пресета ассистента. */
+export function PresetIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <circle cx="9" cy="11" r="2.4" />
+      <path d="M5.6 16.5c.6-1.6 1.9-2.5 3.4-2.5s2.8.9 3.4 2.5M15 9.5h3M15 13h3" />
+    </Icon>
+  );
+}
+
+export function NewPresetIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4.5" width="14" height="15" rx="2" />
+      <circle cx="9" cy="11" r="2.4" />
+      <path d="M5.6 16.5c.6-1.6 1.9-2.5 3.4-2.5s2.8.9 3.4 2.5M20 7v6M17 10h6" />
+    </Icon>
+  );
+}
+
+/** Библиотека агентов и пресетов. */
+export function LibraryIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <path d="M17 14v6M14 17h6" />
+    </Icon>
+  );
+}
+
+/** Источники: раскрытая книга. */
+export function SourcesIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" />
+      <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" />
+    </Icon>
+  );
+}
+
+/** Компоненты графа. */
+export function PaletteIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M12 8v8M8 12h8" />
+    </Icon>
+  );
+}
+
+export function NewAgentIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <circle cx="15" cy="12" r="2.5" />
+      <path d="M8.3 7.2 12.7 10.8M8.3 16.8l4.4-3.6M19 4v5M16.5 6.5h5" />
+    </Icon>
+  );
+}
+
+export function NewChatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M12 8v5M9.5 10.5h5" />
+    </Icon>
+  );
+}
+
+export function ChatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+    </Icon>
+  );
+}
+
+/** Чат с оркестратором, начатый с графа. */
+export function GraphChatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <circle cx="9" cy="10.5" r="1.4" />
+      <circle cx="15" cy="10.5" r="1.4" />
+      <path d="M10.4 10.5h3.2" />
+    </Icon>
+  );
+}
+
+export function DocumentIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4M9 12h6M9 16h6" />
+    </Icon>
+  );
+}
+
+export function FileIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+    </Icon>
+  );
+}
+
+export function UploadSourceIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 3H6v18h12V7z" />
+      <path d="M14 3v4h4M12 17v-6M9.5 13.5 12 11l2.5 2.5" />
+    </Icon>
+  );
+}
+
+/** Группа инструментов: стопка слоёв. */
+export function GroupIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M12 3 3 8l9 5 9-5z" />
+      <path d="m3 13 9 5 9-5" />
+    </Icon>
+  );
+}
+
+export function FitViewIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </Icon>
+  );
+}
+
+export function AutoLayoutIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <rect x="3" y="9" width="5" height="6" rx="1" />
+      <rect x="16" y="9" width="5" height="6" rx="1" />
+      <path d="M8 12h8" />
+    </Icon>
+  );
+}
+
+export function StageFramesIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    </Icon>
+  );
+}
+
+/** Свойства узла: ползунки. */
+export function NodePropertiesIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </Icon>
+  );
+}
+
+/** Чаты с этим графом: история. */
+export function GraphChatsIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </Icon>
+  );
+}
+
+export function SaveAsPresetIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M6 4h12v16l-6-4-6 4z" />
+      <path d="M12 7.5v5M9.5 10h5" />
+    </Icon>
+  );
+}

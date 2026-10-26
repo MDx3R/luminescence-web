@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/base.css" layer(base);
+
+/*
+ * Токены макета v60. Тема только светлая: тёплый off-white, тонкие границы,
+ * моноширинные акценты. Цвета этапов и аватаров приходят из данных.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --text-micro: 10.5px;
+  --text-caption: 11px;
+  --text-meta: 11.5px;
+  --text-label: 12px;
+  --text-ui: 12.5px;
+  --text-body: 13px;
+  --text-title: 13.5px;
+  --text-heading: 14.5px;
+
+  --color-background: #faf9f5;
+  --color-chrome: #f4f3ee;
+  --color-surface: #ffffff;
+  --color-foreground: #1f1e1d;
+  --color-muted-foreground: #66645e;
+  --color-subtle-foreground: #75726b;
+
+  --color-border: #e8e6dc;
+  --color-border-strong: #e3e1d8;
+  --color-input: #dad8ce;
+  --color-separator: #f0eee7;
+  --color-hover: #efede6;
+  --color-active: #e8e6dc;
+
+  --color-accent: #5b5bd6;
+  --color-accent-soft: #eeeefb;
+  --color-accent-ring: #dcdaf6;
+  --color-link: #4a4acf;
+
+  --color-warning: #d97706;
+  --color-warning-soft: #fcefd6;
+  --color-warning-foreground: #8a5a0b;
+  --color-danger: #c92a2a;
+  --color-danger-soft: #fbe4e1;
+  --color-danger-foreground: #a61e1e;
+  --color-danger-icon: #c2410c;
+  --color-success: #2f855a;
+  --color-success-soft: #e3f4ec;
+  --color-unread: #2563eb;
+
+  --color-hilt: #b7791f;
+  --color-group: #2563eb;
+  --color-tool: #0f8a7e;
+  --color-edge: #a8a59b;
+  --color-edge-connection: #b9b6ab;
+  --color-rework: #e8590c;
+  --color-rework-foreground: #b3470a;
+  --color-rework-border: #f5c9a9;
+  --color-approve-foreground: #256d47;
+  --color-approve-border: #b7dec9;
+  --color-grid-dot: #d9d7cd;
+
+  --radius-card: 10px;
+  --shadow-node: 0 1px 2px rgb(31 30 29 / 0.06);
+  --shadow-popover: 0 8px 24px rgb(31 30 29 / 0.12);
+
+  --animate-spin-fast: spin 0.9s linear infinite;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Иконки lucide рисуем тоньше, как в макете. */
+  .lucide {
+    stroke-width: 1.75;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+    }
+  }
+}
