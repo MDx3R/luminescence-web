@@ -8,6 +8,7 @@ import {
   hiddenPortClassName,
   selectionGlow,
 } from "@/features/graph-editor/nodes/node-styles";
+import { getModelOption } from "@/features/models/catalog";
 
 export function AgentNode({ data, selected }: NodeProps<AgentFlowNode>) {
   const presetLine =
@@ -33,7 +34,7 @@ export function AgentNode({ data, selected }: NodeProps<AgentFlowNode>) {
       </div>
       <div className="flex flex-col gap-[3px] border-t border-separator px-2.5 pt-1.5 pb-2 font-mono text-micro text-muted-foreground">
         <span>
-          {data.model} · t {data.temperature}
+          {getModelOption(data.model).shortName} · t {data.temperature}
           {data.interactive && " · интерактивный"}
         </span>
         <span className="truncate">{presetLine}</span>

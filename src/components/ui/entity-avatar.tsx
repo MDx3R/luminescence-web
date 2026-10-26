@@ -7,6 +7,7 @@ const entityAvatarVariants = cva(
   {
     variants: {
       size: {
+        "2xs": "size-[18px] rounded-[5px] text-micro",
         xs: "size-5 rounded-[5px] text-caption",
         sm: "size-[22px] rounded-md text-caption",
         md: "size-6 rounded-md text-label",

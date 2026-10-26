@@ -134,7 +134,7 @@ export const FOLDER_TREE: FolderTree = {
       kind: "chat",
       id: "bibliography-format",
       name: "Как оформить список литературы",
-      lastActivityAt: "2026-10-25T12:05:00+03:00",
+      lastActivityAt: "2026-10-25T14:09:30+03:00",
     },
     {
       kind: "chat",

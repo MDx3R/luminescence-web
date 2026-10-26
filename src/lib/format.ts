@@ -1,0 +1,60 @@
+const ONE_DECIMAL = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const TWO_DECIMALS = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const INTEGER = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+const CLOCK = new Intl.DateTimeFormat("ru-RU", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Moscow",
+});
+
+/** Целое с разрядами: «18 400». */
+export function formatInteger(value: number): string {
+  return INTEGER.format(value);
+}
+
+/** Число с одним знаком после запятой: «18,4». */
+export function formatOneDecimal(value: number): string {
+  return ONE_DECIMAL.format(value);
+}
+
+/** Тысячи с одним знаком: «18,4 тыс.». */
+export function formatThousands(value: number): string {
+  return `${formatOneDecimal(value / 1000)} тыс.`;
+}
+
+/** Длительность с десятыми: «14,0 с». */
+export function formatSeconds(ms: number): string {
+  return `${ONE_DECIMAL.format(ms / 1000)} с`;
+}
+
+/** Длительность в целых секундах: «14 с». */
+export function formatWholeSeconds(ms: number): string {
+  return `${INTEGER.format(Math.round(ms / 1000))} с`;
+}
+
+/** Стоимость в рублях: «2,1 ₽». */
+export function formatRubles(value: number): string {
+  return `${ONE_DECIMAL.format(value)} ₽`;
+}
+
+/** Время суток по Москве: «14:02». */
+export function formatClock(at: string): string {
+  return CLOCK.format(Date.parse(at));
+}
+
+/** Релевантность фрагмента: «0,91». */
+export function formatRelevance(value: number): string {
+  return TWO_DECIMALS.format(value);
+}
+
+/** Доля в процентах для легенды: «58%», мелкие доли — «<1%». */
+export function formatShare(part: number, total: number): string {
+  const share = part / total;
+  return share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`;
+}

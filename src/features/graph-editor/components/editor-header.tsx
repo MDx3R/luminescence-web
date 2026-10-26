@@ -3,7 +3,6 @@
 import {
   ChevronDown,
   Folder,
-  PanelLeft,
   PanelRight,
   Play,
   Redo2,
@@ -24,8 +23,8 @@ import { hasIssue } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { useGraphSummary } from "@/features/graphs/hooks";
 import { describeGraph } from "@/features/graphs/summary";
+import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 import { cn } from "@/lib/utils";
-import { useWorkspaceStore } from "@/stores/workspace";
 
 /** Шапка редактора: название, сохранение версии, папка и запуск. */
 export function EditorHeader() {
@@ -38,8 +37,6 @@ export function EditorHeader() {
   const toggleInspector = useEditorStore((state) => state.toggleInspector);
   const hasIssues = useEditorStore((state) => state.nodes.some(hasIssue));
   useSaveShortcut(save);
-  const sidebarOpen = useWorkspaceStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
 
   const summary = useGraphSummary(graphId);
 
@@ -49,15 +46,7 @@ export function EditorHeader() {
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
-      <IconButton
-        label={
-          sidebarOpen ? "Скрыть боковую панель" : "Показать боковую панель"
-        }
-        aria-pressed={sidebarOpen}
-        onClick={toggleSidebar}
-      >
-        <PanelLeft />
-      </IconButton>
+      <SidebarToggle />
       <ToolbarDivider />
       <Tooltip>
         <TooltipTrigger

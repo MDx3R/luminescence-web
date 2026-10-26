@@ -242,3 +242,45 @@ export function SaveAsPresetIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Карта запроса: ход ответа узлами. */
+export function RequestMapIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <circle cx="6" cy="5" r="2" />
+      <circle cx="6" cy="19" r="2" />
+      <circle cx="18" cy="12" r="2" />
+      <path d="M6 7v10M8 5.8l8.2 5M8 18.2l8.2-5" />
+    </Icon>
+  );
+}
+
+/** Режим Auto: модель подбирается под запрос. */
+export function AutoModelIcon(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <path d="M12 2.5 13.9 9 20.5 11 13.9 13 12 19.5 10.1 13 3.5 11 10.1 9z" />
+      <path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+    </Icon>
+  );
+}
+
+/** Сохранить ответ как источник: книга с плюсом. */
+export function SaveAsSourceIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" />
+      <path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5V11M17 14v6M14 17h6" />
+    </Icon>
+  );
+}
+
+/** Документ библиотеки в ссылках ответа. */
+export function LibraryDocumentIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+    </Icon>
+  );
+}
