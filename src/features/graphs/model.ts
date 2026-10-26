@@ -1,3 +1,4 @@
+import type { ModelChoice } from "@/features/models/catalog";
 import type { AvatarColor } from "@/lib/avatar";
 
 export type Position = { x: number; y: number };
@@ -30,7 +31,7 @@ export type AgentNode = {
   role: string;
   initial: string;
   avatar: AvatarColor;
-  model: string;
+  model: ModelChoice;
   temperature: number;
   interactive: boolean;
   /** Поля, изменённые относительно пресета. */

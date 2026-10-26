@@ -15,6 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +51,7 @@ export function PresetsPanel() {
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-medium">{preset.name}</span>
               <span className="truncate text-caption text-subtle-foreground">
-                {preset.category} · {preset.model}
+                {preset.category} · {getModelOption(preset.model).shortName}
               </span>
             </span>
             {preset.published && (

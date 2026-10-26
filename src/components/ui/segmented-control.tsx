@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 type SegmentedControlProps<Value extends string> = {
   label: string;
-  options: readonly { value: Value; label: string }[];
+  /** С описанием вариант становится двухстрочным: название и пояснение. */
+  options: readonly { value: Value; label: string; description?: string }[];
   value: Value;
   onValueChange: (value: Value) => void;
   className?: string;
@@ -38,9 +39,23 @@ function SegmentedControl<Value extends string>({
         <Toggle<Value>
           key={option.value}
           value={option.value}
-          className="cursor-pointer truncate rounded-[5px] p-1 text-meta text-muted-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-node"
+          className={cn(
+            "cursor-pointer truncate rounded-[5px] text-muted-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-node",
+            option.description
+              ? "flex flex-col items-start px-2.5 py-1.5 text-left text-foreground"
+              : "p-1 text-meta"
+          )}
         >
-          {option.label}
+          {option.description ? (
+            <>
+              <span className="text-ui font-medium">{option.label}</span>
+              <span className="text-caption text-subtle-foreground">
+                {option.description}
+              </span>
+            </>
+          ) : (
+            option.label
+          )}
         </Toggle>
       ))}
     </ToggleGroup>

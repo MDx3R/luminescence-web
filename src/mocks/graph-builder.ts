@@ -87,7 +87,7 @@ function agentFromPreset(
     initial: preset.initial,
     avatar: preset.avatar,
     model: preset.model,
-    temperature: 0.3,
+    temperature: preset.config.temperature,
     interactive: false,
     presetOverrides: [],
   };
