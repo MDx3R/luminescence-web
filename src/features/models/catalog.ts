@@ -13,24 +13,28 @@ export type ModelOption = {
   description: string;
 };
 
-const MODELS: Record<ModelChoice, Omit<ModelOption, "id">> = {
+const MODELS: Record<ModelChoice, ModelOption> = {
   auto: {
+    id: "auto",
     name: "Auto",
     shortName: "Auto",
     description:
       "Подбирает модель под каждый запрос: сложность, инструменты, бюджет",
   },
   "opus-5.5": {
+    id: "opus-5.5",
     name: "Claude Opus 5.5",
     shortName: "Opus 5.5",
     description: "Сложные рассуждения и длинные тексты · медленнее",
   },
   "sonnet-5.5": {
+    id: "sonnet-5.5",
     name: "Claude Sonnet 5.5",
     shortName: "Sonnet 5.5",
     description: "Баланс качества и скорости",
   },
   "haiku-5.5": {
+    id: "haiku-5.5",
     name: "Claude Haiku 5.5",
     shortName: "Haiku 5.5",
     description: "Быстрые короткие ответы · дешевле",
@@ -38,12 +42,15 @@ const MODELS: Record<ModelChoice, Omit<ModelOption, "id">> = {
 };
 
 /** Порядок в меню выбора: Auto, затем от сильной модели к быстрой. */
-export const MODEL_OPTIONS: readonly ModelOption[] = (
-  Object.keys(MODELS) as ModelChoice[]
-).map((id) => ({ id, ...MODELS[id] }));
+export const MODEL_OPTIONS: readonly ModelOption[] = [
+  MODELS.auto,
+  MODELS["opus-5.5"],
+  MODELS["sonnet-5.5"],
+  MODELS["haiku-5.5"],
+];
 
 export function getModelOption(id: ModelChoice): ModelOption {
-  return { id, ...MODELS[id] };
+  return MODELS[id];
 }
 
 export function isModelChoice(value: unknown): value is ModelChoice {

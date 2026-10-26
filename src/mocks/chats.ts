@@ -1,4 +1,5 @@
 import type { ChatTranscript, CitedSource } from "@/features/chats/model";
+import { PRESETS } from "@/mocks/presets";
 
 const CITED = {
   gost: {
@@ -282,6 +283,23 @@ const BIBLIOGRAPHY_CHAT: ChatTranscript = {
 
 /** Переписка демо-чатов; остальные чаты пока пустые. */
 export const CHAT_TRANSCRIPTS: ChatTranscript[] = [BIBLIOGRAPHY_CHAT];
+
+/** Переписка чата; новый чат — пресет по умолчанию, вся библиотека, пусто. */
+export function findTranscript(chatId: string): ChatTranscript {
+  const found = CHAT_TRANSCRIPTS.find(
+    (transcript) => transcript.chatId === chatId
+  );
+  if (found) return found;
+  const preset = PRESETS.find((candidate) => candidate.isDefault);
+  if (!preset) throw new Error("Нет пресета по умолчанию");
+  return {
+    chatId,
+    presetId: preset.id,
+    sources: { mode: "library", scopeIds: [], tags: [], sourceIds: [] },
+    attachedSourceIds: [],
+    messages: [],
+  };
+}
 
 /** Что «распознаёт» демо-голосовой ввод. */
 export const VOICE_TRANSCRIPT =

@@ -30,7 +30,7 @@ export function formatThousands(value: number): string {
 
 /** Длительность с десятыми: «14,0 с». */
 export function formatSeconds(ms: number): string {
-  return `${ONE_DECIMAL.format(ms / 1000)} с`;
+  return `${formatOneDecimal(ms / 1000)} с`;
 }
 
 /** Длительность в целых секундах: «14 с». */
@@ -46,6 +46,11 @@ export function formatRubles(value: number): string {
 /** Время суток по Москве: «14:02». */
 export function formatClock(at: string): string {
   return CLOCK.format(Date.parse(at));
+}
+
+/** Таймер записи: «0:07», «1:05». */
+export function formatTimer(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 /** Релевантность фрагмента: «0,91». */

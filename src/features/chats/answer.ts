@@ -5,7 +5,15 @@ import type {
   CitedSource,
   FinishedAnswer,
   SourceHit,
+  TokenShare,
 } from "@/features/chats/model";
+import {
+  CALL_FORMS,
+  ERROR_FORMS,
+  ITERATION_FORMS,
+  STEP_FORMS,
+  TOOL_FORMS,
+} from "@/features/chats/word-forms";
 import { describeAnswerModel } from "@/features/models/catalog";
 import {
   formatOneDecimal,
@@ -35,8 +43,8 @@ export function stepKinds(message: AssistantMessage): AnswerStepKind[] {
 export function describeSteps(message: AssistantMessage): string {
   const tools = message.steps.filter(isToolStep).length;
   return [
-    formatCount(message.steps.length, ["шаг", "шага", "шагов"]),
-    formatCount(tools, ["инструмент", "инструмента", "инструментов"]),
+    formatCount(message.steps.length, STEP_FORMS),
+    formatCount(tools, TOOL_FORMS),
     message.status === "streaming"
       ? "идёт"
       : formatSeconds(answerDuration(message)),
@@ -69,6 +77,11 @@ export type AnswerUsage = {
   costRub: number | null;
 };
 
+/** Сумма токенов по статьям входа или выхода. */
+export function sumTokens(shares: TokenShare[]): number {
+  return shares.reduce((total, share) => total + share.tokens, 0);
+}
+
 export function answerUsage(message: AssistantMessage): AnswerUsage {
   if (message.status === "streaming") {
     return {
@@ -77,11 +90,9 @@ export function answerUsage(message: AssistantMessage): AnswerUsage {
       costRub: null,
     };
   }
-  const sum = (shares: { tokens: number }[]) =>
-    shares.reduce((total, share) => total + share.tokens, 0);
   return {
-    inputTokens: sum(message.generation.input),
-    outputTokens: sum(message.generation.output),
+    inputTokens: sumTokens(message.generation.input),
+    outputTokens: sumTokens(message.generation.output),
     costRub: message.generation.costRub,
   };
 }
@@ -128,31 +139,23 @@ export function generationSummary(message: FinishedAnswer): {
   kpis: Metric[];
 } {
   const { generation } = message;
-  const usage = answerUsage(message);
-  const outputTokens = usage.outputTokens ?? 0;
+  const inputTokens = sumTokens(generation.input);
+  const outputTokens = sumTokens(generation.output);
   const calls = toolCallCount(message);
   return {
     headline: `${describeAnswerModel(message.modelChoice, message.model, {
       full: true,
-    })} · ${formatCount(generation.iterations, [
-      "итерация",
-      "итерации",
-      "итераций",
-    ])} модели`,
+    })} · ${formatCount(generation.iterations, ITERATION_FORMS)} модели`,
     kpis: [
       {
         label: "Токены",
-        value: formatThousands(usage.inputTokens + outputTokens),
-        note: `вход ${formatOneDecimal(usage.inputTokens / 1000)} · выход ${formatOneDecimal(outputTokens / 1000)}`,
+        value: formatThousands(inputTokens + outputTokens),
+        note: `вход ${formatOneDecimal(inputTokens / 1000)} · выход ${formatOneDecimal(outputTokens / 1000)}`,
       },
       {
         label: "Инструменты",
-        value: formatCount(calls, ["вызов", "вызова", "вызовов"]),
-        note: formatCount(generation.toolErrors, [
-          "ошибка",
-          "ошибки",
-          "ошибок",
-        ]),
+        value: formatCount(calls, CALL_FORMS),
+        note: formatCount(generation.toolErrors, ERROR_FORMS),
       },
       {
         label: "Источники",

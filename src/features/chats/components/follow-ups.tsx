@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { SaveAsSourceIcon } from "@/components/icons";
 import { Spinner } from "@/components/ui/spinner";
@@ -33,6 +33,12 @@ export function FollowUps({
   onAsk: (question: string) => void;
 }) {
   const [saveState, setSaveState] = useSaveDemo();
+  // Нажатая кнопка исчезает: фокус переходит на строку статуса.
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const saving = saveState === "saving";
+  useEffect(() => {
+    if (saving) statusRef.current?.focus();
+  }, [saving]);
   const asks = questions.slice(0, savableAs ? MAX_ACTIONS - 1 : MAX_ACTIONS);
   const count = asks.length + (savableAs ? 1 : 0);
   if (count === 0) return null;
@@ -55,49 +61,52 @@ export function FollowUps({
       ))}
       {savableAs && (
         <FollowUpItem last>
-          {saveState === "idle" ? (
-            <Tooltip>
-              <TooltipTrigger
-                onClick={() => setSaveState("saving")}
-                className={followUpRowClassName}
+          {/* Область озвучки есть до нажатия, иначе смену статуса не прочтут. */}
+          <div aria-live="polite">
+            {saveState === "idle" ? (
+              <Tooltip>
+                <TooltipTrigger
+                  onClick={() => setSaveState("saving")}
+                  className={followUpRowClassName}
+                >
+                  <SaveAsSourceIcon className="size-3.5 text-source" />
+                  Сохранить как источник
+                </TooltipTrigger>
+                <TooltipContent>
+                  Ассистент соберёт ответ в Markdown и добавит его в источники
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <p
+                ref={statusRef}
+                tabIndex={-1}
+                className={cn(
+                  followUpRowClassName,
+                  "cursor-default text-muted-foreground outline-none hover:bg-transparent"
+                )}
               >
-                <SaveAsSourceIcon className="size-3.5 text-source" />
-                Сохранить как источник
-              </TooltipTrigger>
-              <TooltipContent>
-                Ассистент соберёт ответ в Markdown и добавит его в источники
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            <p
-              role="status"
-              className={cn(
-                followUpRowClassName,
-                "cursor-default text-muted-foreground hover:bg-transparent"
-              )}
-            >
-              {saveState === "saving" ? (
-                <>
-                  <Spinner className="text-source" />
-                  Собираю Markdown…
-                </>
-              ) : (
-                <>
-                  <Check
-                    aria-hidden
-                    className="size-3.5 text-success"
-                    strokeWidth={2.2}
-                  />
-                  <span>
-                    Сохранено в источники ·{" "}
-                    <span className="font-mono text-meta text-foreground">
-                      {savableAs}
+                {saveState === "saving" ? (
+                  <>
+                    <Spinner className="text-source" />
+                    Собираю Markdown…
+                  </>
+                ) : (
+                  <>
+                    <Check
+                      aria-hidden
+                      className="size-3.5 stroke-[2.2] text-success"
+                    />
+                    <span>
+                      Сохранено в источники ·{" "}
+                      <span className="font-mono text-meta text-foreground">
+                        {savableAs}
+                      </span>
                     </span>
-                  </span>
-                </>
-              )}
-            </p>
-          )}
+                  </>
+                )}
+              </p>
+            )}
+          </div>
         </FollowUpItem>
       )}
     </ul>

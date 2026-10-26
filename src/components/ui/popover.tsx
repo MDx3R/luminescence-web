@@ -18,11 +18,10 @@ type PopoverContentProps = PopoverPrimitive.Popup.Props &
     "anchor" | "side" | "align" | "sideOffset"
   >;
 
-/** Окно над полем ввода: выбор источников и подобные диалоги. */
 function PopoverContent({
   className,
   anchor,
-  side = "top",
+  side = "bottom",
   align = "start",
   sideOffset = 8,
   ...props

@@ -20,8 +20,8 @@ import { cn } from "@/lib/utils";
 
 /** Сколько строк списка видно до «Показать ещё». */
 const VISIBLE_ROWS = 5;
-/** Сколько тегов видно до «+ ещё N»: около двух рядов окна. */
-const VISIBLE_TAGS = 7;
+/** Сколько тегов видно до «+ ещё N»: два ряда окна. */
+const VISIBLE_TAGS = 4;
 
 /**
  * Выбор «Выбранные»: области знаний, теги и документы. Выбор объединяется,
@@ -40,6 +40,16 @@ export function SelectionEditor({
   const toggleItem = useChatStore((state) => state.toggleSelectionItem);
   const [query, setQuery] = useState("");
   const [onlyMatched, setOnlyMatched] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<GroupId, boolean>>({
+    scopes: true,
+    tags: true,
+    sources: true,
+  });
+  const groupProps = (id: GroupId) => ({
+    open: openGroups[id],
+    onOpenChange: (open: boolean) =>
+      setOpenGroups((groups) => ({ ...groups, [id]: open })),
+  });
 
   const matches = (text: string) =>
     text.toLowerCase().includes(query.trim().toLowerCase());
@@ -77,7 +87,7 @@ export function SelectionEditor({
                   onClick={() => toggleItem(chip.item)}
                   className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded"
                 >
-                  <X aria-hidden className="size-2.5" strokeWidth={3} />
+                  <X aria-hidden className="size-2.5 stroke-3" />
                 </button>
               </li>
             ))}
@@ -98,6 +108,7 @@ export function SelectionEditor({
       </div>
       <div className="flex max-h-[330px] min-h-0 shrink flex-col gap-1.5 overflow-y-auto px-1.5 pb-2">
         <Group
+          {...groupProps("scopes")}
           title="Области знаний"
           meta={groupMeta(selection.scopeIds.length, scopes.length, "выбрано")}
           empty={scopeRows.length === 0}
@@ -117,6 +128,7 @@ export function SelectionEditor({
           </CollapsedRows>
         </Group>
         <Group
+          {...groupProps("tags")}
           title="Теги"
           meta={groupMeta(selection.tags.length, tags.length, "выбрано")}
           empty={tagRows.length === 0}
@@ -129,6 +141,7 @@ export function SelectionEditor({
           />
         </Group>
         <Group
+          {...groupProps("sources")}
           title="Документы"
           meta={groupMeta(matched.length, sources.length, "попало")}
           empty={sourceRows.length === 0}
@@ -141,7 +154,11 @@ export function SelectionEditor({
             <button
               type="button"
               aria-pressed={onlyMatched}
-              onClick={() => setOnlyMatched(!onlyMatched)}
+              onClick={() => {
+                setOnlyMatched(!onlyMatched);
+                // Отфильтрованный список должен быть виден сразу.
+                groupProps("sources").onOpenChange(true);
+              }}
               className={cn(
                 "h-[22px] shrink-0 cursor-pointer rounded-[5px] border border-border-strong px-[7px] text-caption text-muted-foreground hover:bg-hover",
                 onlyMatched && "border-accent-border bg-accent-soft text-link"
@@ -221,7 +238,11 @@ function selectionChips(
   ];
 }
 
+type GroupId = "scopes" | "tags" | "sources";
+
 function Group({
+  open,
+  onOpenChange,
   title,
   meta,
   empty,
@@ -229,6 +250,8 @@ function Group({
   action,
   children,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   title: string;
   meta: string;
   empty: boolean;
@@ -236,7 +259,6 @@ function Group({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(true);
   const bodyId = useId();
 
   return (
@@ -246,7 +268,7 @@ function Group({
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
-          onClick={() => setOpen(!open)}
+          onClick={() => onOpenChange(!open)}
           className="flex flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-[5px] text-left hover:bg-hover"
         >
           <ChevronRight
@@ -256,7 +278,7 @@ function Group({
               open && "rotate-90"
             )}
           />
-          <h4 className="text-label font-semibold">{title}</h4>
+          <span className="text-label font-semibold">{title}</span>
           <span className="text-caption text-subtle-foreground">{meta}</span>
         </button>
         {action}

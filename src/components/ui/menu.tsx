@@ -22,8 +22,8 @@ type MenuContentProps = MenuPrimitive.Popup.Props &
 function MenuContent({
   className,
   anchor,
-  side = "top",
-  align = "end",
+  side = "bottom",
+  align = "start",
   sideOffset = 8,
   ...props
 }: MenuContentProps) {
@@ -68,10 +68,11 @@ function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
 /** Вариант с галочкой справа; выбранный подсвечен фоном. Выбор закрывает меню. */
 function MenuRadioItem({
   className,
+  indicatorClassName,
   closeOnClick = true,
   children,
   ...props
-}: MenuPrimitive.RadioItem.Props) {
+}: MenuPrimitive.RadioItem.Props & { indicatorClassName?: string }) {
   return (
     <MenuPrimitive.RadioItem
       closeOnClick={closeOnClick}
@@ -79,17 +80,20 @@ function MenuRadioItem({
       {...props}
     >
       {children}
-      <MenuPrimitive.RadioItemIndicator className="ml-auto inline-flex self-start pt-0.5 text-accent">
-        <Check className="size-[15px]" strokeWidth={2.2} />
+      <MenuPrimitive.RadioItemIndicator
+        className={cn("ml-auto inline-flex text-accent", indicatorClassName)}
+      >
+        <Check className="size-[15px] stroke-[2.2]" />
       </MenuPrimitive.RadioItemIndicator>
     </MenuPrimitive.RadioItem>
   );
 }
 
-function MenuSeparator({ className }: { className?: string }) {
+function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator
       className={cn("mx-0.5 my-1 h-px bg-separator", className)}
+      {...props}
     />
   );
 }

@@ -8,7 +8,10 @@ import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 
-/** Пресеты в меню: выбор начинает ассистента чата заново с пресета. */
+/**
+ * Пресеты в меню: выбор начинает ассистента чата заново с пресета. Один
+ * список на два меню — в поле ввода и во вкладке «Ассистент» панели.
+ */
 export function PresetOptions() {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const presetId = useChatStore((state) => state.assistant.presetId);

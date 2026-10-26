@@ -1,7 +1,7 @@
 "use client";
 
-import { Copy, Info, RotateCw } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, Info, RotateCw } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { answerDuration, answerPlainText } from "@/features/chats/answer";
 import { AnswerBody } from "@/features/chats/components/answer-body";
+import { COMPOSER_INPUT_ID } from "@/features/chats/components/composer";
 import { FollowUps } from "@/features/chats/components/follow-ups";
 import { GenerationInfo } from "@/features/chats/components/generation-info";
 import { ReasoningBlock } from "@/features/chats/components/reasoning-block";
@@ -40,7 +41,7 @@ export function AssistantMessageView({
   );
   const setMapMessage = useChatStore((state) => state.setMapMessage);
   const showOnMap = useChatStore((state) => state.showOnMap);
-  const setDraft = useChatStore((state) => state.setDraft);
+  const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
     <article
@@ -64,7 +65,10 @@ export function AssistantMessageView({
         <FinishedAnswerFooter
           message={message}
           defaultInfoOpen={defaultInfoOpen}
-          onAsk={setDraft}
+          onAsk={(question) => {
+            appendToDraft(question);
+            document.getElementById(COMPOSER_INPUT_ID)?.focus();
+          }}
         />
       )}
     </article>
@@ -87,6 +91,7 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
       <Tooltip>
         <TooltipTrigger
           render={<span />}
+          tabIndex={0}
           className="rounded bg-separator px-1.5 py-px font-mono text-caption"
         >
           {auto ? `Auto · ${model.shortName}` : model.shortName}
@@ -123,20 +128,12 @@ function FinishedAnswerFooter({
   return (
     <>
       <div className="-ml-1.5 flex items-center gap-0.5">
-        <IconButton
-          size="sm"
-          label="Копировать"
-          onClick={() =>
-            void navigator.clipboard.writeText(answerPlainText(message))
-          }
-        >
-          <Copy />
-        </IconButton>
-        <IconButton size="sm" label="Ответить заново">
+        <CopyButton text={answerPlainText(message)} />
+        <IconButton size="action" label="Ответить заново">
           <RotateCw />
         </IconButton>
         <IconButton
-          size="sm"
+          size="action"
           label="Сведения о генерации"
           active={infoOpen}
           aria-expanded={infoOpen}
@@ -154,5 +151,44 @@ function FinishedAnswerFooter({
         onAsk={onAsk}
       />
     </>
+  );
+}
+
+/** Сколько держится отметка «Скопировано». */
+const COPIED_MS = 1500;
+
+/** Копирует ответ и коротко показывает, получилось ли. */
+function CopyButton({ text }: { text: string }) {
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => setResult(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setResult("copied");
+    } catch {
+      setResult("failed");
+    }
+  }
+
+  return (
+    <IconButton
+      size="action"
+      label={
+        result === "copied"
+          ? "Скопировано"
+          : result === "failed"
+            ? "Не удалось скопировать"
+            : "Копировать"
+      }
+      onClick={() => void copy()}
+    >
+      {result === "copied" ? <Check className="text-success" /> : <Copy />}
+    </IconButton>
   );
 }

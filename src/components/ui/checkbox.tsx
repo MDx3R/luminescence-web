@@ -22,8 +22,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       <CheckboxPrimitive.Indicator className="flex items-center justify-center">
         <Check
           aria-hidden
-          className="hidden size-2.5 text-surface group-data-checked/checkbox:block"
-          strokeWidth={3.5}
+          className="hidden size-2.5 stroke-[3.5] text-surface group-data-checked/checkbox:block"
         />
         <span
           aria-hidden

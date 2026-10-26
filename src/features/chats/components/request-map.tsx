@@ -8,7 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { answerMetrics, isToolStep } from "@/features/chats/answer";
+import { answerMetrics, citedHits, isToolStep } from "@/features/chats/answer";
 import { CitationNumber } from "@/features/chats/components/citation";
 import { STEP_STYLE } from "@/features/chats/components/step-style";
 import type {
@@ -16,6 +16,7 @@ import type {
   AssistantMessage,
   ChatMessage,
   SourceHit,
+  UserMessage,
 } from "@/features/chats/model";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { formatRelevance, formatSeconds } from "@/lib/format";
@@ -35,7 +36,7 @@ export function RequestMap() {
     );
   }
   const { answer, query } = found;
-  const cited = answer.hits.filter((hit) => hit.citation !== undefined);
+  const cited = citedHits(answer);
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-3.5 pb-5">
@@ -88,8 +89,8 @@ function findAnswer(
   if (!answer || answer.role !== "assistant") return null;
   const query = messages
     .slice(0, index)
-    .findLast((message) => message.role === "user");
-  return { answer, query: query?.role === "user" ? query.text : "" };
+    .findLast((message): message is UserMessage => message.role === "user");
+  return { answer, query: query?.text ?? "" };
 }
 
 function MapSection({
@@ -134,7 +135,7 @@ function StepTimeline({ steps }: { steps: AnswerStep[] }) {
                     )
                 )}
               >
-                <Icon className="size-3.5" strokeWidth={1.9} />
+                <Icon className="size-3.5 stroke-[1.9]" />
               </span>
               {index < steps.length - 1 && (
                 <span className="min-h-2.5 w-[1.5px] flex-1 bg-border" />
@@ -145,7 +146,7 @@ function StepTimeline({ steps }: { steps: AnswerStep[] }) {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenIndex(open ? null : index)}
-                className="-mx-1.5 -mt-px flex w-[calc(100%+12px)] cursor-pointer flex-col gap-0.5 rounded-md px-1.5 py-[3px] text-left hover:bg-hover"
+                className="-mt-px -ml-1.5 flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-1.5 py-[3px] text-left hover:bg-hover"
               >
                 <span className="flex w-full items-center gap-1.5">
                   <span
@@ -194,6 +195,8 @@ function FoundSource({ hit }: { hit: SourceHit }) {
         <Tooltip>
           <TooltipTrigger
             render={<span />}
+            role="img"
+            tabIndex={0}
             aria-label="Просмотрен, в ответе не использован"
             className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-dashed border-input text-micro text-subtle-foreground"
           >

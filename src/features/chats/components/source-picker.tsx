@@ -13,7 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { composerChipClassName } from "@/features/chats/components/composer-chip";
+import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { SelectionEditor } from "@/features/chats/components/selection-editor";
 import type { SourceSelection } from "@/features/chats/model";
 import {
@@ -22,12 +22,14 @@ import {
   selectionSize,
 } from "@/features/chats/source-selection";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
+import {
+  DOCUMENT_FORMS,
+  ITEM_FORMS,
+  SOURCE_FORMS,
+} from "@/features/chats/word-forms";
 import { sourceQueries } from "@/features/sources/api";
 import { formatCount } from "@/lib/plural";
 import { cn } from "@/lib/utils";
-
-const SOURCE_FORMS = ["источник", "источника", "источников"] as const;
-const ITEM_FORMS = ["пункт", "пункта", "пунктов"] as const;
 
 /**
  * Где ассистент ищет источники: вся библиотека или выбранные области, теги
@@ -64,22 +66,25 @@ export function SourcePicker({
 
   return (
     <Popover>
-      <PopoverTrigger
-        aria-label={
+      <ComposerChip
+        render={<PopoverTrigger />}
+        aria-label={`Источники: ${triggerLabel}`}
+        tooltip={
           library
             ? "Источники: вся библиотека"
-            : `Источники: ${formatCount(matched.length, ["документ", "документа", "документов"])}`
+            : `Источники: ${formatCount(matched.length, DOCUMENT_FORMS)}`
         }
-        className={cn(
-          composerChipClassName,
-          empty ? "text-caution" : "text-muted-foreground"
-        )}
+        className={empty ? "text-caution" : "text-muted-foreground"}
       >
         <LayersIcon className="size-3.5 text-source" />
         <span className="truncate">{triggerLabel}</span>
         <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent anchor={anchor} className="max-h-[600px] w-[384px]">
+      </ComposerChip>
+      <PopoverContent
+        anchor={anchor}
+        side="top"
+        className="max-h-[600px] w-[384px]"
+      >
         <div className="flex shrink-0 flex-col gap-2.5 border-b border-separator p-3 pb-2.5">
           <div className="flex items-baseline gap-2">
             <PopoverTitle className="shrink-0">

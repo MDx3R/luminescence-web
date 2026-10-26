@@ -7,6 +7,7 @@ import {
   formatRubles,
   formatSeconds,
   formatShare,
+  formatTimer,
   formatThousands,
   formatWholeSeconds,
 } from "@/lib/format";
@@ -26,6 +27,11 @@ describe("format", () => {
     expect(formatSeconds(14000)).toBe("14,0 с");
     expect(formatSeconds(300)).toBe("0,3 с");
     expect(formatWholeSeconds(13600)).toBe("14 с");
+  });
+
+  it("formats the recording timer", () => {
+    expect(formatTimer(7)).toBe("0:07");
+    expect(formatTimer(65)).toBe("1:05");
   });
 
   it("formats the time of day in Moscow", () => {

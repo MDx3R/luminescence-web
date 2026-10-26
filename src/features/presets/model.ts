@@ -50,10 +50,10 @@ export const CONTEXT_LABEL: Record<ContextStrategy, string> = {
   "sliding-window": "скользящее окно",
 };
 
-export function isReasoningDepth(value: string): value is ReasoningDepth {
-  return Object.hasOwn(REASONING_LABEL, value);
+export function isReasoningDepth(value: unknown): value is ReasoningDepth {
+  return typeof value === "string" && Object.hasOwn(REASONING_LABEL, value);
 }
 
-export function isContextStrategy(value: string): value is ContextStrategy {
-  return Object.hasOwn(CONTEXT_LABEL, value);
+export function isContextStrategy(value: unknown): value is ContextStrategy {
+  return typeof value === "string" && Object.hasOwn(CONTEXT_LABEL, value);
 }

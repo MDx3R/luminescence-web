@@ -16,6 +16,8 @@ const iconButtonVariants = cva(
     variants: {
       size: {
         xs: "size-[22px] [&_svg]:size-3.5",
+        /** Действия под сообщением чата. */
+        action: "size-[26px] [&_svg]:size-[15px]",
         sm: "size-7 [&_svg]:size-4",
         md: "size-[30px] [&_svg]:size-4",
         lg: "size-[34px] [&_svg]:size-[18px]",

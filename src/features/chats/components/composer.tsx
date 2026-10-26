@@ -4,6 +4,7 @@ import { ArrowUp, Mic, Paperclip } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import { transcribeVoice } from "@/features/chats/api";
 import { ModelMenu } from "@/features/chats/components/model-menu";
 import { PresetMenu } from "@/features/chats/components/preset-menu";
@@ -11,6 +12,9 @@ import { SourcePicker } from "@/features/chats/components/source-picker";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { cn } from "@/lib/utils";
+
+/** id поля ввода: «Что дальше» возвращает в него фокус. */
+export const COMPOSER_INPUT_ID = "chat-composer-input";
 
 /**
  * Поле ввода: текст, голос, источники ответа, пресет и модель. Enter
@@ -38,22 +42,28 @@ export function Composer() {
           event.preventDefault();
           send();
         }}
-        className="mx-auto max-w-[720px] rounded-xl border border-input bg-surface shadow-composer"
+        className="mx-auto max-w-[720px] rounded-xl border border-input bg-surface shadow-composer focus-within:border-accent-border"
       >
         <label className="block px-3.5 pt-2.5 pb-1">
           <span className="sr-only">Сообщение ассистенту</span>
           <textarea
+            id={COMPOSER_INPUT_ID}
             rows={2}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
+              // Enter, подтверждающий ввод через IME, не отправляет.
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
                 event.preventDefault();
                 send();
               }
             }}
             placeholder="Спросите что-нибудь… # — документ или источник"
-            className="w-full resize-none bg-transparent text-title leading-normal outline-none placeholder:text-subtle-foreground focus-visible:outline-none"
+            className="w-full resize-none bg-transparent text-title leading-normal outline-none placeholder:text-subtle-foreground"
           />
         </label>
         {recording && (
@@ -69,16 +79,17 @@ export function Composer() {
           <SourcePicker anchor={formRef} />
           <div className="flex-1" />
           <PresetMenu anchor={formRef} />
-          <span aria-hidden className="h-4 w-px shrink-0 bg-border-strong" />
+          <ToolbarDivider className="mx-0 h-4" />
           <ModelMenu />
           <IconButton
             label={recording ? "Остановить и вставить текст" : "Голосовой ввод"}
             tooltipSide="top"
             active={recording}
             aria-pressed={recording}
-            onClick={() =>
-              recording ? void finishRecording() : setRecording(true)
-            }
+            onClick={() => {
+              if (recording) void finishRecording();
+              else setRecording(true);
+            }}
             className={cn(recording && "text-recording hover:text-recording")}
           >
             <Mic />
@@ -89,7 +100,7 @@ export function Composer() {
             tooltipSide="top"
             className="rounded-lg bg-foreground text-background hover:bg-foreground/85 hover:text-background"
           >
-            <ArrowUp strokeWidth={2.2} />
+            <ArrowUp className="stroke-[2.2]" />
           </IconButton>
         </div>
       </form>

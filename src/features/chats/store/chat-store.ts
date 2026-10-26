@@ -22,7 +22,6 @@ export type SelectionItem =
   | { kind: "source"; id: string };
 
 export type ChatState = {
-  chatId: string;
   messages: ChatMessage[];
   assistant: ChatAssistant;
   sources: SourceSelection;
@@ -34,7 +33,10 @@ export type ChatState = {
   mapMessageId: string | null;
 
   setDraft: (draft: string) => void;
-  /** Дописывает текст в конец черновика: распознанная речь. */
+  /**
+   * Дописывает текст в конец черновика: распознанная речь или вопрос из
+   * «Что дальше». Пустой черновик просто заменяется.
+   */
   appendToDraft: (text: string) => void;
   send: () => void;
   /** Начинает ассистента заново с пресета: правки сбрасываются. */
@@ -75,6 +77,12 @@ function toggleItem(
   }
 }
 
+/** Пробел между частями нужен, только если черновик не кончается пробелом. */
+function joinDraft(draft: string, text: string): string {
+  if (draft.trim() === "") return text;
+  return /\s$/.test(draft) ? draft + text : `${draft} ${text}`;
+}
+
 export function createChatStore(transcript: ChatTranscript, preset: Preset) {
   // Как в макете: карта открыта на первом ответе чата.
   const firstAnswer = transcript.messages.find(
@@ -82,7 +90,6 @@ export function createChatStore(transcript: ChatTranscript, preset: Preset) {
   );
 
   return createStore<ChatState>()((set) => ({
-    chatId: transcript.chatId,
     messages: transcript.messages,
     assistant: assistantFromPreset(preset),
     sources: transcript.sources,
@@ -94,11 +101,11 @@ export function createChatStore(transcript: ChatTranscript, preset: Preset) {
 
     setDraft: (draft) => set({ draft }),
     appendToDraft: (text) =>
-      set((state) => ({ draft: `${state.draft} ${text}`.trim() })),
+      set((state) => ({ draft: joinDraft(state.draft, text) })),
     send: () =>
       set((state) => {
         const text = state.draft.trim();
-        if (!text) return {};
+        if (!text) return state;
         return {
           draft: "",
           messages: [

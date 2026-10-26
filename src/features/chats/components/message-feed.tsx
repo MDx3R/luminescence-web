@@ -16,6 +16,8 @@ export function MessageFeed() {
     (message) => message.role === "assistant" && message.status === "done"
   )?.id;
 
+  // Новое сообщение всегда прокручивает ленту вниз, даже если пользователь
+  // читал выше: в демо сообщения появляются только после его же действия.
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);

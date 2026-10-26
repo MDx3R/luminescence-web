@@ -59,7 +59,7 @@
   --color-success: #2f855a;
   --color-success-soft: #e3f4ec;
   /* Предупреждение без тревоги: «источники не выбраны». Тон HILT. */
-  --color-caution: #b7791f;
+  --color-caution: var(--color-hilt);
   /* Запись голоса. */
   --color-recording: #d93025;
   --color-recording-soft: #fdf1f0;
@@ -67,8 +67,8 @@
   --color-unread: #2563eb;
 
   /* Шаги ответа и ссылки: источники библиотеки синие, веб — бирюзовый. */
-  --color-source: #2563eb;
-  --color-source-soft: #e8f0fe;
+  --color-source: var(--color-group);
+  --color-source-soft: var(--color-label-blue-soft);
   --color-tool-soft: #e3f3f1;
 
   --color-hilt: #b7791f;
@@ -142,7 +142,10 @@
     outline-offset: 2px;
   }
 
-  /* Иконки lucide рисуем тоньше, как в макете. */
+  /*
+   * Иконки lucide рисуем тоньше, как в макете. Правило сильнее атрибута
+   * stroke-width, поэтому толщину отдельной иконки задаёт класс stroke-*.
+   */
   .lucide {
     stroke-width: 1.75;
   }

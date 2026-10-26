@@ -70,8 +70,6 @@ export function AssistantSettings() {
             </MenuTrigger>
             <MenuContent
               aria-label="Пресеты"
-              side="bottom"
-              align="start"
               sideOffset={4}
               className="w-(--anchor-width) p-1"
             >
@@ -105,7 +103,7 @@ export function AssistantSettings() {
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <Field label="Имя" htmlFor={`${fieldId}-name`}>
+        <Field label="Имя" htmlFor={`${fieldId}-name`} className="gap-1">
           <Input
             id={`${fieldId}-name`}
             value={assistant.name}
@@ -113,7 +111,7 @@ export function AssistantSettings() {
             className="px-2 py-1.5 text-ui"
           />
         </Field>
-        <Field label="Роль" htmlFor={`${fieldId}-role`}>
+        <Field label="Роль" htmlFor={`${fieldId}-role`} className="gap-1">
           <Input
             id={`${fieldId}-role`}
             value={assistant.role}
@@ -138,11 +136,16 @@ export function AssistantSettings() {
         </div>
         <ModelParameters config={preset.config} />
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Рассуждения" htmlFor={`${fieldId}-reasoning`}>
+          <Field
+            label="Рассуждения"
+            htmlFor={`${fieldId}-reasoning`}
+            size="compact"
+          >
             <NativeSelect
               id={`${fieldId}-reasoning`}
               value={assistant.reasoning}
-              onChange={({ target: { value } }) => {
+              onChange={(event) => {
+                const { value } = event.target;
                 if (isReasoningDepth(value)) {
                   updateAssistant({ reasoning: value });
                 }
@@ -156,13 +159,15 @@ export function AssistantSettings() {
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Контекст" htmlFor={`${fieldId}-context`}>
+          <Field label="Контекст" htmlFor={`${fieldId}-context`} size="compact">
             <NativeSelect
               id={`${fieldId}-context`}
               value={assistant.context}
-              onChange={({ target: { value } }) => {
-                if (isContextStrategy(value))
+              onChange={(event) => {
+                const { value } = event.target;
+                if (isContextStrategy(value)) {
                   updateAssistant({ context: value });
+                }
               }}
               className="py-[5px] text-label"
             >
@@ -210,7 +215,7 @@ export function AssistantSettings() {
       </Section>
 
       {attached.length > 0 && (
-        <Section>
+        <Section gap="snug">
           <span className="text-label text-muted-foreground">
             Прикреплено к чату
           </span>
@@ -234,19 +239,25 @@ export function AssistantSettings() {
   );
 }
 
+const SECTION_GAP = {
+  normal: "gap-2.5",
+  snug: "gap-1.5",
+  tight: "gap-1",
+} as const;
+
 /** Блок панели, отделённый линией сверху. */
 function Section({
   gap = "normal",
   children,
 }: {
-  gap?: "normal" | "tight";
+  gap?: "normal" | "snug" | "tight";
   children: ReactNode;
 }) {
   return (
     <section
       className={cn(
         "flex flex-col border-t border-separator pt-3",
-        gap === "tight" ? "gap-1" : "gap-2.5"
+        SECTION_GAP[gap]
       )}
     >
       {children}

@@ -4,6 +4,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import {
   answerDuration,
   generationSummary,
+  sumTokens,
   toolCallCount,
 } from "@/features/chats/answer";
 import type {
@@ -11,8 +12,9 @@ import type {
   TokenShare,
   TokenShareKind,
 } from "@/features/chats/model";
+import { CALL_FORMS, TOKEN_FORMS } from "@/features/chats/word-forms";
 import { formatInteger, formatSeconds, formatShare } from "@/lib/format";
-import { formatCount } from "@/lib/plural";
+import { formatCount, pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 const TOKEN_SHARE: Record<TokenShareKind, { label: string; swatch: string }> = {
@@ -50,13 +52,13 @@ export function GenerationInfo({
       aria-label="Сведения о генерации"
       className="max-w-[560px] rounded-card border border-border bg-surface text-label"
     >
-      <header className="flex items-center gap-2 border-b border-separator py-[9px] pr-2 pl-3">
+      <header className="flex items-center gap-2 border-b border-separator px-3 py-[9px]">
         <h3 className="text-ui font-semibold">Сведения о генерации</h3>
         <span className="flex-1 truncate text-subtle-foreground">
           {headline}
         </span>
         <IconButton size="xs" label="Закрыть сведения" onClick={onClose}>
-          <X />
+          <X className="size-3! stroke-[2.4]" />
         </IconButton>
       </header>
       <dl className="grid grid-cols-4 divide-x divide-separator border-b border-separator">
@@ -76,7 +78,7 @@ export function GenerationInfo({
       </div>
       <div className="grid grid-cols-2 gap-4 px-3 pb-3">
         <StatList
-          title={`Инструменты · ${formatCount(calls, ["вызов", "вызова", "вызовов"])}`}
+          title={`Инструменты · ${formatCount(calls, CALL_FORMS)}`}
           rows={generation.tools.map((tool) => ({
             label: tool.name,
             value: `${tool.calls} · ${formatSeconds(tool.durationMs)} · ${tool.result}`,
@@ -102,7 +104,7 @@ function TokenBreakdown({
   title: string;
   shares: TokenShare[];
 }) {
-  const total = shares.reduce((sum, share) => sum + share.tokens, 0);
+  const total = sumTokens(shares);
   const describe = (share: TokenShare) =>
     `${TOKEN_SHARE[share.kind].label} ${formatInteger(share.tokens)}`;
 
@@ -111,7 +113,7 @@ function TokenBreakdown({
       <div className="flex items-baseline gap-1.5">
         <h4 className="font-semibold">{title}</h4>
         <span className="text-subtle-foreground">
-          {formatInteger(total)} токенов
+          {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
         </span>
       </div>
       <div

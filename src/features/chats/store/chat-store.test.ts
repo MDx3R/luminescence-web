@@ -30,6 +30,20 @@ describe("chat store", () => {
     expect(store.getState().draft).toBe("");
   });
 
+  it("appends to the draft without touching what the user typed", () => {
+    const store = createChatStore(transcript, universal);
+    store.getState().appendToDraft("Как оформить DOI?");
+    expect(store.getState().draft).toBe("Как оформить DOI?");
+
+    store.getState().setDraft("Вопрос:  ");
+    store.getState().appendToDraft("какой ГОСТ?");
+    expect(store.getState().draft).toBe("Вопрос:  какой ГОСТ?");
+
+    store.getState().setDraft("Вопрос:");
+    store.getState().appendToDraft("какой ГОСТ?");
+    expect(store.getState().draft).toBe("Вопрос: какой ГОСТ?");
+  });
+
   it("resets the model and tools when a preset is applied", () => {
     const store = createChatStore(transcript, universal);
     store.getState().updateAssistant({ model: "haiku-5.5", name: "Мой" });

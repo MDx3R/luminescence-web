@@ -12,14 +12,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { composerChipClassName } from "@/features/chats/components/composer-chip";
+import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import {
   getModelOption,
   isModelChoice,
   MODEL_OPTIONS,
 } from "@/features/models/catalog";
-import { cn } from "@/lib/utils";
 
 /** Модель следующих ответов. Уже данные ответы помнят свою модель. */
 export function ModelMenu() {
@@ -28,15 +27,25 @@ export function ModelMenu() {
 
   return (
     <Menu>
-      <MenuTrigger
-        aria-label={`Модель ответа: ${getModelOption(model).name}`}
-        className={cn(composerChipClassName, "font-medium text-foreground")}
+      {/* Короткое имя модели не сжимается: уступают чипы источников и пресета. */}
+      <ComposerChip
+        render={<MenuTrigger />}
+        aria-label={`Модель ответа: ${getModelOption(model).shortName}`}
+        tooltip="Модель ответа"
+        className="shrink-0 font-medium text-foreground"
       >
         {model === "auto" && <AutoModelIcon className="size-3.5 text-accent" />}
-        {getModelOption(model).shortName}
+        <span>{getModelOption(model).shortName}</span>
         <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
-      </MenuTrigger>
-      <MenuContent aria-label="Модель ответа" className="w-[300px]">
+      </ComposerChip>
+      {/* Меню привязано к своей кнопке, а не к полю ввода: оно короткое и
+          стоит у правого края, где и нажата кнопка. */}
+      <MenuContent
+        aria-label="Модель ответа"
+        side="top"
+        align="end"
+        className="w-[300px]"
+      >
         <MenuRadioGroup
           value={model}
           onValueChange={(value) => {
@@ -45,7 +54,11 @@ export function ModelMenu() {
         >
           {MODEL_OPTIONS.map((option) => (
             <Fragment key={option.id}>
-              <MenuRadioItem value={option.id} className="items-start py-[7px]">
+              <MenuRadioItem
+                value={option.id}
+                className="items-start py-[7px]"
+                indicatorClassName="pt-0.5"
+              >
                 <span className="flex flex-1 flex-col gap-px">
                   <span className="font-medium">{option.name}</span>
                   <span className="text-meta text-subtle-foreground">

@@ -14,11 +14,10 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { assistantChanges } from "@/features/chats/assistant";
-import { composerChipClassName } from "@/features/chats/components/composer-chip";
+import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
-import { cn } from "@/lib/utils";
 
 /** Пресет ассистента в поле ввода; точка — ассистент изменён в чате. */
 export function PresetMenu({
@@ -37,12 +36,11 @@ export function PresetMenu({
 
   return (
     <Menu>
-      <MenuTrigger
+      <ComposerChip
+        render={<MenuTrigger />}
         aria-label={`Пресет ассистента: ${preset.name}`}
-        className={cn(
-          composerChipClassName,
-          "max-w-[220px] pl-[5px] text-foreground"
-        )}
+        tooltip="Пресет ассистента"
+        className="max-w-[220px] gap-1.5 pl-[5px] text-foreground"
       >
         <EntityAvatar
           size="2xs"
@@ -58,9 +56,11 @@ export function PresetMenu({
           />
         )}
         <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
-      </MenuTrigger>
+      </ComposerChip>
       <MenuContent
         anchor={anchor}
+        side="top"
+        align="end"
         aria-label="Пресет ассистента"
         className="w-80"
       >

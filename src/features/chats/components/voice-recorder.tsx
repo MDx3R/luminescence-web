@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { formatTimer } from "@/lib/format";
+
 /** Высоты столбиков волны, px: декоративная «запись». */
 const WAVE = [
   6, 10, 14, 8, 16, 12, 6, 9, 18, 14, 10, 7, 12, 16, 9, 6, 11, 15, 8, 13, 17,
@@ -22,18 +24,18 @@ export function VoiceRecorder({
   const seconds = useElapsedSeconds();
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="mx-2.5 mt-0.5 flex items-center gap-2.5 rounded-lg bg-recording-soft py-1.5 pr-1.5 pl-2.5"
-    >
+    <div className="mx-2.5 mt-0.5 flex items-center gap-2.5 rounded-lg bg-recording-soft py-1.5 pr-1.5 pl-2.5">
       <span
         aria-hidden
         className="size-2 shrink-0 animate-pulse-soft rounded-full bg-recording"
       />
-      <span className="text-label whitespace-nowrap text-danger-foreground">
-        Слушаю · {Math.floor(seconds / 60)}:
-        {String(seconds % 60).padStart(2, "0")}
+      {/* Озвучивается только начало записи, а не каждая секунда. */}
+      <span
+        role="status"
+        className="text-label whitespace-nowrap text-danger-foreground"
+      >
+        Слушаю
+        <span aria-hidden> · {formatTimer(seconds)}</span>
       </span>
       <span
         aria-hidden
