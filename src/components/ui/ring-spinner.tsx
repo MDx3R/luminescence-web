@@ -1,0 +1,25 @@
+import { cn } from "@/lib/utils";
+
+/** Кольцо-лоадер: чат или агент работает. Размер задаёт className. */
+function RingSpinner({
+  label,
+  className,
+}: {
+  /** Подпись для скринридера; без неё лоадер декоративный. */
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className={cn(
+        "inline-block size-[11px] shrink-0 animate-spin-fast rounded-full border-[1.6px] border-accent-ring border-t-accent",
+        className
+      )}
+    />
+  );
+}
+
+export { RingSpinner };

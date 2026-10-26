@@ -53,6 +53,9 @@
   --color-warning: #d97706;
   --color-warning-soft: #fcefd6;
   --color-warning-foreground: #8a5a0b;
+  /* Карточка, которая ждёт решения человека: HILT, вопрос агента. */
+  --color-warning-border: #f1d9a7;
+  --color-warning-surface: #fffbf3;
   --color-danger: #c92a2a;
   --color-danger-soft: #fbe4e1;
   --color-danger-foreground: #a61e1e;
@@ -106,6 +109,26 @@
   --color-approve-foreground: #256d47;
   --color-approve-border: #b7dec9;
   --color-grid-dot: #d9d7cd;
+
+  /* Чат запуска графа. */
+  /* Полка агентов над полем ввода. */
+  --color-tray: #fbfaf7;
+  /* Параллельный этап на карте запуска. */
+  --color-parallel-surface: #fcfbf8;
+  /* План оркестратора и всё, что вне графа: пунктирная рамка. */
+  --color-plan-surface: #fbfbfe;
+  --color-off-graph: #9c9ae6;
+  /* Действия в истории агента: рассуждение, вопрос, передача, инструмент. */
+  --color-trace-think: #7c4ddb;
+  --color-trace-ask: #b45309;
+  --color-trace-hand-off: #0f7a70;
+  --color-trace-tool: #3d63dd;
+  /* Агент на паузе или остановлен: точка без пульса. */
+  --color-idle: #b8b5ac;
+  /* Передачи на «Весь граф»: пройдена, следующая, впереди. */
+  --color-progress-passed: #3f9b6a;
+  --color-progress-next: #9fc9b0;
+  --color-progress-ahead: #d6d3c9;
   /* Пастельные тона узлов на мини-карте. */
   --color-minimap-agent: #c7c7f0;
   --color-minimap-hilt: #ebcb8e;

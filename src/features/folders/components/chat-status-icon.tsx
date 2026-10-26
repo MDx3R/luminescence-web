@@ -1,3 +1,4 @@
+import { RingSpinner } from "@/components/ui/ring-spinner";
 import type { ChatStatus } from "@/features/folders/model";
 
 /** Значок статуса чата 16×16: лоадер, точка или пиктограмма. */
@@ -12,9 +13,7 @@ export function ChatStatusIcon({ status }: { status: ChatStatus }) {
 function StatusGlyph({ status }: { status: ChatStatus }) {
   switch (status) {
     case "running":
-      return (
-        <span className="size-3 animate-spin-fast rounded-full border-[1.7px] border-accent-ring border-t-accent" />
-      );
+      return <RingSpinner className="size-3 border-[1.7px]" />;
     case "unread":
       return <span className="size-[7px] rounded-full bg-unread" />;
     case "waiting":

@@ -17,3 +17,5 @@ export const LINE_FORMS = ["строка", "строки", "строк"] as cons
 export const VERSION_FORMS = ["версия", "версии", "версий"] as const;
 export const SCOPE_FORMS = ["область", "области", "областей"] as const;
 export const TAG_FORMS = ["тег", "тега", "тегов"] as const;
+export const AGENT_FORMS = ["агент", "агента", "агентов"] as const;
+export const ACTION_FORMS = ["действие", "действия", "действий"] as const;

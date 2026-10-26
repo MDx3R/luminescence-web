@@ -103,3 +103,24 @@ export function listRecentChats(tree: FolderTree, count: number): ChatEntry[] {
     )
     .slice(0, count);
 }
+
+/** Дерево с изменённым чатом; остальные записи остаются теми же объектами. */
+export function updateChat(
+  tree: FolderTree,
+  chatId: string,
+  patch: Partial<Omit<ChatEntry, "kind" | "id">>
+): FolderTree {
+  const update = (entries: FolderEntry[]): FolderEntry[] =>
+    entries.map((entry) => {
+      if (entry.kind === "folder") {
+        return { ...entry, entries: update(entry.entries) };
+      }
+      return entry.kind === "chat" && entry.id === chatId
+        ? { ...entry, ...patch }
+        : entry;
+    });
+  return {
+    folders: update(tree.folders) as Folder[],
+    looseChats: update(tree.looseChats) as ChatEntry[],
+  };
+}

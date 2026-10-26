@@ -13,6 +13,8 @@ const entityAvatarVariants = cva(
         md: "size-6 rounded-md text-label",
         lg: "size-[26px] rounded-md text-label",
         xl: "size-8 rounded-lg text-heading",
+        /** Заголовок истории агента. */
+        "2xl": "size-9 rounded-[10px] text-[15px]",
       },
     },
     defaultVariants: { size: "md" },

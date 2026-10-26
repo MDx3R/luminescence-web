@@ -6,7 +6,7 @@ import { PRESETS } from "@/mocks/presets";
 
 /**
  * Переписка демо-чатов. Чаты, начатые с графа, ведёт оркестратор: их
- * переписка появится вместе с экраном запуска.
+ * сценарии — в mocks/runs.
  */
 export const CHAT_TRANSCRIPTS: ChatTranscript[] = [
   BIBLIOGRAPHY_CHAT,
