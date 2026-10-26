@@ -3,8 +3,8 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 /**
- * Разметка Markdown видна только в строке с курсором: у заголовка, где стоит
- * курсор, слева появляются «##». Остальной текст выглядит как документ.
+ * Уровень каждого заголовка виден слева от него как «##»: бледно у всех
+ * и ярче у заголовка, где стоит курсор. Остальной текст выглядит как документ.
  */
 export const HeadingMarker = Extension.create({
   name: "headingMarker",
@@ -16,14 +16,19 @@ export const HeadingMarker = Extension.create({
         props: {
           decorations(state) {
             const { $head } = state.selection;
-            const heading = $head.parent;
-            if (heading.type.name !== "heading") return null;
-            const pos = $head.before();
-            return DecorationSet.create(state.doc, [
-              Decoration.node(pos, pos + heading.nodeSize, {
-                "data-marker": "#".repeat(Number(heading.attrs.level)),
-              }),
-            ]);
+            const current =
+              $head.parent.type.name === "heading" ? $head.before() : -1;
+            const markers: Decoration[] = [];
+            state.doc.forEach((node, pos) => {
+              if (node.type.name !== "heading") return;
+              markers.push(
+                Decoration.node(pos, pos + node.nodeSize, {
+                  "data-marker": "#".repeat(Number(node.attrs.level)),
+                  class: pos === current ? "is-current" : "",
+                })
+              );
+            });
+            return DecorationSet.create(state.doc, markers);
           },
         },
       }),
