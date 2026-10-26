@@ -1,52 +1,8 @@
-import type { ChatTranscript, CitedSource } from "@/features/chats/model";
-import { PRESETS } from "@/mocks/presets";
+import type { ChatTranscript } from "@/features/chats/model";
+import { CITED } from "@/mocks/chats/cited";
 
-const CITED = {
-  gost: {
-    id: "gost-7-0-100",
-    name: "ГОСТ Р 7.0.100-2018",
-    location: "п. 5.6 · docs.cntd.ru",
-    origin: "web",
-  },
-  guidelines: {
-    id: "department-guidelines",
-    name: "Методичка кафедры.pdf",
-    location: "с. 14 · вуз/методички",
-    origin: "library",
-  },
-  gostReport: {
-    id: "gost-7-32",
-    name: "ГОСТ 7.32-2017.pdf",
-    location: "с. 22 · вуз/методички",
-    origin: "library",
-  },
-  arxiv: {
-    id: "arxiv-citing",
-    name: "arXiv · Citing articles",
-    location: "info.arxiv.org",
-    origin: "web",
-  },
-  cyberleninka: {
-    id: "cyberleninka-gost",
-    name: "Электронные ресурсы по ГОСТ Р 7.0.100",
-    location: "cyberleninka.ru",
-    origin: "web",
-  },
-  libraryGuide: {
-    id: "library-guide",
-    name: "Руководство библиотеки вуза",
-    location: "kpfu.ru",
-    origin: "web",
-  },
-  neurips: {
-    id: "neurips-2020",
-    name: "Advances in NeurIPS 33 (2020)",
-    location: "proceedings.neurips.cc",
-    origin: "web",
-  },
-} satisfies Record<string, CitedSource>;
-
-const BIBLIOGRAPHY_CHAT: ChatTranscript = {
+/** Чат без папки: ответ с картой запроса и ответ, который ещё пишется. */
+export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
   chatId: "bibliography-format",
   presetId: "universal-assistant",
   sources: {
@@ -280,27 +236,3 @@ const BIBLIOGRAPHY_CHAT: ChatTranscript = {
     },
   ],
 };
-
-/** Переписка демо-чатов; остальные чаты пока пустые. */
-export const CHAT_TRANSCRIPTS: ChatTranscript[] = [BIBLIOGRAPHY_CHAT];
-
-/** Переписка чата; новый чат — пресет по умолчанию, вся библиотека, пусто. */
-export function findTranscript(chatId: string): ChatTranscript {
-  const found = CHAT_TRANSCRIPTS.find(
-    (transcript) => transcript.chatId === chatId
-  );
-  if (found) return found;
-  const preset = PRESETS.find((candidate) => candidate.isDefault);
-  if (!preset) throw new Error("Нет пресета по умолчанию");
-  return {
-    chatId,
-    presetId: preset.id,
-    sources: { mode: "library", scopeIds: [], tags: [], sourceIds: [] },
-    attachedSourceIds: [],
-    messages: [],
-  };
-}
-
-/** Что «распознаёт» демо-голосовой ввод. */
-export const VOICE_TRANSCRIPT =
-  "Нужно ли указывать DOI, если у препринта на arXiv он есть?";
