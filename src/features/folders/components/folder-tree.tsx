@@ -11,6 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { chatActivityLabel } from "@/features/folders/activity";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type {
   ChatEntry,
@@ -24,7 +25,6 @@ import {
   summarizeFolderStatuses,
   toStatusBadge,
 } from "@/features/folders/status";
-import { formatActivityTime } from "@/lib/activity-time";
 import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -149,8 +149,7 @@ function ChatRow({
   const href = routes.chat(chat.id);
   const current = useIsCurrent(href);
   const Icon = chat.startedFromGraph ? GraphChatIcon : ChatIcon;
-  const activity =
-    chat.lastActivityAt && formatActivityTime(chat.lastActivityAt, getNow());
+  const activity = chatActivityLabel(chat, getNow());
   const badge = toStatusBadge(chat);
 
   return (

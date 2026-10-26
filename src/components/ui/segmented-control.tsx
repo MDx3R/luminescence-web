@@ -38,7 +38,7 @@ function SegmentedControl<Value extends string>({
         <Toggle<Value>
           key={option.value}
           value={option.value}
-          className="cursor-pointer truncate rounded-[5px] p-1 text-meta text-muted-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+          className="cursor-pointer truncate rounded-[5px] p-1 text-meta text-muted-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-node"
         >
           {option.label}
         </Toggle>

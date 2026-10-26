@@ -6,12 +6,13 @@ export type Source = {
   id: string;
   name: string;
   kind: SourceKind;
-  /** Формат файла, сайт или место, откуда сохранён: «PDF», «kpfu.ru». */
-  origin: string;
+  /**
+   * Формат файла, сайт ссылки или папка документа: «PDF», «kpfu.ru»,
+   * «ML-курсовая». У сохранённого из чата не указывается.
+   */
+  origin?: string;
   version: number;
   tags: string[];
-  /** Начало текста: по нему ищут и его показывают в выдаче поиска. */
-  excerpt: string;
   /** Папки, к которым подключён источник; пусто — только в библиотеке. */
   folderIds: string[];
 };

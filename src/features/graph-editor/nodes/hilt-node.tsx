@@ -20,7 +20,7 @@ export function HiltNode({ data, selected }: NodeProps<HiltFlowNode>) {
         <span aria-hidden className="size-[9px] rotate-45 bg-hilt" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="font-mono text-tiny text-warning-foreground">
+        <span className="font-mono text-micro text-warning-foreground">
           HILT
         </span>
         <span className="text-ui leading-tight font-semibold">{data.name}</span>

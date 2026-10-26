@@ -9,7 +9,6 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  --text-tiny: 10px;
   --text-micro: 10.5px;
   --text-caption: 11px;
   --text-meta: 11.5px;
@@ -65,6 +64,12 @@
   --color-approve-foreground: #256d47;
   --color-approve-border: #b7dec9;
   --color-grid-dot: #d9d7cd;
+  /* Пастельные тона узлов на мини-карте. */
+  --color-minimap-agent: #c7c7f0;
+  --color-minimap-hilt: #ebcb8e;
+  --color-minimap-group: #b9cdf5;
+  --color-minimap-tool: #a6d8d2;
+  --color-minimap-terminal: #9bd3b8;
 
   /* Цветные теги источников; жёлтые и красные берут warning и danger. */
   --color-label-blue: #1d4ed8;

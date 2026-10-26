@@ -5,11 +5,8 @@ export const SOURCES: Source[] = [
     id: "preprint-citations",
     name: "Оформление ссылок на препринты.md",
     kind: "chat",
-    origin: "из чата",
     version: 2,
     tags: ["вуз/методички", "препринт"],
-    excerpt:
-      "Препринт — версия научной статьи, опубликованная до рецензирования. Ссылаться на препринт допустимо, если рецензированной версии ещё нет.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -19,19 +16,15 @@ export const SOURCES: Source[] = [
     origin: "kpfu.ru",
     version: 3,
     tags: ["вуз/методички"],
-    excerpt:
-      "Правила оформления библиографических ссылок на электронные ресурсы и доступ к подписным базам.",
     folderIds: ["ml-coursework"],
   },
   {
     id: "chapter-1-snapshot",
     name: "Глава 1. Обзор литературы (снимок).md",
     kind: "folder-document",
-    origin: "из ML-курсовая",
+    origin: "ML-курсовая",
     version: 1,
     tags: ["курсовая/обзоры"],
-    excerpt:
-      "Большие языковые модели хорошо справляются с генерацией текста, но склонны к фактическим ошибкам, когда отвечают «по памяти».",
     folderIds: ["ml-coursework"],
   },
   {
@@ -41,8 +34,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/теория"],
-    excerpt:
-      "Методы обучения с учителем делятся на задачи классификации и регрессии; ансамбли деревьев остаются сильным базовым решением.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -52,8 +43,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/теория"],
-    excerpt:
-      "Трансформер заменяет рекуррентные связи механизмом внимания, что позволяет обучать модели на длинных последовательностях.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -63,8 +52,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/обзоры"],
-    excerpt:
-      "В 41 из 57 работ RAG-системы снижали долю галлюцинаций по сравнению с генерацией без источников.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -74,8 +61,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/методы"],
-    excerpt:
-      "Для оценки качества ответов используют точность, полноту и долю ответов, подтверждённых источниками.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -85,8 +70,6 @@ export const SOURCES: Source[] = [
     origin: "XLSX",
     version: 1,
     tags: ["курсовая/данные"],
-    excerpt:
-      "Численность студентов вузов по программам бакалавриата, специалитета и магистратуры, 2015–2025 гг.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -96,8 +79,6 @@ export const SOURCES: Source[] = [
     origin: "CSV",
     version: 1,
     tags: ["курсовая/данные"],
-    excerpt:
-      "612 ответов: 74% студентов используют ИИ-ассистентов при подготовке письменных работ.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -107,8 +88,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["вуз/методички"],
-    excerpt:
-      "Объём курсовой работы — 25–35 страниц; введение должно содержать актуальность, цель, задачи и методы.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -118,8 +97,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["вуз/методички"],
-    excerpt:
-      "Структурные элементы отчёта: титульный лист, реферат, содержание, введение, основная часть, заключение, список источников.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -129,8 +106,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/статистика"],
-    excerpt:
-      "Критерий Манна — Уитни применяют, когда распределения выборок отличаются от нормального.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -140,8 +115,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/этика"],
-    excerpt:
-      "Использование генеративных моделей требует явного указания вклада ИИ в текст студенческой работы.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -151,8 +124,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/педагогика"],
-    excerpt:
-      "Обратная связь в течение 24 часов повышает вовлечённость студентов в онлайн-курсах.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -162,8 +133,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["вуз/положения"],
-    excerpt:
-      "Курсовая работа сдаётся на кафедру не позднее чем за две недели до начала сессии.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -173,8 +142,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["курсовая/обзоры", "препринт"],
-    excerpt:
-      "Мы предлагаем метод переранжирования фрагментов, повышающий точность RAG на 7%.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -184,8 +151,6 @@ export const SOURCES: Source[] = [
     origin: "DOCX",
     version: 1,
     tags: ["курсовая/теория", "черновик"],
-    excerpt:
-      "Актуальность темы определяется быстрым распространением RAG-систем в образовательных сервисах.",
     folderIds: ["ml-coursework"],
   },
   {
@@ -195,8 +160,6 @@ export const SOURCES: Source[] = [
     origin: "elibrary.ru",
     version: 1,
     tags: ["курсовая/обзоры"],
-    excerpt:
-      "Обзор практик внедрения цифровых сервисов в российских вузах в 2020–2025 годах.",
     folderIds: [],
   },
   {
@@ -206,8 +169,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 1,
     tags: ["статья/структура"],
-    excerpt:
-      "Введение, методы, результаты и обсуждение: каждая часть отвечает на свой вопрос читателя.",
     folderIds: ["journal-article"],
   },
   {
@@ -217,8 +178,6 @@ export const SOURCES: Source[] = [
     origin: "PDF",
     version: 2,
     tags: ["статья/требования"],
-    excerpt:
-      "Объём рукописи до 40 000 знаков, аннотация на русском и английском, список литературы по ГОСТ Р 7.0.5.",
     folderIds: ["journal-article"],
   },
 ];

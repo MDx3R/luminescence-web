@@ -15,7 +15,6 @@ function source(id: string, tags: string[], folderIds = ["f"]): Source {
     origin: "PDF",
     version: 1,
     tags,
-    excerpt: "",
     folderIds,
   };
 }
@@ -51,9 +50,9 @@ describe("filterSources", () => {
 
   it("combines the folder with a scope or a tag", () => {
     expect(
-      filterSources(sources, "f", { kind: "scope", scope: theory }).map(
-        (item) => item.id
-      )
+      filterSources(sources, "f", { kind: "scope", scopeId: "theory" }, [
+        theory,
+      ]).map((item) => item.id)
     ).toEqual(["book"]);
     expect(
       filterSources(sources, null, { kind: "tag", tag: "черновик" }).map(
@@ -65,8 +64,8 @@ describe("filterSources", () => {
 
 describe("isTagActive", () => {
   it("highlights the tags of the selected scope", () => {
-    const filter = { kind: "scope", scope: theory } as const;
-    expect(isTagActive("курсовая/обзоры", filter)).toBe(true);
-    expect(isTagActive("вуз/методички", filter)).toBe(false);
+    const filter = { kind: "scope", scopeId: "theory" } as const;
+    expect(isTagActive("курсовая/обзоры", filter, [theory])).toBe(true);
+    expect(isTagActive("вуз/методички", filter, [theory])).toBe(false);
   });
 });

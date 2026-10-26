@@ -40,6 +40,8 @@ const STAGES: Stage[] = [
   },
 ];
 
+const ML_COURSEWORK = { id: "ml-coursework", name: "ML-курсовая" };
+
 const AGENT_Y = 174;
 const HILT_Y = 192;
 const TERMINAL_Y = 206;
@@ -336,7 +338,7 @@ const COURSEWORK_GRAPH: Graph = {
   name: "Курсовая работа (стандарт)",
   initial: "К",
   avatar: { color: "#5B5BD6", tint: "#EEEEFB" },
-  runFolder: { id: "ml-coursework", name: "ML-курсовая" },
+  runFolder: ML_COURSEWORK,
   stages: STAGES,
   nodes: [
     {
@@ -503,13 +505,11 @@ const COURSEWORK_GRAPH: Graph = {
   ],
 };
 
-const ML_COURSEWORK = { id: "ml-coursework", name: "ML-курсовая" };
-
-const stage = (id: number): Stage => {
+function stage(id: number): Stage {
   const found = STAGES.find((candidate) => candidate.id === id);
   if (!found) throw new Error(`Нет этапа ${id}`);
   return found;
-};
+}
 
 const OTHER_GRAPHS: GraphSpec[] = [
   {

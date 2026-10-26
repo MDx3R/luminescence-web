@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { cva, type VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 
 import { iconButtonVariants } from "@/components/ui/icon-button";
@@ -21,12 +22,27 @@ function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   );
 }
 
-/** Вкладки с подчёркиванием, как в правой панели редактора. */
-function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
+const tabsListVariants = cva("flex", {
+  variants: {
+    variant: {
+      /** Текстовые вкладки с подчёркиванием, как в инспекторе агента. */
+      underline: "flex-wrap border-b border-border px-2.5",
+      /** Ряд вкладок-иконок в шапке панели. */
+      icons: "flex-nowrap gap-0.5",
+    },
+  },
+  defaultVariants: { variant: "underline" },
+});
+
+function TabsList({
+  className,
+  variant,
+  ...props
+}: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("flex flex-wrap border-b border-border px-2.5", className)}
+      className={cn(tabsListVariants({ variant }), className)}
       {...props}
     />
   );

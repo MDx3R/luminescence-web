@@ -22,5 +22,10 @@ export function formatActivityTime(at: string, now: string): string | null {
     return formatCount(Math.floor(elapsed / DAY), ["день", "дня", "дней"]);
   }
   if (elapsed < 14 * DAY) return "нед.";
+  return formatDayMonth(at);
+}
+
+/** Дата без года: «21.10». */
+export function formatDayMonth(at: string): string {
   return DAY_MONTH.format(Date.parse(at));
 }

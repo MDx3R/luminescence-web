@@ -1,6 +1,6 @@
 import { type Edge, MarkerType, type Node } from "@xyflow/react";
 
-import { CANVAS_COLORS } from "@/features/graph-editor/model/canvas-colors";
+import { MARKER_COLORS } from "@/features/graph-editor/model/canvas-colors";
 import { NODE_SIZE } from "@/features/graph-editor/model/layout";
 import type {
   AgentNode,
@@ -125,7 +125,7 @@ export function toFlowEdges(graph: Graph): EditorEdge[] {
         sourceHandle: HANDLE.reworkOut,
         target: edge.target,
         targetHandle: HANDLE.reworkIn,
-        markerEnd: arrowTo(CANVAS_COLORS.rework),
+        markerEnd: arrowTo(MARKER_COLORS.rework),
         data: { label: edge.label, arcHeight: edge.arcHeight },
       };
     }
@@ -136,7 +136,7 @@ export function toFlowEdges(graph: Graph): EditorEdge[] {
       sourceHandle: HANDLE.out,
       target: edge.target,
       targetHandle: HANDLE.in,
-      markerEnd: arrowTo(CANVAS_COLORS.edge),
+      markerEnd: arrowTo(MARKER_COLORS.edge),
       data: { label: edge.label },
     };
   });

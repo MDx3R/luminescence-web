@@ -51,10 +51,7 @@ export function InspectorPanel() {
       render={<aside aria-label="Настройки" />}
     >
       <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border px-2">
-        <TabsList
-          aria-label="Панели настроек"
-          className="flex-nowrap gap-0.5 border-0 px-0"
-        >
+        <TabsList variant="icons" aria-label="Панели настроек">
           {TABS.map(({ value, label, icon: Icon }) => (
             <TabsIconTab key={value} value={value} label={label}>
               <Icon />

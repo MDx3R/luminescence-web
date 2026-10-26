@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 
 import { LayersIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
-import { TAG_TONE_CLASS } from "@/features/sources/components/tag-chip";
+import { TAG_TONE_CLASS } from "@/features/sources/components/tag-label";
 import {
   type SourceFilter,
   isInScope,
@@ -47,13 +47,15 @@ export function SourceFilters({
         <Collapsible items={scopes} visibleCount={VISIBLE_SCOPES} mono={false}>
           {(scope) => {
             const active =
-              filter?.kind === "scope" && filter.scope.id === scope.id;
+              filter?.kind === "scope" && filter.scopeId === scope.id;
             return (
               <button
                 key={scope.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggle({ kind: "scope", scope }, active)}
+                onClick={() =>
+                  toggle({ kind: "scope", scopeId: scope.id }, active)
+                }
                 className={cn(
                   chipClassName,
                   "inline-flex items-center gap-1 py-0.5 pr-[7px] pl-[5px] text-meta",
@@ -87,7 +89,7 @@ export function SourceFilters({
       >
         <Collapsible items={tags} visibleCount={VISIBLE_TAGS} mono>
           {(tag) => {
-            const active = isTagActive(tag, filter);
+            const active = isTagActive(tag, filter, scopes);
             return (
               <button
                 key={tag}

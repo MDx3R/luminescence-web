@@ -43,10 +43,14 @@ export function SidebarGroupLabel({ children }: { children: ReactNode }) {
   );
 }
 
-export function SidebarEmpty() {
+export function SidebarEmpty({
+  children = "Ничего не найдено",
+}: {
+  children?: ReactNode;
+}) {
   return (
     <div className="px-2.5 py-1.5 text-label text-subtle-foreground">
-      Ничего не найдено
+      {children}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { type CSSProperties, useId } from "react";
+import { useId } from "react";
 
 import { SaveAsPresetIcon } from "@/components/icons";
 import { PendingNote } from "@/components/pending-note";
@@ -125,12 +125,10 @@ function GeneralTab({ node }: { node: AgentFlowNode }) {
               value={avatar.color}
               aria-label={label}
               className="size-[22px] cursor-pointer rounded-full data-checked:shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--swatch)]"
-              style={
-                {
-                  backgroundColor: avatar.color,
-                  "--swatch": avatar.color,
-                } as CSSProperties
-              }
+              style={{
+                backgroundColor: avatar.color,
+                "--swatch": avatar.color,
+              }}
             />
           ))}
         </RadioGroup>
