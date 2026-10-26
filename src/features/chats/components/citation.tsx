@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils";
 const citationClassName =
   "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-label-blue-soft px-1 align-[1px] font-mono text-micro leading-none font-medium text-label-blue";
 
-/** Номер ссылки в тексте ответа: подсказка с источником, клик — карта запроса. */
+/**
+ * Номер ссылки в тексте: подсказка с источником. В ответе чата клик
+ * открывает карту запроса.
+ */
 export function CitationButton({
   citation,
   source,
@@ -19,7 +22,7 @@ export function CitationButton({
 }: {
   citation: number;
   source: CitedSource | undefined;
-  onClick: () => void;
+  onClick?: () => void;
 }) {
   const label = source
     ? `${source.name} · ${source.location}`
@@ -31,7 +34,8 @@ export function CitationButton({
         onClick={onClick}
         className={cn(
           citationClassName,
-          "mx-px cursor-pointer hover:bg-label-blue-hover"
+          "mx-px hover:bg-label-blue-hover",
+          onClick && "cursor-pointer"
         )}
       >
         {citation}

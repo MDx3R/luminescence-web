@@ -12,6 +12,11 @@ const CLOCK = new Intl.DateTimeFormat("ru-RU", {
   minute: "2-digit",
   timeZone: "Europe/Moscow",
 });
+const DAY = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Moscow",
+});
 
 /** Целое с разрядами: «18 400». */
 export function formatInteger(value: number): string {
@@ -46,6 +51,12 @@ export function formatRubles(value: number): string {
 /** Время суток по Москве: «14:02». */
 export function formatClock(at: string): string {
   return CLOCK.format(Date.parse(at));
+}
+
+/** День и время по Москве: «24.10 15:40». */
+export function formatDayTime(at: string): string {
+  const time = Date.parse(at);
+  return `${DAY.format(time)} ${CLOCK.format(time)}`;
 }
 
 /** Таймер записи: «0:07», «1:05». */

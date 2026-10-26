@@ -13,10 +13,17 @@ import { cn } from "@/lib/utils";
 const VISIBLE_SOURCES = 2;
 
 /** Процитированные источники одной строкой; остальные — под «+ ещё N». */
-export function SourceChips({ message }: { message: AssistantMessage }) {
+export function SourceChips({
+  message,
+  visible = VISIBLE_SOURCES,
+}: {
+  message: AssistantMessage;
+  /** Сколько чипов в свёрнутом ряду: в узкой панели меньше. */
+  visible?: number;
+}) {
   const { shown, hidden, open, toggle } = useCollapsedList(
     citedHits(message),
-    VISIBLE_SOURCES
+    visible
   );
   if (shown.length === 0) return null;
 
@@ -40,7 +47,8 @@ export function SourceChips({ message }: { message: AssistantMessage }) {
             )}
           </span>
           <span className="truncate">{source.name}</span>
-          <span className="whitespace-nowrap text-subtle-foreground">
+          {/* Место в источнике сжимается раньше названия. */}
+          <span className="shrink-[3] truncate text-subtle-foreground">
             {source.location}
           </span>
         </span>

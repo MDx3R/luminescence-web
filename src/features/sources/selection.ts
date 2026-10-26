@@ -1,6 +1,42 @@
-import type { SourceSelection } from "@/features/chats/model";
 import { isInScope } from "@/features/sources/filter";
-import type { KnowledgeScope, Source } from "@/features/sources/model";
+import type {
+  KnowledgeScope,
+  Source,
+  SourceSelection,
+} from "@/features/sources/model";
+import { toggleValue } from "@/lib/toggle";
+
+/** Пункт выбора источников: область, тег или отдельный документ. */
+export type SelectionItem =
+  | { kind: "scope"; id: string }
+  | { kind: "tag"; tag: string }
+  | { kind: "source"; id: string };
+
+/** Отмечает пункт выбора или снимает отметку. */
+export function toggleSelectionItem(
+  selection: SourceSelection,
+  item: SelectionItem
+): SourceSelection {
+  switch (item.kind) {
+    case "scope":
+      return {
+        ...selection,
+        scopeIds: toggleValue(selection.scopeIds, item.id),
+      };
+    case "tag":
+      return { ...selection, tags: toggleValue(selection.tags, item.tag) };
+    case "source":
+      return {
+        ...selection,
+        sourceIds: toggleValue(selection.sourceIds, item.id),
+      };
+  }
+}
+
+/** Снимает все отметки; режим остаётся прежним. */
+export function clearSelection(selection: SourceSelection): SourceSelection {
+  return { ...selection, scopeIds: [], tags: [], sourceIds: [] };
+}
 
 /** Сколько пунктов выбрано: области, теги и отдельные документы. */
 export function selectionSize(selection: SourceSelection): number {

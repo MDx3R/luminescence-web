@@ -9,7 +9,6 @@ import {
   Save,
   Undo2,
 } from "lucide-react";
-import { useEffect } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { IndicatorDot } from "@/components/ui/indicator-dot";
@@ -24,6 +23,7 @@ import { useEditorStore } from "@/features/graph-editor/store/editor-store-conte
 import { useGraphSummary } from "@/features/graphs/hooks";
 import { describeGraph } from "@/features/graphs/summary";
 import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
+import { useSaveShortcut } from "@/lib/use-save-shortcut";
 import { cn } from "@/lib/utils";
 
 /** Шапка редактора: название, сохранение версии, папка и запуск. */
@@ -116,18 +116,4 @@ export function EditorHeader() {
       </IconButton>
     </header>
   );
-}
-
-/** Ctrl+S (⌘S) сохраняет версию графа вместо сохранения страницы. */
-function useSaveShortcut(save: () => void) {
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.code === "KeyS") {
-        event.preventDefault();
-        save();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [save]);
 }

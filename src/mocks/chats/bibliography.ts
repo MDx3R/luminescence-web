@@ -1,52 +1,38 @@
-import type { ChatTranscript, CitedSource } from "@/features/chats/model";
-import { PRESETS } from "@/mocks/presets";
+import type { AnswerStep, ChatTranscript } from "@/features/chats/model";
+import { CITED } from "@/mocks/chats/cited";
+import { demoGeneration } from "@/mocks/chats/generation";
 
-const CITED = {
-  gost: {
-    id: "gost-7-0-100",
-    name: "ГОСТ Р 7.0.100-2018",
-    location: "п. 5.6 · docs.cntd.ru",
-    origin: "web",
+const DOI_STEPS: AnswerStep[] = [
+  {
+    kind: "route",
+    title: "Auto → Claude Sonnet 5.5",
+    summary: "Правка сохранённого источника по стандарту",
+    durationMs: 200,
+    detail: "Сложность: средняя · нужна правка источника\n→ Sonnet 5.5",
   },
-  guidelines: {
-    id: "department-guidelines",
-    name: "Методичка кафедры.pdf",
-    location: "с. 14 · вуз/методички",
-    origin: "library",
+  {
+    kind: "web",
+    title: "fetch_page",
+    summary: "docs.cntd.ru · ГОСТ Р 7.0.100-2018, п. 5.6 → из кэша",
+    durationMs: 300,
+    detail:
+      "url: https://docs.cntd.ru/document/1200161674\nстраница уже получена в этом чате",
   },
-  gostReport: {
-    id: "gost-7-32",
-    name: "ГОСТ 7.32-2017.pdf",
-    location: "с. 22 · вуз/методички",
-    origin: "library",
+  {
+    kind: "answer",
+    title: "Ответ",
+    summary: "180 токенов текста · правка источника",
+    durationMs: 2600,
+    detail:
+      "stop_reason: end_turn\nedit: Оформление ссылок на препринты.md · +5",
   },
-  arxiv: {
-    id: "arxiv-citing",
-    name: "arXiv · Citing articles",
-    location: "info.arxiv.org",
-    origin: "web",
-  },
-  cyberleninka: {
-    id: "cyberleninka-gost",
-    name: "Электронные ресурсы по ГОСТ Р 7.0.100",
-    location: "cyberleninka.ru",
-    origin: "web",
-  },
-  libraryGuide: {
-    id: "library-guide",
-    name: "Руководство библиотеки вуза",
-    location: "kpfu.ru",
-    origin: "web",
-  },
-  neurips: {
-    id: "neurips-2020",
-    name: "Advances in NeurIPS 33 (2020)",
-    location: "proceedings.neurips.cc",
-    origin: "web",
-  },
-} satisfies Record<string, CitedSource>;
+];
 
-const BIBLIOGRAPHY_CHAT: ChatTranscript = {
+/**
+ * Чат без папки: ответ с картой запроса, правка сохранённого из него
+ * источника и ответ, который ещё пишется.
+ */
+export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
   chatId: "bibliography-format",
   presetId: "universal-assistant",
   sources: {
@@ -222,11 +208,71 @@ const BIBLIOGRAPHY_CHAT: ChatTranscript = {
     {
       role: "user",
       id: "q2",
-      text: "А если препринт потом опубликовали в журнале?",
+      text: "Добавь в источник пример для статьи с DOI",
     },
     {
       role: "assistant",
       id: "a2",
+      status: "done",
+      modelChoice: "auto",
+      model: "sonnet-5.5",
+      completedAt: "2026-10-25T14:05:00+03:00",
+      steps: DOI_STEPS,
+      blocks: [
+        {
+          kind: "paragraph",
+          content: [
+            "Добавил раздел «Статья с DOI» с примером из журнала ",
+            { citation: 1 },
+            ". Правка уже в тексте источника, но новая версия появится только после сохранения.",
+          ],
+        },
+      ],
+      hits: [{ source: CITED.gost, citation: 1 }],
+      edits: [
+        {
+          id: "preprint-doi",
+          target: "source",
+          path: "Оформление ссылок на препринты.md",
+          added: 5,
+          removed: 0,
+          lines: [
+            { sign: "+", text: "## Статья с DOI" },
+            {
+              sign: "+",
+              text: "Если у публикации есть DOI, его указывают в конце описания",
+            },
+            { sign: "+", text: "… — DOI: 10.17323/vo-2025-3-45." },
+          ],
+          hiddenLines: 2,
+        },
+      ],
+      followUps: ["Сохранить новую версию источника"],
+      generation: demoGeneration(DOI_STEPS, {
+        iterations: 1,
+        input: [
+          { kind: "tool-results", tokens: 9300, note: "страница ГОСТ из кэша" },
+          { kind: "system-prompt", tokens: 2150, note: "из кэша" },
+          { kind: "tool-specs", tokens: 1450, note: "из кэша" },
+          { kind: "step-markup", tokens: 120 },
+          { kind: "user-message", tokens: 30 },
+        ],
+        output: [
+          { kind: "answer-text", tokens: 180 },
+          { kind: "tool-arguments", tokens: 260, note: "правка источника" },
+        ],
+        costRub: 0.8,
+        cacheSavingsRub: 0.4,
+      }),
+    },
+    {
+      role: "user",
+      id: "q3",
+      text: "А если препринт потом опубликовали в журнале?",
+    },
+    {
+      role: "assistant",
+      id: "a3",
       status: "streaming",
       modelChoice: "auto",
       model: "sonnet-5.5",
@@ -280,27 +326,3 @@ const BIBLIOGRAPHY_CHAT: ChatTranscript = {
     },
   ],
 };
-
-/** Переписка демо-чатов; остальные чаты пока пустые. */
-export const CHAT_TRANSCRIPTS: ChatTranscript[] = [BIBLIOGRAPHY_CHAT];
-
-/** Переписка чата; новый чат — пресет по умолчанию, вся библиотека, пусто. */
-export function findTranscript(chatId: string): ChatTranscript {
-  const found = CHAT_TRANSCRIPTS.find(
-    (transcript) => transcript.chatId === chatId
-  );
-  if (found) return found;
-  const preset = PRESETS.find((candidate) => candidate.isDefault);
-  if (!preset) throw new Error("Нет пресета по умолчанию");
-  return {
-    chatId,
-    presetId: preset.id,
-    sources: { mode: "library", scopeIds: [], tags: [], sourceIds: [] },
-    attachedSourceIds: [],
-    messages: [],
-  };
-}
-
-/** Что «распознаёт» демо-голосовой ввод. */
-export const VOICE_TRANSCRIPT =
-  "Нужно ли указывать DOI, если у препринта на arXiv он есть?";

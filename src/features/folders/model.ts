@@ -1,3 +1,5 @@
+import type { SourceSelection } from "@/features/sources/model";
+
 /**
  * Статусы чатов в дереве: работает, новый ответ, ждёт вас (HILT или вопрос
  * агента), пауза, ошибка. Тихий чат статуса не имеет.
@@ -36,4 +38,12 @@ export type FolderTree = {
   folders: Folder[];
   /** Чаты без папки. */
   looseChats: ChatEntry[];
+};
+
+/** Настройки папки: наследуются всеми её чатами, где не выбраны свои. */
+export type FolderSettings = {
+  folderId: string;
+  /** Ассистент папки. */
+  presetId: string;
+  sources: SourceSelection;
 };

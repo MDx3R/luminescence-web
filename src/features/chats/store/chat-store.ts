@@ -5,21 +5,18 @@ import {
   type ChatAssistantPatch,
   assistantFromPreset,
 } from "@/features/chats/assistant";
-import type {
-  ChatMessage,
-  ChatTranscript,
-  SourceSelection,
-} from "@/features/chats/model";
+import type { ChatMessage, ChatTranscript } from "@/features/chats/model";
 import type { Preset } from "@/features/presets/model";
 import type { AssistantToolId } from "@/features/presets/tools";
+import type { SourceSelection } from "@/features/sources/model";
+import {
+  type SelectionItem,
+  clearSelection,
+  toggleSelectionItem,
+} from "@/features/sources/selection";
+import { toggleValue } from "@/lib/toggle";
 
 export type ChatPanelTab = "map" | "assistant";
-
-/** Пункт выбора источников: область, тег или отдельный документ. */
-export type SelectionItem =
-  | { kind: "scope"; id: string }
-  | { kind: "tag"; tag: string }
-  | { kind: "source"; id: string };
 
 export type ChatState = {
   messages: ChatMessage[];
@@ -56,26 +53,6 @@ export type ChatState = {
 };
 
 export type ChatStore = ReturnType<typeof createChatStore>;
-
-function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value)
-    ? list.filter((item) => item !== value)
-    : [...list, value];
-}
-
-function toggleItem(
-  selection: SourceSelection,
-  item: SelectionItem
-): SourceSelection {
-  switch (item.kind) {
-    case "scope":
-      return { ...selection, scopeIds: toggle(selection.scopeIds, item.id) };
-    case "tag":
-      return { ...selection, tags: toggle(selection.tags, item.tag) };
-    case "source":
-      return { ...selection, sourceIds: toggle(selection.sourceIds, item.id) };
-  }
-}
 
 /** Пробел между частями нужен, только если черновик не кончается пробелом. */
 function joinDraft(draft: string, text: string): string {
@@ -121,17 +98,15 @@ export function createChatStore(transcript: ChatTranscript, preset: Preset) {
       set((state) => ({
         assistant: {
           ...state.assistant,
-          disabledTools: toggle(state.assistant.disabledTools, tool),
+          disabledTools: toggleValue(state.assistant.disabledTools, tool),
         },
       })),
     setSourceMode: (mode) =>
       set((state) => ({ sources: { ...state.sources, mode } })),
     toggleSelectionItem: (item) =>
-      set((state) => ({ sources: toggleItem(state.sources, item) })),
+      set((state) => ({ sources: toggleSelectionItem(state.sources, item) })),
     clearSelection: () =>
-      set((state) => ({
-        sources: { ...state.sources, scopeIds: [], tags: [], sourceIds: [] },
-      })),
+      set((state) => ({ sources: clearSelection(state.sources) })),
     togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
     openPanel: (tab) => set({ panelOpen: true, panelTab: tab }),
     setPanelTab: (tab) => set({ panelTab: tab }),

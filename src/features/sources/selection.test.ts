@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { SourceSelection } from "@/features/chats/model";
+import type { SourceSelection } from "@/features/sources/model";
+import type { KnowledgeScope, Source } from "@/features/sources/model";
 import {
   describeSelection,
   selectedSources,
   selectionReasons,
   selectionSize,
   withoutExtension,
-} from "@/features/chats/source-selection";
-import type { KnowledgeScope, Source } from "@/features/sources/model";
+} from "@/features/sources/selection";
 
 const source = (id: string, tags: string[]): Source => ({
   id,

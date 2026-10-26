@@ -29,3 +29,15 @@ export type KnowledgeScope = {
   /** …и нет ни одного из этих. */
   exclude: string[];
 };
+
+/**
+ * Где ассистент ищет источники: вся библиотека или выбранные области, теги
+ * и документы. Так настраиваются чат и папка.
+ */
+export type SourceSelection = {
+  mode: "library" | "custom";
+  /** Выбор хранится и в режиме «Вся библиотека», чтобы к нему вернуться. */
+  scopeIds: string[];
+  tags: string[];
+  sourceIds: string[];
+};

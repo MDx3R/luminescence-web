@@ -1,0 +1,234 @@
+/*
+ * Текст документа в редакторе: размеры и отступы макета «Документ папки».
+ * Подсветки инлайн-правки, правки из чата и автодополнения — здесь же,
+ * потому что их рисуют декорации ProseMirror, а не React.
+ */
+.document-prose {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-foreground);
+  outline: none;
+
+  & h1 {
+    position: relative;
+    margin: 0 0 18px;
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  & h1:has(+ .source-note) {
+    margin-bottom: 10px;
+  }
+
+  & .source-note {
+    margin-bottom: 22px;
+    font-size: var(--text-ui);
+    line-height: 1.5;
+    color: var(--color-subtle-foreground);
+  }
+
+  & h2,
+  & h3 {
+    position: relative;
+    margin: 24px 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  & h3 {
+    font-size: 16px;
+  }
+
+  & p {
+    margin: 0 0 14px;
+  }
+
+  & ul,
+  & ol {
+    margin: 0 0 14px;
+    padding-left: 22px;
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & li > p {
+    margin: 0;
+  }
+
+  /* Пример оформления и цитаты: подложка, как в макете источника. */
+  & blockquote {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-separator);
+    border-radius: 6px;
+    background: var(--color-background);
+    font-size: var(--text-title);
+    line-height: 1.6;
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  & code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--color-separator);
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  & a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* «##» слева от каждого заголовка по центру строки; ярче там, где курсор. */
+  & [data-marker]::before {
+    content: attr(data-marker);
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    padding-right: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    font-weight: 400;
+    color: color-mix(in srgb, var(--color-edge-connection) 55%, transparent);
+  }
+
+  & [data-marker].is-current::before {
+    color: var(--color-edge-connection);
+  }
+
+  & .inline-edit-target {
+    border-radius: 2px;
+    background: var(--color-selection);
+    box-shadow: 0 0 0 1px var(--color-selection);
+  }
+
+  & .inline-edit-removed {
+    background: var(--color-inline-removed);
+    color: var(--color-danger-foreground);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--color-danger-foreground) 50%,
+      transparent
+    );
+  }
+
+  & .inline-edit-added {
+    margin-left: 0.25em;
+    background: var(--color-success-soft);
+    color: var(--color-inline-added-foreground);
+  }
+
+  & .completion {
+    color: var(--color-edge);
+
+    & kbd {
+      margin-left: 6px;
+      padding: 0 5px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: 4px;
+      background: var(--color-background);
+      color: var(--color-subtle-foreground);
+      font-family: var(--font-mono);
+      font-size: var(--text-micro);
+      vertical-align: 2px;
+    }
+  }
+
+  /* Правка из чата: блоки на одной зелёной подложке с полосой слева. */
+  & .chat-edit,
+  & .chat-edit-label {
+    margin-inline: -14px;
+    padding-inline: 14px;
+    background: var(--color-chat-edit-soft);
+    box-shadow: inset 3px 0 0 var(--color-chat-edit-border);
+  }
+
+  & .chat-edit:not(.chat-edit-last) {
+    margin-bottom: 0;
+    padding-bottom: 14px;
+  }
+
+  & h2.chat-edit:not(.chat-edit-last) {
+    padding-bottom: 8px;
+  }
+
+  & .chat-edit:not(.chat-edit-first) {
+    margin-top: 0;
+  }
+
+  & .chat-edit-first {
+    margin-top: 0;
+    padding-top: 14px;
+  }
+
+  & .chat-edit-last {
+    padding-bottom: 1px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+  }
+
+  /*
+   * Пример внутри правки остаётся плашкой: зелёная подложка и полоса
+   * рисуются вокруг неё тенью и псевдоэлементом.
+   */
+  & blockquote.chat-edit {
+    position: relative;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    background: var(--color-background);
+    box-shadow: 0 0 0 14px var(--color-chat-edit-soft);
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: -15px;
+      bottom: -15px;
+      left: -15px;
+      width: 3px;
+      background: var(--color-chat-edit-border);
+    }
+  }
+
+  & blockquote.chat-edit-last {
+    margin-bottom: 28px;
+  }
+
+  & .chat-edit-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 24px;
+    padding-top: 10px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    font-size: var(--text-meta);
+    line-height: 1.4;
+    color: var(--color-approve-foreground);
+
+    & svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+    }
+  }
+}

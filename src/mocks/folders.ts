@@ -1,4 +1,4 @@
-import type { FolderTree } from "@/features/folders/model";
+import type { FolderSettings, FolderTree } from "@/features/folders/model";
 
 export const FOLDER_TREE: FolderTree = {
   folders: [
@@ -152,3 +152,31 @@ export const FOLDER_TREE: FolderTree = {
     },
   ],
 };
+
+export const FOLDER_SETTINGS: FolderSettings[] = [
+  {
+    folderId: "ml-coursework",
+    presetId: "literature-analyst",
+    sources: {
+      mode: "custom",
+      scopeIds: ["theory"],
+      tags: ["вуз/методички"],
+      sourceIds: [],
+    },
+  },
+  {
+    folderId: "thesis",
+    presetId: "writer",
+    sources: { mode: "library", scopeIds: [], tags: [], sourceIds: [] },
+  },
+  {
+    folderId: "journal-article",
+    presetId: "writer",
+    sources: {
+      mode: "custom",
+      scopeIds: [],
+      tags: ["статья/структура", "статья/требования"],
+      sourceIds: [],
+    },
+  },
+];

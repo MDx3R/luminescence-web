@@ -7,13 +7,6 @@ import type {
   SourceHit,
   TokenShare,
 } from "@/features/chats/model";
-import {
-  CALL_FORMS,
-  ERROR_FORMS,
-  ITERATION_FORMS,
-  STEP_FORMS,
-  TOOL_FORMS,
-} from "@/features/chats/word-forms";
 import { describeAnswerModel } from "@/features/models/catalog";
 import {
   formatOneDecimal,
@@ -22,6 +15,13 @@ import {
   formatThousands,
 } from "@/lib/format";
 import { formatCount } from "@/lib/plural";
+import {
+  CALL_FORMS,
+  ERROR_FORMS,
+  ITERATION_FORMS,
+  STEP_FORMS,
+  TOOL_FORMS,
+} from "@/lib/word-forms";
 
 const TOOL_STEPS = new Set<AnswerStepKind>(["sources", "web"]);
 
