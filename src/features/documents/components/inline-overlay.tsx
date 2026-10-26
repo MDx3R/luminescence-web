@@ -86,6 +86,7 @@ function useAnchor(
     if (!container || from === undefined || to === undefined) return;
     function measure() {
       if (!container || from === undefined || to === undefined) return;
+      if (editor.isDestroyed) return;
       const box = container.getBoundingClientRect();
       const $to = editor.state.doc.resolve(to);
       const block = editor.view.nodeDOM($to.depth > 0 ? $to.before(1) : to);

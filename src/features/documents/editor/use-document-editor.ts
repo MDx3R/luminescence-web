@@ -1,7 +1,7 @@
 "use client";
 
 import { Markdown } from "@tiptap/markdown";
-import { TextSelection } from "@tiptap/pm/state";
+import { type EditorState, TextSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +33,7 @@ type DocumentEditorOptions = {
 /**
  * Редактор текста документа или источника: живой Markdown со ссылками
  * на источники, автодополнением, ИИ-правкой фрагмента и правкой из чата.
- * Курсор ставится в конец текста, где ассистент предлагает продолжение.
+ * Курсор сначала стоит в конце текста, где ассистент предлагает продолжение.
  */
 export function useDocumentEditor({
   text,
@@ -50,6 +50,10 @@ export function useDocumentEditor({
   useEffect(() => {
     handlers.current = { onEdit, onChatEditChange };
   });
+  // Ушедшую страницу Next прячет, не размонтируя, а useEditor при этом
+  // уничтожает редактор и при возврате создаёт новый. Последнее состояние
+  // переносится в новый редактор: текст, курсор, правка из чата и ИИ-правка.
+  const lastState = useRef<EditorState | null>(null);
   // Набор расширений не меняется, пока экран открыт: иначе useEditor
   // переустанавливал бы настройки редактора на каждом рендере.
   const [extensions] = useState(() => [
@@ -74,15 +78,24 @@ export function useDocumentEditor({
     editorProps: {
       attributes: { class: "document-prose", "aria-label": label },
     },
-    onCreate: ({ editor: created }) => {
-      created.commands.setTextSelection(
-        TextSelection.atEnd(created.state.doc).from
-      );
+    onMount: ({ editor: mounted }) => {
+      const previous = lastState.current;
+      if (previous) {
+        mounted.view.updateState(
+          previous.reconfigure({ plugins: mounted.state.plugins })
+        );
+      } else {
+        mounted.commands.setTextSelection(
+          TextSelection.atEnd(mounted.state.doc).from
+        );
+      }
+      lastState.current = mounted.state;
       handlers.current.onChatEditChange?.(
-        chatEditKey.getState(created.state)?.status ?? null
+        chatEditKey.getState(mounted.state)?.status ?? null
       );
     },
     onTransaction: ({ editor: current }) => {
+      lastState.current = current.state;
       handlers.current.onChatEditChange?.(
         chatEditKey.getState(current.state)?.status ?? null
       );
@@ -93,7 +106,10 @@ export function useDocumentEditor({
   });
 
   useEffect(() => {
-    editor?.commands.setCompletionEnabled(autocomplete);
+    // При возврате на страницу эффекты срабатывают раньше, чем useEditor
+    // подменит уничтоженный редактор новым.
+    if (!editor || editor.isDestroyed) return;
+    editor.commands.setCompletionEnabled(autocomplete);
   }, [editor, autocomplete]);
 
   return editor;

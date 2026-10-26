@@ -192,6 +192,7 @@ function LinkButton({
 
   // Ctrl+K в тексте открывает окно ссылки, пока панель над выделением.
   useEffect(() => {
+    if (editor.isDestroyed) return;
     const text = editor.view.dom;
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.code === "KeyK") {

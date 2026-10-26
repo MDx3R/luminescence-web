@@ -63,7 +63,8 @@ function useCurrentHeading(
 
   useEffect(() => {
     const container = scrollRef.current;
-    if (!container) return;
+    // Редактор скрытой страницы уничтожен; при возврате придёт новый.
+    if (!container || editor.isDestroyed) return;
     function update() {
       if (!container) return;
       const box = container.getBoundingClientRect();
@@ -135,6 +136,7 @@ function EditorTocMenu({
               key={heading.pos}
               aria-current={isCurrent || undefined}
               onClick={() => {
+                if (editor.isDestroyed) return;
                 const dom = editor.view.nodeDOM(heading.pos);
                 if (dom instanceof HTMLElement) {
                   dom.scrollIntoView({ behavior: "smooth", block: "start" });
