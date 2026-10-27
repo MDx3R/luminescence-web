@@ -333,3 +333,63 @@ export function AutocompleteIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Оркестратор: узел, который раздаёт работу агентам. */
+export function OrchestratorIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2} {...props}>
+      <circle cx="12" cy="12" r="2.5" />
+      <circle cx="5" cy="6" r="1.6" />
+      <circle cx="19" cy="6" r="1.6" />
+      <circle cx="12" cy="20" r="1.6" />
+      <path d="M6.4 7.2 10 10.4M17.6 7.2 14 10.4M12 14.5v4" />
+    </Icon>
+  );
+}
+
+/** Ход запуска: узлы графа столбиком. */
+export function RunMapIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.8} {...props}>
+      <circle cx="7" cy="5" r="2" />
+      <circle cx="7" cy="12" r="2" />
+      <circle cx="7" cy="19" r="2" />
+      <path d="M7 7v3M7 14v3M12 5h7M12 12h7M12 19h5" />
+    </Icon>
+  );
+}
+
+/** Параллельный этап: работа расходится на несколько агентов. */
+export function ParallelIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={2.2} {...props}>
+      <path d="M4 12h5M9 12l5-6h6M9 12l5 6h6M9 12h11" />
+    </Icon>
+  );
+}
+
+/** Залитые знаки управления запуском: пауза, продолжить, остановить. */
+export function PauseGlyph(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <rect x="5.5" y="4.5" width="4.5" height="15" rx="1" />
+      <rect x="14" y="4.5" width="4.5" height="15" rx="1" />
+    </Icon>
+  );
+}
+
+export function PlayGlyph(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <path d="M7 4.5v15l12.5-7.5z" />
+    </Icon>
+  );
+}
+
+export function StopGlyph(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <rect x="5" y="5" width="14" height="14" rx="2.5" />
+    </Icon>
+  );
+}

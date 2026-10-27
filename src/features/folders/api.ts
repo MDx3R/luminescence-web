@@ -1,6 +1,12 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
-import type { FolderSettings, FolderTree } from "@/features/folders/model";
+import type {
+  ChatEntry,
+  FolderSettings,
+  FolderTree,
+} from "@/features/folders/model";
+import { updateChat } from "@/features/folders/tree";
 import { FOLDER_SETTINGS, FOLDER_TREE } from "@/mocks/folders";
 import { respond } from "@/mocks/respond";
 
@@ -41,4 +47,24 @@ export function useUpdateFolderSettings(folderId: string) {
       folderQueries.settings(folderId).queryKey,
       (current) => current && update(current)
     );
+}
+
+/**
+ * Меняет чат в дереве папок: чат запуска сообщает, работают ли его агенты,
+ * ждёт ли он пользователя и когда в нём что-то происходило.
+ */
+export function useUpdateChat(chatId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (
+      patch: Partial<
+        Pick<ChatEntry, "status" | "statusReason" | "lastActivityAt">
+      >
+    ) =>
+      queryClient.setQueryData(
+        folderQueries.tree().queryKey,
+        (current) => current && updateChat(current, chatId, patch)
+      ),
+    [queryClient, chatId]
+  );
 }

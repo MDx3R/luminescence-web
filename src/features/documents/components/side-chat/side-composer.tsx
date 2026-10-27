@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Mic, Paperclip } from "lucide-react";
+import { Paperclip } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 
 import { LayersIcon } from "@/components/icons";
@@ -15,6 +15,12 @@ import {
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { transcribeVoice } from "@/features/chats/api";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
+import {
+  ComposerTextarea,
+  SendButton,
+  VoiceInputButton,
+  useVoiceDraft,
+} from "@/features/chats/components/composer-controls";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
 import type {
   SideAssistant,
@@ -42,7 +48,9 @@ export function SideComposer({
 }) {
   const sendToChat = useDocumentStore((state) => state.sendToChat);
   const [draft, setDraft] = useState("");
-  const [recording, setRecording] = useState(false);
+  const voice = useVoiceDraft(transcribeVoice, (heard) =>
+    setDraft((current) => `${current} ${heard}`.trim())
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   function send() {
@@ -50,12 +58,6 @@ export function SideComposer({
     if (!text) return;
     sendToChat(text);
     setDraft("");
-  }
-
-  async function finishRecording() {
-    setRecording(false);
-    const heard = await transcribeVoice();
-    setDraft((current) => `${current} ${heard}`.trim());
   }
 
   return (
@@ -70,31 +72,17 @@ export function SideComposer({
       >
         <label className="block px-3 pt-[9px] pb-0.5">
           <span className="sr-only">Сообщение в чат</span>
-          <textarea
-            rows={2}
+          <ComposerTextarea
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                send();
-              }
-            }}
+            onValueChange={setDraft}
+            onSubmit={send}
             placeholder={
               hasChat ? config.placeholder.chat : config.placeholder.newChat
             }
-            className="w-full resize-none bg-transparent leading-normal outline-none placeholder:text-subtle-foreground"
           />
         </label>
-        {recording && (
-          <VoiceRecorder
-            onCancel={() => setRecording(false)}
-            onDone={() => void finishRecording()}
-          />
+        {voice.recording && (
+          <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
         )}
         <div className="flex items-center gap-0.5 px-1.5 pt-0.5 pb-1.5">
           <IconButton
@@ -107,29 +95,12 @@ export function SideComposer({
           <SideSourcePicker config={config} anchor={formRef} />
           <div className="flex-1" />
           <SideAssistantMenu assistant={assistant} anchor={formRef} />
-          <IconButton
+          <VoiceInputButton
             size="sm"
-            label={recording ? "Остановить и вставить текст" : "Голосовой ввод"}
-            tooltipSide="top"
-            active={recording}
-            aria-pressed={recording}
-            onClick={() => {
-              if (recording) void finishRecording();
-              else setRecording(true);
-            }}
-            className={cn(recording && "text-recording hover:text-recording")}
-          >
-            <Mic />
-          </IconButton>
-          <IconButton
-            type="submit"
-            size="sm"
-            label="Отправить"
-            tooltipSide="top"
-            className="rounded-lg bg-foreground text-background hover:bg-foreground/85 hover:text-background [&_svg]:size-3.5"
-          >
-            <ArrowUp className="stroke-[2.2]" />
-          </IconButton>
+            recording={voice.recording}
+            onToggle={voice.toggle}
+          />
+          <SendButton size="sm" />
         </div>
       </form>
     </div>
