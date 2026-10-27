@@ -35,7 +35,7 @@ function MenuContent({
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="z-40"
+        className="z-popover"
       >
         <MenuPrimitive.Popup
           data-slot="menu-content"

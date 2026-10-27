@@ -152,6 +152,14 @@
   --shadow-dialog: 0 12px 32px rgb(31 30 29 / 0.14);
   /* Тёмные панели: оформление над выделением и уведомления. */
   --shadow-dark: 0 6px 18px rgb(31 30 29 / 0.22);
+  /* Модальные окна поверх затемнения. */
+  --shadow-modal: 0 20px 60px rgb(31 30 29 / 0.25);
+
+  /* Слои поверх страницы: меню и подсказки открываются и из окон. */
+  --z-index-dialog: 40;
+  --z-index-popover: 50;
+  --z-index-tooltip: 60;
+  --z-index-toast: 70;
 
   --animate-spin-fast: spin 0.9s linear infinite;
   /* «печатает…» и запись голоса. */

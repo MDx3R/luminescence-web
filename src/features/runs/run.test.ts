@@ -12,6 +12,7 @@ import { confirmQuestion } from "@/features/runs/narration";
 import { sendToOrchestrator } from "@/features/runs/orchestrator";
 import {
   answerQuestion,
+  closePlan,
   completeStep,
   decideHilt,
   resolveConfirm,
@@ -204,7 +205,7 @@ describe("run progress", () => {
     const stopped = stopStep(context, state, "practice-cases");
     expect(stopped.steps["practice-cases"]?.status).toBe("stopped");
     expect(texts(stopped, state.feed.length)).toEqual([
-      "Остановил агента «Аналитик практик вузов». Шаг не завершён, остальные агенты этапа работают дальше. HILT дождётся и этого агента. Напишите, что дальше: повторить с указанием, пропустить шаг или вызвать другого агента.",
+      "Остановил агента «Аналитик практик вузов». Шаг не завершён, остальные агенты этапа работают дальше. HILT дождётся и этого агента. Напишите, что дальше: повторить шаг с указанием или вызвать другого агента.",
     ]);
   });
 
@@ -221,6 +222,46 @@ describe("run progress", () => {
     expect(resumed.reply).toBe(
       "Продолжаю: «Аналитик практик вузов» и «Нормоконтролёр» работают с того места, где вы остановили выполнение."
     );
+  });
+
+  it("closes a plan without starting its steps", () => {
+    const [context, state] = setup(DEMAND_FORECASTING_RUN);
+    const turn = sendToOrchestrator(
+      context,
+      state,
+      "Подготовить презентацию к защите",
+      null
+    );
+    const planId = Object.keys(turn.state.plans)[0]!;
+    const edited = closePlan(turn.state, planId, "edited");
+    expect(edited.plans[planId]?.status).toBe("edited");
+    expect(runPlan(context, edited, planId)).toBe(edited);
+    expect(closePlan(edited, planId, "cancelled")).toBe(edited);
+  });
+
+  it("marks a plan done after its last step", () => {
+    const [context, state] = setup(DEMAND_FORECASTING_RUN);
+    const turn = sendToOrchestrator(
+      context,
+      state,
+      "Учесть замечания Рецензента в главе 2",
+      null
+    );
+    const planId = Object.keys(turn.state.plans)[0]!;
+    let next = runPlan(context, turn.state, planId);
+    next = completeStep(context, next, "chapter-2-rewrite");
+    expect(next.plans[planId]?.status).toBe("running");
+    next = completeStep(context, next, "chapter-2-recheck");
+    expect(next.plans[planId]?.status).toBe("done");
+  });
+
+  it("clears the run stop when the user answers a question", () => {
+    const [context, state] = atReviewHilt();
+    let next = decideHilt(context, state, openVisitId(state)!, 0, "");
+    next = stopRun(completeStep(context, next, "methodology"));
+    next = answerQuestion(next, "methodology", "Эмпирическое с опросом");
+    expect(next.stopped).toBe(false);
+    expect(next.steps.methodology?.status).toBe("running");
   });
 });
 
@@ -324,6 +365,98 @@ describe("orchestrator", () => {
     });
     expect(next.clock).toBe(50);
   });
+
+  it("does not take words starting like agreement for agreement", () => {
+    const [context, state] = atReviewHilt();
+    for (const message of [
+      "Дай краткую сводку по обзору",
+      "данные опроса не трогать",
+    ]) {
+      const turn = sendToOrchestrator(context, state, message, null);
+      expect(turn.state.confirms).toEqual({});
+      expect(turn.state.notes.methodology).toEqual([message]);
+      expect(turn.reply).toBe(
+        "Запомнил и передам Методологу, когда вы примете решение по HILT «Проверка обзора». Сам HILT я не прохожу."
+      );
+    }
+  });
+
+  it("passes the rest of an agreement to the next agent", () => {
+    const [context, state] = atReviewHilt();
+    const turn = sendToOrchestrator(
+      context,
+      state,
+      "Одобряю, только убрать препринты",
+      null
+    );
+    const confirmId = Object.keys(turn.state.confirms)[0]!;
+    expect(turn.state.confirms[confirmId]?.note).toBe(
+      "только убрать препринты"
+    );
+
+    const accepted = resolveConfirm(context, turn.state, confirmId, true);
+    expect(accepted.notes.methodology).toEqual(["только убрать препринты"]);
+    expect(texts(accepted, turn.state.feed.length)).toEqual([
+      "передал Методологу вместе с вашим указанием",
+      "steps",
+    ]);
+  });
+
+  it("leaves the HILT alone when the user declines", () => {
+    const [context, state] = atReviewHilt();
+    const turn = sendToOrchestrator(context, state, "ок", null);
+    const confirmId = Object.keys(turn.state.confirms)[0]!;
+    const declined = resolveConfirm(context, turn.state, confirmId, false);
+    expect(declined.confirms[confirmId]?.status).toBe("declined");
+    expect(openVisitId(declined)).not.toBeNull();
+    expect(texts(declined, turn.state.feed.length)).toEqual([
+      "Понял, HILT не трогаю. Решение по HILT «Проверка обзора» остаётся за вами.",
+    ]);
+  });
+
+  it("mentions a note left at HILT when the graph moves on", () => {
+    const [context, state] = atReviewHilt();
+    const turn = sendToOrchestrator(context, state, "учесть ГОСТ 7.32", null);
+    const approved = decideHilt(
+      context,
+      turn.state,
+      openVisitId(turn.state)!,
+      0,
+      ""
+    );
+    expect(approved.notes.methodology).toEqual(["учесть ГОСТ 7.32"]);
+    expect(texts(approved, turn.state.feed.length)[0]).toBe(
+      "передал Методологу вместе с вашим указанием"
+    );
+  });
+
+  it("resumes a stopped run instead of answering the HILT", () => {
+    const [context, state] = atReviewHilt();
+    const turn = sendToOrchestrator(context, stopRun(state), "да", null);
+    expect(turn.state.stopped).toBe(false);
+    expect(turn.state.confirms).toEqual({});
+    expect(turn.reply).toBe(
+      "Продолжаю. HILT «Проверка обзора» по-прежнему ждёт вашего решения."
+    );
+  });
+
+  it("restarts a stopped agent with the user's note", () => {
+    const [context, state] = setup(RAG_IN_HIGHER_EDUCATION_RUN);
+    const stopped = stopStep(context, state, "practice-cases");
+    const turn = sendToOrchestrator(
+      context,
+      stopped,
+      "возьми только российские вузы",
+      null
+    );
+    expect(turn.state.steps["practice-cases"]?.status).toBe("running");
+    expect(turn.state.notes["practice-cases"]).toEqual([
+      "возьми только российские вузы",
+    ]);
+    expect(turn.reply).toBe(
+      "Перезапускаю шаг «Аналитик практик вузов» с вашим указанием."
+    );
+  });
 });
 
 describe("run views", () => {
@@ -420,6 +553,24 @@ describe("run views", () => {
     expect(done.files).toHaveLength(3);
     expect(traceTone("ask_user")).toBe("ask");
     expect(traceTone("scholar.search")).toBe("tool");
+  });
+
+  it("tones the whole-graph edges by progress", () => {
+    const [context, state] = setup(DEMAND_FORECASTING_RUN);
+    const overview = buildGraphOverview(context, state);
+    const tones = new Set(overview.edges.map((edge) => edge.tone));
+    expect(tones).toEqual(new Set(["passed", "rework"]));
+    // У финального HILT две дуги доработки, но подпись одна.
+    const reworks = overview.edges.filter((edge) => edge.tone === "rework");
+    expect(reworks).toHaveLength(4);
+    expect(overview.labels).toHaveLength(3);
+
+    const [ragContext, ragState] = atReviewHilt();
+    const rag = buildGraphOverview(ragContext, ragState);
+    const toneOf = (key: string) =>
+      rag.edges.find((edge) => edge.key === key)?.tone;
+    expect(toneOf("norm-controller→review-check")).toBe("current");
+    expect(toneOf("review-check→methodologist")).toBe("ahead");
   });
 
   it("opens the task from the whole-graph view", () => {

@@ -22,6 +22,7 @@ import { hiltName } from "@/features/runs/status";
 import {
   useFeedHighlight,
   useRunStore,
+  useRunView,
 } from "@/features/runs/store/run-store-context";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ function DecisionCard({
       id={anchorElementId(anchor)}
       aria-label={title}
       className={cn(
-        "ml-8 flex flex-col gap-2.5 rounded-[10px] border px-3.5 pt-[11px] pb-3 transition-shadow duration-300",
+        "ml-8 flex flex-col gap-2.5 rounded-card border px-3.5 pt-[11px] pb-3 transition-shadow duration-300",
         waiting
           ? "border-warning-border bg-warning-surface"
           : "border-border bg-surface",
@@ -100,9 +101,9 @@ function DecisionField({
   submitLabel?: string;
 }) {
   return (
-    <label className="flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface py-1.5 pr-2 pl-2.5 focus-within:border-accent-border">
-      <span className="sr-only">{label}</span>
+    <div className="flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface py-1.5 pr-2 pl-2.5 focus-within:border-accent-border">
       <input
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -127,7 +128,7 @@ function DecisionField({
           {submitLabel}
         </Button>
       )}
-    </label>
+    </div>
   );
 }
 
@@ -149,10 +150,10 @@ export function HiltCard({
   visitId: string;
 }) {
   const context = useRunStore((state) => state.context);
-  const run = useRunStore((state) => state.run);
+  const visit = useRunStore((state) => state.run.visits[visitId]);
+  const files = useRunView(createdFiles);
   const decideHilt = useRunStore((state) => state.decideHilt);
   const [note, setNote] = useState("");
-  const visit = run.visits[visitId];
   if (!visit) throw new Error(`Нет остановки на HILT ${visitId}`);
   const choices = hiltChoicesOf(context, visit.nodeId);
   const decision = visit.decision;
@@ -185,7 +186,7 @@ export function HiltCard({
           <p className="text-title leading-[1.55]">
             {context.chat.briefs[visit.nodeId]}
           </p>
-          <FileChips names={createdFiles(context, run)} />
+          <FileChips names={files} />
           <div className="flex flex-wrap gap-1.5">
             {choices.map((choice, index) => (
               <Button

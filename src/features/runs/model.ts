@@ -104,13 +104,6 @@ export type PlanTemplate = {
 
 export type PlanRow = { label: string; value: string };
 
-/** Итоги запуска к сообщению оркестратора. */
-export type RunTotals = {
-  minutes: number;
-  tokens: number;
-  costRub: number;
-};
-
 /** Событие ленты чата запуска. */
 export type FeedEvent =
   | { kind: "user"; id: string; text: string; files?: string[] }
@@ -121,7 +114,8 @@ export type FeedEvent =
       /** Время сообщения; у сообщения, написанного сейчас, его нет. */
       at?: string;
       files?: string[];
-      totals?: RunTotals;
+      /** Итоги запуска к этому сообщению. */
+      totals?: StepStats;
     }
   /** Короткая строка оркестратора о ходе графа. */
   | { kind: "line"; id: string; text: string }
@@ -154,7 +148,8 @@ export type HiltVisit = {
   decision?: { routeIndex: number; note: string };
 };
 
-export type PlanStatus = "proposed" | "running" | "edited" | "cancelled";
+export type PlanStatus =
+  "proposed" | "running" | "done" | "edited" | "cancelled";
 
 export type Plan = {
   templateId: string;
@@ -166,7 +161,12 @@ export type Plan = {
 
 export type ConfirmStatus = "proposed" | "accepted" | "declined";
 
-export type Confirm = { visitId: string; status: ConfirmStatus };
+export type Confirm = {
+  visitId: string;
+  /** Указание из того же сообщения: получит следующий агент. */
+  note: string;
+  status: ConfirmStatus;
+};
 
 /** Состояние запуска: что начато, что ждёт, что сказано в ленте. */
 export type RunState = {

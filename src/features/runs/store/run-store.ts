@@ -10,7 +10,7 @@ import * as progress from "@/features/runs/progress";
 export type RunPanelTab = "map" | "files";
 
 /** Переход к месту в ленте с подсветкой; nonce различает повторные переходы. */
-export type FeedFocus = { anchor: FeedAnchor; nonce: number };
+type FeedFocus = { anchor: FeedAnchor; nonce: number };
 
 export type RunStoreState = {
   context: RunContext;

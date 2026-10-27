@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 const PLAN_RESULT: Record<Exclude<PlanStatus, "proposed">, string> = {
   running: "Выполняется",
+  done: "Выполнен",
   edited: "Запрос вернулся в поле ввода",
   cancelled: "План отменён",
 };
@@ -50,7 +51,7 @@ export function PlanCard({
       id={anchorElementId(anchor)}
       aria-label="План оркестратора"
       className={cn(
-        "ml-8 flex flex-col gap-[9px] rounded-[10px] border border-dashed border-accent-border bg-plan-surface px-3.5 pt-[11px] pb-3 transition-shadow duration-300",
+        "ml-8 flex flex-col gap-[9px] rounded-card border border-dashed border-accent-border bg-plan-surface px-3.5 pt-[11px] pb-3 transition-shadow duration-300",
         highlighted && "ring-3 ring-accent/25"
       )}
     >

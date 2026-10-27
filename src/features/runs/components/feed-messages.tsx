@@ -7,13 +7,8 @@ import {
   FileChips,
   OrchestratorBadge,
 } from "@/features/runs/components/run-badges";
-import {
-  formatCost,
-  formatMessageTime,
-  formatMinutes,
-  formatTokens,
-} from "@/features/runs/format";
-import type { FeedEvent, RunTotals } from "@/features/runs/model";
+import { formatMessageTime, formatStats } from "@/features/runs/format";
+import type { FeedEvent, StepStats } from "@/features/runs/model";
 
 type EventOf<Kind extends FeedEvent["kind"]> = Extract<
   FeedEvent,
@@ -38,14 +33,6 @@ export function RunUserMessage({
   );
 }
 
-function formatTotals(totals: RunTotals): string {
-  return [
-    formatMinutes(totals.minutes),
-    `${formatTokens(totals.tokens)} токенов`,
-    formatCost(totals.costRub),
-  ].join(" · ");
-}
-
 /**
  * Сообщение оркестратора. У итогового сообщения — файлы и итоги запуска,
  * у переспроса — кнопки ответа (children).
@@ -62,7 +49,7 @@ export function OrchestratorMessage({
   text: string;
   at?: string;
   files?: string[];
-  totals?: RunTotals;
+  totals?: StepStats;
   children?: ReactNode;
 }) {
   return (
@@ -79,7 +66,7 @@ export function OrchestratorMessage({
         <FileChips names={files} className="mt-1" />
         {totals && (
           <p className="mt-0.5 text-meta text-subtle-foreground">
-            {formatTotals(totals)}
+            {formatStats(totals)}
           </p>
         )}
         {children}

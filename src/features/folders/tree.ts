@@ -110,17 +110,18 @@ export function updateChat(
   chatId: string,
   patch: Partial<Omit<ChatEntry, "kind" | "id">>
 ): FolderTree {
-  const update = (entries: FolderEntry[]): FolderEntry[] =>
-    entries.map((entry) => {
-      if (entry.kind === "folder") {
-        return { ...entry, entries: update(entry.entries) };
-      }
-      return entry.kind === "chat" && entry.id === chatId
-        ? { ...entry, ...patch }
-        : entry;
-    });
+  const updateChatEntry = (chat: ChatEntry): ChatEntry =>
+    chat.id === chatId ? { ...chat, ...patch } : chat;
+  const updateEntry = (entry: FolderEntry): FolderEntry => {
+    if (entry.kind === "folder") return updateFolder(entry);
+    return entry.kind === "chat" ? updateChatEntry(entry) : entry;
+  };
+  const updateFolder = (folder: Folder): Folder => ({
+    ...folder,
+    entries: folder.entries.map(updateEntry),
+  });
   return {
-    folders: update(tree.folders) as Folder[],
-    looseChats: update(tree.looseChats) as ChatEntry[],
+    folders: tree.folders.map(updateFolder),
+    looseChats: tree.looseChats.map(updateChatEntry),
   };
 }

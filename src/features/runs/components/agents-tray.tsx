@@ -41,12 +41,13 @@ export function AgentsTray() {
   const toggleRecent = useRunStore((state) => state.toggleRecent);
   const focusFeed = useRunStore((state) => state.focusFeed);
   const { rows, recent, waiting } = summary;
+  const waitingAnchor = waiting?.anchor;
   if (rows.length === 0 && recent.length === 0 && !waiting) return null;
   const recentShown = showRecent && recent.length > 0;
   const listOpen = open && (rows.length > 0 || recentShown);
 
   return (
-    <div className="mx-2 overflow-hidden rounded-t-[10px] border border-b-0 border-border-strong bg-tray">
+    <div className="mx-2 overflow-hidden rounded-t-card border border-b-0 border-border-strong bg-tray">
       {listOpen && (
         <div
           id="run-agents-list"
@@ -113,9 +114,7 @@ export function AgentsTray() {
         {waiting && (
           <WaitingChip
             label={waiting.label}
-            onClick={
-              waiting.anchor ? () => focusFeed(waiting.anchor!) : undefined
-            }
+            onClick={waitingAnchor ? () => focusFeed(waitingAnchor) : undefined}
           />
         )}
         {recent.length > 0 && (
@@ -264,7 +263,7 @@ function WaitingChip({
     </>
   );
   const className =
-    "inline-flex min-w-0 shrink items-center gap-1.5 rounded-[10px] border border-warning-border bg-warning-surface px-[9px] py-[3px] text-meta whitespace-nowrap text-warning-foreground";
+    "inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-warning-border bg-warning-surface px-[9px] py-[3px] text-meta whitespace-nowrap text-warning-foreground";
   if (!onClick) return <span className={className}>{content}</span>;
   return (
     <Tooltip>

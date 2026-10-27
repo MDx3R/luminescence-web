@@ -1,11 +1,15 @@
 import { formatCount, pluralize } from "@/lib/plural";
 import { AGENT_FORMS } from "@/lib/word-forms";
 
+/** Через запятую и «и»: «А, Б и В». */
+export function joinNames(names: string[]): string {
+  if (names.length < 2) return names.join("");
+  return `${names.slice(0, -1).join(", ")} и ${names.at(-1)}`;
+}
+
 /** Имена в кавычках через запятую и «и»: «А», «Б» и «В». */
 export function quoteNames(names: string[]): string {
-  const quoted = names.map((name) => `«${name}»`);
-  if (quoted.length < 2) return quoted.join("");
-  return `${quoted.slice(0, -1).join(", ")} и ${quoted.at(-1)}`;
+  return joinNames(names.map((name) => `«${name}»`));
 }
 
 /** «3 агента», «5 агентов». */

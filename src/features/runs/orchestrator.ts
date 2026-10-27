@@ -1,7 +1,12 @@
-import { type RunContext, findStep, stepAgent } from "@/features/runs/context";
+import {
+  type RunContext,
+  findStep,
+  primarySteps,
+  stepAgent,
+} from "@/features/runs/context";
 import type { RunState } from "@/features/runs/model";
 import { describeProgress } from "@/features/runs/narration";
-import { quoteNames } from "@/features/runs/phrases";
+import { joinNames, quoteNames } from "@/features/runs/phrases";
 import {
   addNote,
   emit,
@@ -25,9 +30,12 @@ export type OrchestratorTurn = {
   reply: string | null;
 };
 
-/** Короткое согласие похоже на ответ на HILT: «да», «ок, дальше». */
+/**
+ * Короткое согласие похоже на ответ на HILT: «да», «ок, дальше», «одобряю».
+ * Слово должно стоять целиком: «данные…» и «Дай сводку» — не согласие.
+ */
 const AGREEMENT =
-  /^(да|ок|ok|одобр|дальше|всё ок|все ок|норм|продолжай|согласен|годится|хорошо)/;
+  /^(?:(?:да|ок|ok|дальше|вс[её] ок|норм|продолжай|согласен|годится|хорошо)(?=$|[\s,.!])|одобр\S*)[\s,.!—-]*/;
 
 const QUESTION = /\?\s*$/;
 
@@ -67,11 +75,6 @@ export function sendToOrchestrator(
     };
   }
 
-  const visitId = openVisitId(state);
-  if (visitId && AGREEMENT.test(lower)) {
-    return { state: proposeConfirm(sent, visitId), reply: null };
-  }
-
   const stopped = findStopped(state, openStepId);
   if (stopped && !QUESTION.test(message)) {
     return reply(
@@ -82,6 +85,14 @@ export function sendToOrchestrator(
 
   if (state.stopped) {
     return reply({ ...sent, stopped: false }, resumeText(context, state));
+  }
+
+  const visitId = openVisitId(state);
+  const agreement = AGREEMENT.exec(lower);
+  if (visitId && agreement) {
+    // Всё, что после согласия, — указание следующему агенту.
+    const note = message.slice(agreement[0].length).trim();
+    return { state: proposeConfirm(sent, visitId, note), reply: null };
   }
 
   if (QUESTION.test(message)) {
@@ -185,20 +196,19 @@ function rememberForApproval(
 ): OrchestratorTurn {
   const nodeId = state.visits[visitId]!.nodeId;
   const name = hiltName(context, nodeId);
-  const next = context.columns[columnOf(context.columns, nodeId) + 1];
-  const nextStep =
-    next?.kind === "agents"
-      ? context.chat.steps.find(
-          (step) =>
-            !step.repeat &&
-            step.nodeId === next.agents[0]!.id &&
-            !state.steps[step.id]
-        )
-      : undefined;
-  const answer = nextStep
-    ? `Запомнил и передам ${stepAgent(context, nextStep.id).dative}, когда вы примете решение по HILT «${name}». Сам HILT я не прохожу.`
-    : `Запомнил. HILT «${name}» ждёт вашего решения: сам я его не прохожу.`;
-  const noted = nextStep ? addNote(state, nextStep.id, message) : state;
+  const nextSteps = primarySteps(
+    context,
+    columnOf(context.columns, nodeId) + 1
+  ).filter((step) => !state.steps[step.id]);
+  const dative = nextSteps.map((step) => stepAgent(context, step.id).dative);
+  const answer =
+    nextSteps.length > 0
+      ? `Запомнил и передам ${joinNames(dative)}, когда вы примете решение по HILT «${name}». Сам HILT я не прохожу.`
+      : `Запомнил. HILT «${name}» ждёт вашего решения: сам я его не прохожу.`;
+  const noted = nextSteps.reduce(
+    (next, step) => addNote(next, step.id, message),
+    state
+  );
   return {
     state: emit(noted, { kind: "orchestrator", text: answer }),
     reply: answer,

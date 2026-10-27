@@ -19,7 +19,7 @@ import {
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
 import { RingSpinner } from "@/components/ui/ring-spinner";
-import { AgentAvatar, DoneCheck } from "@/features/runs/components/run-badges";
+import { AgentAvatar } from "@/features/runs/components/run-badges";
 import {
   type EdgeTone,
   type OverviewNode,
@@ -197,7 +197,7 @@ function OverviewNodeButton({ node }: { node: OverviewNode }) {
         else focusFeed(target.anchor);
       }}
       className={cn(
-        "absolute flex items-center gap-2 rounded-[10px] border bg-surface px-[9px] text-left",
+        "absolute flex items-center gap-2 rounded-card border bg-surface px-[9px] text-left",
         target ? "cursor-pointer" : "cursor-default",
         node.state === "running" && "border-accent ring-3 ring-accent/16",
         node.state === "waiting" && "border-warning ring-3 ring-warning/16",
@@ -229,8 +229,7 @@ function OverviewNodeButton({ node }: { node: OverviewNode }) {
           {node.state === "running" && (
             <RingSpinner className="size-[9px] border-[1.5px]" />
           )}
-          {node.state === "done" && <DoneCheck className="size-2.5" />}
-          {node.status}
+          <span className="truncate">{node.status}</span>
         </span>
       </span>
     </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, Mic } from "lucide-react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,29 @@ export function ComposerTextarea({
   );
 }
 
+/**
+ * Запись голоса в поле ввода: finish расшифровывает запись и передаёт
+ * текст в onText, cancel её отбрасывает.
+ */
+export function useVoiceDraft(
+  transcribe: () => Promise<string>,
+  onText: (text: string) => void
+) {
+  const [recording, setRecording] = useState(false);
+
+  async function finish() {
+    setRecording(false);
+    onText(await transcribe());
+  }
+
+  return {
+    recording,
+    toggle: () => (recording ? void finish() : setRecording(true)),
+    finish: () => void finish(),
+    cancel: () => setRecording(false),
+  };
+}
+
 /** Голосовой ввод: первое нажатие начинает запись, второе вставляет текст. */
 export function VoiceInputButton({
   recording,
@@ -59,7 +82,6 @@ export function VoiceInputButton({
       label={recording ? "Остановить и вставить текст" : "Голосовой ввод"}
       tooltipSide="top"
       active={recording}
-      aria-pressed={recording}
       onClick={onToggle}
       className={cn(recording && "text-recording hover:text-recording")}
     >

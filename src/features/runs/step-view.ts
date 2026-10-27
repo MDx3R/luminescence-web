@@ -78,11 +78,16 @@ export function describeStep(
 
 /** «10 действий · 86k токенов», пока шаг идёт — «3 действия пока». */
 export function traceSummary(view: StepView): string {
-  const actions = formatCount(view.trace.length, ACTION_FORMS);
-  if (view.phase !== "done") return `${actions} пока`;
-  return view.stats
+  const actions = traceCount(view);
+  return view.phase === "done" && view.stats
     ? `${actions} · ${formatTokens(view.stats.tokens)} токенов`
     : actions;
+}
+
+/** «12 действий», пока шаг идёт — «5 действий пока». */
+export function traceCount(view: StepView): string {
+  const actions = formatCount(view.trace.length, ACTION_FORMS);
+  return view.phase === "done" ? actions : `${actions} пока`;
 }
 
 /** Указания агенту одной строкой: «а» · «б». */

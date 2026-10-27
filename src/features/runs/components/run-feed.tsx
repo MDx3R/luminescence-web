@@ -51,7 +51,7 @@ export function RunFeed() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[740px] flex-col gap-4 px-6 pt-6 pb-5">
+      <div className="mx-auto flex max-w-[788px] flex-col gap-4 px-6 pt-6 pb-5">
         {feed.map((event, index) => (
           <FeedItem
             key={event.id}

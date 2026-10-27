@@ -83,7 +83,7 @@ export function RunToast() {
   return (
     <div role="status" aria-live="polite">
       {toast && (
-        <p className="fixed top-14 left-1/2 z-80 max-w-[640px] -translate-x-1/2 rounded-lg bg-foreground px-3.5 py-2 text-ui text-background shadow-dark">
+        <p className="fixed top-14 left-1/2 z-toast max-w-[640px] -translate-x-1/2 rounded-lg bg-foreground px-3.5 py-2 text-ui text-background shadow-dark">
           {toast.text}
         </p>
       )}

@@ -14,10 +14,10 @@ import {
   StepPhaseLabel,
 } from "@/features/runs/components/run-badges";
 import { StepFiles } from "@/features/runs/components/step-files";
-import { parallelColumnOf, primarySteps } from "@/features/runs/context";
+import { parallelColumnOf } from "@/features/runs/context";
 import { formatMinutes } from "@/features/runs/format";
-import { nextColumnLabel } from "@/features/runs/narration";
 import { stageLabel } from "@/features/runs/route";
+import { stageProgress } from "@/features/runs/run-map";
 import {
   describeStep,
   quoteNotes,
@@ -55,7 +55,7 @@ export function StepCard({
       id={anchorElementId(anchor)}
       aria-label={view.title}
       className={cn(
-        "relative rounded-[10px] border bg-surface transition-shadow duration-300",
+        "relative rounded-card border bg-surface transition-shadow duration-300",
         view.offGraph ? "border-dashed border-accent-border" : "border-border",
         rail ? "ml-[52px]" : "ml-8",
         highlighted && "ring-3 ring-accent/28"
@@ -163,14 +163,7 @@ export function ParallelStage({
   if (columnIndex === null || column?.kind !== "agents") {
     throw new Error(`Шаги ${stepIds.join(", ")} не параллельный этап`);
   }
-  const count = primarySteps(context, columnIndex).length;
-  const done = stepIds.filter(
-    (stepId) => run.steps[stepId]?.status === "done"
-  ).length;
-  const progress =
-    done === count
-      ? `все ${count} готовы`
-      : `готово ${done} из ${count} · ${nextColumnLabel(context, columnIndex)} ждёт всех`;
+  const progress = stageProgress(context, run, columnIndex);
 
   return (
     <section

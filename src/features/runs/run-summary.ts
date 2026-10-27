@@ -1,8 +1,9 @@
 import { type RunContext, findStep, stepAgent } from "@/features/runs/context";
-import type { RunState, RunTotals } from "@/features/runs/model";
+import type { RunState, StepStats } from "@/features/runs/model";
+import { columnOf } from "@/features/runs/route";
 
 /** Итоги запуска к этому моменту: время по часам запуска, токены и стоимость готовых шагов. */
-export function runTotals(context: RunContext, state: RunState): RunTotals {
+export function runTotals(context: RunContext, state: RunState): StepStats {
   let tokens = 0;
   let costRub = 0;
   for (const [stepId, run] of Object.entries(state.steps)) {
@@ -71,13 +72,21 @@ function recency(at: string | null): number {
 
 /**
  * Файлы, которые агенты создали к HILT: их пользователь проверяет перед
- * решением. По порядку, в котором агенты заканчивали.
+ * решением. Сначала файлы графа по ходу маршрута, затем файлы шагов вне
+ * графа; в колонке — по порядку, в котором агенты заканчивали.
  */
 export function createdFiles(context: RunContext, state: RunState): string[] {
-  const names = state.completed.flatMap((stepId) =>
-    (findStep(context, stepId).files ?? [])
-      .filter((file) => file.change === "created")
-      .map((file) => file.name)
-  );
+  const names = state.completed
+    .toSorted((a, b) => routeOrder(context, a) - routeOrder(context, b))
+    .flatMap((stepId) =>
+      (findStep(context, stepId).files ?? [])
+        .filter((file) => file.change === "created")
+        .map((file) => file.name)
+    );
   return [...new Set(names)];
+}
+
+function routeOrder(context: RunContext, stepId: string): number {
+  const { nodeId } = findStep(context, stepId);
+  return nodeId ? columnOf(context.columns, nodeId) : context.columns.length;
 }

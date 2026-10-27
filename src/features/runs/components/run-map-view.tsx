@@ -44,6 +44,7 @@ import {
   useRunStore,
   useRunView,
 } from "@/features/runs/store/run-store-context";
+import { formatInteger } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -94,7 +95,8 @@ export function RunMapView() {
 function RunSummary() {
   const totals = useRunView(runTotals);
   const budget = useRunStore((state) => state.context.chat.budgetRub);
-  const share = Math.min(100, Math.round((totals.costRub / budget) * 100));
+  const share =
+    budget > 0 ? Math.min(100, Math.round((totals.costRub / budget) * 100)) : 0;
   const metrics = [
     { label: "Время", value: formatMinutes(totals.minutes) },
     { label: "Токены", value: formatTokens(totals.tokens) },
@@ -120,7 +122,7 @@ function RunSummary() {
         <p className="flex text-meta text-muted-foreground">
           <span className="flex-1">Бюджет запуска</span>
           <span>
-            {totals.costRub} из {formatCost(budget)}
+            {formatInteger(totals.costRub)} из {formatCost(budget)}
           </span>
         </p>
         <div
@@ -352,7 +354,9 @@ function MapNodeButton({
             )}
           />
         )}
-        <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span
+          className={cn("flex min-w-0 flex-1 flex-col", !avatar && "gap-px")}
+        >
           <span className="flex w-full min-w-0 items-center gap-1.5">
             <span
               className={cn(
@@ -370,7 +374,7 @@ function MapNodeButton({
               </span>
             )}
           </span>
-          <span className="w-full truncate text-meta leading-[1.4] text-subtle-foreground">
+          <span className="w-full truncate text-meta leading-snug text-subtle-foreground">
             {node.caption}
           </span>
         </span>
@@ -395,10 +399,8 @@ function OrchestratorCard() {
     >
       <header className="flex items-center gap-2">
         <OrchestratorBadge size="md" />
-        <h3 className="min-w-0 flex-1 truncate text-ui font-semibold">
-          Оркестратор
-        </h3>
-        <span className="text-meta whitespace-nowrap text-subtle-foreground">
+        <h3 className="shrink-0 text-ui font-semibold">Оркестратор</h3>
+        <span className="min-w-0 flex-1 text-right text-meta text-subtle-foreground">
           {getModelOption(model).shortName} ·{" "}
           {fromGraph ? "из настроек графа" : "выбрана в чате"}
         </span>
@@ -414,6 +416,7 @@ function OrchestratorCard() {
           >
             {right.locked ? (
               <Lock
+                role="img"
                 aria-label="нельзя изменить"
                 className="mt-0.5 size-[13px] shrink-0 stroke-2 text-warning-foreground"
               />

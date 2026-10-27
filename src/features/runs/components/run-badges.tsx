@@ -69,7 +69,7 @@ export function AgentAvatar({
 }
 
 /** Файл в сообщении или карточке: только имя, без действий. */
-export function FileChip({ name }: { name: string }) {
+function FileChip({ name }: { name: string }) {
   return (
     <span className="inline-flex items-center gap-[5px] rounded-md border border-border bg-surface py-[3px] pr-2 pl-1.5 text-meta">
       <FileIcon className="size-[13px] shrink-0 stroke-[1.8] text-muted-foreground" />

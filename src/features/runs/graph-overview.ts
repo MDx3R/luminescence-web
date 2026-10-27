@@ -10,6 +10,7 @@ import { columnNodeIds } from "@/features/runs/route";
 import {
   type NodeState,
   hiltNodeState,
+  latestVisit,
   pendingInputs,
   stepNodeState,
 } from "@/features/runs/run-map";
@@ -31,7 +32,7 @@ const PARALLEL_STEP_Y = 86;
 /** Высота дуг доработки над узлами. */
 const REWORK_ARC_Y = 30;
 const PARALLEL_PADDING = 10;
-export const OVERVIEW_HEIGHT = 370;
+const OVERVIEW_HEIGHT = 370;
 
 export type OverviewNode = {
   key: string;
@@ -174,10 +175,8 @@ export function buildGraphOverview(
         }
         case "hilt": {
           const nodeState = hiltNodeState(state, nodeId);
-          const visitId = Object.keys(state.visits).findLast(
-            (id) => state.visits[id]!.nodeId === nodeId
-          );
-          const anchor = visitId ? hiltAnchor(state, visitId) : null;
+          const latest = latestVisit(state, nodeId);
+          const anchor = latest ? hiltAnchor(state, latest.visitId) : null;
           return {
             ...base,
             name: column.node.name,
@@ -236,10 +235,12 @@ export function buildGraphOverview(
   for (const column of context.columns) {
     if (column.kind !== "hilt") continue;
     const hilt = nodes.find((node) => node.key === column.node.id)!;
+    const fromX = hilt.x + hilt.width / 2;
+    // Одна подпись на HILT: над самой широкой дугой, чтобы подписи не слипались.
+    let widestX: number | null = null;
     column.choices.forEach((choice, choiceIndex) => {
       const target = nodes.find((node) => node.key === choice.reworkNodeId);
       if (!target) return;
-      const fromX = hilt.x + hilt.width / 2;
       const toX = target.x + target.width / 2;
       const chosen = Object.values(state.visits).some(
         (visit) =>
@@ -252,12 +253,15 @@ export function buildGraphOverview(
         tone: "rework",
         chosen,
       });
+      if (widestX === null || toX < widestX) widestX = toX;
+    });
+    if (widestX !== null) {
       labels.push({
-        key: `${hilt.key}↩${target.key}`,
-        x: (fromX + toX) / 2,
+        key: `${hilt.key}↩`,
+        x: (fromX + widestX) / 2,
         text: "на доработку",
       });
-    });
+    }
   }
 
   const boxes = columns

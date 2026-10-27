@@ -1,13 +1,14 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import {
   ComposerTextarea,
   SendButton,
   VoiceInputButton,
+  useVoiceDraft,
 } from "@/features/chats/components/composer-controls";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
 import { transcribeRunVoice } from "@/features/runs/api";
@@ -49,13 +50,8 @@ export function RunComposer() {
   const setDraft = useRunStore((state) => state.setDraft);
   const appendToDraft = useRunStore((state) => state.appendToDraft);
   const send = useRunStore((state) => state.send);
-  const [recording, setRecording] = useState(false);
+  const voice = useVoiceDraft(() => transcribeRunVoice(chatId), appendToDraft);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  async function finishRecording() {
-    setRecording(false);
-    appendToDraft(await transcribeRunVoice(chatId));
-  }
 
   return (
     <div className="shrink-0 px-6 pb-[18px]">
@@ -79,11 +75,8 @@ export function RunComposer() {
               className="text-title"
             />
           </label>
-          {recording && (
-            <VoiceRecorder
-              onCancel={() => setRecording(false)}
-              onDone={() => void finishRecording()}
-            />
+          {voice.recording && (
+            <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
           )}
           <div className="flex items-center gap-1 px-2 pb-2">
             <IconButton size="sm" label="Прикрепить файл" tooltipSide="top">
@@ -92,13 +85,12 @@ export function RunComposer() {
             <IconButton
               size="sm"
               label="Обратиться к агенту · оркестратор передаст ему сообщение"
-              aria-label="Обратиться к агенту"
               tooltipSide="top"
               onClick={() => {
                 appendToDraft("@");
                 inputRef.current?.focus();
               }}
-              className="text-[14px] font-medium"
+              className="text-heading font-medium"
             >
               @
             </IconButton>
@@ -108,11 +100,8 @@ export function RunComposer() {
             <span className="flex-1" />
             <OrchestratorModelMenu />
             <VoiceInputButton
-              recording={recording}
-              onToggle={() => {
-                if (recording) void finishRecording();
-                else setRecording(true);
-              }}
+              recording={voice.recording}
+              onToggle={voice.toggle}
             />
             <SendButton />
           </div>

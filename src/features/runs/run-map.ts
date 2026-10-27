@@ -6,6 +6,7 @@ import {
 } from "@/features/runs/anchors";
 import {
   type RunContext,
+  findAgent,
   findStep,
   primarySteps,
   stepAgent,
@@ -167,7 +168,7 @@ function extraStepNode(
 }
 
 /** Последняя остановка на HILT: её решение и есть состояние узла. */
-function latestVisit(state: RunState, nodeId: string) {
+export function latestVisit(state: RunState, nodeId: string) {
   const visitId = Object.keys(state.visits).findLast(
     (id) => state.visits[id]!.nodeId === nodeId
   );
@@ -192,7 +193,8 @@ function hiltNode(
     ? `вы выбрали «${column.choices[decision.routeIndex]?.label}»`
     : latest
       ? "HILT · решаете вы"
-      : (pendingInputs(context, state, columnIndex) ?? "HILT · решаете вы");
+      : (pendingInputs(context, state, columnIndex) ??
+        upcomingHiltCaption(context, columnIndex));
   const anchor = latest && hiltAnchor(state, latest.visitId);
   return {
     key: column.node.id,
@@ -204,6 +206,14 @@ function hiltNode(
     offGraph: false,
     target: anchor ? { kind: "feed", anchor } : null,
   };
+}
+
+/** HILT, до которого граф ещё не дошёл: «HILT после Рецензента · решаете вы». */
+function upcomingHiltCaption(context: RunContext, columnIndex: number): string {
+  const previous = context.columns[columnIndex - 1];
+  return previous?.kind === "agents" && previous.agents.length === 1
+    ? `HILT после ${findAgent(context, previous.agents[0]!.id).genitive} · решаете вы`
+    : "HILT · решаете вы";
 }
 
 function terminalNode(
@@ -245,17 +255,27 @@ function parallelCaption(
   columnIndex: number,
   count: number
 ): string {
+  const started = primarySteps(context, columnIndex).some(
+    (step) => state.steps[step.id]
+  );
+  return started
+    ? stageProgress(context, state, columnIndex)
+    : `${countAgents(count)} · ${nextColumnLabel(context, columnIndex)} ждёт всех`;
+}
+
+/** Сколько агентов параллельного этапа готово: «готово 1 из 3 · HILT ждёт всех». */
+export function stageProgress(
+  context: RunContext,
+  state: RunState,
+  columnIndex: number
+): string {
   const steps = primarySteps(context, columnIndex);
   const done = steps.filter(
     (step) => state.steps[step.id]?.status === "done"
   ).length;
-  const next = nextColumnLabel(context, columnIndex);
-  if (!steps.some((step) => state.steps[step.id])) {
-    return `${countAgents(count)} · ${next} ждёт всех`;
-  }
-  return done === count
-    ? `все ${count} готовы`
-    : `готово ${done} из ${count} · ${next} ждёт всех`;
+  return done === steps.length
+    ? `все ${steps.length} готовы`
+    : `готово ${done} из ${steps.length} · ${nextColumnLabel(context, columnIndex)} ждёт всех`;
 }
 
 /** Повторы и вызовы вне графа, начатые, когда граф стоял на колонке. */

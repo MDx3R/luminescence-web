@@ -19,6 +19,7 @@ import {
   ComposerTextarea,
   SendButton,
   VoiceInputButton,
+  useVoiceDraft,
 } from "@/features/chats/components/composer-controls";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
 import type {
@@ -47,7 +48,9 @@ export function SideComposer({
 }) {
   const sendToChat = useDocumentStore((state) => state.sendToChat);
   const [draft, setDraft] = useState("");
-  const [recording, setRecording] = useState(false);
+  const voice = useVoiceDraft(transcribeVoice, (heard) =>
+    setDraft((current) => `${current} ${heard}`.trim())
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   function send() {
@@ -55,12 +58,6 @@ export function SideComposer({
     if (!text) return;
     sendToChat(text);
     setDraft("");
-  }
-
-  async function finishRecording() {
-    setRecording(false);
-    const heard = await transcribeVoice();
-    setDraft((current) => `${current} ${heard}`.trim());
   }
 
   return (
@@ -84,11 +81,8 @@ export function SideComposer({
             }
           />
         </label>
-        {recording && (
-          <VoiceRecorder
-            onCancel={() => setRecording(false)}
-            onDone={() => void finishRecording()}
-          />
+        {voice.recording && (
+          <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
         )}
         <div className="flex items-center gap-0.5 px-1.5 pt-0.5 pb-1.5">
           <IconButton
@@ -103,11 +97,8 @@ export function SideComposer({
           <SideAssistantMenu assistant={assistant} anchor={formRef} />
           <VoiceInputButton
             size="sm"
-            recording={recording}
-            onToggle={() => {
-              if (recording) void finishRecording();
-              else setRecording(true);
-            }}
+            recording={voice.recording}
+            onToggle={voice.toggle}
           />
           <SendButton size="sm" />
         </div>

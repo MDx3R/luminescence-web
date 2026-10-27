@@ -12,11 +12,11 @@ function Dialog(props: DialogPrimitive.Root.Props) {
 function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-[70] bg-foreground/30" />
+      <DialogPrimitive.Backdrop className="fixed inset-0 z-dialog bg-foreground/30" />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-[70] flex max-h-[calc(100%-40px)] max-w-[calc(100%-40px)] -translate-1/2 flex-col overflow-hidden rounded-[14px] bg-surface shadow-[0_20px_60px_rgb(31_30_29/0.25)] outline-none",
+          "fixed top-1/2 left-1/2 z-dialog flex max-h-[calc(100%-40px)] max-w-[calc(100%-40px)] -translate-1/2 flex-col overflow-hidden rounded-[14px] bg-surface shadow-modal outline-none",
           className
         )}
         {...props}

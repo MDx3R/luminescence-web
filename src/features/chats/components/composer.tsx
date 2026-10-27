@@ -1,7 +1,7 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { ToolbarDivider } from "@/components/ui/toolbar-divider";
@@ -10,6 +10,7 @@ import {
   ComposerTextarea,
   SendButton,
   VoiceInputButton,
+  useVoiceDraft,
 } from "@/features/chats/components/composer-controls";
 import { ModelMenu } from "@/features/chats/components/model-menu";
 import { PresetMenu } from "@/features/chats/components/preset-menu";
@@ -29,14 +30,9 @@ export function Composer() {
   const setDraft = useChatStore((state) => state.setDraft);
   const appendToDraft = useChatStore((state) => state.appendToDraft);
   const send = useChatStore((state) => state.send);
-  const [recording, setRecording] = useState(false);
+  const voice = useVoiceDraft(transcribeVoice, appendToDraft);
   // Окна выбора выравниваются по краям поля ввода, а не по своим кнопкам.
   const formRef = useRef<HTMLFormElement>(null);
-
-  async function finishRecording() {
-    setRecording(false);
-    appendToDraft(await transcribeVoice());
-  }
 
   return (
     <div className="shrink-0 px-6 pb-[18px]">
@@ -59,11 +55,8 @@ export function Composer() {
             className="text-title"
           />
         </label>
-        {recording && (
-          <VoiceRecorder
-            onCancel={() => setRecording(false)}
-            onDone={() => void finishRecording()}
-          />
+        {voice.recording && (
+          <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
         )}
         <div className="flex items-center gap-1 px-2 pt-1 pb-2">
           <IconButton label="Прикрепить документ или файл" tooltipSide="top">
@@ -75,11 +68,8 @@ export function Composer() {
           <ToolbarDivider className="mx-0 h-4" />
           <ModelMenu />
           <VoiceInputButton
-            recording={recording}
-            onToggle={() => {
-              if (recording) void finishRecording();
-              else setRecording(true);
-            }}
+            recording={voice.recording}
+            onToggle={voice.toggle}
           />
           <SendButton />
         </div>

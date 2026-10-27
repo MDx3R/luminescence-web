@@ -130,7 +130,6 @@ function RunHeader({ title }: { title: string }) {
       <IconButton
         label={panelOpen ? "Скрыть панель запуска" : "Показать панель запуска"}
         tooltipAlign="end"
-        aria-pressed={panelOpen}
         onClick={togglePanel}
       >
         <PanelRight />

@@ -29,12 +29,11 @@ import {
   describeStep,
   stepProgress,
   stepWhere,
+  traceCount,
   traceTone,
 } from "@/features/runs/step-view";
 import { useRunStore } from "@/features/runs/store/run-store-context";
-import { formatCount } from "@/lib/plural";
 import { cn } from "@/lib/utils";
-import { ACTION_FORMS } from "@/lib/word-forms";
 
 const TRACE_TONE: Record<TraceTone, string> = {
   think: "text-trace-think",
@@ -59,7 +58,7 @@ export function AgentHistory({ stepId }: { stepId: string }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[740px] flex-col gap-4 px-6 pt-3.5 pb-5">
+      <div className="mx-auto flex max-w-[788px] flex-col gap-4 px-6 pt-3.5 pb-5">
         <div className="flex items-center gap-1.5">
           <Button
             variant="ghost"
@@ -85,7 +84,7 @@ export function AgentHistory({ stepId }: { stepId: string }) {
           <AgentAvatar agent={view.agent} size="2xl" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-[15px] font-semibold">
+              <h2 className="truncate text-heading font-semibold">
                 {view.title}
               </h2>
               {view.offGraph && <OffGraphTag />}
@@ -113,7 +112,7 @@ export function AgentHistory({ stepId }: { stepId: string }) {
 
         <section
           aria-label="Задача от оркестратора"
-          className="flex flex-col gap-2 rounded-[10px] border border-border bg-surface px-3.5 pt-[11px] pb-3"
+          className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3.5 pt-[11px] pb-3"
         >
           <h3 className="flex items-center gap-2 text-label font-semibold">
             <OrchestratorBadge size="sm" />
@@ -140,8 +139,7 @@ export function AgentHistory({ stepId }: { stepId: string }) {
           <h3 className="flex items-baseline gap-2 pb-1.5 text-label font-semibold">
             Ход работы
             <span className="text-meta font-normal text-subtle-foreground">
-              {formatCount(view.trace.length, ACTION_FORMS)}
-              {view.phase !== "done" && " пока"}
+              {traceCount(view)}
             </span>
           </h3>
           <ol className="flex flex-col gap-0.5">
@@ -240,7 +238,7 @@ function StepResult({ view }: { view: StepView }) {
   return (
     <section
       aria-label="Итог агента"
-      className="flex flex-col gap-2 rounded-[10px] border border-border bg-surface px-3.5 pt-[11px] pb-3"
+      className="flex flex-col gap-2 rounded-card border border-border bg-surface px-3.5 pt-[11px] pb-3"
     >
       <h3 className="flex items-center gap-2 text-label font-semibold">
         <AgentAvatar agent={view.agent} size="2xs" />

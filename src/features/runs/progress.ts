@@ -30,7 +30,7 @@ import { hiltName, workingStepIds } from "@/features/runs/status";
 type WithoutId<Event> = Event extends unknown ? Omit<Event, "id"> : never;
 
 /** Событие ленты до того, как ему выдан id. */
-export type NewEvent = WithoutId<FeedEvent>;
+type NewEvent = WithoutId<FeedEvent>;
 
 /** Добавляет события в ленту с новыми id. */
 export function emit(state: RunState, ...events: NewEvent[]): RunState {
@@ -93,7 +93,13 @@ function advance(context: RunContext, state: RunState, note = ""): RunState {
   const index = state.position + 1;
   const to = context.columns[index];
   if (!from || !to) return state;
-  const line = arrivalLine(context, from, to, { withNote: Boolean(note) });
+  // Указание могло прийти заранее, пока граф стоял на HILT.
+  const noted =
+    to.kind === "agents" &&
+    primarySteps(context, index).some((step) => state.notes[step.id]?.length);
+  const line = arrivalLine(context, from, to, {
+    withNote: Boolean(note) || noted,
+  });
   const moved = { ...state, position: index };
 
   switch (to.kind) {
@@ -111,12 +117,12 @@ function advance(context: RunContext, state: RunState, note = ""): RunState {
     case "agents": {
       const stepIds = primarySteps(context, index).map((step) => step.id);
       if (stepIds.length === 0) return state;
-      const noted = stepIds.reduce(
+      const withNotes = stepIds.reduce(
         (next, stepId) => addNote(next, stepId, note),
         moved
       );
       return emit(
-        startSteps(noted, stepIds),
+        startSteps(withNotes, stepIds),
         { kind: "line", text: line },
         { kind: "steps", stepIds }
       );
@@ -139,17 +145,16 @@ function columnDone(
   );
 }
 
-/** План, по которому идёт шаг, и следующий шаг этого плана. */
-function nextPlanStep(
+/** Идущий план, в который входит шаг, и шаги этого плана. */
+function runningPlanOf(
   context: RunContext,
   state: RunState,
   stepId: string
-): string | null {
-  for (const plan of Object.values(state.plans)) {
+): { planId: string; stepIds: string[] } | null {
+  for (const [planId, plan] of Object.entries(state.plans)) {
     if (plan.status !== "running") continue;
-    const stepIds = findTemplate(context, plan.templateId).stepIds;
-    const index = stepIds.indexOf(stepId);
-    if (index !== -1) return stepIds[index + 1] ?? null;
+    const { stepIds } = findTemplate(context, plan.templateId);
+    if (stepIds.includes(stepId)) return { planId, stepIds };
   }
   return null;
 }
@@ -173,20 +178,25 @@ export function completeStep(
     });
   }
 
-  const done: RunState = {
+  let done: RunState = {
     ...updateStep(state, stepId, { status: "done" }),
     completed: [...state.completed, stepId],
     clock: Math.max(state.clock, run.startedAt + (step.stats?.minutes ?? 0)),
   };
   const agent = findAgent(context, step.agentId);
 
-  const planStep = nextPlanStep(context, done, stepId);
+  const plan = runningPlanOf(context, done, stepId);
+  const planStep = plan?.stepIds[plan.stepIds.indexOf(stepId) + 1];
   if (planStep) {
     return emit(
       startSteps(done, [planStep]),
       { kind: "line", text: `передал ${stepAgent(context, planStep).dative}` },
       { kind: "steps", stepIds: [planStep] }
     );
+  }
+  if (plan) {
+    const finished = { ...done.plans[plan.planId]!, status: "done" as const };
+    done = { ...done, plans: { ...done.plans, [plan.planId]: finished } };
   }
   if (!step.nodeId) {
     const continuation = describeContinuation(context, done, "line");
@@ -272,7 +282,7 @@ export function decideHilt(
 }
 
 /** Индекс выбора «Одобрить» на HILT. */
-export function approveChoice(context: RunContext, nodeId: string): number {
+function approveChoice(context: RunContext, nodeId: string): number {
   const column = context.columns[columnOf(context.columns, nodeId)];
   if (column?.kind !== "hilt") return -1;
   return column.choices.findIndex((choice) => choice.kind === "approve");
@@ -285,7 +295,10 @@ export function answerQuestion(
 ): RunState {
   const text = answer.trim();
   if (!text || state.steps[stepId]?.status !== "asking") return state;
-  return updateStep(state, stepId, { status: "running", answer: text });
+  return updateStep({ ...state, stopped: false }, stepId, {
+    status: "running",
+    answer: text,
+  });
 }
 
 /** Остановить одного агента: остальные агенты этапа работают дальше. */
@@ -306,7 +319,7 @@ export function stopStep(
     : "";
   return emit(updateStep(state, stepId, { status: "stopped" }), {
     kind: "orchestrator",
-    text: `Остановил агента «${stepAgent(context, stepId).name}». Шаг не завершён${others}. Напишите, что дальше: повторить с указанием, пропустить шаг или вызвать другого агента.`,
+    text: `Остановил агента «${stepAgent(context, stepId).name}». Шаг не завершён${others}. Напишите, что дальше: повторить шаг с указанием или вызвать другого агента.`,
   });
 }
 
@@ -439,15 +452,22 @@ export function closePlan(
   return { ...state, plans: { ...state.plans, [planId]: { ...plan, status } } };
 }
 
-/** Сообщение похоже на ответ на HILT: оркестратор переспрашивает. */
-export function proposeConfirm(state: RunState, visitId: string): RunState {
+/**
+ * Сообщение похоже на ответ на HILT: оркестратор переспрашивает.
+ * note — остаток сообщения после согласия, указание следующему агенту.
+ */
+export function proposeConfirm(
+  state: RunState,
+  visitId: string,
+  note: string
+): RunState {
   const [confirmId, next] = allocate(state, "c");
   return emit(
     {
       ...next,
       confirms: {
         ...next.confirms,
-        [confirmId]: { visitId, status: "proposed" },
+        [confirmId]: { visitId, note, status: "proposed" },
       },
     },
     { kind: "confirm", confirmId }
@@ -475,7 +495,7 @@ export function resolveConfirm(
   };
   if (accepted) {
     const choice = approveChoice(context, visit.nodeId);
-    return decideHilt(context, resolved, confirm.visitId, choice, "");
+    return decideHilt(context, resolved, confirm.visitId, choice, confirm.note);
   }
   return emit(resolved, {
     kind: "orchestrator",
