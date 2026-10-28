@@ -16,7 +16,7 @@ function Toaster() {
   return (
     <div role="status" aria-live="polite">
       {toast && (
-        <p className="fixed top-14 left-1/2 z-toast flex max-w-[640px] -translate-x-1/2 items-center gap-2.5 rounded-[10px] bg-foreground px-3 py-2 text-ui text-background shadow-dark">
+        <p className="fixed top-14 left-1/2 z-toast flex max-w-[640px] -translate-x-1/2 items-center gap-2.5 rounded-card bg-foreground px-3 py-2 text-ui text-background shadow-dark">
           <Check
             aria-hidden
             className="size-3.5 shrink-0 stroke-[2.2] text-toast-check"

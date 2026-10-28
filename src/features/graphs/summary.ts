@@ -18,7 +18,6 @@ export function summarizeGraph(
     name: graph.name,
     initial: graph.initial,
     avatar: graph.avatar,
-    description: graph.settings.description,
     agentCount: graph.nodes.filter((node) => node.kind === "agent").length,
     hiltCount: graph.nodes.filter((node) => node.kind === "hilt").length,
     runs,

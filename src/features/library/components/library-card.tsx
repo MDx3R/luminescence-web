@@ -32,10 +32,10 @@ export function LibraryCard({
   const author = authorLine(item, source);
 
   return (
-    <article className="relative flex min-w-0 flex-1 flex-col gap-2.5 rounded-card border border-border-strong bg-surface p-3.5 hover:border-input hover:shadow-node">
+    <article className="relative flex min-w-0 flex-1 flex-col gap-2.5 rounded-card border border-border-strong bg-surface p-3.5 hover:border-border-hover hover:shadow-card-hover">
       <div className="flex items-center gap-2.5">
         <EntityAvatar
-          size="xl"
+          size="card"
           initial={face.initial}
           color={face.avatar.color}
           tint={face.avatar.tint}
@@ -56,7 +56,7 @@ export function LibraryCard({
         </span>
         {item.kind === "preset" && item.preset.isNew && <NewBadge />}
       </div>
-      <p className="min-h-[34px] flex-1 text-label text-muted-foreground">
+      <p className="line-clamp-3 min-h-[34px] flex-1 text-label text-muted-foreground">
         {face.description}
       </p>
       {author && (

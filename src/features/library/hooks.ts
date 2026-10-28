@@ -113,15 +113,18 @@ export function useItemActions(onPublish: (presetId: string) => void) {
       label: "Новый чат с пресетом",
       icon: NewChatIcon,
     };
+    // Ваш пресет в «Общедоступных» показан как публикация: копировать
+    // и публиковать его можно только из «Мои».
+    if (item.author === null && source !== "mine") {
+      return { card: [newChat], sheet: [newChat] };
+    }
     if (item.author === null) {
-      const publish: ItemAction = {
-        label: preset.publication
-          ? "Настройки публикации"
-          : "Опубликовать в библиотеке",
+      const publish = (label: string): ItemAction => ({
+        label: preset.publication ? "Настройки публикации" : label,
         icon: Globe,
         active: Boolean(preset.publication),
         onSelect: () => onPublish(preset.id),
-      };
+      });
       const duplicate: ItemAction = {
         label: "Дублировать",
         icon: Copy,
@@ -132,7 +135,10 @@ export function useItemActions(onPublish: (presetId: string) => void) {
             `Создана копия «${preset.name}»`
           ),
       };
-      return { card: [newChat, publish], sheet: [publish, duplicate] };
+      return {
+        card: [newChat, publish("Опубликовать в библиотеке")],
+        sheet: [publish("Опубликовать"), duplicate],
+      };
     }
     const copy: ItemAction = {
       label: "Скопировать в мои пресеты",

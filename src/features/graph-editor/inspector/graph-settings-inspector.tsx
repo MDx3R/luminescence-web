@@ -54,16 +54,15 @@ export function GraphSettingsInspector() {
       <Field label="Описание" htmlFor={`${fieldId}-description`}>
         <Textarea
           id={`${fieldId}-description`}
-          rows={3}
           value={settings.description}
           onChange={(event) =>
             updateSettings({ description: event.target.value })
           }
-          className="text-ui"
+          className="field-sizing-content min-h-[60px] text-ui"
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Цвет">
+        <Field label="Иконка и цвет">
           <AvatarSwatches
             label="Цвет графа"
             value={avatar}
@@ -195,10 +194,15 @@ function OrchestratorSection() {
           placeholder="без лимита"
           value={settings.budgetRub ?? ""}
           onChange={(event) => {
+            // Пустое поле — без лимита; недописанное число поле не сбрасывает.
+            if (event.target.value === "") {
+              updateSettings({ budgetRub: null });
+              return;
+            }
             const budget = event.target.valueAsNumber;
-            updateSettings({
-              budgetRub: Number.isFinite(budget) && budget > 0 ? budget : null,
-            });
+            if (Number.isFinite(budget) && budget >= 0) {
+              updateSettings({ budgetRub: budget });
+            }
           }}
           className="text-ui"
         />
@@ -277,6 +281,11 @@ function VersionsSection() {
   return (
     <section aria-label="Версии" className="border-t border-separator pt-3">
       <SectionCaption>версии</SectionCaption>
+      {rows.length === 0 && (
+        <p className="pt-1.5 text-caption text-subtle-foreground">
+          Ещё не сохранён · Ctrl+S — первая версия
+        </p>
+      )}
       <ol className="pt-1">
         {rows.map((row) => (
           <li

@@ -9,6 +9,7 @@ import {
   DEFAULT_ASSISTANT_CONFIG,
   type Preset,
 } from "@/features/presets/model";
+import { NEUTRAL_AVATAR } from "@/lib/avatar";
 import { buildGraph, graphSettings } from "@/mocks/graph-builder";
 import { GRAPHS, ML_COURSEWORK, stage } from "@/mocks/graphs";
 
@@ -392,7 +393,7 @@ export const EMPTY_GRAPH: Graph = buildGraph({
   id: "empty",
   name: "Новый агент",
   initial: "Н",
-  avatar: { color: "#66645E", tint: "#EFEDE6" },
+  avatar: NEUTRAL_AVATAR,
   runFolder: ML_COURSEWORK,
   stages: [],
   settings: graphSettings(""),

@@ -87,17 +87,17 @@ function SegmentedControl<Value extends string>({
                 </span>
               </>
             ) : (
-              <>
+              <span className="inline-flex items-center gap-1.5">
                 {option.label}
                 {option.count !== undefined && (
                   <>
-                    {" "}
-                    <span className="ml-0.5 text-caption text-subtle-foreground">
+                    {/* Пробел нужен в доступном имени: «Пресеты 5». */}{" "}
+                    <span className="text-caption text-subtle-foreground">
                       {option.count}
                     </span>
                   </>
                 )}
-              </>
+              </span>
             )}
           </Toggle>
         )

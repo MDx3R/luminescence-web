@@ -89,6 +89,14 @@ describe("filterCatalog", () => {
   });
 });
 
+describe("filterCatalog with «Все»", () => {
+  it("ignores the category chosen under «Пресеты»", () => {
+    expect(filterCatalog(LIBRARY_TEMPLATES, "all", "Данные")).toHaveLength(
+      LIBRARY_TEMPLATES.graphs.length + LIBRARY_TEMPLATES.presets.length
+    );
+  });
+});
+
 describe("countCatalog", () => {
   it("counts every type", () => {
     expect(countCatalog(LIBRARY_PUBLIC)).toEqual({

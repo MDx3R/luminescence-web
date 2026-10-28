@@ -153,7 +153,6 @@ export type GraphRunStats = {
 
 /** Граф в списке «Мои агенты». */
 export type GraphSummary = Pick<Graph, "id" | "name" | "initial" | "avatar"> & {
-  description: string;
   agentCount: number;
   hiltCount: number;
   runs: GraphRunStats;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type CreateKind = "graph" | "preset";
+import type { CreateKind } from "@/features/library/model";
 
 type CreateDialogState = {
   /** Что создаём; null — окно закрыто. */

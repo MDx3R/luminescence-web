@@ -78,7 +78,7 @@ function SheetBody({
     <>
       <header className="flex items-center gap-3 border-b border-separator py-[18px] pr-3 pl-5">
         <EntityAvatar
-          size="2xl"
+          size="3xl"
           initial={face.initial}
           color={face.avatar.color}
           tint={face.avatar.tint}

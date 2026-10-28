@@ -2,15 +2,18 @@ import type { Route } from "next";
 
 import { DRAFT_GRAPH_ID, type Graph } from "@/features/graphs/model";
 import { describeGraphShape, summarizeGraph } from "@/features/graphs/summary";
-import type { LibrarySource } from "@/features/library/model";
+import {
+  type CreateKind,
+  type LibrarySource,
+  isLibrarySource,
+} from "@/features/library/model";
 import { getModelOption } from "@/features/models/catalog";
 import {
   DEFAULT_ASSISTANT_CONFIG,
   type Preset,
 } from "@/features/presets/model";
+import { NEUTRAL_AVATAR } from "@/lib/avatar";
 import { formatParameter } from "@/lib/format";
-
-const NEUTRAL_AVATAR = { color: "#66645E", tint: "#EFEDE6" };
 
 /** Откуда взять основу: раздел библиотеки и id в нём. */
 export type CreateBase = { source: LibrarySource; id: string };
@@ -21,19 +24,9 @@ export type CreateRequest = {
   description: string;
 };
 
-const LIBRARY_SOURCES: readonly LibrarySource[] = [
-  "mine",
-  "templates",
-  "public",
-];
-
-function isLibrarySource(value: string): value is LibrarySource {
-  return LIBRARY_SOURCES.some((source) => source === value);
-}
-
 /** Имя по умолчанию: имя основы, у своей — с пометкой копии. */
 export function defaultName(
-  kind: "graph" | "preset",
+  kind: CreateKind,
   base: { name: string; source: LibrarySource } | null
 ): string {
   if (!base) return kind === "graph" ? "Новый агент" : "Новый пресет";

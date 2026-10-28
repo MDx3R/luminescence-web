@@ -44,7 +44,9 @@ export function GraphChatsInspector() {
   const [filter, setFilter] = useState<ChatFilter>("all");
   const rows = describeGraphChats(chats, tree);
   const needsYou = rows.filter((row) => row.needsYou);
-  const visible = filter === "all" ? rows : needsYou;
+  // Когда ждущих чатов не осталось, фильтр без кнопки сбрасывается сам.
+  const active = needsYou.length > 0 ? filter : "all";
+  const visible = active === "all" ? rows : needsYou;
 
   if (rows.length === 0) {
     return (
@@ -62,13 +64,13 @@ export function GraphChatsInspector() {
       >
         <FilterChip
           label="Все"
-          active={filter === "all"}
+          active={active === "all"}
           onClick={() => setFilter("all")}
         />
         {needsYou.length > 0 && (
           <FilterChip
             label={`Ждут меня · ${needsYou.length}`}
-            active={filter === "needs-you"}
+            active={active === "needs-you"}
             onClick={() => setFilter("needs-you")}
           />
         )}

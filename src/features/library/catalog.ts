@@ -70,18 +70,17 @@ export function publicCatalog(
   };
 }
 
-/** Карточки раздела: агенты, затем пресеты выбранной категории. */
+/** Карточки раздела: агенты, затем пресеты; категория — только у «Пресеты». */
 export function filterCatalog(
   catalog: LibraryCatalog,
   type: LibraryType,
   category: PresetCategory | null
 ): LibraryItem[] {
-  const presets = catalog.presets.filter(
+  if (type === "graphs") return catalog.graphs;
+  if (type === "all") return [...catalog.graphs, ...catalog.presets];
+  return catalog.presets.filter(
     (item) => category === null || item.preset.category === category
   );
-  if (type === "graphs") return catalog.graphs;
-  if (type === "presets") return presets;
-  return [...catalog.graphs, ...presets];
 }
 
 export function countCatalog(

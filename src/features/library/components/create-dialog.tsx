@@ -34,12 +34,14 @@ import {
 } from "@/features/library/create";
 import { useLibraryCatalogs } from "@/features/library/hooks";
 import {
+  type CreateKind,
   LIBRARY_AUTHOR,
+  LIBRARY_SOURCE_LABEL,
   type LibraryItem,
   type LibrarySource,
 } from "@/features/library/model";
 import { useAddPreset } from "@/features/presets/api";
-import { type CreateKind, useCreateDialogStore } from "@/stores/create-dialog";
+import { useCreateDialogStore } from "@/stores/create-dialog";
 import { useToastStore } from "@/stores/toast";
 
 const KIND_OPTIONS = [
@@ -47,11 +49,10 @@ const KIND_OPTIONS = [
   { value: "preset", label: "Пресет" },
 ] as const satisfies readonly { value: CreateKind; label: string }[];
 
-const BASE_SOURCES = [
-  { value: "templates", label: "Шаблоны" },
-  { value: "mine", label: "Мои" },
-  { value: "public", label: "Общедоступные" },
-] as const satisfies readonly { value: LibrarySource; label: string }[];
+/** В окне создания шаблоны идут первыми: с них начинают чаще всего. */
+const BASE_SOURCES = (["templates", "mine", "public"] as const).map(
+  (value) => ({ value, label: LIBRARY_SOURCE_LABEL[value] })
+);
 
 /** Значение «пустого» варианта среди основ: у карточек таких id нет. */
 const EMPTY_BASE = "empty";
@@ -129,8 +130,10 @@ function CreateForm({
 
   const copy = COPY[kind];
   const catalog = catalogs[baseSource];
-  const options: LibraryItem[] =
-    kind === "graph" ? catalog.graphs : catalog.presets;
+  // Свой опубликованный пресет копируется из «Мои», а не в виде публикации.
+  const options: LibraryItem[] = (
+    kind === "graph" ? catalog.graphs : catalog.presets
+  ).filter((item) => baseSource === "mine" || item.author !== null);
   const base = options.find((item) => itemKey(item) === baseKey) ?? null;
   const baseFace = base && itemFace(base);
   const fallbackName = defaultName(

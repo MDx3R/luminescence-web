@@ -9,7 +9,6 @@ const graph: GraphSummary = {
   name: "Граф",
   initial: "Г",
   avatar: { color: "#000", tint: "#fff" },
-  description: "",
   agentCount: 5,
   hiltCount: 3,
   runs: { total: 11, waiting: 0 },

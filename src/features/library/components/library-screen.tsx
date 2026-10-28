@@ -17,15 +17,20 @@ import { LibraryCard } from "@/features/library/components/library-card";
 import { LibrarySheet } from "@/features/library/components/library-sheet";
 import { PublishDialog } from "@/features/library/components/publish-dialog";
 import { useItemActions, useLibraryCatalogs } from "@/features/library/hooks";
-import type { LibrarySource, LibraryType } from "@/features/library/model";
+import {
+  LIBRARY_SOURCE_LABEL,
+  type LibrarySource,
+  type LibraryType,
+  isLibrarySource,
+} from "@/features/library/model";
 import type { PresetCategory } from "@/features/presets/model";
 import { useCreateDialogStore } from "@/stores/create-dialog";
 
-const SOURCE_TABS = [
-  { value: "mine", label: "Мои" },
-  { value: "templates", label: "Шаблоны" },
-  { value: "public", label: "Общедоступные" },
-] as const satisfies readonly { value: LibrarySource; label: string }[];
+const SOURCES = [
+  "mine",
+  "templates",
+  "public",
+] as const satisfies readonly LibrarySource[];
 
 const TYPE_LABELS: Record<LibraryType, string> = {
   all: "Все",
@@ -41,10 +46,6 @@ const NEW_ITEM_LABEL: Record<LibraryType, string> = {
 
 /** «Все категории» в фильтре: у категорий пресетов нет такого значения. */
 const ALL_CATEGORIES = "all";
-
-function isLibrarySource(value: unknown): value is LibrarySource {
-  return SOURCE_TABS.some((tab) => tab.value === value);
-}
 
 /** Экран S1: агенты и пресеты — ваши, шаблоны и опубликованные людьми. */
 export function LibraryScreen() {
@@ -82,9 +83,9 @@ export function LibraryScreen() {
       <header className="mb-3.5 flex h-14 shrink-0 items-center gap-3 border-b border-border">
         <h1 className="text-[15px] font-semibold">Библиотека</h1>
         <TabsList variant="pills" aria-label="Разделы библиотеки">
-          {SOURCE_TABS.map((tab) => (
-            <TabsTab key={tab.value} value={tab.value} variant="pills">
-              {tab.label}
+          {SOURCES.map((value) => (
+            <TabsTab key={value} value={value} variant="pills">
+              {LIBRARY_SOURCE_LABEL[value]}
             </TabsTab>
           ))}
         </TabsList>

@@ -33,7 +33,7 @@ function DialogSheet({ className, ...props }: DialogPrimitive.Popup.Props) {
       <DialogPrimitive.Popup
         data-slot="dialog-sheet"
         className={cn(
-          "fixed inset-y-0 right-0 z-dialog flex max-w-full flex-col border-l border-border-strong bg-surface shadow-[-16px_0_40px_rgb(31_30_29/0.12)] outline-none",
+          "fixed inset-y-0 right-0 z-dialog flex max-w-full flex-col border-l border-border-strong bg-surface shadow-sheet outline-none",
           className
         )}
         {...props}
