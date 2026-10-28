@@ -12,12 +12,14 @@ import {
   SavedChatIcon,
   UploadSourceIcon,
 } from "@/components/icons";
+import { RenameField } from "@/components/sidebar/rename-field";
 import {
   SidebarEmpty,
   SidebarGroupLabel,
   SidebarPanel,
   sidebarRowClassName,
 } from "@/components/sidebar/sidebar-panel";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
@@ -25,14 +27,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { sourceQueries } from "@/features/sources/api";
+import { sourceQueries, useRenameSource } from "@/features/sources/api";
 import { SourceFilters } from "@/features/sources/components/source-filters";
 import { TagLabel } from "@/features/sources/components/tag-label";
 import { type SourceFilter, filterSources } from "@/features/sources/filter";
 import type { Source, SourceKind } from "@/features/sources/model";
+import { useSourceMenu } from "@/features/sources/use-source-menu";
 import { type FolderRef, useCurrentFolder } from "@/features/workspace/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { renameTarget, useRenameStore } from "@/stores/rename";
 
 const KIND_ICON: Record<
   SourceKind,
@@ -136,43 +140,71 @@ function SourcesBrowser({ folder }: { folder: FolderRef | null }) {
 function SourceRow({ source }: { source: Source }) {
   const href = routes.source(source.id);
   const current = usePathname() === href;
+  const menu = useSourceMenu(source);
+  const renaming = useRenameStore(
+    (state) => state.target === renameTarget("source", source.id)
+  );
+  const stopRename = useRenameStore((state) => state.stopRename);
+  const renameSource = useRenameSource();
   const kind = KIND_ICON[source.kind];
   const Icon = kind.icon;
   const description = source.origin
     ? `${kind.label} · ${source.origin}`
     : kind.label;
+  const rowClassName = cn(
+    sidebarRowClassName,
+    "flex-col items-stretch gap-[3px] px-2.5 py-1.5"
+  );
+  const tags = (
+    <span className="flex flex-wrap gap-[3px] pl-[22px]">
+      {source.tags.map((tag) => (
+        <TagLabel key={tag} tag={tag} />
+      ))}
+    </span>
+  );
 
-  return (
-    <Link
-      href={href}
-      aria-current={current ? "page" : undefined}
-      className={cn(
-        sidebarRowClassName,
-        "flex-col items-stretch gap-[3px] px-2.5 py-1.5"
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-[7px]">
-        <Tooltip>
-          <TooltipTrigger
-            render={<span />}
-            role="img"
-            aria-label={description}
-            className="inline-flex shrink-0"
-          >
-            <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
-          </TooltipTrigger>
-          <TooltipContent align="start">{description}</TooltipContent>
-        </Tooltip>
-        <span className="min-w-0 flex-1 truncate">{source.name}</span>
-        <span className="font-mono text-micro text-subtle-foreground">
-          v{source.version}
+  if (renaming) {
+    return (
+      <div className={rowClassName}>
+        <span className="flex min-w-0 items-center gap-[7px]">
+          <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
+          <RenameField
+            name={source.name}
+            label="Новое название источника"
+            onRename={(name) => renameSource(source.id, name)}
+            onDone={stopRename}
+          />
         </span>
-      </span>
-      <span className="flex flex-wrap gap-[3px] pl-[22px]">
-        {source.tags.map((tag) => (
-          <TagLabel key={tag} tag={tag} />
-        ))}
-      </span>
-    </Link>
+        {tags}
+      </div>
+    );
+  }
+  return (
+    <ContextMenu title={`Источник · ${source.name}`} entries={menu}>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={rowClassName}
+      >
+        <span className="flex min-w-0 items-center gap-[7px]">
+          <Tooltip>
+            <TooltipTrigger
+              render={<span />}
+              role="img"
+              aria-label={description}
+              className="inline-flex shrink-0"
+            >
+              <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
+            </TooltipTrigger>
+            <TooltipContent align="start">{description}</TooltipContent>
+          </Tooltip>
+          <span className="min-w-0 flex-1 truncate">{source.name}</span>
+          <span className="font-mono text-micro text-subtle-foreground">
+            v{source.version}
+          </span>
+        </span>
+        {tags}
+      </Link>
+    </ContextMenu>
   );
 }

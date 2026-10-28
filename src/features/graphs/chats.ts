@@ -18,6 +18,11 @@ export type GraphChatRow = {
   meta: string;
   /** Ждёт решения человека: HILT, вопрос агента или ошибка. */
   needsYou: boolean;
+  /** Версия графа, с которой начат чат. */
+  version: number;
+  /** Папка верхнего уровня; null — чат вне папок. */
+  folder: string | null;
+  lastActivityAt: string | null;
 };
 
 function capitalize(text: string): string {
@@ -37,8 +42,9 @@ export function describeGraphChats(
     const summary = status
       ? capitalize(entry.statusReason ?? chatStatusLabel(status))
       : chat.outcome;
+    const folder = findTopFolder(tree, chat.chatId)?.name ?? null;
     const meta = [
-      findTopFolder(tree, chat.chatId)?.name ?? "без папки",
+      folder ?? "без папки",
       `v${chat.version}`,
       entry.lastActivityAt && formatDayMonth(entry.lastActivityAt),
       formatTokens(chat.tokens),
@@ -55,7 +61,58 @@ export function describeGraphChats(
         progress: chat.progress,
         meta,
         needsYou: status === "waiting" || status === "error",
+        version: chat.version,
+        folder,
+        lastActivityAt: entry.lastActivityAt ?? null,
       },
     ];
   });
+}
+
+export type GraphChatPeriod = "all" | "week" | "month";
+
+const PERIOD_DAYS: Record<Exclude<GraphChatPeriod, "all">, number> = {
+  week: 7,
+  month: 30,
+};
+
+/** Фильтр из меню: версия, папка и давность; null — любые. */
+export type GraphChatFilter = {
+  version: number | null;
+  /** Название папки; "" — чаты вне папок. */
+  folder: string | null;
+  period: GraphChatPeriod;
+};
+
+export const EMPTY_CHAT_FILTER: GraphChatFilter = {
+  version: null,
+  folder: null,
+  period: "all",
+};
+
+export function isChatFilterActive(filter: GraphChatFilter): boolean {
+  return (
+    filter.version !== null || filter.folder !== null || filter.period !== "all"
+  );
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function filterGraphChats(
+  rows: GraphChatRow[],
+  filter: GraphChatFilter,
+  now: string
+): GraphChatRow[] {
+  const since =
+    filter.period === "all"
+      ? null
+      : Date.parse(now) - PERIOD_DAYS[filter.period] * DAY_MS;
+  return rows.filter(
+    (row) =>
+      (filter.version === null || row.version === filter.version) &&
+      (filter.folder === null || (row.folder ?? "") === filter.folder) &&
+      (since === null ||
+        (row.lastActivityAt !== null &&
+          Date.parse(row.lastActivityAt) >= since))
+  );
 }

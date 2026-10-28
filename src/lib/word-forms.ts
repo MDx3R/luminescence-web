@@ -21,3 +21,5 @@ export const AGENT_FORMS = ["агент", "агента", "агентов"] as c
 export const RUN_FORMS = ["запуск", "запуска", "запусков"] as const;
 export const COPY_FORMS = ["копия", "копии", "копий"] as const;
 export const ACTION_FORMS = ["действие", "действия", "действий"] as const;
+export const CHAT_FORMS = ["чат", "чата", "чатов"] as const;
+export const NODE_FORMS = ["узел", "узла", "узлов"] as const;

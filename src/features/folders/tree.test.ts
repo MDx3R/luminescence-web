@@ -9,6 +9,9 @@ import {
   listDocuments,
   listRecentChats,
   locateEntry,
+  removeEntry,
+  renameEntry,
+  restoreEntry,
 } from "@/features/folders/tree";
 
 const tree: FolderTree = {
@@ -96,5 +99,46 @@ describe("folder tree", () => {
       "chat-1",
     ]);
     expect(listRecentChats(tree, 1)).toHaveLength(1);
+  });
+});
+
+describe("folder tree edits", () => {
+  it("removes a nested entry and restores it at the same place", () => {
+    const removed = removeEntry(tree, "graph-run");
+    expect(removed && listChats(removed.tree).map((chat) => chat.id)).toEqual([
+      "chat-1",
+      "loose",
+    ]);
+    expect(removed && restoreEntry(removed.tree, removed.removal)).toEqual(
+      tree
+    );
+  });
+
+  it("removes and restores a top folder", () => {
+    const removed = removeEntry(tree, "root");
+    expect(removed?.tree.folders).toEqual([]);
+    expect(removed && restoreEntry(removed.tree, removed.removal)).toEqual(
+      tree
+    );
+  });
+
+  it("removes and restores a loose chat", () => {
+    const removed = removeEntry(tree, "loose");
+    expect(removed?.tree.looseChats).toEqual([]);
+    expect(removed && restoreEntry(removed.tree, removed.removal)).toEqual(
+      tree
+    );
+  });
+
+  it("returns null for a missing entry", () => {
+    expect(removeEntry(tree, "missing")).toBeNull();
+  });
+
+  it("renames an entry anywhere in the tree", () => {
+    const renamed = renameEntry(tree, "doc-1", "План");
+    expect(listDocuments(renamed).map((doc) => doc.name)).toEqual(["План"]);
+    expect(renameEntry(tree, "loose", "Чат 2").looseChats[0]?.name).toBe(
+      "Чат 2"
+    );
   });
 });

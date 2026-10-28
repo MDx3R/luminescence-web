@@ -6,7 +6,12 @@ import type {
   FolderSettings,
   FolderTree,
 } from "@/features/folders/model";
-import { updateChat } from "@/features/folders/tree";
+import {
+  removeEntry,
+  renameEntry,
+  restoreEntry,
+  updateChat,
+} from "@/features/folders/tree";
 import { FOLDER_SETTINGS, FOLDER_TREE } from "@/mocks/folders";
 import { respond } from "@/mocks/respond";
 
@@ -66,5 +71,41 @@ export function useUpdateChat(chatId: string) {
         (current) => current && updateChat(current, chatId, patch)
       ),
     [queryClient, chatId]
+  );
+}
+
+/** Переименовывает папку, чат или документ в дереве. */
+export function useRenameEntry() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (entryId: string, name: string) =>
+      queryClient.setQueryData(
+        folderQueries.tree().queryKey,
+        (current) => current && renameEntry(current, entryId, name)
+      ),
+    [queryClient]
+  );
+}
+
+/**
+ * Убирает запись из дерева и возвращает функцию, которая вернёт её
+ * на прежнее место; null, если записи нет.
+ */
+export function useRemoveEntry() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (entryId: string): (() => void) | null => {
+      const { queryKey } = folderQueries.tree();
+      const tree = queryClient.getQueryData(queryKey);
+      const result = tree && removeEntry(tree, entryId);
+      if (!result) return null;
+      queryClient.setQueryData(queryKey, result.tree);
+      return () =>
+        queryClient.setQueryData(
+          queryKey,
+          (current) => current && restoreEntry(current, result.removal)
+        );
+    },
+    [queryClient]
   );
 }

@@ -1,6 +1,8 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 import type { KnowledgeScope, Source } from "@/features/sources/model";
+import { removeFromCachedList } from "@/lib/cached-list";
 import { respond } from "@/mocks/respond";
 import { KNOWLEDGE_SCOPES, LIBRARY_TAGS, SOURCES } from "@/mocks/sources";
 
@@ -53,4 +55,31 @@ export function useUpdateSourceTags(sourceId: string) {
         library && [...library, ...tags.filter((tag) => !library.includes(tag))]
     );
   };
+}
+
+export function useRenameSource() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (sourceId: string, name: string) =>
+      queryClient.setQueryData(sourceQueries.list().queryKey, (sources) =>
+        sources?.map((source) =>
+          source.id === sourceId ? { ...source, name } : source
+        )
+      ),
+    [queryClient]
+  );
+}
+
+/** Убирает источник; возвращает функцию, которая вернёт его на место. */
+export function useRemoveSource() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (sourceId: string) =>
+      removeFromCachedList(
+        queryClient,
+        sourceQueries.list().queryKey,
+        sourceId
+      ),
+    [queryClient]
+  );
 }

@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useChatName } from "@/features/folders/hooks";
 import { graphQueries } from "@/features/graphs/api";
 import { runQueries } from "@/features/runs/api";
 import { AgentHistory } from "@/features/runs/components/agent-history";
@@ -50,10 +51,11 @@ export function RunChatScreen({
   const { data: graph } = useSuspenseQuery(graphQueries.detail(chat.graph.id));
   if (!graph) throw new Error(`Нет графа ${chat.graph.id}`);
   const context = useMemo(() => createRunContext(chat, graph), [chat, graph]);
+  const name = useChatName(chatId, title);
 
   return (
     <RunStoreProvider key={chatId} context={context}>
-      <RunLayout title={title} />
+      <RunLayout title={name} />
       <RunScheduler />
       <RunTreeSync />
       <RunToast />

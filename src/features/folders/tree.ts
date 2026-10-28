@@ -125,3 +125,99 @@ export function updateChat(
     looseChats: tree.looseChats.map(updateChatEntry),
   };
 }
+
+/** Где лежала удалённая запись: по этому месту её возвращает «Отменить». */
+export type TreeRemoval = {
+  entry: FolderEntry;
+  /** null — верхний уровень: папка или чат без папки. */
+  parentId: string | null;
+  index: number;
+};
+
+/** Папка и все вложенные папки после update; записи вне папок не меняются. */
+function mapFolder(folder: Folder, update: (folder: Folder) => Folder): Folder {
+  const updated = update(folder);
+  return {
+    ...updated,
+    entries: updated.entries.map((entry) =>
+      entry.kind === "folder" ? mapFolder(entry, update) : entry
+    ),
+  };
+}
+
+/** Дерево без записи и место, где она лежала; null, если записи нет. */
+export function removeEntry(
+  tree: FolderTree,
+  entryId: string
+): { tree: FolderTree; removal: TreeRemoval } | null {
+  const topIndex = tree.folders.findIndex((folder) => folder.id === entryId);
+  const topFolder = tree.folders[topIndex];
+  if (topFolder) {
+    return {
+      tree: { ...tree, folders: tree.folders.toSpliced(topIndex, 1) },
+      removal: { entry: topFolder, parentId: null, index: topIndex },
+    };
+  }
+  const looseIndex = tree.looseChats.findIndex((chat) => chat.id === entryId);
+  const looseChat = tree.looseChats[looseIndex];
+  if (looseChat) {
+    return {
+      tree: { ...tree, looseChats: tree.looseChats.toSpliced(looseIndex, 1) },
+      removal: { entry: looseChat, parentId: null, index: looseIndex },
+    };
+  }
+  let removal: TreeRemoval | null = null;
+  const folders = tree.folders.map((top) =>
+    mapFolder(top, (folder) => {
+      const index = folder.entries.findIndex((entry) => entry.id === entryId);
+      const entry = folder.entries[index];
+      if (index < 0 || !entry) return folder;
+      removal = { entry, parentId: folder.id, index };
+      return { ...folder, entries: folder.entries.toSpliced(index, 1) };
+    })
+  );
+  return removal ? { tree: { ...tree, folders }, removal } : null;
+}
+
+/** Возвращает удалённую запись на прежнее место. */
+export function restoreEntry(
+  tree: FolderTree,
+  { entry, parentId, index }: TreeRemoval
+): FolderTree {
+  if (parentId === null) {
+    return entry.kind === "folder"
+      ? { ...tree, folders: tree.folders.toSpliced(index, 0, entry) }
+      : entry.kind === "chat"
+        ? { ...tree, looseChats: tree.looseChats.toSpliced(index, 0, entry) }
+        : tree;
+  }
+  return {
+    ...tree,
+    folders: tree.folders.map((top) =>
+      mapFolder(top, (folder) =>
+        folder.id === parentId
+          ? { ...folder, entries: folder.entries.toSpliced(index, 0, entry) }
+          : folder
+      )
+    ),
+  };
+}
+
+/** Дерево с переименованной папкой, чатом или документом. */
+export function renameEntry(
+  tree: FolderTree,
+  entryId: string,
+  name: string
+): FolderTree {
+  const rename = <Entry extends FolderEntry>(entry: Entry): Entry =>
+    entry.id === entryId ? { ...entry, name } : entry;
+  return {
+    folders: tree.folders.map((top) =>
+      mapFolder(rename(top), (folder) => ({
+        ...folder,
+        entries: folder.entries.map(rename),
+      }))
+    ),
+    looseChats: tree.looseChats.map(rename),
+  };
+}

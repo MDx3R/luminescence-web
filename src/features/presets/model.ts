@@ -99,3 +99,26 @@ export function isReasoningDepth(value: unknown): value is ReasoningDepth {
 export function isContextStrategy(value: unknown): value is ContextStrategy {
   return typeof value === "string" && Object.hasOwn(CONTEXT_LABEL, value);
 }
+
+/**
+ * Необязательное целое из поля настроек: пусто — null (без ограничения),
+ * не число — undefined, такой ввод не принимается.
+ */
+export function parseOptionalCount(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : undefined;
+}
+
+/** Пресет для экспорта в файл: без id и отметок этой сессии. */
+export function portablePreset({
+  name,
+  role,
+  initial,
+  avatar,
+  category,
+  model,
+  config,
+}: Preset) {
+  return { name, role, initial, avatar, category, model, config };
+}

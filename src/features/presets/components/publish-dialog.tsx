@@ -1,7 +1,8 @@
 "use client";
 
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ChipRadioGroup } from "@/components/ui/chip-radio-group";
@@ -18,13 +19,15 @@ import { Input } from "@/components/ui/input";
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useUpdatePreset } from "@/features/presets/api";
+import { presetQueries, useUpdatePreset } from "@/features/presets/api";
+import { useUnpublishPreset } from "@/features/presets/hooks";
 import {
   PRESET_CATEGORIES,
   type Preset,
   type Publication,
   type PublicationVisibility,
 } from "@/features/presets/model";
+import { usePresetPanelsStore } from "@/stores/presets";
 import { useToastStore } from "@/stores/toast";
 
 const VISIBILITY_OPTIONS = [
@@ -53,23 +56,26 @@ const CATEGORY_OPTIONS = PRESET_CATEGORIES.map((category) => ({
 type PublicationForm = Omit<Publication, "copies">;
 
 /** Публикация своего пресета: карточка в библиотеке и кто её видит. */
-export function PublishDialog({
-  preset,
-  onClose,
-}: {
-  preset: Preset | null;
-  onClose: () => void;
-}) {
+export function PublishDialog() {
+  const publishingId = usePresetPanelsStore((state) => state.publishingId);
+  const closePublish = usePresetPanelsStore((state) => state.closePublish);
+
   return (
     <Dialog
-      open={preset !== null}
+      open={publishingId !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) closePublish();
       }}
     >
       <DialogContent className="w-[500px]">
-        {preset && (
-          <PublishForm key={preset.id} preset={preset} onDone={onClose} />
+        {publishingId && (
+          <Suspense>
+            <PublishForm
+              key={publishingId}
+              presetId={publishingId}
+              onDone={closePublish}
+            />
+          </Suspense>
         )}
       </DialogContent>
     </Dialog>
@@ -88,6 +94,20 @@ function initialForm(preset: Preset): PublicationForm {
 }
 
 function PublishForm({
+  presetId,
+  onDone,
+}: {
+  presetId: string;
+  onDone: () => void;
+}) {
+  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const preset = presets.find((candidate) => candidate.id === presetId);
+  // Окно модальное, и пресет не удалить, пока оно открыто.
+  if (!preset) return null;
+  return <PublishFields preset={preset} onDone={onDone} />;
+}
+
+function PublishFields({
   preset,
   onDone,
 }: {
@@ -95,6 +115,7 @@ function PublishForm({
   onDone: () => void;
 }) {
   const updatePreset = useUpdatePreset();
+  const unpublishPreset = useUnpublishPreset();
   const showToast = useToastStore((state) => state.showToast);
   const [form, setForm] = useState(() => initialForm(preset));
   const fieldId = useId();
@@ -120,11 +141,7 @@ function PublishForm({
   };
 
   const unpublish = () => {
-    updatePreset(preset.id, (current) => ({
-      ...current,
-      publication: undefined,
-    }));
-    showToast(`«${preset.name}» снят с публикации`);
+    unpublishPreset(preset);
     onDone();
   };
 
