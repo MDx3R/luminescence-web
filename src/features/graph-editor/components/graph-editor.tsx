@@ -16,12 +16,18 @@ import {
   useEditorStore,
 } from "@/features/graph-editor/store/editor-store-context";
 import { graphQueries } from "@/features/graphs/api";
+import type { Graph } from "@/features/graphs/model";
 
 /** Экран S2: редактор графа с правой панелью S3. */
 export function GraphEditor({ graphId }: { graphId: string }) {
   const { data: graph } = useSuspenseQuery(graphQueries.detail(graphId));
   if (!graph) notFound();
 
+  return <GraphEditorView graph={graph} />;
+}
+
+/** Редактор уже загруженного графа: сохранённого или черновика. */
+export function GraphEditorView({ graph }: { graph: Graph }) {
   return (
     <EditorStoreProvider key={graph.id} graph={graph}>
       <ReactFlowProvider>

@@ -7,7 +7,7 @@ import {
   stepStage,
   stepTitle,
 } from "@/features/runs/context";
-import { formatStats, formatTokens, stepElapsed } from "@/features/runs/format";
+import { formatStats, stepElapsed } from "@/features/runs/format";
 import type {
   RunAgent,
   RunState,
@@ -25,6 +25,7 @@ import {
   stepSummary,
   visibleTrace,
 } from "@/features/runs/status";
+import { formatTokens } from "@/lib/format";
 import { formatCount } from "@/lib/plural";
 import { ACTION_FORMS } from "@/lib/word-forms";
 

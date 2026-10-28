@@ -1,6 +1,12 @@
 /** Цвет аватара: основной цвет и светлая подложка под букву. */
 export type AvatarColor = { color: string; tint: string };
 
+/** Аватар без своего цвета: пустой агент или пресет. */
+export const NEUTRAL_AVATAR: AvatarColor = {
+  color: "#66645E",
+  tint: "#EFEDE6",
+};
+
 /** Палитра аватаров агентов и пресетов; название озвучивается в выборе цвета. */
 export const AVATAR_PALETTE: readonly { label: string; avatar: AvatarColor }[] =
   [

@@ -1,3 +1,4 @@
+import type { OrchestratorRight } from "@/features/graphs/orchestrator";
 import type { ModelChoice } from "@/features/models/catalog";
 import type { AvatarColor } from "@/lib/avatar";
 
@@ -187,14 +188,6 @@ export type RunState = {
   stopped: boolean;
   /** Счётчик для id новых событий ленты. */
   sequence: number;
-};
-
-/** Право оркестратора из настроек графа. */
-export type OrchestratorRight = {
-  label: string;
-  value: string;
-  /** Правило, которое нельзя изменить. */
-  locked?: boolean;
 };
 
 /** Чат, начатый с графа: его ведёт оркестратор. */

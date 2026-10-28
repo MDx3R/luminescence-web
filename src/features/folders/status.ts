@@ -9,6 +9,10 @@ const STATUS_LABEL: Record<ChatStatus, string> = {
   error: "Ошибка",
 };
 
+export function chatStatusLabel(status: ChatStatus): string {
+  return STATUS_LABEL[status];
+}
+
 export type StatusBadge = {
   chatId: string;
   status: ChatStatus;

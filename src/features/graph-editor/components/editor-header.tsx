@@ -21,6 +21,7 @@ import {
 import { hasIssue } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { useGraphSummary } from "@/features/graphs/hooks";
+import { DRAFT_GRAPH_ID } from "@/features/graphs/model";
 import { describeGraph } from "@/features/graphs/summary";
 import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 import { useSaveShortcut } from "@/lib/use-save-shortcut";
@@ -59,6 +60,19 @@ export function EditorHeader() {
           <TooltipContent>граф · {describeGraph(summary)}</TooltipContent>
         )}
       </Tooltip>
+      {graphId === DRAFT_GRAPH_ID && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span />}
+            className="mr-2 cursor-default rounded-lg bg-warning-soft px-1.5 py-px text-micro text-warning-foreground"
+          >
+            черновик
+          </TooltipTrigger>
+          <TooltipContent>
+            Новый агент: в демо он не попадает в «Мои агенты»
+          </TooltipContent>
+        </Tooltip>
+      )}
       <IconButton
         label={
           dirty

@@ -1,7 +1,5 @@
 "use client";
 
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -14,6 +12,7 @@ import { useId } from "react";
 
 import { SaveAsPresetIcon } from "@/components/icons";
 import { PendingNote } from "@/components/pending-note";
+import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
@@ -24,7 +23,6 @@ import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-he
 import type { AgentFlowNode } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { presetQueries } from "@/features/presets/api";
-import { AVATAR_PALETTE } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -108,30 +106,11 @@ function GeneralTab({ node }: { node: AgentFlowNode }) {
         />
       </Field>
       <Field label="Цвет аватара">
-        <RadioGroup<string>
-          aria-label="Цвет аватара"
-          value={data.avatar.color}
-          onValueChange={(color) => {
-            const swatch = AVATAR_PALETTE.find(
-              (candidate) => candidate.avatar.color === color
-            );
-            if (swatch) updateAgent(id, { avatar: swatch.avatar });
-          }}
-          className="flex gap-2"
-        >
-          {AVATAR_PALETTE.map(({ label, avatar }) => (
-            <Radio.Root
-              key={avatar.color}
-              value={avatar.color}
-              aria-label={label}
-              className="size-[22px] cursor-pointer rounded-full data-checked:shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--swatch)]"
-              style={{
-                backgroundColor: avatar.color,
-                "--swatch": avatar.color,
-              }}
-            />
-          ))}
-        </RadioGroup>
+        <AvatarSwatches
+          label="Цвет аватара"
+          value={data.avatar}
+          onValueChange={(avatar) => updateAgent(id, { avatar })}
+        />
       </Field>
       <Field label="Этап" htmlFor={`${fieldId}-stage`}>
         <NativeSelect

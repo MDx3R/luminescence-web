@@ -10,6 +10,7 @@ import {
 } from "@/components/sidebar/sidebar-panel";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
+import { NewBadge } from "@/components/ui/new-badge";
 import {
   Tooltip,
   TooltipContent,
@@ -18,15 +19,17 @@ import {
 import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import { cn } from "@/lib/utils";
+import { useCreateDialogStore } from "@/stores/create-dialog";
 
 export function PresetsPanel() {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const openCreate = useCreateDialogStore((state) => state.openCreate);
 
   return (
     <SidebarPanel
       actions={
         <>
-          <IconButton label="Новый пресет">
+          <IconButton label="Новый пресет" onClick={() => openCreate("preset")}>
             <NewPresetIcon />
           </IconButton>
           <IconButton label="Поиск пресетов">
@@ -54,7 +57,8 @@ export function PresetsPanel() {
                 {preset.category} · {getModelOption(preset.model).shortName}
               </span>
             </span>
-            {preset.published && (
+            {preset.isNew && <NewBadge />}
+            {preset.publication && (
               <Tooltip>
                 <TooltipTrigger
                   render={<span />}

@@ -13,14 +13,24 @@ import {
   toFlowEdges,
   toFlowNodes,
 } from "@/features/graph-editor/model/flow";
-import type { Graph, Stage } from "@/features/graphs/model";
+import type {
+  Graph,
+  GraphSettings,
+  GraphVersion,
+  OrchestratorSettings,
+  Stage,
+} from "@/features/graphs/model";
+import type { AvatarColor } from "@/lib/avatar";
 
 export type InspectorTab = "node" | "graph" | "chats";
 
 export type EditorState = {
   graphId: string;
   graphName: string;
+  avatar: AvatarColor;
   runFolder: Graph["runFolder"];
+  settings: GraphSettings;
+  versions: GraphVersion[];
   stages: Stage[];
   nodes: EditorNode[];
   edges: EditorEdge[];
@@ -35,6 +45,9 @@ export type EditorState = {
   applyNodeChanges: (changes: NodeChange<EditorNode>[]) => void;
   applyEdgeChanges: (changes: EdgeChange<EditorEdge>[]) => void;
   updateAgent: (id: string, patch: Partial<AgentNodeData>) => void;
+  setAvatar: (avatar: AvatarColor) => void;
+  updateSettings: (patch: Partial<GraphSettings>) => void;
+  updateOrchestrator: (patch: Partial<OrchestratorSettings>) => void;
   toggleStageFocus: (stageId: number) => void;
   clearStageFocus: () => void;
   toggleStageFrames: () => void;
@@ -60,7 +73,10 @@ export function createEditorStore(graph: Graph) {
   return createStore<EditorState>()((set) => ({
     graphId: graph.id,
     graphName: graph.name,
+    avatar: graph.avatar,
     runFolder: graph.runFolder,
+    settings: graph.settings,
+    versions: graph.versions,
     stages: graph.stages,
     nodes: nodes.map((node) =>
       node === firstAgent ? { ...node, selected: true } : node
@@ -102,6 +118,23 @@ export function createEditorStore(graph: Graph) {
           dirty: true,
         };
       }),
+    setAvatar: (avatar) =>
+      set((state) =>
+        state.avatar.color === avatar.color ? state : { avatar, dirty: true }
+      ),
+    updateSettings: (patch) =>
+      set((state) => ({
+        settings: { ...state.settings, ...patch },
+        dirty: true,
+      })),
+    updateOrchestrator: (patch) =>
+      set((state) => ({
+        settings: {
+          ...state.settings,
+          orchestrator: { ...state.settings.orchestrator, ...patch },
+        },
+        dirty: true,
+      })),
     toggleStageFocus: (stageId) =>
       set((state) => ({
         focusedStageId: state.focusedStageId === stageId ? null : stageId,
@@ -112,6 +145,22 @@ export function createEditorStore(graph: Graph) {
     toggleInspector: () =>
       set((state) => ({ inspectorOpen: !state.inspectorOpen })),
     setInspectorTab: (tab) => set({ inspectorTab: tab, inspectorOpen: true }),
-    save: () => set({ dirty: false }),
+    // Сохранение — новая версия графа: с ней начнутся следующие запуски.
+    save: () =>
+      set((state) =>
+        state.dirty
+          ? {
+              dirty: false,
+              versions: [
+                {
+                  number: (state.versions[0]?.number ?? 0) + 1,
+                  note: "Сохранено в редакторе",
+                  runs: 0,
+                },
+                ...state.versions,
+              ],
+            }
+          : state
+      ),
   }));
 }

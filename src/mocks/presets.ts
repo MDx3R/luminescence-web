@@ -217,7 +217,14 @@ export const PRESETS: Preset[] = [
       context: "sliding-window",
       tools: ["count_volume"],
     },
-    published: "public",
+    publication: {
+      visibility: "public",
+      name: "Редактор стиля",
+      description: "Правит язык и логику текста",
+      category: "Письмо",
+      showPrompt: true,
+      copies: 46,
+    },
   },
   {
     id: "translator",

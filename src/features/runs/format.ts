@@ -3,26 +3,15 @@ import { formatDayMonth } from "@/lib/activity-time";
 import { getNow } from "@/lib/clock";
 import {
   formatClock,
+  formatCost,
   formatDayTime,
   formatInteger,
-  formatOneDecimal,
+  formatTokens,
 } from "@/lib/format";
 
 /** «4 мин»; меньше минуты — «<1 мин». */
 export function formatMinutes(minutes: number): string {
   return minutes < 1 ? "<1 мин" : `${formatInteger(minutes)} мин`;
-}
-
-/** Токены коротко, как в сводке запуска: «86k», «1,1M». */
-export function formatTokens(tokens: number): string {
-  return tokens >= 1_000_000
-    ? `${formatOneDecimal(tokens / 1_000_000)}M`
-    : `${formatInteger(Math.round(tokens / 1000))}k`;
-}
-
-/** Стоимость в целых рублях: «8 ₽». */
-export function formatCost(rubles: number): string {
-  return `${formatInteger(rubles)} ₽`;
 }
 
 /** «4 мин · 86k токенов · 8 ₽». */

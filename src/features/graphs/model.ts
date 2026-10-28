@@ -94,6 +94,43 @@ export type GraphEdge =
       arcHeight: number;
     };
 
+/** Черновик нового агента: открыт в редакторе, но не попадает в «Мои агенты». */
+export const DRAFT_GRAPH_ID = "new";
+
+/** Личный граф видите только вы, общий — участники ваших папок. */
+export type GraphVisibility = "private" | "shared";
+
+/** Когда оркестратор может сделать то, чего нет в графе. */
+export type OrchestratorPermission = "immediate" | "after-plan" | "never";
+
+/** Каких агентов оркестратор может вызвать вне графа. */
+export type OffGraphAgents = "any" | "mine" | "never";
+
+/** Оркестратор запуска: модель и что он может сам. HILT решает только человек. */
+export type OrchestratorSettings = {
+  model: ModelChoice;
+  offGraphAgents: OffGraphAgents;
+  route: OrchestratorPermission;
+  notes: OrchestratorPermission;
+  /** Дополнительные инструкции к системному промпту оркестратора. */
+  instructions: string;
+};
+
+export type GraphSettings = {
+  description: string;
+  visibility: GraphVisibility;
+  orchestrator: OrchestratorSettings;
+  /** Бюджет запуска по умолчанию; null — без лимита. */
+  budgetRub: number | null;
+};
+
+/** Сохранённая версия графа: с ней запускаются чаты. */
+export type GraphVersion = {
+  number: number;
+  note: string;
+  runs: number;
+};
+
 export type Graph = {
   id: string;
   name: string;
@@ -103,6 +140,9 @@ export type Graph = {
   stages: Stage[];
   nodes: GraphNode[];
   edges: GraphEdge[];
+  settings: GraphSettings;
+  /** От новой к старой. */
+  versions: GraphVersion[];
 };
 
 export type GraphRunStats = {
@@ -116,4 +156,20 @@ export type GraphSummary = Pick<Graph, "id" | "name" | "initial" | "avatar"> & {
   agentCount: number;
   hiltCount: number;
   runs: GraphRunStats;
+};
+
+/**
+ * Чат, начатый с графа, в истории графа. Имя, папка и статус берутся из
+ * дерева папок: там они меняются, пока идёт запуск.
+ */
+export type GraphChat = {
+  chatId: string;
+  graphId: string;
+  version: number;
+  /** Доля пройденного графа, 0–100. */
+  progress: number;
+  tokens: number;
+  costRub: number;
+  /** Итог для чата без статуса: «Граф пройден · Курсовая работа.docx». */
+  outcome: string;
 };

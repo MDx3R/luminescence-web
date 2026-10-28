@@ -29,6 +29,8 @@ const tabsListVariants = cva("flex", {
       underline: "flex-wrap border-b border-border px-2.5",
       /** Ряд вкладок-иконок в шапке панели. */
       icons: "flex-nowrap gap-0.5",
+      /** Разделы экрана в шапке: выбранный подсвечен фоном. */
+      pills: "flex-nowrap gap-0.5",
     },
   },
   defaultVariants: { variant: "underline" },
@@ -48,14 +50,30 @@ function TabsList({
   );
 }
 
-function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
+const tabsTabVariants = cva(
+  "cursor-pointer whitespace-nowrap text-muted-foreground aria-selected:text-foreground",
+  {
+    variants: {
+      variant: {
+        underline:
+          "-mb-px border-b-[1.5px] border-transparent px-[5px] py-2 text-label aria-selected:border-foreground",
+        pills:
+          "rounded-md px-2.5 py-[5px] text-body hover:bg-hover aria-selected:bg-hover",
+      },
+    },
+    defaultVariants: { variant: "underline" },
+  }
+);
+
+function TabsTab({
+  className,
+  variant,
+  ...props
+}: TabsPrimitive.Tab.Props & VariantProps<typeof tabsTabVariants>) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-tab"
-      className={cn(
-        "-mb-px cursor-pointer border-b-[1.5px] border-transparent px-[5px] py-2 text-label whitespace-nowrap text-muted-foreground aria-selected:border-foreground aria-selected:text-foreground",
-        className
-      )}
+      className={cn(tabsTabVariants({ variant }), className)}
       {...props}
     />
   );

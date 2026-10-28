@@ -7,13 +7,14 @@ import {
   GraphIcon,
   NodePropertiesIcon,
 } from "@/components/icons";
-import { PendingNote } from "@/components/pending-note";
 import {
   SidePanelHeader,
   type SidePanelTab,
 } from "@/components/side-panel-header";
 import { IndicatorDot } from "@/components/ui/indicator-dot";
 import { Tabs, TabsPanel } from "@/components/ui/tabs";
+import { GraphChatsInspector } from "@/features/graph-editor/inspector/graph-chats-inspector";
+import { GraphSettingsInspector } from "@/features/graph-editor/inspector/graph-settings-inspector";
 import { NodeInspector } from "@/features/graph-editor/inspector/node-inspector";
 import type { InspectorTab } from "@/features/graph-editor/store/editor-store";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
@@ -64,10 +65,12 @@ export function InspectorPanel() {
           </Suspense>
         </TabsPanel>
         <TabsPanel value="graph">
-          <PendingNote />
+          <GraphSettingsInspector />
         </TabsPanel>
         <TabsPanel value="chats">
-          <PendingNote />
+          <Suspense>
+            <GraphChatsInspector />
+          </Suspense>
         </TabsPanel>
       </div>
     </Tabs>
