@@ -26,6 +26,7 @@ import {
 } from "@/features/presets/model";
 import { ALWAYS_ON_TOOL, ASSISTANT_TOOLS } from "@/features/presets/tools";
 import { sourceQueries } from "@/features/sources/api";
+import { formatParameter } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -299,11 +300,6 @@ function ModelParameters({ config }: { config: AssistantConfig }) {
       ))}
     </div>
   );
-}
-
-/** Как в настройках модели: «1.0», «0.95». */
-function formatParameter(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(1) : String(value);
 }
 
 function ToolRow({

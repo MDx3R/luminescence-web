@@ -25,6 +25,23 @@ function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
   );
 }
 
+/** Панель справа на всю высоту, поверх лёгкого затемнения: просмотр карточки. */
+function DialogSheet({ className, ...props }: DialogPrimitive.Popup.Props) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Backdrop className="fixed inset-0 z-dialog bg-foreground/15" />
+      <DialogPrimitive.Popup
+        data-slot="dialog-sheet"
+        className={cn(
+          "fixed inset-y-0 right-0 z-dialog flex max-w-full flex-col border-l border-border-strong bg-surface shadow-[-16px_0_40px_rgb(31_30_29/0.12)] outline-none",
+          className
+        )}
+        {...props}
+      />
+    </DialogPrimitive.Portal>
+  );
+}
+
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
@@ -38,4 +55,4 @@ function DialogClose(props: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-export { Dialog, DialogClose, DialogContent, DialogTitle };
+export { Dialog, DialogClose, DialogContent, DialogSheet, DialogTitle };

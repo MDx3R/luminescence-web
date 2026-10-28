@@ -1,4 +1,6 @@
-import type { OrchestratorRight, RunAgent } from "@/features/runs/model";
+import { orchestratorRights } from "@/features/graphs/orchestrator";
+import type { RunAgent } from "@/features/runs/model";
+import { DEFAULT_ORCHESTRATOR } from "@/mocks/graph-builder";
 import { PRESETS } from "@/mocks/presets";
 
 type Grammar = Pick<RunAgent, "genitive" | "dative" | "stem">;
@@ -65,19 +67,4 @@ export const SLIDES_DESIGNER: RunAgent = {
 };
 
 /** Права оркестратора из настроек графов «Курсовая работа». */
-export const ORCHESTRATOR_RIGHTS: OrchestratorRight[] = [
-  {
-    label: "HILT",
-    value: "решает только человек, изменить нельзя",
-    locked: true,
-  },
-  {
-    label: "Агенты вне графа",
-    value: "любые из моих и библиотеки, после плана",
-  },
-  { label: "Маршрут", value: "перезапуск и пропуск этапов, после плана" },
-  {
-    label: "Указания агентам",
-    value: "сразу, работа агентов не прерывается",
-  },
-];
+export const ORCHESTRATOR_RIGHTS = orchestratorRights(DEFAULT_ORCHESTRATOR);

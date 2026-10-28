@@ -48,6 +48,8 @@
   --color-accent-ring: #dcdaf6;
   /* Рамка выбранного тега и флажка «через другой пункт». */
   --color-accent-border: #b9b9ee;
+  /* Выбранная карточка-вариант: основа агента, кто видит публикацию. */
+  --color-accent-surface: #f7f7fe;
   --color-link: #4a4acf;
 
   --color-warning: #d97706;

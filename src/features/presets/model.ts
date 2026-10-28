@@ -22,6 +22,19 @@ export type AssistantConfig = {
   tools: AssistantToolId[];
 };
 
+/** С чего начинается пустой пресет. */
+export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
+  systemPrompt: "",
+  temperature: 0.5,
+  topP: 1,
+  topK: null,
+  maxTokens: null,
+  seed: null,
+  reasoning: "medium",
+  context: "summarize",
+  tools: [],
+};
+
 /** Пресет ассистента: начальная конфигурация агента для чатов и графов. */
 export type Preset = {
   id: string;
@@ -29,15 +42,44 @@ export type Preset = {
   role: string;
   initial: string;
   avatar: AvatarColor;
-  category: string;
+  category: PresetCategory;
   /** Модель по умолчанию. */
   model: ModelChoice;
   config: AssistantConfig;
   /** Пресет по умолчанию для новых чатов. */
   isDefault?: boolean;
   /** Опубликован в библиотеке. */
-  published?: "public" | "link";
+  publication?: Publication;
+  /** Копия пресета, автор которого скрыл промпт: промпт в ней не виден. */
+  promptHidden?: boolean;
+  /** Создан в этой сессии: в списках с пометкой «новый». */
+  isNew?: boolean;
 };
+
+/** Общедоступный виден в каталоге, по ссылке — только тем, у кого она есть. */
+export type PublicationVisibility = "public" | "link";
+
+/** Карточка пресета в библиотеке: публикуется копия настроек на сегодня. */
+export type Publication = {
+  visibility: PublicationVisibility;
+  name: string;
+  description: string;
+  category: PresetCategory;
+  /** Если скрыть, копии работают так же, но промпт в них не виден. */
+  showPrompt: boolean;
+  copies: number;
+};
+
+/** Категории пресетов в библиотеке, в порядке фильтра. */
+export const PRESET_CATEGORIES = [
+  "Общие",
+  "Исследование",
+  "Данные",
+  "Письмо",
+  "Проверка",
+] as const;
+
+export type PresetCategory = (typeof PRESET_CATEGORIES)[number];
 
 export const REASONING_LABEL: Record<ReasoningDepth, string> = {
   low: "низкая",

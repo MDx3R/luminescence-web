@@ -6,6 +6,8 @@ import { type ReactNode, Suspense, useEffect } from "react";
 import { Group, Panel } from "react-resizable-panels";
 
 import { ResizeHandle } from "@/components/ui/resize-handle";
+import { Toaster } from "@/components/ui/toaster";
+import { CreateDialog } from "@/features/library/components/create-dialog";
 import {
   ActivityBar,
   ActivityBarPlaceholder,
@@ -31,6 +33,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <Suspense fallback={<main className="min-w-0 flex-1">{children}</main>}>
         <WorkspaceLayout>{children}</WorkspaceLayout>
       </Suspense>
+      <CreateDialog />
+      <Toaster />
     </div>
   );
 }

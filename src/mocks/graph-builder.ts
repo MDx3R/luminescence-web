@@ -4,7 +4,10 @@ import type {
   Graph,
   GraphEdge,
   GraphNode,
+  GraphSettings,
+  GraphVersion,
   HiltNode,
+  OrchestratorSettings,
   SettingRow,
   Stage,
 } from "@/features/graphs/model";
@@ -58,6 +61,30 @@ type StepSpec =
       instruction: string;
     };
 
+/** Оркестратор, с которым создаётся граф: всё вне графа — после плана. */
+export const DEFAULT_ORCHESTRATOR: OrchestratorSettings = {
+  model: "auto",
+  offGraphAgents: "any",
+  route: "after-plan",
+  notes: "immediate",
+  instructions:
+    "Отвечай кратко. Всё, чего нет в графе, сначала показывай планом.",
+};
+
+/** Настройки графа: описание и всё, что не задано, — по умолчанию. */
+export function graphSettings(
+  description: string,
+  overrides: Partial<Omit<GraphSettings, "description">> = {}
+): GraphSettings {
+  return {
+    description,
+    visibility: "private",
+    orchestrator: DEFAULT_ORCHESTRATOR,
+    budgetRub: null,
+    ...overrides,
+  };
+}
+
 export type GraphSpec = {
   id: string;
   name: string;
@@ -66,6 +93,8 @@ export type GraphSpec = {
   runFolder: Graph["runFolder"];
   stages: Stage[];
   steps: StepSpec[];
+  settings: GraphSettings;
+  versions: GraphVersion[];
 };
 
 function agentFromPreset(
@@ -171,6 +200,8 @@ export function buildGraph(spec: GraphSpec): Graph {
       )
     ),
     edges: [...handoffEdges(columns), ...reworkEdges(columns)],
+    settings: spec.settings,
+    versions: spec.versions,
   };
 }
 

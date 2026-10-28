@@ -65,4 +65,24 @@ describe("editor store", () => {
     store.getState().toggleStageFocus(3);
     expect(store.getState().focusedStageId).toBeNull();
   });
+
+  it("saves graph settings as a new version", () => {
+    const store = createEditorStore(graph);
+    store.getState().updateOrchestrator({ route: "never" });
+    expect(store.getState().dirty).toBe(true);
+    store.getState().save();
+    const { versions, settings } = store.getState();
+    expect(settings.orchestrator.route).toBe("never");
+    expect(versions[0]).toEqual({
+      number: graph.versions[0]!.number + 1,
+      note: "Сохранено в редакторе",
+      runs: 0,
+    });
+  });
+
+  it("does not add a version when nothing changed", () => {
+    const store = createEditorStore(graph);
+    store.getState().save();
+    expect(store.getState().versions).toEqual(graph.versions);
+  });
 });

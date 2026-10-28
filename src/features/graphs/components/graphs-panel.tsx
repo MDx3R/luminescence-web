@@ -21,17 +21,19 @@ import { graphQueries } from "@/features/graphs/api";
 import { describeGraph } from "@/features/graphs/summary";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useCreateDialogStore } from "@/stores/create-dialog";
 
 /** «Мои агенты»: в интерфейсе граф называется агентом. */
 export function GraphsPanel() {
   const { data: graphs } = useSuspenseQuery(graphQueries.list());
   const pathname = usePathname();
+  const openCreate = useCreateDialogStore((state) => state.openCreate);
 
   return (
     <SidebarPanel
       actions={
         <>
-          <IconButton label="Новый агент">
+          <IconButton label="Новый агент" onClick={() => openCreate("graph")}>
             <NewAgentIcon />
           </IconButton>
           <IconButton label="Поиск агентов">

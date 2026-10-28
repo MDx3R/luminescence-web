@@ -10,6 +10,7 @@ import {
   useRunView,
 } from "@/features/runs/store/run-store-context";
 import { getNow } from "@/lib/clock";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 /** Сколько видно уведомление. */
 const TOAST_MS = 2600;
@@ -74,11 +75,7 @@ export function RunToast() {
   const toast = useRunStore((state) => state.toast);
   const dismissToast = useRunStore((state) => state.dismissToast);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => dismissToast(toast.id), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast, dismissToast]);
+  useAutoDismiss(toast, dismissToast, TOAST_MS);
 
   return (
     <div role="status" aria-live="polite">

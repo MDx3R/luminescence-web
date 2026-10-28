@@ -12,12 +12,13 @@ import {
   stepAgent,
   stepTitle,
 } from "@/features/runs/context";
-import { formatCost, formatMinutes, stepElapsed } from "@/features/runs/format";
+import { formatMinutes, stepElapsed } from "@/features/runs/format";
 import type { RunAgent, RunState } from "@/features/runs/model";
 import { nextColumnLabel } from "@/features/runs/narration";
 import { countAgents } from "@/features/runs/phrases";
 import type { RouteColumn } from "@/features/runs/route";
 import { type StepPhase, stepPhase } from "@/features/runs/status";
+import { formatCost } from "@/lib/format";
 import { formatCount } from "@/lib/plural";
 import { FILE_FORMS } from "@/lib/word-forms";
 

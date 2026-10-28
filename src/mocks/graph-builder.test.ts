@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGraph } from "@/mocks/graph-builder";
+import { buildGraph, graphSettings } from "@/mocks/graph-builder";
 
 const graph = buildGraph({
   id: "g",
@@ -9,6 +9,8 @@ const graph = buildGraph({
   avatar: { color: "#000", tint: "#fff" },
   runFolder: { id: "f", name: "Папка" },
   stages: [],
+  settings: graphSettings(""),
+  versions: [],
   steps: [
     {
       kind: "agents",

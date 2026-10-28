@@ -18,6 +18,8 @@ type SegmentedOption<Value extends string> = {
   description?: string;
   /** С иконкой вариант — кнопка-иконка, название уходит в подсказку. */
   icon?: ComponentType<{ className?: string }>;
+  /** Счётчик после названия: сколько карточек за вариантом. */
+  count?: number;
 };
 
 type SegmentedControlProps<Value extends string> = {
@@ -25,6 +27,8 @@ type SegmentedControlProps<Value extends string> = {
   options: readonly SegmentedOption<Value>[];
   value: Value;
   onValueChange: (value: Value) => void;
+  /** md — переключатель на экране или в шапке окна, а не в панели настроек. */
+  size?: "sm" | "md";
   className?: string;
 };
 
@@ -37,6 +41,7 @@ function SegmentedControl<Value extends string>({
   options,
   value,
   onValueChange,
+  size = "sm",
   className,
 }: SegmentedControlProps<Value>) {
   const iconOnly = options.every((option) => option.icon);
@@ -69,7 +74,9 @@ function SegmentedControl<Value extends string>({
               "truncate",
               option.description
                 ? "flex flex-col items-start px-2.5 py-1.5 text-left text-foreground"
-                : "p-1 text-meta"
+                : size === "md"
+                  ? "px-2.5 py-1 text-ui"
+                  : "p-1 text-meta"
             )}
           >
             {option.description ? (
@@ -80,7 +87,17 @@ function SegmentedControl<Value extends string>({
                 </span>
               </>
             ) : (
-              option.label
+              <>
+                {option.label}
+                {option.count !== undefined && (
+                  <>
+                    {" "}
+                    <span className="ml-0.5 text-caption text-subtle-foreground">
+                      {option.count}
+                    </span>
+                  </>
+                )}
+              </>
             )}
           </Toggle>
         )

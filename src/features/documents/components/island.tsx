@@ -6,7 +6,6 @@ import {
   type RefObject,
   createContext,
   useContext,
-  useEffect,
   useRef,
 } from "react";
 
@@ -25,6 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 /** Сколько держится уведомление над островком. */
 const TOAST_MS = 2200;
@@ -186,11 +186,7 @@ function IslandToast() {
   const toast = useDocumentStore((state) => state.toast);
   const dismissToast = useDocumentStore((state) => state.dismissToast);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => dismissToast(toast.id), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast, dismissToast]);
+  useAutoDismiss(toast, dismissToast, TOAST_MS);
 
   if (!toast) return null;
   return (

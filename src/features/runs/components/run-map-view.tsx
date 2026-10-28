@@ -28,11 +28,7 @@ import {
   OrchestratorBadge,
   WaitingPill,
 } from "@/features/runs/components/run-badges";
-import {
-  formatCost,
-  formatMinutes,
-  formatTokens,
-} from "@/features/runs/format";
+import { formatMinutes } from "@/features/runs/format";
 import {
   type MapNode,
   type MapRow,
@@ -44,7 +40,7 @@ import {
   useRunStore,
   useRunView,
 } from "@/features/runs/store/run-store-context";
-import { formatInteger } from "@/lib/format";
+import { formatCost, formatInteger, formatTokens } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**

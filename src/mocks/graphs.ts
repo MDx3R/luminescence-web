@@ -6,16 +6,19 @@ import {
 import type {
   AgentNode,
   Graph,
+  GraphChat,
   GraphRunStats,
   SettingRow,
   Stage,
   ToolNode,
 } from "@/features/graphs/model";
 import {
+  DEFAULT_ORCHESTRATOR,
   type GraphSpec,
   INPUT_SETTINGS,
   OUTPUT_SETTINGS,
   buildGraph,
+  graphSettings,
 } from "@/mocks/graph-builder";
 
 export const COURSEWORK_GRAPH_ID = "coursework-standard";
@@ -40,7 +43,7 @@ const STAGES: Stage[] = [
   },
 ];
 
-const ML_COURSEWORK = { id: "ml-coursework", name: "ML-курсовая" };
+export const ML_COURSEWORK = { id: "ml-coursework", name: "ML-курсовая" };
 
 const AGENT_Y = 174;
 const HILT_Y = 192;
@@ -340,6 +343,18 @@ const COURSEWORK_GRAPH: Graph = {
   avatar: { color: "#5B5BD6", tint: "#EEEEFB" },
   runFolder: ML_COURSEWORK,
   stages: STAGES,
+  settings: graphSettings(
+    "Курсовая по стандартной методике: обзор литературы, методология вместе с автором, исследование, текст и рецензия с проверками человеком.",
+    {
+      orchestrator: { ...DEFAULT_ORCHESTRATOR, model: "sonnet-5.5" },
+      budgetRub: 120,
+    }
+  ),
+  versions: [
+    { number: 3, note: "Добавлен Рецензент", runs: 6 },
+    { number: 2, note: "HILT перед методологией", runs: 4 },
+    { number: 1, note: "Из шаблона «Курсовая работа»", runs: 1 },
+  ],
   nodes: [
     {
       kind: "input",
@@ -505,7 +520,7 @@ const COURSEWORK_GRAPH: Graph = {
   ],
 };
 
-function stage(id: number): Stage {
+export function stage(id: number): Stage {
   const found = STAGES.find((candidate) => candidate.id === id);
   if (!found) throw new Error(`Нет этапа ${id}`);
   return found;
@@ -519,6 +534,14 @@ const OTHER_GRAPHS: GraphSpec[] = [
     avatar: { color: "#B45309", tint: "#FDF0E1" },
     runFolder: ML_COURSEWORK,
     stages: STAGES,
+    settings: graphSettings(
+      "Курсовая с параллельными этапами: три агента собирают обзор одновременно, исследование и открытые данные — тоже.",
+      { budgetRub: 80 }
+    ),
+    versions: [
+      { number: 2, note: "Параллельный этап исследования", runs: 1 },
+      { number: 1, note: "Копия «Курсовая работа (стандарт)»", runs: 0 },
+    ],
     steps: [
       {
         kind: "agents",
@@ -561,6 +584,10 @@ const OTHER_GRAPHS: GraphSpec[] = [
     avatar: { color: "#0F7A70", tint: "#E3F3F1" },
     runFolder: ML_COURSEWORK,
     stages: [stage(2), stage(5)],
+    settings: graphSettings(
+      "Поиск, отбор и синтез источников с проверкой обзора человеком."
+    ),
+    versions: [{ number: 1, note: "Из шаблона «Литературный обзор»", runs: 3 }],
     steps: [
       { kind: "agents", stageId: 2, presetIds: ["literature-analyst"] },
       {
@@ -581,6 +608,12 @@ const OTHER_GRAPHS: GraphSpec[] = [
     avatar: { color: "#2563EB", tint: "#E8F0FE" },
     runFolder: { id: "journal-article", name: "Статья в журнал" },
     stages: [stage(2), stage(3), stage(5), stage(6)],
+    settings: graphSettings(
+      "Научная статья по структуре IMRaD: введение, методы, результаты, обсуждение."
+    ),
+    versions: [
+      { number: 1, note: "Из шаблона «Научная статья IMRaD»", runs: 1 },
+    ],
     steps: [
       { kind: "agents", stageId: 2, presetIds: ["literature-analyst"] },
       { kind: "agents", stageId: 3, presetIds: ["methodologist"] },
@@ -609,6 +642,8 @@ const OTHER_GRAPHS: GraphSpec[] = [
     avatar: { color: "#A23FC0", tint: "#F8EDFB" },
     runFolder: ML_COURSEWORK,
     stages: [stage(5)],
+    settings: graphSettings("Тезис, аргументы и редактура эссе."),
+    versions: [{ number: 1, note: "Из шаблона «Эссе»", runs: 0 }],
     steps: [
       { kind: "agents", stageId: 5, presetIds: ["writer"] },
       {
@@ -639,3 +674,61 @@ export const GRAPH_RUN_STATS: Record<string, GraphRunStats> = {
   "literature-review": { total: 3, waiting: 0 },
   "imrad-article": { total: 1, waiting: 0 },
 };
+
+/** Чаты, начатые с графов, от свежих к старым. */
+export const GRAPH_CHATS: GraphChat[] = [
+  {
+    chatId: "rag-in-higher-education",
+    graphId: "coursework-parallel",
+    version: 2,
+    progress: 35,
+    tokens: 190_000,
+    costRub: 18,
+    outcome: "Граф идёт",
+  },
+  {
+    chatId: "it-graduates-market",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 2,
+    progress: 50,
+    tokens: 390_000,
+    costRub: 32,
+    outcome: "Остановлен на исследовании",
+  },
+  {
+    chatId: "logistics-digital-twins",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 3,
+    progress: 70,
+    tokens: 840_000,
+    costRub: 71,
+    outcome: "Пауза на шаге «Писатель»",
+  },
+  {
+    chatId: "demand-forecasting",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 3,
+    progress: 100,
+    tokens: 1_100_000,
+    costRub: 96,
+    outcome: "Граф пройден · Курсовая работа.docx · можно продолжить",
+  },
+  {
+    chatId: "generative-ethics",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 2,
+    progress: 20,
+    tokens: 96_000,
+    costRub: 8,
+    outcome: "Выполнение остановлено · можно продолжить",
+  },
+  {
+    chatId: "rag-literature-review",
+    graphId: "literature-review",
+    version: 1,
+    progress: 100,
+    tokens: 310_000,
+    costRub: 24,
+    outcome: "Граф пройден · Обзор литературы.md · можно продолжить",
+  },
+];

@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import type { Graph, GraphSummary } from "@/features/graphs/model";
+import type { Graph, GraphChat, GraphSummary } from "@/features/graphs/model";
 import { summarizeGraph } from "@/features/graphs/summary";
-import { GRAPH_RUN_STATS, GRAPHS } from "@/mocks/graphs";
+import { GRAPH_CHATS, GRAPH_RUN_STATS, GRAPHS } from "@/mocks/graphs";
 import { respond } from "@/mocks/respond";
 
 export function fetchGraphSummaries(): Promise<GraphSummary[]> {
@@ -13,6 +13,10 @@ export function fetchGraphSummaries(): Promise<GraphSummary[]> {
 
 function fetchGraph(id: string): Promise<Graph | null> {
   return respond(GRAPHS.find((graph) => graph.id === id) ?? null);
+}
+
+function fetchGraphChats(graphId: string): Promise<GraphChat[]> {
+  return respond(GRAPH_CHATS.filter((chat) => chat.graphId === graphId));
 }
 
 export const graphQueries = {
@@ -26,5 +30,10 @@ export const graphQueries = {
     queryOptions({
       queryKey: [...graphQueries.all(), "detail", id],
       queryFn: () => fetchGraph(id),
+    }),
+  chats: (graphId: string) =>
+    queryOptions({
+      queryKey: [...graphQueries.all(), "chats", graphId],
+      queryFn: () => fetchGraphChats(graphId),
     }),
 };
