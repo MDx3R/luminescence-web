@@ -12,7 +12,7 @@ import {
   SavedChatIcon,
   UploadSourceIcon,
 } from "@/components/icons";
-import { RenameField } from "@/components/sidebar/rename-field";
+import { useRenameField } from "@/components/sidebar/rename-field";
 import {
   SidebarEmpty,
   SidebarGroupLabel,
@@ -36,7 +36,7 @@ import { useSourceMenu } from "@/features/sources/use-source-menu";
 import { type FolderRef, useCurrentFolder } from "@/features/workspace/hooks";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { renameTarget, useRenameStore } from "@/stores/rename";
+import { renameTarget } from "@/stores/rename";
 
 const KIND_ICON: Record<
   SourceKind,
@@ -141,11 +141,13 @@ function SourceRow({ source }: { source: Source }) {
   const href = routes.source(source.id);
   const current = usePathname() === href;
   const menu = useSourceMenu(source);
-  const renaming = useRenameStore(
-    (state) => state.target === renameTarget("source", source.id)
-  );
-  const stopRename = useRenameStore((state) => state.stopRename);
   const renameSource = useRenameSource();
+  const renameField = useRenameField({
+    target: renameTarget("source", source.id),
+    name: source.name,
+    label: "Новое название источника",
+    onRename: (name) => renameSource(source.id, name),
+  });
   const kind = KIND_ICON[source.kind];
   const Icon = kind.icon;
   const description = source.origin
@@ -163,17 +165,12 @@ function SourceRow({ source }: { source: Source }) {
     </span>
   );
 
-  if (renaming) {
+  if (renameField) {
     return (
       <div className={rowClassName}>
         <span className="flex min-w-0 items-center gap-[7px]">
           <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
-          <RenameField
-            name={source.name}
-            label="Новое название источника"
-            onRename={(name) => renameSource(source.id, name)}
-            onDone={stopRename}
-          />
+          {renameField}
         </span>
         {tags}
       </div>

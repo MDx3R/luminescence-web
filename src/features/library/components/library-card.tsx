@@ -39,7 +39,7 @@ export function LibraryCard({
   const author = authorLine(item, source);
   const menu: ContextMenuEntry[] = [
     { kind: "action", label: "Просмотреть", onSelect: onOpen },
-    ...actions.menu.map(toMenuEntry),
+    ...actions.menu,
   ];
 
   return (
@@ -98,12 +98,6 @@ export function LibraryCard({
       </article>
     </ContextMenu>
   );
-}
-
-function toMenuEntry(action: ItemAction): ContextMenuEntry {
-  return action.href
-    ? { kind: "link", label: action.label, href: action.href }
-    : { kind: "action", label: action.label, onSelect: action.onSelect };
 }
 
 /** Иконка действия поверх растянутой кнопки карточки. */

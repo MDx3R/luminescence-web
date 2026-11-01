@@ -3,9 +3,11 @@ export function downloadFile(fileName: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileName;
+  // Названия сущностей могут содержать символы, запрещённые в именах файлов.
+  link.download = fileName.replace(/[\\/:*?"<>|]/g, "_");
   link.click();
-  URL.revokeObjectURL(url);
+  // Некоторые браузеры начинают скачивание не сразу: ссылку отзываем позже.
+  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /** JSON с отступами: экспорт читается и правится вручную. */

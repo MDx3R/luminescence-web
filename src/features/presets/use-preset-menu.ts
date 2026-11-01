@@ -2,9 +2,11 @@
 
 import type { ContextMenuEntry } from "@/components/ui/context-menu";
 import { draftChatHref } from "@/features/chats/draft";
-import { useCopyPreset } from "@/features/library/hooks";
 import { useRemovePreset, useSetDefaultPreset } from "@/features/presets/api";
-import { useUnpublishPreset } from "@/features/presets/hooks";
+import {
+  useDuplicatePreset,
+  useUnpublishPreset,
+} from "@/features/presets/hooks";
 import { type Preset, portablePreset } from "@/features/presets/model";
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { downloadJson } from "@/lib/download";
@@ -13,7 +15,7 @@ import { useToastStore } from "@/stores/toast";
 
 /** Пункты меню пресета в сайдбаре. */
 export function usePresetMenu(preset: Preset): ContextMenuEntry[] {
-  const copyPreset = useCopyPreset();
+  const duplicatePreset = useDuplicatePreset();
   const setDefaultPreset = useSetDefaultPreset();
   const removePreset = useRemovePreset();
   const unpublishPreset = useUnpublishPreset();
@@ -21,8 +23,6 @@ export function usePresetMenu(preset: Preset): ContextMenuEntry[] {
   const showToast = useToastStore((state) => state.showToast);
   const openPreset = usePresetPanelsStore((state) => state.openPreset);
   const openPublish = usePresetPanelsStore((state) => state.openPublish);
-  const editingId = usePresetPanelsStore((state) => state.editingId);
-  const closePreset = usePresetPanelsStore((state) => state.closePreset);
   const { publication } = preset;
 
   return [
@@ -45,12 +45,7 @@ export function usePresetMenu(preset: Preset): ContextMenuEntry[] {
     {
       kind: "action",
       label: "Дублировать",
-      onSelect: () =>
-        copyPreset(
-          preset,
-          `${preset.name} (копия)`,
-          `Создана копия «${preset.name}»`
-        ),
+      onSelect: () => duplicatePreset(preset),
     },
     { kind: "separator", id: "publication" },
     {
@@ -86,7 +81,9 @@ export function usePresetMenu(preset: Preset): ContextMenuEntry[] {
       hint: preset.isDefault ? "по умолчанию" : undefined,
       disabled: preset.isDefault,
       onSelect: () => {
-        if (editingId === preset.id) closePreset();
+        // Состояние читается в момент удаления: строкам не нужно следить за панелью.
+        const panels = usePresetPanelsStore.getState();
+        if (panels.editingId === preset.id) panels.closePreset();
         removeWithUndo({
           remove: () => removePreset(preset.id),
           message: `Пресет «${preset.name}» удалён · агенты, созданные из него, не меняются`,

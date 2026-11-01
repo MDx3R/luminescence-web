@@ -31,6 +31,7 @@ import { useDocumentStore } from "@/features/documents/store/document-store-cont
 import { folderQueries, useUpdateFolderSettings } from "@/features/folders/api";
 import { presetQueries } from "@/features/presets/api";
 import { PresetRadioItems } from "@/features/presets/components/preset-radio-items";
+import { presetOrDefault } from "@/features/presets/model";
 import {
   SourcePickerPopup,
   useSelectionSummary,
@@ -176,10 +177,7 @@ function FolderPresetMenu({ folderId }: { folderId: string }) {
   const { data: settings } = useSuspenseQuery(folderQueries.settings(folderId));
   const update = useUpdateFolderSettings(folderId);
   const anchor = useIslandAnchor();
-  const preset = presets.find(
-    (candidate) => candidate.id === settings.presetId
-  );
-  if (!preset) throw new Error(`Нет пресета ${settings.presetId}`);
+  const preset = presetOrDefault(presets, settings.presetId);
 
   return (
     <Menu>

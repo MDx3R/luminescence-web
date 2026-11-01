@@ -1,11 +1,12 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy, Globe, X } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useId } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { ChatIcon, GraphIcon } from "@/components/icons";
+import { InspectorHeading } from "@/components/inspector-heading";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Field } from "@/components/ui/field";
@@ -13,14 +14,15 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
-import { useCopyPreset } from "@/features/library/hooks";
+import { folderQueries } from "@/features/folders/api";
+import { listChats } from "@/features/folders/tree";
+import { graphQueries } from "@/features/graphs/api";
 import { presetQueries } from "@/features/presets/api";
 import {
   PromptAndModelTab,
   ToolsTab,
 } from "@/features/presets/components/preset-config-tabs";
-import { usePresetUpdate } from "@/features/presets/hooks";
+import { useDuplicatePreset, usePresetUpdate } from "@/features/presets/hooks";
 import { PRESET_CATEGORIES, type Preset } from "@/features/presets/model";
 import { formatCount } from "@/lib/plural";
 import { routes } from "@/lib/routes";
@@ -85,7 +87,7 @@ function PresetEditor({ preset }: { preset: Preset }) {
 function PresetHeading({ preset }: { preset: Preset }) {
   const openPublish = usePresetPanelsStore((state) => state.openPublish);
   const closePreset = usePresetPanelsStore((state) => state.closePreset);
-  const copyPreset = useCopyPreset();
+  const duplicatePreset = useDuplicatePreset();
   const { publication } = preset;
   const publicationNote = !publication
     ? ""
@@ -118,13 +120,7 @@ function PresetHeading({ preset }: { preset: Preset }) {
           </IconButton>
           <IconButton
             label="Дублировать пресет"
-            onClick={() =>
-              copyPreset(
-                preset,
-                `${preset.name} (копия)`,
-                `Создана копия «${preset.name}»`
-              )
-            }
+            onClick={() => duplicatePreset(preset)}
           >
             <Copy />
           </IconButton>
@@ -148,17 +144,7 @@ function GeneralTab({ preset }: { preset: Preset }) {
   return (
     <>
       <Field label="Имя в чате" htmlFor={`${fieldId}-name`}>
-        <Input
-          id={`${fieldId}-name`}
-          value={preset.name}
-          onChange={(event) => {
-            const name = event.target.value;
-            update({
-              name,
-              initial: name.trim().charAt(0).toUpperCase() || preset.initial,
-            });
-          }}
-        />
+        <NameInput id={`${fieldId}-name`} preset={preset} />
       </Field>
       <Field label="Роль" htmlFor={`${fieldId}-role`}>
         <Input
@@ -192,8 +178,11 @@ function GeneralTab({ preset }: { preset: Preset }) {
           ))}
         </NativeSelect>
       </Field>
-      <section aria-label="Где используется" className="flex flex-col">
-        <h3 className="pb-0.5 text-label font-normal text-muted-foreground">
+      <section aria-labelledby={`${fieldId}-usage`} className="flex flex-col">
+        <h3
+          id={`${fieldId}-usage`}
+          className="pb-0.5 text-label font-normal text-muted-foreground"
+        >
           Где используется
         </h3>
         <p className="pb-1 text-meta text-subtle-foreground">
@@ -207,16 +196,54 @@ function GeneralTab({ preset }: { preset: Preset }) {
   );
 }
 
+/**
+ * Имя сохраняется на ходу, но пустым не бывает: пустое поле на время ввода
+ * не трогает пресет, а при уходе возвращает прежнее имя.
+ */
+function NameInput({ id, preset }: { id: string; preset: Preset }) {
+  const update = usePresetUpdate(preset.id);
+  const [draft, setDraft] = useState(preset.name);
+
+  return (
+    <Input
+      id={id}
+      value={draft}
+      onChange={(event) => {
+        const name = event.target.value;
+        setDraft(name);
+        const trimmed = name.trim();
+        if (trimmed) {
+          update({ name: trimmed, initial: trimmed.charAt(0).toUpperCase() });
+        }
+      }}
+      onBlur={() => setDraft(preset.name)}
+    />
+  );
+}
+
 const usageRowClassName =
   "flex items-center gap-2 border-b border-separator py-[7px]";
 
 function PresetUsageList({ preset }: { preset: Preset }) {
-  const { data: usage } = useSuspenseQuery(presetQueries.usage(preset.id));
+  const [{ data: usage }, { data: graphs }, { data: tree }] =
+    useSuspenseQueries({
+      queries: [
+        presetQueries.usage(preset.id),
+        graphQueries.list(),
+        folderQueries.tree(),
+      ],
+    });
+  // Удалённые в сайдбаре агенты и чаты здесь больше не показываются.
+  const agents = usage.agents.filter((agent) =>
+    graphs.some((graph) => graph.id === agent.graphId)
+  );
+  const chatIds = new Set(listChats(tree).map((chat) => chat.id));
+  const chatCount = usage.chatIds.filter((id) => chatIds.has(id)).length;
   const chatNote = preset.isDefault
     ? "пресет по умолчанию для новых чатов"
     : "начаты с этим пресетом";
 
-  if (usage.agents.length === 0 && usage.chatCount === 0) {
+  if (agents.length === 0 && chatCount === 0) {
     return (
       <p className="py-[7px] text-label text-subtle-foreground">
         Пока нигде не используется
@@ -225,7 +252,7 @@ function PresetUsageList({ preset }: { preset: Preset }) {
   }
   return (
     <ul className="flex flex-col">
-      {usage.agents.map((agent) => (
+      {agents.map((agent) => (
         <li key={`${agent.graphId}:${agent.agentName}`}>
           <Link
             href={routes.graph(agent.graphId)}
@@ -242,14 +269,14 @@ function PresetUsageList({ preset }: { preset: Preset }) {
           </Link>
         </li>
       ))}
-      {usage.chatCount > 0 && (
+      {chatCount > 0 && (
         <li className={usageRowClassName}>
           <ChatIcon
             aria-hidden
             className="size-3.5 shrink-0 text-subtle-foreground"
           />
           <UsageText
-            title={formatCount(usage.chatCount, CHAT_FORMS)}
+            title={formatCount(chatCount, CHAT_FORMS)}
             note={chatNote}
           />
         </li>

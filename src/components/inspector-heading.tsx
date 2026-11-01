@@ -7,7 +7,7 @@ type InspectorHeadingProps = {
   actions?: ReactNode;
 };
 
-/** Заголовок узла в правой панели: имя и тип моноширинным шрифтом. */
+/** Заголовок правой панели: имя сущности и её тип моноширинным шрифтом. */
 export function InspectorHeading({
   title,
   subtitle,

@@ -1,7 +1,9 @@
 "use client";
 
-import { useUpdatePreset } from "@/features/presets/api";
+import { createPreset, defaultName } from "@/features/library/create";
+import { useAddPreset, useUpdatePreset } from "@/features/presets/api";
 import type { AssistantConfig, Preset } from "@/features/presets/model";
+import { usePresetPanelsStore } from "@/stores/presets";
 import { useToastStore } from "@/stores/toast";
 
 /** Убирает карточку пресета из библиотеки; сам пресет остаётся у вас. */
@@ -31,4 +33,28 @@ export function usePresetConfigUpdate(presetId: string) {
       ...preset,
       config: { ...preset.config, ...patch },
     }));
+}
+
+/** Копия пресета в «Мои пресеты»: открывается в редакторе справа. */
+export function useCopyPreset() {
+  const addPreset = useAddPreset();
+  const openPreset = usePresetPanelsStore((state) => state.openPreset);
+  const showToast = useToastStore((state) => state.showToast);
+  return (base: Preset, name: string, message: string) => {
+    const id = crypto.randomUUID();
+    addPreset(createPreset(base, { id, name, description: "" }));
+    openPreset(id);
+    showToast(message);
+  };
+}
+
+/** «Дублировать» своего пресета: копия с пометкой в имени. */
+export function useDuplicatePreset() {
+  const copyPreset = useCopyPreset();
+  return (preset: Preset) =>
+    copyPreset(
+      preset,
+      defaultName("preset", { name: preset.name, source: "mine" }),
+      `Создана копия «${preset.name}»`
+    );
 }

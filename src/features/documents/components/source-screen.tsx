@@ -4,6 +4,7 @@ import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
 import { useRef } from "react";
 
+import { RemovedScreen } from "@/components/removed-screen";
 import {
   Tooltip,
   TooltipContent,
@@ -52,7 +53,11 @@ export function SourceScreen({ sourceId }: { sourceId: string }) {
   const { data: text } = useSuspenseQuery(documentQueries.sourceText(sourceId));
   const { data: sources } = useSuspenseQuery(sourceQueries.list());
   const source = sources.find((candidate) => candidate.id === sourceId);
-  if (!source) throw new Error(`Нет источника ${sourceId}`);
+  if (!source) {
+    return (
+      <RemovedScreen title="Источник" note="Источник удалён из библиотеки" />
+    );
+  }
 
   return (
     <DocumentStoreProvider

@@ -121,6 +121,7 @@ export function updateChat(
     entries: folder.entries.map(updateEntry),
   });
   return {
+    ...tree,
     folders: tree.folders.map(updateFolder),
     looseChats: tree.looseChats.map(updateChatEntry),
   };
@@ -212,6 +213,7 @@ export function renameEntry(
   const rename = <Entry extends FolderEntry>(entry: Entry): Entry =>
     entry.id === entryId ? { ...entry, name } : entry;
   return {
+    ...tree,
     folders: tree.folders.map((top) =>
       mapFolder(rename(top), (folder) => ({
         ...folder,

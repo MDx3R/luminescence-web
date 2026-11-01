@@ -16,6 +16,7 @@ import {
 } from "@/features/chats/store/chat-store-context";
 import { useChatName } from "@/features/folders/hooks";
 import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
 
 /** Экран чата с ассистентом: лента, поле ввода и правая панель. */
 export function ChatScreen({
@@ -39,11 +40,7 @@ export function ChatView({
   title: string;
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
-  // Пресет чата могли удалить: тогда ассистент начинается с пресета по умолчанию.
-  const preset =
-    presets.find((candidate) => candidate.id === transcript.presetId) ??
-    presets.find((candidate) => candidate.isDefault);
-  if (!preset) throw new Error("Нет пресета по умолчанию");
+  const preset = presetOrDefault(presets, transcript.presetId);
 
   return (
     <ChatStoreProvider transcript={transcript} preset={preset}>

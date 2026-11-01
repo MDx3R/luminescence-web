@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Lock, Plus, X } from "lucide-react";
+import { Lock, Plus, X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
 import { Field } from "@/components/ui/field";
@@ -67,22 +67,10 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
 
   return (
     <>
-      <div className="flex flex-col gap-[5px]">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor={`${fieldId}-prompt`}
-            className="text-label text-muted-foreground"
-          >
-            Системный промпт
-          </label>
-          <IconButton
-            size="action"
-            label="Предпросмотр итогового промпта"
-            tooltipAlign="end"
-          >
-            <Eye />
-          </IconButton>
-        </div>
+      <Field
+        label="Системный промпт"
+        htmlFor={preset.promptHidden ? undefined : `${fieldId}-prompt`}
+      >
         {preset.promptHidden ? (
           <p className="flex items-start gap-2 rounded-md border border-dashed border-input bg-background px-3 py-2.5 text-label leading-normal text-muted-foreground">
             <Lock
@@ -104,7 +92,7 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
             className="min-h-[120px] resize-y bg-background px-3 py-2.5 font-mono text-meta leading-[1.7]"
           />
         )}
-      </div>
+      </Field>
 
       <Section>
         <Field label="Модель по умолчанию" htmlFor={`${fieldId}-model`}>
@@ -192,17 +180,18 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
 /** Инструменты, с которыми начинается ассистент, и встроенные. */
 export function ToolsTab({ preset }: { preset: Preset }) {
   const updateConfig = usePresetConfigUpdate(preset.id);
+  const fieldId = useId();
   const { tools } = preset.config;
   const available = TOOL_IDS.filter((tool) => !tools.includes(tool));
 
   return (
     <>
-      <section
-        aria-label="Базовые инструменты пресета"
-        className="flex flex-col"
-      >
+      <section aria-labelledby={`${fieldId}-tools`} className="flex flex-col">
         <div className="flex items-center justify-between pb-1">
-          <h3 className="text-label font-normal text-muted-foreground">
+          <h3
+            id={`${fieldId}-tools`}
+            className="text-label font-normal text-muted-foreground"
+          >
             Базовые инструменты пресета
           </h3>
           <Menu>
@@ -275,10 +264,13 @@ export function ToolsTab({ preset }: { preset: Preset }) {
         )}
       </section>
       <section
-        aria-label="Встроенные инструменты"
+        aria-labelledby={`${fieldId}-builtin`}
         className="flex flex-col gap-1.5"
       >
-        <h3 className="text-label font-normal text-muted-foreground">
+        <h3
+          id={`${fieldId}-builtin`}
+          className="text-label font-normal text-muted-foreground"
+        >
           Встроенные, всегда доступны
         </h3>
         <ul className="font-mono text-meta leading-[1.8] text-subtle-foreground">
@@ -316,15 +308,13 @@ function SliderField({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label
-        htmlFor={id}
-        className="flex justify-between text-label text-muted-foreground"
-      >
-        {label}
-        <span className="font-mono text-foreground">
+      {/* Значение вне подписи: ползунок и так озвучивает его сам. */}
+      <div className="flex justify-between text-label text-muted-foreground">
+        <label htmlFor={id}>{label}</label>
+        <span aria-hidden className="font-mono text-foreground">
           {formatParameter(value)}
         </span>
-      </label>
+      </div>
       <Slider
         id={id}
         min={0}

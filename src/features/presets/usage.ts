@@ -10,10 +10,10 @@ export type PresetAgentUsage = {
   modified: boolean;
 };
 
-/** Где используется пресет: агенты графов и число чатов с ним. */
+/** Где используется пресет: агенты графов и чаты, начатые с ним. */
 export type PresetUsage = {
   agents: PresetAgentUsage[];
-  chatCount: number;
+  chatIds: string[];
 };
 
 export function presetUsage(
@@ -36,8 +36,8 @@ export function presetUsage(
           : []
       )
     ),
-    chatCount: transcripts.filter(
-      (transcript) => transcript.presetId === presetId
-    ).length,
+    chatIds: transcripts
+      .filter((transcript) => transcript.presetId === presetId)
+      .map((transcript) => transcript.chatId),
   };
 }

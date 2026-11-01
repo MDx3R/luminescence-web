@@ -22,6 +22,7 @@ import {
   CONTEXT_LABEL,
   isContextStrategy,
   isReasoningDepth,
+  presetOrDefault,
   REASONING_LABEL,
 } from "@/features/presets/model";
 import { ALWAYS_ON_TOOL, ASSISTANT_TOOLS } from "@/features/presets/tools";
@@ -43,10 +44,8 @@ export function AssistantSettings() {
   const toggleTool = useChatStore((state) => state.toggleTool);
   const fieldId = useId();
 
-  const preset = presets.find(
-    (candidate) => candidate.id === assistant.presetId
-  );
-  if (!preset) return null;
+  // Пресет могли удалить, пока чат открыт: тогда сравниваем с пресетом по умолчанию.
+  const preset = presetOrDefault(presets, assistant.presetId);
   const changes = assistantChanges(assistant, preset);
   const attached = sources.filter((source) => attachedIds.includes(source.id));
 

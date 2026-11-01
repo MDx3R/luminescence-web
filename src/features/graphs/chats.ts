@@ -21,7 +21,7 @@ export type GraphChatRow = {
   /** Версия графа, с которой начат чат. */
   version: number;
   /** Папка верхнего уровня; null — чат вне папок. */
-  folder: string | null;
+  folder: { id: string; name: string } | null;
   lastActivityAt: string | null;
 };
 
@@ -42,9 +42,10 @@ export function describeGraphChats(
     const summary = status
       ? capitalize(entry.statusReason ?? chatStatusLabel(status))
       : chat.outcome;
-    const folder = findTopFolder(tree, chat.chatId)?.name ?? null;
+    const top = findTopFolder(tree, chat.chatId);
+    const folder = top ? { id: top.id, name: top.name } : null;
     const meta = [
-      folder ?? "без папки",
+      folder?.name ?? "без папки",
       `v${chat.version}`,
       entry.lastActivityAt && formatDayMonth(entry.lastActivityAt),
       formatTokens(chat.tokens),
@@ -76,10 +77,17 @@ const PERIOD_DAYS: Record<Exclude<GraphChatPeriod, "all">, number> = {
   month: 30,
 };
 
+export function isGraphChatPeriod(value: unknown): value is GraphChatPeriod {
+  return value === "all" || Object.hasOwn(PERIOD_DAYS, String(value));
+}
+
+/** Значение фильтра «Без папки»: у папок такого id нет. */
+export const NO_FOLDER = "no-folder";
+
 /** Фильтр из меню: версия, папка и давность; null — любые. */
 export type GraphChatFilter = {
   version: number | null;
-  /** Название папки; "" — чаты вне папок. */
+  /** id папки верхнего уровня или NO_FOLDER. */
   folder: string | null;
   period: GraphChatPeriod;
 };
@@ -110,7 +118,8 @@ export function filterGraphChats(
   return rows.filter(
     (row) =>
       (filter.version === null || row.version === filter.version) &&
-      (filter.folder === null || (row.folder ?? "") === filter.folder) &&
+      (filter.folder === null ||
+        (row.folder?.id ?? NO_FOLDER) === filter.folder) &&
       (since === null ||
         (row.lastActivityAt !== null &&
           Date.parse(row.lastActivityAt) >= since))

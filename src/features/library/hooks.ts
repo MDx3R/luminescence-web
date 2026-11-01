@@ -6,21 +6,21 @@ import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
 
 import { NewChatIcon } from "@/components/icons";
+import type { ContextMenuEntry } from "@/components/ui/context-menu";
 import { draftChatHref } from "@/features/chats/draft";
 import { graphQueries } from "@/features/graphs/api";
 import { libraryQueries } from "@/features/library/api";
 import { mineCatalog, publicCatalog } from "@/features/library/catalog";
-import { createPreset, draftHref } from "@/features/library/create";
+import { draftHref } from "@/features/library/create";
 import type {
   LibraryCatalog,
   LibraryItem,
   LibrarySource,
 } from "@/features/library/model";
-import { presetQueries, useAddPreset } from "@/features/presets/api";
-import type { Preset } from "@/features/presets/model";
+import { presetQueries } from "@/features/presets/api";
+import { useCopyPreset, useDuplicatePreset } from "@/features/presets/hooks";
 import { type ScreenHref, routes } from "@/lib/routes";
 import { usePresetPanelsStore } from "@/stores/presets";
-import { useToastStore } from "@/stores/toast";
 
 /**
  * Все три раздела библиотеки. «Мои» и ваши публикации — из кэша пресетов
@@ -52,19 +52,6 @@ export function useLibraryCatalogs(): Record<LibrarySource, LibraryCatalog> {
   };
 }
 
-/** Копия пресета в «Мои пресеты»: открывается в редакторе справа. */
-export function useCopyPreset() {
-  const addPreset = useAddPreset();
-  const openPreset = usePresetPanelsStore((state) => state.openPreset);
-  const showToast = useToastStore((state) => state.showToast);
-  return (base: Preset, name: string, message: string) => {
-    const id = crypto.randomUUID();
-    addPreset(createPreset(base, { id, name, description: "" }));
-    openPreset(id);
-    showToast(message);
-  };
-}
-
 type ActionBase = {
   label: string;
   icon: ComponentType<{ className?: string }>;
@@ -81,9 +68,19 @@ export type ItemActions = {
   card: ItemAction[];
   /** Кнопки внизу просмотра, первая — главная. */
   sheet: ItemAction[];
-  /** Пункты меню по правой кнопке после «Просмотреть». */
-  menu: ItemAction[];
+  /** Меню по правой кнопке после «Просмотреть». */
+  menu: ContextMenuEntry[];
 };
+
+/** Пункт меню из действия карточки; label — если в меню подпись другая. */
+function toMenuEntry(
+  action: ItemAction,
+  label = action.label
+): ContextMenuEntry {
+  return action.href
+    ? { kind: "link", label, href: action.href }
+    : { kind: "action", label, onSelect: action.onSelect };
+}
 
 /**
  * Что можно сделать с карточкой. Свой агент или пресет открывается
@@ -92,6 +89,7 @@ export type ItemActions = {
 export function useItemActions() {
   const router = useRouter();
   const copyPreset = useCopyPreset();
+  const duplicatePreset = useDuplicatePreset();
   const openPreset = usePresetPanelsStore((state) => state.openPreset);
   const openPublish = usePresetPanelsStore((state) => state.openPublish);
 
@@ -117,7 +115,7 @@ export function useItemActions() {
                   })
                 ),
             };
-      return { card: [action], sheet: [action], menu: [action] };
+      return { card: [action], sheet: [action], menu: [toMenuEntry(action)] };
     }
 
     const { preset } = item;
@@ -140,7 +138,7 @@ export function useItemActions() {
       return {
         card: [newChat, copy],
         sheet: [copy, newChat],
-        menu: [newChat, copy],
+        menu: [toMenuEntry(newChat), toMenuEntry(copy)],
       };
     }
     const openEditor: ItemAction = {
@@ -148,35 +146,39 @@ export function useItemActions() {
       icon: MoveUpRight,
       onSelect: () => openPreset(preset.id),
     };
-    // Ваш пресет в «Общедоступных» показан как публикация: публикуют
-    // и дублируют его из «Мои».
+    const published = Boolean(preset.publication);
+    const publish = (label: string): ItemAction => ({
+      label: published ? "Настройки публикации" : label,
+      icon: Globe,
+      active: published,
+      onSelect: () => openPublish(preset.id),
+    });
+    const menu: ContextMenuEntry[] = [
+      toMenuEntry(newChat),
+      toMenuEntry(openEditor),
+      { kind: "separator", id: "publication" },
+      toMenuEntry(
+        publish("Опубликовать"),
+        published ? "Настройки публикации…" : "Опубликовать…"
+      ),
+    ];
+    // Ваш пресет в «Общедоступных» показан как публикация: дублируют его из «Мои».
     if (source !== "mine") {
       return {
         card: [newChat, openEditor],
         sheet: [openEditor, newChat],
-        menu: [newChat, openEditor],
+        menu,
       };
     }
-    const publish = (label: string): ItemAction => ({
-      label: preset.publication ? "Настройки публикации" : label,
-      icon: Globe,
-      active: Boolean(preset.publication),
-      onSelect: () => openPublish(preset.id),
-    });
     const duplicate: ItemAction = {
       label: "Дублировать",
       icon: Copy,
-      onSelect: () =>
-        copyPreset(
-          preset,
-          `${preset.name} (копия)`,
-          `Создана копия «${preset.name}»`
-        ),
+      onSelect: () => duplicatePreset(preset),
     };
     return {
       card: [newChat, publish("Опубликовать в библиотеке"), openEditor],
       sheet: [openEditor, publish("Опубликовать"), duplicate],
-      menu: [newChat, openEditor, publish("Опубликовать…")],
+      menu,
     };
   };
 }

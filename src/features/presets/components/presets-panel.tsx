@@ -63,11 +63,11 @@ function PresetRow({ preset }: { preset: Preset }) {
     <ContextMenu title={`Пресет · ${preset.name}`} entries={menu}>
       <button
         type="button"
-        aria-pressed={editing}
+        aria-current={editing ? "true" : undefined}
         onClick={() => openPreset(preset.id)}
         className={cn(
           sidebarRowClassName,
-          "gap-[9px] px-2 py-[7px] aria-pressed:bg-hover"
+          "gap-[9px] px-2 py-[7px] aria-[current=true]:bg-hover"
         )}
       >
         <EntityAvatar

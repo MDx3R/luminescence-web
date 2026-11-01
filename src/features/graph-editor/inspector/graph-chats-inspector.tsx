@@ -35,6 +35,8 @@ import {
   type GraphChatPeriod,
   type GraphChatRow,
   isChatFilterActive,
+  isGraphChatPeriod,
+  NO_FOLDER,
 } from "@/features/graphs/chats";
 import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
@@ -143,7 +145,14 @@ function ChatFilterMenu({
   const versions = [...new Set(rows.map((row) => row.version))].sort(
     (a, b) => b - a
   );
-  const folders = [...new Set(rows.map((row) => row.folder ?? ""))];
+  const folders = [
+    ...new Map(
+      rows.map((row) => [
+        row.folder?.id ?? NO_FOLDER,
+        row.folder?.name ?? "Без папки",
+      ])
+    ),
+  ];
   const update = (patch: Partial<GraphChatFilter>) =>
     onFilterChange({ ...filter, ...patch });
   const active = isChatFilterActive(filter);
@@ -169,7 +178,7 @@ function ChatFilterMenu({
           <MenuGroupLabel>Версия</MenuGroupLabel>
           <MenuRadioGroup
             value={filter.version === null ? ANY : String(filter.version)}
-            onValueChange={(value: string) =>
+            onValueChange={(value) =>
               update({ version: value === ANY ? null : Number(value) })
             }
           >
@@ -186,14 +195,14 @@ function ChatFilterMenu({
           <MenuGroupLabel>Папка</MenuGroupLabel>
           <MenuRadioGroup
             value={filter.folder ?? ANY}
-            onValueChange={(value: string) =>
-              update({ folder: value === ANY ? null : value })
+            onValueChange={(value) =>
+              update({ folder: value === ANY ? null : String(value) })
             }
           >
             <MenuRadioItem value={ANY}>Любая</MenuRadioItem>
-            {folders.map((folder) => (
-              <MenuRadioItem key={folder} value={folder}>
-                {folder || "Без папки"}
+            {folders.map(([id, name]) => (
+              <MenuRadioItem key={id} value={id}>
+                {name}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
@@ -203,9 +212,9 @@ function ChatFilterMenu({
           <MenuGroupLabel>Период</MenuGroupLabel>
           <MenuRadioGroup
             value={filter.period}
-            onValueChange={(value: GraphChatPeriod) =>
-              update({ period: value })
-            }
+            onValueChange={(value) => {
+              if (isGraphChatPeriod(value)) update({ period: value });
+            }}
           >
             {PERIOD_OPTIONS.map((option) => (
               <MenuRadioItem key={option.value} value={option.value}>

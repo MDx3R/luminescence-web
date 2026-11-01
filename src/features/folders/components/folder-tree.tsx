@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactElement, ReactNode } from "react";
 
 import { ChatIcon, DocumentIcon, GraphChatIcon } from "@/components/icons";
-import { RenameField } from "@/components/sidebar/rename-field";
+import { useRenameField } from "@/components/sidebar/rename-field";
 import { sidebarRowClassName } from "@/components/sidebar/sidebar-panel";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
@@ -36,7 +36,7 @@ import {
 import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { renameTarget, useRenameStore } from "@/stores/rename";
+import { renameTarget } from "@/stores/rename";
 
 type FolderTreeProps = {
   tree: FolderTreeData;
@@ -83,7 +83,7 @@ function FolderBranch({
     "gap-1.5",
     nested ? "px-2 py-[5px]" : "px-2 py-1.5"
   );
-  const renameField = useRenameField(folder, "Новое название папки");
+  const renameField = useEntryRenameField(folder, "Новое название папки");
 
   return (
     <>
@@ -174,7 +174,7 @@ function ChatRow({
   const Icon = chat.startedFromGraph ? GraphChatIcon : ChatIcon;
   const activity = chatActivityLabel(chat, getNow());
   const badge = toStatusBadge(chat);
-  const renameField = useRenameField(chat, "Новое название чата");
+  const renameField = useEntryRenameField(chat, "Новое название чата");
   const rowClassName = cn(
     sidebarRowClassName,
     loose ? "gap-1.5 px-2 py-1.5" : "gap-[7px] px-2 py-[5px]"
@@ -228,7 +228,7 @@ function ChatRow({
 function DocumentRow({ document }: { document: DocumentEntry }) {
   const href = routes.document(document.id);
   const current = useIsCurrent(href);
-  const renameField = useRenameField(document, "Новое название документа");
+  const renameField = useEntryRenameField(document, "Новое название документа");
   const rowClassName = cn(sidebarRowClassName, "gap-[7px] px-2 py-[5px]");
   const icon = (
     <DocumentIcon className="size-[15px] shrink-0 text-muted-foreground" />
@@ -273,22 +273,15 @@ function EntryContextMenu({
   );
 }
 
-/** Поле переименования, если строку сейчас переименовывают; иначе null. */
-function useRenameField(entry: FolderEntry, label: string): ReactNode {
-  const renaming = useRenameStore(
-    (state) => state.target === renameTarget(entry.kind, entry.id)
-  );
-  const stopRename = useRenameStore((state) => state.stopRename);
+/** Поле переименования строки дерева, если её сейчас переименовывают. */
+function useEntryRenameField(entry: FolderEntry, label: string): ReactNode {
   const renameEntry = useRenameEntry();
-  if (!renaming) return null;
-  return (
-    <RenameField
-      name={entry.name}
-      label={label}
-      onRename={(name) => renameEntry(entry.id, name)}
-      onDone={stopRename}
-    />
-  );
+  return useRenameField({
+    target: renameTarget(entry.kind, entry.id),
+    name: entry.name,
+    label,
+    onRename: (name) => renameEntry(entry.id, name),
+  });
 }
 
 /** Свёрнутая папка показывает свежие статусы своих чатов. */

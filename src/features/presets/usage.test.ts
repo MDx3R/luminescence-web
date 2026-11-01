@@ -10,15 +10,17 @@ describe("presetUsage", () => {
     expect(usage.agents).toContainEqual(
       expect.objectContaining({ graphId: COURSEWORK_GRAPH_ID })
     );
-    expect(usage.chatCount).toBe(
-      CHAT_TRANSCRIPTS.filter((chat) => chat.presetId === "writer").length
+    expect(usage.chatIds).toEqual(
+      CHAT_TRANSCRIPTS.filter((chat) => chat.presetId === "writer").map(
+        (chat) => chat.chatId
+      )
     );
   });
 
   it("reports nothing for an unused preset", () => {
     expect(presetUsage("missing", GRAPHS, CHAT_TRANSCRIPTS)).toEqual({
       agents: [],
-      chatCount: 0,
+      chatIds: [],
     });
   });
 });

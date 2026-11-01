@@ -30,7 +30,7 @@ export function useSourceMenu(source: Source): ContextMenuEntry[] {
         removeWithUndo({
           remove: () => removeSource(source.id),
           message: `Источник «${source.name}» удалён`,
-          href,
+          screens: [href],
         }),
     },
   ];

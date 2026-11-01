@@ -1,9 +1,15 @@
 import { create } from "zustand";
 
+/** Что переименовывают в сайдбаре: строка дерева папок или источник. */
+type RenameKind = "folder" | "chat" | "document" | "source";
+
+/** Ключ строки: тип сущности и её id, «chat:abc». */
+export type RenameTarget = `${RenameKind}:${string}`;
+
 type RenameState = {
-  /** Строка сайдбара, которая сейчас переименовывается: «chat:abc». */
-  target: string | null;
-  startRename: (target: string) => void;
+  /** Строка сайдбара, которая сейчас переименовывается. */
+  target: RenameTarget | null;
+  startRename: (target: RenameTarget) => void;
   stopRename: () => void;
 };
 
@@ -14,7 +20,6 @@ export const useRenameStore = create<RenameState>()((set) => ({
   stopRename: () => set({ target: null }),
 }));
 
-/** Ключ строки: тип сущности и её id. */
-export function renameTarget(kind: string, id: string): string {
+export function renameTarget(kind: RenameKind, id: string): RenameTarget {
   return `${kind}:${id}`;
 }

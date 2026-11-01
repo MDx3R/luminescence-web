@@ -122,3 +122,18 @@ export function portablePreset({
 }: Preset) {
   return { name, role, initial, avatar, category, model, config };
 }
+
+/**
+ * Пресет по id; удалённый заменяется пресетом по умолчанию. Чаты и папки
+ * ссылаются на пресет, а удалить можно любой, кроме пресета по умолчанию.
+ */
+export function presetOrDefault(
+  presets: Preset[],
+  presetId: string | null
+): Preset {
+  const preset =
+    presets.find((candidate) => candidate.id === presetId) ??
+    presets.find((candidate) => candidate.isDefault);
+  if (!preset) throw new Error("Нет пресета по умолчанию");
+  return preset;
+}

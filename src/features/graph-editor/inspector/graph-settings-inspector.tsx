@@ -3,6 +3,7 @@
 import { Columns2, Lock, RotateCcw } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
+import { InspectorHeading } from "@/components/inspector-heading";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
@@ -15,7 +16,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
 import { VersionCompareDialog } from "@/features/graph-editor/inspector/version-compare-dialog";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { useGraphSummary } from "@/features/graphs/hooks";

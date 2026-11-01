@@ -5,6 +5,7 @@ import {
   EMPTY_CHAT_FILTER,
   filterGraphChats,
   type GraphChatRow,
+  NO_FOLDER,
 } from "@/features/graphs/chats";
 import type { GraphChat } from "@/features/graphs/model";
 import { FOLDER_TREE } from "@/mocks/folders";
@@ -61,7 +62,7 @@ function row(chatId: string, patch: Partial<GraphChatRow> = {}): GraphChatRow {
     meta: "",
     needsYou: false,
     version: 2,
-    folder: "ML-курсовая",
+    folder: { id: "ml", name: "ML-курсовая" },
     lastActivityAt: "2026-10-24T10:00:00+03:00",
     ...patch,
   };
@@ -88,7 +89,8 @@ describe("filterGraphChats", () => {
     const filter = (patch: Partial<typeof EMPTY_CHAT_FILTER>) =>
       ids(filterGraphChats(rows, { ...EMPTY_CHAT_FILTER, ...patch }, now));
     expect(filter({ version: 1 })).toEqual(["old"]);
-    expect(filter({ folder: "" })).toEqual(["loose"]);
+    expect(filter({ folder: NO_FOLDER })).toEqual(["loose"]);
+    expect(filter({ folder: "ml" })).toEqual(["recent", "old"]);
     expect(filter({ period: "week" })).toEqual(["recent", "loose"]);
   });
 });

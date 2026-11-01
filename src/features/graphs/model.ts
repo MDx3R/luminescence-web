@@ -173,3 +173,16 @@ export type GraphChat = {
   /** Итог для чата без статуса: «Граф пройден · Курсовая работа.docx». */
   outcome: string;
 };
+
+/** Граф для экспорта в файл: схема и настройки, без id, версий и запусков. */
+export function portableGraph({
+  name,
+  initial,
+  avatar,
+  stages,
+  nodes,
+  edges,
+  settings,
+}: Graph) {
+  return { name, initial, avatar, stages, nodes, edges, settings };
+}

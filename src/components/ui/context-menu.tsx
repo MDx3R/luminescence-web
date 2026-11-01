@@ -4,23 +4,26 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import Link from "next/link";
 import type { ReactElement } from "react";
 
-import { MenuItem, MenuSeparator } from "@/components/ui/menu";
+import { MenuItem, MenuLinkItem, MenuSeparator } from "@/components/ui/menu";
 import type { ScreenHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-type ContextMenuAction = {
+type ContextMenuItemBase = {
   label: string;
-  /** Подсказка справа моноширинным: клавиша или формат файла. */
+  /** Подсказка справа моноширинным: формат файла или почему пункт недоступен. */
   hint?: string;
-  /** Удаление: красным. */
-  danger?: boolean;
-  disabled?: boolean;
 };
 
 /** Пункт меню: переход, действие или разделитель групп. */
 export type ContextMenuEntry =
-  | (ContextMenuAction & { kind: "link"; href: ScreenHref })
-  | (ContextMenuAction & { kind: "action"; onSelect: () => void })
+  | (ContextMenuItemBase & { kind: "link"; href: ScreenHref })
+  | (ContextMenuItemBase & {
+      kind: "action";
+      onSelect: () => void;
+      /** Удаление: красным. */
+      danger?: boolean;
+      disabled?: boolean;
+    })
   | { kind: "separator"; id: string };
 
 /**
@@ -68,10 +71,6 @@ function ContextMenuItem({
 }: {
   entry: Exclude<ContextMenuEntry, { kind: "separator" }>;
 }) {
-  const className = cn(
-    "data-disabled:cursor-default data-disabled:text-subtle-foreground",
-    entry.danger && "text-danger"
-  );
   const content = (
     <>
       <span className="min-w-0 flex-1 truncate">{entry.label}</span>
@@ -84,18 +83,15 @@ function ContextMenuItem({
   );
 
   return entry.kind === "link" ? (
-    <MenuItem
-      disabled={entry.disabled}
-      render={<Link href={entry.href} />}
-      className={className}
-    >
-      {content}
-    </MenuItem>
+    <MenuLinkItem render={<Link href={entry.href} />}>{content}</MenuLinkItem>
   ) : (
     <MenuItem
       disabled={entry.disabled}
       onClick={entry.onSelect}
-      className={className}
+      className={cn(
+        "data-disabled:cursor-default data-disabled:text-subtle-foreground",
+        entry.danger && "text-danger"
+      )}
     >
       {content}
     </MenuItem>
