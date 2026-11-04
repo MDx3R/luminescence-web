@@ -18,6 +18,7 @@ import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
 
 /** Пресет ассистента в поле ввода; точка — ассистент изменён в чате. */
 export function PresetMenu({
@@ -28,10 +29,7 @@ export function PresetMenu({
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const assistant = useChatStore((state) => state.assistant);
   const openPanel = useChatStore((state) => state.openPanel);
-  const preset = presets.find(
-    (candidate) => candidate.id === assistant.presetId
-  );
-  if (!preset) return null;
+  const preset = presetOrDefault(presets, assistant.presetId);
   const modified = assistantChanges(assistant, preset).length > 0;
 
   return (

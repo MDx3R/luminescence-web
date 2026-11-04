@@ -1,5 +1,5 @@
+import { InspectorHeading } from "@/components/inspector-heading";
 import { Field } from "@/components/ui/field";
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
 import type { HiltFlowNode } from "@/features/graph-editor/model/flow";
 import { cn } from "@/lib/utils";
 

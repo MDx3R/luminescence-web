@@ -1,9 +1,22 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ListFilter } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { IconButton } from "@/components/ui/icon-button";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@/components/ui/menu";
 import {
   Tooltip,
   TooltipContent,
@@ -14,7 +27,18 @@ import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type { ChatStatus } from "@/features/folders/model";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { graphQueries } from "@/features/graphs/api";
-import { type GraphChatRow, describeGraphChats } from "@/features/graphs/chats";
+import {
+  describeGraphChats,
+  EMPTY_CHAT_FILTER,
+  filterGraphChats,
+  type GraphChatFilter,
+  type GraphChatPeriod,
+  type GraphChatRow,
+  isChatFilterActive,
+  isGraphChatPeriod,
+  NO_FOLDER,
+} from "@/features/graphs/chats";
+import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +66,13 @@ export function GraphChatsInspector() {
   const { data: chats } = useSuspenseQuery(graphQueries.chats(graphId));
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
   const [filter, setFilter] = useState<ChatFilter>("all");
+  const [menuFilter, setMenuFilter] = useState(EMPTY_CHAT_FILTER);
   const rows = describeGraphChats(chats, tree);
-  const needsYou = rows.filter((row) => row.needsYou);
+  const filtered = filterGraphChats(rows, menuFilter, getNow());
+  const needsYou = filtered.filter((row) => row.needsYou);
   // Когда ждущих чатов не осталось, фильтр без кнопки сбрасывается сам.
   const active = needsYou.length > 0 ? filter : "all";
-  const visible = active === "all" ? rows : needsYou;
+  const visible = active === "all" ? filtered : needsYou;
 
   if (rows.length === 0) {
     return (
@@ -74,15 +100,139 @@ export function GraphChatsInspector() {
             onClick={() => setFilter("needs-you")}
           />
         )}
+        <div className="flex-1" />
+        <ChatFilterMenu
+          rows={rows}
+          filter={menuFilter}
+          onFilterChange={setMenuFilter}
+        />
       </div>
-      <ul className="flex flex-col">
-        {visible.map((row) => (
-          <li key={row.chatId}>
-            <GraphChatLink row={row} />
-          </li>
-        ))}
-      </ul>
+      {visible.length === 0 ? (
+        <p className="px-2.5 py-2 text-ui text-subtle-foreground">
+          Под фильтр не подходит ни один чат
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {visible.map((row) => (
+            <li key={row.chatId}>
+              <GraphChatLink row={row} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+const ANY = "any";
+
+const PERIOD_OPTIONS = [
+  { value: "all", label: "За всё время" },
+  { value: "week", label: "За неделю" },
+  { value: "month", label: "За месяц" },
+] as const satisfies readonly { value: GraphChatPeriod; label: string }[];
+
+/** Фильтр по версии, папке и давности; при выбранном кнопка подсвечена. */
+function ChatFilterMenu({
+  rows,
+  filter,
+  onFilterChange,
+}: {
+  rows: GraphChatRow[];
+  filter: GraphChatFilter;
+  onFilterChange: (filter: GraphChatFilter) => void;
+}) {
+  const versions = [...new Set(rows.map((row) => row.version))].sort(
+    (a, b) => b - a
+  );
+  const folders = [
+    ...new Map(
+      rows.map((row) => [
+        row.folder?.id ?? NO_FOLDER,
+        row.folder?.name ?? "Без папки",
+      ])
+    ),
+  ];
+  const update = (patch: Partial<GraphChatFilter>) =>
+    onFilterChange({ ...filter, ...patch });
+  const active = isChatFilterActive(filter);
+
+  return (
+    <Menu>
+      <IconButton
+        size="action"
+        label="Фильтр: версия, папка, период"
+        tooltipAlign="end"
+        active={active}
+        render={<MenuTrigger />}
+      >
+        <ListFilter />
+      </IconButton>
+      <MenuContent
+        aria-label="Фильтр чатов"
+        align="end"
+        sideOffset={4}
+        className="w-56 p-1"
+      >
+        <MenuGroup>
+          <MenuGroupLabel>Версия</MenuGroupLabel>
+          <MenuRadioGroup
+            value={filter.version === null ? ANY : String(filter.version)}
+            onValueChange={(value) =>
+              update({ version: value === ANY ? null : Number(value) })
+            }
+          >
+            <MenuRadioItem value={ANY}>Любая</MenuRadioItem>
+            {versions.map((version) => (
+              <MenuRadioItem key={version} value={String(version)}>
+                v{version}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>Папка</MenuGroupLabel>
+          <MenuRadioGroup
+            value={filter.folder ?? ANY}
+            onValueChange={(value) =>
+              update({ folder: value === ANY ? null : String(value) })
+            }
+          >
+            <MenuRadioItem value={ANY}>Любая</MenuRadioItem>
+            {folders.map(([id, name]) => (
+              <MenuRadioItem key={id} value={id}>
+                {name}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>Период</MenuGroupLabel>
+          <MenuRadioGroup
+            value={filter.period}
+            onValueChange={(value) => {
+              if (isGraphChatPeriod(value)) update({ period: value });
+            }}
+          >
+            {PERIOD_OPTIONS.map((option) => (
+              <MenuRadioItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        {active && (
+          <>
+            <MenuSeparator />
+            <MenuItem onClick={() => onFilterChange(EMPTY_CHAT_FILTER)}>
+              Сбросить фильтр
+            </MenuItem>
+          </>
+        )}
+      </MenuContent>
+    </Menu>
   );
 }
 

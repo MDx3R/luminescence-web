@@ -4,6 +4,7 @@ import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { useRef } from "react";
 
+import { RemovedScreen } from "@/components/removed-screen";
 import {
   Tooltip,
   TooltipContent,
@@ -33,6 +34,7 @@ import {
   locateEntry,
 } from "@/features/folders/tree";
 import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
 
 const FOLDER_ASSISTANT = "Ассистент папки";
 
@@ -49,7 +51,9 @@ export function FolderDocumentScreen({
   );
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
   const location = locateEntry(tree, documentId);
-  if (!location) throw new Error(`Документ ${documentId} не лежит в папке`);
+  if (!location) {
+    return <RemovedScreen title={name} note="Документ удалён из папки" />;
+  }
   const { folder, path } = location;
   return (
     <DocumentStoreProvider
@@ -190,8 +194,7 @@ function useFolderChatConfig(folder: Folder): SideChatConfig {
   const reverted = useDocumentStore((state) => state.revertedEdits);
   const toggleEditRevert = useDocumentStore((state) => state.toggleEditRevert);
   const folderPresetId = settings.presetId;
-  const folderPreset = presets.find((preset) => preset.id === folderPresetId);
-  if (!folderPreset) throw new Error(`Нет пресета ${folderPresetId}`);
+  const folderPreset = presetOrDefault(presets, folderPresetId);
 
   return {
     caption: `Чаты папки ${folder.name}`,

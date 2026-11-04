@@ -3,15 +3,19 @@
 import { ChevronRight, Folder as FolderIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactElement, ReactNode } from "react";
 
 import { ChatIcon, DocumentIcon, GraphChatIcon } from "@/components/icons";
+import { useRenameField } from "@/components/sidebar/rename-field";
 import { sidebarRowClassName } from "@/components/sidebar/sidebar-panel";
+import { ContextMenu } from "@/components/ui/context-menu";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { chatActivityLabel } from "@/features/folders/activity";
+import { useRenameEntry } from "@/features/folders/api";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type {
   ChatEntry,
@@ -25,9 +29,14 @@ import {
   summarizeFolderStatuses,
   toStatusBadge,
 } from "@/features/folders/status";
+import {
+  entryMenuTitle,
+  useEntryMenu,
+} from "@/features/folders/use-entry-menu";
 import { getNow } from "@/lib/clock";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { renameTarget } from "@/stores/rename";
 
 type FolderTreeProps = {
   tree: FolderTreeData;
@@ -69,41 +78,55 @@ function FolderBranch({
   nested = false,
 }: FolderBranchProps) {
   const open = expandedIds.has(folder.id);
+  const rowClassName = cn(
+    sidebarRowClassName,
+    "gap-1.5",
+    nested ? "px-2 py-[5px]" : "px-2 py-1.5"
+  );
+  const renameField = useEntryRenameField(folder, "Новое название папки");
 
   return (
     <>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => onToggleFolder(folder.id)}
-        className={cn(
-          sidebarRowClassName,
-          "gap-1.5",
-          nested ? "px-2 py-[5px]" : "px-2 py-1.5"
-        )}
-      >
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "size-[18px] shrink-0 p-[3px] text-muted-foreground transition-transform",
-            open && "rotate-90"
-          )}
-        />
-        <FolderIcon
-          aria-hidden
-          className="size-[15px] shrink-0 text-muted-foreground"
-        />
-        <span className="min-w-0 flex-1 truncate font-medium">
-          {folder.name}
-        </span>
-        {nested ? (
-          <span className="text-caption text-subtle-foreground">
-            {folder.entries.length}
-          </span>
-        ) : (
-          !open && <FolderStatuses folder={folder} />
-        )}
-      </button>
+      {renameField ? (
+        <div className={rowClassName}>
+          <FolderIcon
+            aria-hidden
+            className="ml-[18px] size-[15px] shrink-0 text-muted-foreground"
+          />
+          {renameField}
+        </div>
+      ) : (
+        <EntryContextMenu entry={folder}>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => onToggleFolder(folder.id)}
+            className={rowClassName}
+          >
+            <ChevronRight
+              aria-hidden
+              className={cn(
+                "size-[18px] shrink-0 p-[3px] text-muted-foreground transition-transform",
+                open && "rotate-90"
+              )}
+            />
+            <FolderIcon
+              aria-hidden
+              className="size-[15px] shrink-0 text-muted-foreground"
+            />
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {folder.name}
+            </span>
+            {nested ? (
+              <span className="text-caption text-subtle-foreground">
+                {folder.entries.length}
+              </span>
+            ) : (
+              !open && <FolderStatuses folder={folder} />
+            )}
+          </button>
+        </EntryContextMenu>
+      )}
       {open && (
         <div className="flex flex-col gap-px pl-[18px]">
           {folder.entries.map((entry) => (
@@ -151,55 +174,114 @@ function ChatRow({
   const Icon = chat.startedFromGraph ? GraphChatIcon : ChatIcon;
   const activity = chatActivityLabel(chat, getNow());
   const badge = toStatusBadge(chat);
-
-  return (
-    <Link
-      href={href}
-      aria-current={current ? "page" : undefined}
+  const renameField = useEntryRenameField(chat, "Новое название чата");
+  const rowClassName = cn(
+    sidebarRowClassName,
+    loose ? "gap-1.5 px-2 py-1.5" : "gap-[7px] px-2 py-[5px]"
+  );
+  const icon = (
+    <span
       className={cn(
-        sidebarRowClassName,
-        loose ? "gap-1.5 px-2 py-1.5" : "gap-[7px] px-2 py-[5px]"
+        "inline-flex shrink-0 items-center justify-center text-muted-foreground",
+        loose && "size-[18px]"
       )}
     >
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center justify-center text-muted-foreground",
-          loose && "size-[18px]"
-        )}
+      <Icon className="size-[15px]" />
+    </span>
+  );
+
+  if (renameField) {
+    return (
+      <div className={rowClassName}>
+        {icon}
+        {renameField}
+      </div>
+    );
+  }
+  return (
+    <EntryContextMenu entry={chat}>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={rowClassName}
       >
-        <Icon className="size-[15px]" />
-      </span>
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate",
-          chat.status === "unread" && "font-semibold"
+        {icon}
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            chat.status === "unread" && "font-semibold"
+          )}
+        >
+          {chat.name}
+        </span>
+        {activity && (
+          <span className="text-caption text-subtle-foreground">
+            {activity}
+          </span>
         )}
-      >
-        {chat.name}
-      </span>
-      {activity && (
-        <span className="text-caption text-subtle-foreground">{activity}</span>
-      )}
-      {badge && <StatusWithTooltip badge={badge} />}
-    </Link>
+        {badge && <StatusWithTooltip badge={badge} />}
+      </Link>
+    </EntryContextMenu>
   );
 }
 
 function DocumentRow({ document }: { document: DocumentEntry }) {
   const href = routes.document(document.id);
   const current = useIsCurrent(href);
-
-  return (
-    <Link
-      href={href}
-      aria-current={current ? "page" : undefined}
-      className={cn(sidebarRowClassName, "gap-[7px] px-2 py-[5px]")}
-    >
-      <DocumentIcon className="size-[15px] shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">{document.name}</span>
-      <span className="text-caption text-subtle-foreground">документ</span>
-    </Link>
+  const renameField = useEntryRenameField(document, "Новое название документа");
+  const rowClassName = cn(sidebarRowClassName, "gap-[7px] px-2 py-[5px]");
+  const icon = (
+    <DocumentIcon className="size-[15px] shrink-0 text-muted-foreground" />
   );
+
+  if (renameField) {
+    return (
+      <div className={rowClassName}>
+        {icon}
+        {renameField}
+      </div>
+    );
+  }
+  return (
+    <EntryContextMenu entry={document}>
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={rowClassName}
+      >
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{document.name}</span>
+        <span className="text-caption text-subtle-foreground">документ</span>
+      </Link>
+    </EntryContextMenu>
+  );
+}
+
+/** Меню по правой кнопке у строки дерева. */
+function EntryContextMenu({
+  entry,
+  children,
+}: {
+  entry: FolderEntry;
+  children: ReactElement;
+}) {
+  const entries = useEntryMenu(entry);
+  return (
+    <ContextMenu title={entryMenuTitle(entry)} entries={entries}>
+      {children}
+    </ContextMenu>
+  );
+}
+
+/** Поле переименования строки дерева, если её сейчас переименовывают. */
+function useEntryRenameField(entry: FolderEntry, label: string): ReactNode {
+  const renameEntry = useRenameEntry();
+  return useRenameField({
+    target: renameTarget(entry.kind, entry.id),
+    name: entry.name,
+    label,
+    onRename: (name) => renameEntry(entry.id, name),
+  });
 }
 
 /** Свёрнутая папка показывает свежие статусы своих чатов. */

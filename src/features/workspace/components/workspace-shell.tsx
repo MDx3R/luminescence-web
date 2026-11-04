@@ -8,6 +8,8 @@ import { Group, Panel } from "react-resizable-panels";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { Toaster } from "@/components/ui/toaster";
 import { CreateDialog } from "@/features/library/components/create-dialog";
+import { PresetPanel } from "@/features/presets/components/preset-editor";
+import { PublishDialog } from "@/features/presets/components/publish-dialog";
 import {
   ActivityBar,
   ActivityBarPlaceholder,
@@ -15,11 +17,13 @@ import {
 import { Sidebar } from "@/features/workspace/components/sidebar";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
 import { isLibraryPath } from "@/lib/routes";
+import { usePresetPanelsStore } from "@/stores/presets";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 /**
- * Каркас приложения: тулбар разделов, сворачиваемый сайдбар и экран.
- * Сайдбар никогда не заменяет экран: открытый редактор остаётся на месте.
+ * Каркас приложения: тулбар разделов, сворачиваемый сайдбар, экран и
+ * редактор пресета справа. Сайдбар и пресет никогда не заменяют экран:
+ * открытый редактор остаётся на месте.
  *
  * Тулбар и сайдбар зависят от адреса. Для известных демо-маршрутов адрес
  * известен при сборке; для остальных части каркаса ждут его в Suspense.
@@ -34,6 +38,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <WorkspaceLayout>{children}</WorkspaceLayout>
       </Suspense>
       <CreateDialog />
+      <PublishDialog />
       <Toaster />
     </div>
   );
@@ -41,6 +46,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
 function WorkspaceLayout({ children }: { children: ReactNode }) {
   const section = useActiveSidebarSection();
+  const presetId = usePresetPanelsStore((state) => state.editingId);
   useRememberWorkspacePath();
 
   return (
@@ -60,6 +66,20 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
       <Panel id="screen" minSize={480}>
         <main className="h-full min-w-0">{children}</main>
       </Panel>
+      {presetId && <ResizeHandle />}
+      {presetId && (
+        <Panel
+          id="preset"
+          defaultSize={340}
+          minSize={300}
+          maxSize={440}
+          groupResizeBehavior="preserve-pixel-size"
+        >
+          <Suspense>
+            <PresetPanel presetId={presetId} />
+          </Suspense>
+        </Panel>
+      )}
     </Group>
   );
 }

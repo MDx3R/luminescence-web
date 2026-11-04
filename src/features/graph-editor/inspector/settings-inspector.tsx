@@ -1,4 +1,4 @@
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
+import { InspectorHeading } from "@/components/inspector-heading";
 import type { SettingRow } from "@/features/graphs/model";
 import { cn } from "@/lib/utils";
 

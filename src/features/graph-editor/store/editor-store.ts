@@ -13,6 +13,10 @@ import {
   toFlowEdges,
   toFlowNodes,
 } from "@/features/graph-editor/model/flow";
+import {
+  type GraphSnapshot,
+  takeSnapshot,
+} from "@/features/graph-editor/model/versions";
 import type {
   Graph,
   GraphSettings,
@@ -31,6 +35,11 @@ export type EditorState = {
   runFolder: Graph["runFolder"];
   settings: GraphSettings;
   versions: GraphVersion[];
+  /**
+   * Содержимое версий по номеру: открытой и сохранённых в этом сеансе.
+   * Старые версии из истории приходят без содержимого.
+   */
+  snapshots: Record<number, GraphSnapshot>;
   stages: Stage[];
   nodes: EditorNode[];
   edges: EditorEdge[];
@@ -54,6 +63,11 @@ export type EditorState = {
   toggleInspector: () => void;
   setInspectorTab: (tab: InspectorTab) => void;
   save: () => void;
+  /**
+   * Возвращает версию в черновик; отдаёт функцию, которая вернёт прежний
+   * черновик, или null, если содержимого версии нет.
+   */
+  restoreVersion: (versionNumber: number) => (() => void) | null;
 };
 
 export type EditorStore = ReturnType<typeof createEditorStore>;
@@ -67,21 +81,33 @@ const EDITING_CHANGES = new Set<NodeChange["type"]>([
 
 export function createEditorStore(graph: Graph) {
   const nodes = toFlowNodes(graph);
+  const edges = toFlowEdges(graph);
   // Как в макете: при открытии выбран первый агент графа.
   const firstAgent = nodes.find((node) => node.type === "agent");
+  const latest = graph.versions[0];
 
-  return createStore<EditorState>()((set) => ({
+  return createStore<EditorState>()((set, get) => ({
     graphId: graph.id,
     graphName: graph.name,
     avatar: graph.avatar,
     runFolder: graph.runFolder,
     settings: graph.settings,
     versions: graph.versions,
+    snapshots: latest
+      ? {
+          [latest.number]: takeSnapshot({
+            avatar: graph.avatar,
+            settings: graph.settings,
+            nodes,
+            edges,
+          }),
+        }
+      : {},
     stages: graph.stages,
     nodes: nodes.map((node) =>
       node === firstAgent ? { ...node, selected: true } : node
     ),
-    edges: toFlowEdges(graph),
+    edges,
     focusedStageId: null,
     showStageFrames: true,
     inspectorOpen: true,
@@ -147,20 +173,29 @@ export function createEditorStore(graph: Graph) {
     setInspectorTab: (tab) => set({ inspectorTab: tab, inspectorOpen: true }),
     // Сохранение — новая версия графа: с ней начнутся следующие запуски.
     save: () =>
-      set((state) =>
-        state.dirty
-          ? {
-              dirty: false,
-              versions: [
-                {
-                  number: (state.versions[0]?.number ?? 0) + 1,
-                  note: "Сохранено в редакторе",
-                  runs: 0,
-                },
-                ...state.versions,
-              ],
-            }
-          : state
-      ),
+      set((state) => {
+        if (!state.dirty) return state;
+        const number = (state.versions[0]?.number ?? 0) + 1;
+        return {
+          dirty: false,
+          versions: [
+            { number, note: "Сохранено в редакторе", runs: 0 },
+            ...state.versions,
+          ],
+          snapshots: { ...state.snapshots, [number]: takeSnapshot(state) },
+        };
+      }),
+    restoreVersion: (versionNumber) => {
+      const state = get();
+      const snapshot = state.snapshots[versionNumber];
+      if (!snapshot) return null;
+      const draft = { ...takeSnapshot(state), dirty: state.dirty };
+      set({
+        ...snapshot,
+        // Черновик совпадает с последней версией, только если её и вернули.
+        dirty: versionNumber !== state.versions[0]?.number,
+      });
+      return () => set(draft);
+    },
   }));
 }

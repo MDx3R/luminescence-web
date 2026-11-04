@@ -11,6 +11,7 @@ import {
 import { useId } from "react";
 
 import { SaveAsPresetIcon } from "@/components/icons";
+import { InspectorHeading } from "@/components/inspector-heading";
 import { PendingNote } from "@/components/pending-note";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
@@ -19,11 +20,11 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
 import type { AgentFlowNode } from "@/features/graph-editor/model/flow";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { presetQueries } from "@/features/presets/api";
 import { cn } from "@/lib/utils";
+import { usePresetPanelsStore } from "@/stores/presets";
 
 const TABS = [
   { value: "general", label: "Общее" },
@@ -143,6 +144,7 @@ function PresetField({
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const preset = presets.find((candidate) => candidate.id === presetId);
+  const openPreset = usePresetPanelsStore((state) => state.openPreset);
   const modified = overrides.length > 0;
 
   return (
@@ -168,9 +170,14 @@ function PresetField({
             className="size-3.5 text-subtle-foreground"
           />
         </button>
-        <IconButton label="Открыть пресет">
-          <ArrowUpRight />
-        </IconButton>
+        {preset && (
+          <IconButton
+            label="Открыть пресет"
+            onClick={() => openPreset(preset.id)}
+          >
+            <ArrowUpRight />
+          </IconButton>
+        )}
         {modified && (
           <IconButton label="Вернуть настройки пресета">
             <RotateCcw />

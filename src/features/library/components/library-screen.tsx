@@ -15,7 +15,6 @@ import {
 } from "@/features/library/catalog";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibrarySheet } from "@/features/library/components/library-sheet";
-import { PublishDialog } from "@/features/library/components/publish-dialog";
 import { useItemActions, useLibraryCatalogs } from "@/features/library/hooks";
 import {
   LIBRARY_SOURCE_LABEL,
@@ -55,11 +54,7 @@ export function LibraryScreen() {
   const [type, setType] = useState<LibraryType>("all");
   const [category, setCategory] = useState<PresetCategory | null>(null);
   const [viewingKey, setViewingKey] = useState<string | null>(null);
-  const [publishingId, setPublishingId] = useState<string | null>(null);
-  const actionsFor = useItemActions((presetId) => {
-    setViewingKey(null);
-    setPublishingId(presetId);
-  });
+  const actionsFor = useItemActions();
 
   const catalog = catalogs[source];
   const items = filterCatalog(catalog, type, category);
@@ -68,9 +63,6 @@ export function LibraryScreen() {
   const viewing = [...catalog.graphs, ...catalog.presets].find(
     (item) => itemKey(item) === viewingKey
   );
-  const publishing = catalogs.mine.presets.find(
-    (item) => item.preset.id === publishingId
-  )?.preset;
 
   return (
     <Tabs
@@ -141,7 +133,7 @@ export function LibraryScreen() {
                 <LibraryCard
                   item={item}
                   source={source}
-                  actions={actionsFor(item, source).card}
+                  actions={actionsFor(item, source)}
                   onOpen={() => setViewingKey(itemKey(item))}
                 />
               </li>
@@ -158,10 +150,6 @@ export function LibraryScreen() {
         source={source}
         actions={viewing ? actionsFor(viewing, source).sheet : []}
         onClose={() => setViewingKey(null)}
-      />
-      <PublishDialog
-        preset={publishing ?? null}
-        onClose={() => setPublishingId(null)}
       />
     </Tabs>
   );

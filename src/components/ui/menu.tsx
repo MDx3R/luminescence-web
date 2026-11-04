@@ -62,6 +62,17 @@ function MenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   );
 }
 
+/** Пункт-переход: ссылка с поведением пункта меню; закрывает меню. */
+function MenuLinkItem({ className, ...props }: MenuPrimitive.LinkItem.Props) {
+  return (
+    <MenuPrimitive.LinkItem
+      closeOnClick
+      className={cn(menuItemClassName, className)}
+      {...props}
+    />
+  );
+}
+
 function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
   return <MenuPrimitive.RadioGroup {...props} />;
 }
@@ -161,6 +172,7 @@ export {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
+  MenuLinkItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,

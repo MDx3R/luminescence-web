@@ -1,7 +1,9 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 import type { Graph, GraphChat, GraphSummary } from "@/features/graphs/model";
 import { summarizeGraph } from "@/features/graphs/summary";
+import { removeFromCachedList } from "@/lib/cached-list";
 import { GRAPH_CHATS, GRAPH_RUN_STATS, GRAPHS } from "@/mocks/graphs";
 import { respond } from "@/mocks/respond";
 
@@ -37,3 +39,16 @@ export const graphQueries = {
       queryFn: () => fetchGraphChats(graphId),
     }),
 };
+
+/**
+ * Убирает агента из «Мои агенты»; возвращает функцию, которая вернёт его
+ * на место. Открытый в редакторе граф остаётся, пока экран не сменится.
+ */
+export function useRemoveGraph() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (graphId: string) =>
+      removeFromCachedList(queryClient, graphQueries.list().queryKey, graphId),
+    [queryClient]
+  );
+}

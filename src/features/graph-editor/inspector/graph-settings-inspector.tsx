@@ -1,10 +1,12 @@
 "use client";
 
-import { Lock } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { Columns2, Lock, RotateCcw } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 
+import { InspectorHeading } from "@/components/inspector-heading";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { Field } from "@/components/ui/field";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -14,7 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { InspectorHeading } from "@/features/graph-editor/inspector/inspector-heading";
+import { VersionCompareDialog } from "@/features/graph-editor/inspector/version-compare-dialog";
 import { useEditorStore } from "@/features/graph-editor/store/editor-store-context";
 import { useGraphSummary } from "@/features/graphs/hooks";
 import type { GraphVisibility } from "@/features/graphs/model";
@@ -28,6 +30,7 @@ import { MODEL_OPTIONS, isModelChoice } from "@/features/models/catalog";
 import { formatCount } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { RUN_FORMS } from "@/lib/word-forms";
+import { useToastStore } from "@/stores/toast";
 
 const VISIBILITY_OPTIONS = [
   { value: "private", label: "личный" },
@@ -253,7 +256,11 @@ function PermissionRow<Value extends string>({
 /** Версии графа; несохранённые изменения — черновиком сверху. */
 function VersionsSection() {
   const versions = useEditorStore((state) => state.versions);
+  const snapshots = useEditorStore((state) => state.snapshots);
   const dirty = useEditorStore((state) => state.dirty);
+  const restoreVersion = useEditorStore((state) => state.restoreVersion);
+  const showToast = useToastStore((state) => state.showToast);
+  const [comparing, setComparing] = useState<number | null>(null);
   const rows = [
     ...(dirty
       ? [
@@ -263,6 +270,7 @@ function VersionsSection() {
             note: "Черновик",
             meta: "не сохранён · Ctrl+S — новая версия",
             current: true,
+            version: null,
           },
         ]
       : []),
@@ -275,8 +283,19 @@ function VersionsSection() {
           ? formatCount(version.runs, RUN_FORMS)
           : "нет запусков",
       current: !dirty && index === 0,
+      version: version.number,
     })),
   ];
+
+  const restore = (version: number) => {
+    const undo = restoreVersion(version);
+    if (undo) {
+      showToast(`v${version} восстановлена в черновик`, {
+        label: "Отменить",
+        onSelect: undo,
+      });
+    }
+  };
 
   return (
     <section aria-label="Версии" className="border-t border-separator pt-3">
@@ -307,9 +326,35 @@ function VersionsSection() {
                 {row.meta}
               </span>
             </span>
+            {/* Сравнить и вернуть можно прошлую версию, если есть её содержимое. */}
+            {!row.current && row.version !== null && snapshots[row.version] && (
+              <>
+                <IconButton
+                  size="action"
+                  label={`Сравнить ${row.number} с черновиком`}
+                  tooltipAlign="end"
+                  onClick={() => setComparing(row.version)}
+                >
+                  <Columns2 />
+                </IconButton>
+                <IconButton
+                  size="action"
+                  label={`Восстановить ${row.number} в черновик`}
+                  tooltipAlign="end"
+                  onClick={() => restore(row.version)}
+                >
+                  <RotateCcw />
+                </IconButton>
+              </>
+            )}
           </li>
         ))}
       </ol>
+      <VersionCompareDialog
+        version={comparing}
+        onRestore={restore}
+        onClose={() => setComparing(null)}
+      />
     </section>
   );
 }

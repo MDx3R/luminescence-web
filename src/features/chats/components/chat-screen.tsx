@@ -9,11 +9,14 @@ import { ChatHeader } from "@/features/chats/components/chat-header";
 import { ChatPanel } from "@/features/chats/components/chat-panel";
 import { Composer } from "@/features/chats/components/composer";
 import { MessageFeed } from "@/features/chats/components/message-feed";
+import type { ChatTranscript } from "@/features/chats/model";
 import {
   ChatStoreProvider,
   useChatStore,
 } from "@/features/chats/store/chat-store-context";
+import { useChatName } from "@/features/folders/hooks";
 import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
 
 /** Экран чата с ассистентом: лента, поле ввода и правая панель. */
 export function ChatScreen({
@@ -24,14 +27,23 @@ export function ChatScreen({
   title: string;
 }) {
   const { data: transcript } = useSuspenseQuery(chatQueries.transcript(chatId));
+  const name = useChatName(chatId, title);
+  return <ChatView key={chatId} transcript={transcript} title={name} />;
+}
+
+/** Чат по готовой переписке: сохранённой или новой. */
+export function ChatView({
+  transcript,
+  title,
+}: {
+  transcript: ChatTranscript;
+  title: string;
+}) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
-  const preset = presets.find(
-    (candidate) => candidate.id === transcript.presetId
-  );
-  if (!preset) throw new Error(`Нет пресета ${transcript.presetId}`);
+  const preset = presetOrDefault(presets, transcript.presetId);
 
   return (
-    <ChatStoreProvider key={chatId} transcript={transcript} preset={preset}>
+    <ChatStoreProvider transcript={transcript} preset={preset}>
       <ChatLayout title={title} />
     </ChatStoreProvider>
   );

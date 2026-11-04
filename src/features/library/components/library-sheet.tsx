@@ -263,17 +263,13 @@ function SheetAction({
     >
       {action.label}
     </Link>
-  ) : action.onSelect ? (
-    // Копия или публикация закрывают просмотр, как переход в редактор.
+  ) : (
+    // Копия или публикация закрывают просмотр, как переход на экран.
     <DialogClose
       render={<Button variant={variant} className={className} />}
       onClick={action.onSelect}
     >
       {action.label}
     </DialogClose>
-  ) : (
-    <Button variant={variant} className={className}>
-      {action.label}
-    </Button>
   );
 }

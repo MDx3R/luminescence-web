@@ -9,6 +9,11 @@ export const routes = {
   library: "/library" as const satisfies Route,
 };
 
+/** Адрес экрана сущности: графа, чата, документа или источника. */
+export type ScreenHref = ReturnType<
+  (typeof routes)["graph" | "chat" | "document" | "source"]
+>;
+
 const SCREEN_BY_SEGMENT = {
   graphs: "graph",
   chats: "chat",
