@@ -1,0 +1,26 @@
+<!-- @dsCard group="Статусы" height=120 -->
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>StatusIndicator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;padding:20px 24px;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,sans-serif}
+.row{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:var(--radius-pill);display:inline-block}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.spin{width:10px;height:10px;border-radius:50%;border:1.6px solid var(--line-control);border-top-color:var(--accent)}
+.err{width:14px;height:14px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.pause{display:inline-flex;gap:2px}.pause i{width:2.5px;height:10px;border-radius:2px;background:var(--subtle)}
+</style></head>
+<body>
+
+<div class="row" style="gap:22px">
+<span class="st"><span class="spin"></span>работает</span>
+<span class="st"><span class="dot" style="background:var(--info)"></span>новое</span>
+<span class="st"><span class="dot" style="background:var(--wait)"></span>ждёт вас</span>
+<span class="st"><span class="pause"><i></i><i></i></span>пауза</span>
+<span class="st"><span class="err">!</span>ошибка</span>
+<span class="st" style="color:var(--faint)">12:40</span>
+</div>
+</body>
+</html>
