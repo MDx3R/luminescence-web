@@ -17,7 +17,7 @@ import {
   itemMeta,
 } from "@/features/library/catalog";
 import type { ItemAction, ItemActions } from "@/features/library/hooks";
-import type { LibraryItem, LibrarySource } from "@/features/library/model";
+import type { LibraryPreset, LibrarySource } from "@/features/library/model";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,7 +30,7 @@ export function LibraryCard({
   actions,
   onOpen,
 }: {
-  item: LibraryItem;
+  item: LibraryPreset;
   source: LibrarySource;
   actions: ItemActions;
   onOpen: () => void;
@@ -43,10 +43,7 @@ export function LibraryCard({
   ];
 
   return (
-    <ContextMenu
-      title={`${item.kind === "graph" ? "Агент" : "Пресет"} · ${face.name}`}
-      entries={menu}
-    >
+    <ContextMenu title={`Пресет · ${face.name}`} entries={menu}>
       <article className="relative flex min-w-0 flex-1 flex-col gap-2.5 rounded-card border border-border-strong bg-surface p-3.5 hover:border-border-hover hover:shadow-card-hover">
         <div className="flex items-center gap-2.5">
           <EntityAvatar
@@ -69,7 +66,7 @@ export function LibraryCard({
               {itemKind(item)}
             </span>
           </span>
-          {item.kind === "preset" && item.preset.isNew && <NewBadge />}
+          {item.preset.isNew && <NewBadge />}
         </div>
         <p className="line-clamp-3 min-h-[34px] flex-1 text-label text-muted-foreground">
           {face.description}

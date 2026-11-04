@@ -1,12 +1,8 @@
-import type { Graph } from "@/features/graphs/model";
-import { describeGraphShape, summarizeGraph } from "@/features/graphs/summary";
 import {
   LIBRARY_AUTHOR,
   type LibraryCatalog,
-  type LibraryItem,
   type LibraryPreset,
   type LibrarySource,
-  type LibraryType,
 } from "@/features/library/model";
 import { getModelOption } from "@/features/models/catalog";
 import {
@@ -17,20 +13,10 @@ import {
 import { formatCount } from "@/lib/plural";
 import { COPY_FORMS } from "@/lib/word-forms";
 
-/** «Мои»: ваши агенты и пресеты, включая созданные в этой сессии. */
-export function mineCatalog(
-  graphs: Graph[],
-  presets: Preset[]
-): LibraryCatalog {
+/** «Мои»: ваши пресеты, включая созданные в этой сессии. */
+export function mineCatalog(presets: Preset[]): LibraryCatalog {
   return {
-    graphs: graphs.map((graph) => ({
-      kind: "graph",
-      graph,
-      author: null,
-      copies: 0,
-    })),
     presets: presets.map((preset) => ({
-      kind: "preset",
       preset,
       author: null,
       copies: preset.publication?.copies ?? 0,
@@ -43,7 +29,6 @@ function publishedPreset(preset: Preset): LibraryPreset | null {
   const { publication } = preset;
   if (publication?.visibility !== "public") return null;
   return {
-    kind: "preset",
     author: null,
     copies: publication.copies,
     preset: {
@@ -62,7 +47,6 @@ export function publicCatalog(
   presets: Preset[]
 ): LibraryCatalog {
   return {
-    graphs: catalog.graphs,
     presets: [
       ...catalog.presets,
       ...presets.flatMap((preset) => publishedPreset(preset) ?? []),
@@ -70,27 +54,13 @@ export function publicCatalog(
   };
 }
 
-/** Карточки раздела: агенты, затем пресеты; категория — только у «Пресеты». */
-export function filterCatalog(
-  catalog: LibraryCatalog,
-  type: LibraryType,
+/** Пресеты раздела; категория сужает список, null — все. */
+export function filterPresets(
+  presets: LibraryPreset[],
   category: PresetCategory | null
-): LibraryItem[] {
-  if (type === "graphs") return catalog.graphs;
-  if (type === "all") return [...catalog.graphs, ...catalog.presets];
-  return catalog.presets.filter(
-    (item) => category === null || item.preset.category === category
-  );
-}
-
-export function countCatalog(
-  catalog: LibraryCatalog
-): Record<LibraryType, number> {
-  return {
-    all: catalog.graphs.length + catalog.presets.length,
-    graphs: catalog.graphs.length,
-    presets: catalog.presets.length,
-  };
+): LibraryPreset[] {
+  if (category === null) return presets;
+  return presets.filter((item) => item.preset.category === category);
 }
 
 export type CategoryChip = { category: PresetCategory; count: number };
@@ -106,40 +76,28 @@ export function categoryChips(
   })).filter((chip) => chip.count > 0 || chip.category === active);
 }
 
-export function itemKey(item: LibraryItem): string {
-  return `${item.kind}:${itemId(item)}`;
+export function itemKey(item: LibraryPreset): string {
+  return item.preset.id;
 }
 
-export function itemId(item: LibraryItem): string {
-  return item.kind === "graph" ? item.graph.id : item.preset.id;
-}
-
-/** Общие поля карточки: агенту и пресету они достаются из разных мест. */
-export function itemFace(item: LibraryItem) {
-  const entity = item.kind === "graph" ? item.graph : item.preset;
+/** Общие поля карточки. */
+export function itemFace(item: LibraryPreset) {
+  const { preset } = item;
   return {
-    name: entity.name,
-    initial: entity.initial,
-    avatar: entity.avatar,
-    description:
-      item.kind === "graph"
-        ? item.graph.settings.description
-        : item.preset.role,
+    name: preset.name,
+    initial: preset.initial,
+    avatar: preset.avatar,
+    description: preset.role,
   };
 }
 
-/** Моноширинная подпись под названием: «пресет · письмо», «агент · граф». */
-export function itemKind(item: LibraryItem): string {
-  return item.kind === "graph"
-    ? "агент · граф"
-    : `пресет · ${item.preset.category.toLowerCase()}`;
+/** Моноширинная подпись под названием: «пресет · письмо». */
+export function itemKind(item: LibraryPreset): string {
+  return `пресет · ${item.preset.category.toLowerCase()}`;
 }
 
-/** Пресет: «Auto · 2 инстр.»; агент: «5 агентов · 3 hilt». */
-export function itemMeta(item: LibraryItem): string {
-  if (item.kind === "graph") {
-    return describeGraphShape(summarizeGraph(item.graph));
-  }
+/** «Auto · 2 инстр.» */
+export function itemMeta(item: LibraryPreset): string {
   const { preset } = item;
   const tools = preset.config.tools.length;
   return `${getModelOption(preset.model).shortName} · ${
@@ -155,7 +113,7 @@ export function formatCopies(copies: number): string {
 export type AuthorLine = { text: string; published: boolean };
 
 export function authorLine(
-  item: LibraryItem,
+  item: LibraryPreset,
   source: LibrarySource
 ): AuthorLine | null {
   if (item.author !== null) {
@@ -167,7 +125,7 @@ export function authorLine(
       published: false,
     };
   }
-  const publication = item.kind === "preset" && item.preset.publication;
+  const { publication } = item.preset;
   if (!publication) return null;
   if (source !== "mine") {
     return { text: `вы · ${formatCopies(item.copies)}`, published: false };
@@ -181,8 +139,8 @@ export function authorLine(
 }
 
 /** Кто сделал, в шапке карточки: «Шаблон Luminescence», «Автор: Ирина К.». */
-export function authorTitle(item: LibraryItem): string {
+export function authorTitle(item: LibraryPreset): string {
   if (item.author === LIBRARY_AUTHOR) return "Шаблон Luminescence";
   if (item.author !== null) return `Автор: ${item.author}`;
-  return item.kind === "graph" ? "Ваш агент" : "Ваш пресет";
+  return "Ваш пресет";
 }

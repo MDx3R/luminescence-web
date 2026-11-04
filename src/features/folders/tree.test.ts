@@ -29,9 +29,8 @@ const tree: FolderTree = {
         },
         {
           kind: "chat",
-          id: "graph-run",
-          name: "Запуск графа",
-          startedFromGraph: true,
+          id: "chat-2",
+          name: "Ещё чат",
           lastActivityAt: "2026-10-25T10:00:00+03:00",
         },
         {
@@ -57,7 +56,7 @@ describe("folder tree", () => {
   it("lists chats from folders and loose chats", () => {
     expect(listChats(tree).map((chat) => chat.id)).toEqual([
       "chat-1",
-      "graph-run",
+      "chat-2",
       "loose",
     ]);
   });
@@ -88,13 +87,14 @@ describe("folder tree", () => {
     expect(locateEntry(tree, "loose")).toBeUndefined();
   });
 
-  it("finds the latest chat that is not a graph run", () => {
+  it("finds the latest chat in the folder", () => {
     const [folder] = tree.folders;
-    expect(folder && findLatestChat(folder)?.id).toBe("chat-1");
+    expect(folder && findLatestChat(folder)?.id).toBe("chat-2");
   });
 
-  it("lists recent chats without graph runs, newest first", () => {
+  it("lists recent chats, newest first", () => {
     expect(listRecentChats(tree, 5).map((chat) => chat.id)).toEqual([
+      "chat-2",
       "loose",
       "chat-1",
     ]);
@@ -104,7 +104,7 @@ describe("folder tree", () => {
 
 describe("folder tree edits", () => {
   it("removes a nested entry and restores it at the same place", () => {
-    const removed = removeEntry(tree, "graph-run");
+    const removed = removeEntry(tree, "chat-2");
     expect(removed && listChats(removed.tree).map((chat) => chat.id)).toEqual([
       "chat-1",
       "loose",

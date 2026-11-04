@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
-import { describeGraphShape, summarizeGraph } from "@/features/graphs/summary";
 import {
   authorTitle,
   formatCopies,
@@ -21,26 +20,21 @@ import {
   itemKind,
 } from "@/features/library/catalog";
 import type { ItemAction } from "@/features/library/hooks";
-import type {
-  LibraryGraph,
-  LibraryItem,
-  LibraryPreset,
-  LibrarySource,
-} from "@/features/library/model";
+import type { LibraryPreset, LibrarySource } from "@/features/library/model";
 import { getModelOption } from "@/features/models/catalog";
 import { CONTEXT_LABEL, REASONING_LABEL } from "@/features/presets/model";
 import { ASSISTANT_TOOLS } from "@/features/presets/tools";
 import { formatParameter } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Просмотр карточки справа: всё о пресете или агенте без редактора. */
+/** Просмотр карточки справа: всё о пресете без редактора. */
 export function LibrarySheet({
   item,
   source,
   actions,
   onClose,
 }: {
-  item: LibraryItem | null;
+  item: LibraryPreset | null;
   source: LibrarySource;
   actions: ItemAction[];
   onClose: () => void;
@@ -64,15 +58,12 @@ function SheetBody({
   source,
   actions,
 }: {
-  item: LibraryItem;
+  item: LibraryPreset;
   source: LibrarySource;
   actions: ItemAction[];
 }) {
   const face = itemFace(item);
-  const publication =
-    source === "mine" && item.kind === "preset"
-      ? item.preset.publication
-      : undefined;
+  const publication = source === "mine" ? item.preset.publication : undefined;
 
   return (
     <>
@@ -117,11 +108,7 @@ function SheetBody({
             )}
           </p>
         </div>
-        {item.kind === "preset" ? (
-          <PresetDetails item={item} />
-        ) : (
-          <GraphDetails item={item} />
-        )}
+        <PresetDetails item={item} />
       </div>
       <footer className="flex flex-wrap gap-2 border-t border-separator bg-background px-5 py-3">
         {actions.map((action, index) => (
@@ -222,27 +209,6 @@ function PresetDetails({ item }: { item: LibraryPreset }) {
         )}
       </SheetSection>
     </>
-  );
-}
-
-function GraphDetails({ item }: { item: LibraryGraph }) {
-  const { graph } = item;
-
-  return (
-    <SheetSection
-      caption={`этапы · ${describeGraphShape(summarizeGraph(graph))}`}
-    >
-      <ol className="flex flex-col gap-1.5">
-        {graph.stages.map((stage, index) => (
-          <li key={stage.id} className={cn(listRowClassName, "gap-2.5")}>
-            <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-separator text-caption text-muted-foreground">
-              {index + 1}
-            </span>
-            {stage.name}
-          </li>
-        ))}
-      </ol>
-    </SheetSection>
   );
 }
 

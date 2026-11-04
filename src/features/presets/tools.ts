@@ -28,5 +28,5 @@ export const BUILTIN_TOOLS = [
   "write_artifact",
   "edit_artifact",
   "list_artifacts",
-  "ask_user — в чате всегда, в графе по настройке агента",
+  "ask_user — всегда в чате",
 ] as const;

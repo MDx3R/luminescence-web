@@ -2,10 +2,9 @@
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Copy, Globe, X } from "lucide-react";
-import Link from "next/link";
 import { Suspense, useId, useState } from "react";
 
-import { ChatIcon, GraphIcon } from "@/components/icons";
+import { ChatIcon } from "@/components/icons";
 import { InspectorHeading } from "@/components/inspector-heading";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
@@ -16,7 +15,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { folderQueries } from "@/features/folders/api";
 import { listChats } from "@/features/folders/tree";
-import { graphQueries } from "@/features/graphs/api";
 import { presetQueries } from "@/features/presets/api";
 import {
   PromptAndModelTab,
@@ -25,12 +23,10 @@ import {
 import { useDuplicatePreset, usePresetUpdate } from "@/features/presets/hooks";
 import { PRESET_CATEGORIES, type Preset } from "@/features/presets/model";
 import { formatCount } from "@/lib/plural";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { CHAT_FORMS } from "@/lib/word-forms";
 import { usePresetPanelsStore } from "@/stores/presets";
 
-/** «Поведения» нет: оно есть только у агента в графе и в пресет не входит. */
 const TABS = [
   { value: "general", label: "Общее" },
   { value: "prompt", label: "Промпт и модель" },
@@ -186,7 +182,7 @@ function GeneralTab({ preset }: { preset: Preset }) {
           Где используется
         </h3>
         <p className="pb-1 text-meta text-subtle-foreground">
-          Правка пресета не меняет уже созданных агентов и чатов
+          Правка пресета не меняет уже начатых чатов
         </p>
         <Suspense>
           <PresetUsageList preset={preset} />
@@ -225,25 +221,17 @@ const usageRowClassName =
   "flex items-center gap-2 border-b border-separator py-[7px]";
 
 function PresetUsageList({ preset }: { preset: Preset }) {
-  const [{ data: usage }, { data: graphs }, { data: tree }] =
-    useSuspenseQueries({
-      queries: [
-        presetQueries.usage(preset.id),
-        graphQueries.list(),
-        folderQueries.tree(),
-      ],
-    });
-  // Удалённые в сайдбаре агенты и чаты здесь больше не показываются.
-  const agents = usage.agents.filter((agent) =>
-    graphs.some((graph) => graph.id === agent.graphId)
-  );
+  const [{ data: usage }, { data: tree }] = useSuspenseQueries({
+    queries: [presetQueries.usage(preset.id), folderQueries.tree()],
+  });
+  // Удалённые в сайдбаре чаты здесь больше не показываются.
   const chatIds = new Set(listChats(tree).map((chat) => chat.id));
   const chatCount = usage.chatIds.filter((id) => chatIds.has(id)).length;
   const chatNote = preset.isDefault
     ? "пресет по умолчанию для новых чатов"
     : "начаты с этим пресетом";
 
-  if (agents.length === 0 && chatCount === 0) {
+  if (chatCount === 0) {
     return (
       <p className="py-[7px] text-label text-subtle-foreground">
         Пока нигде не используется
@@ -252,35 +240,13 @@ function PresetUsageList({ preset }: { preset: Preset }) {
   }
   return (
     <ul className="flex flex-col">
-      {agents.map((agent) => (
-        <li key={`${agent.graphId}:${agent.agentName}`}>
-          <Link
-            href={routes.graph(agent.graphId)}
-            className={cn(usageRowClassName, "hover:text-accent")}
-          >
-            <GraphIcon
-              aria-hidden
-              className="size-3.5 shrink-0 text-subtle-foreground"
-            />
-            <UsageText
-              title={agent.graphName}
-              note={`агент «${agent.agentName}»${agent.modified ? " · изменён" : ""}`}
-            />
-          </Link>
-        </li>
-      ))}
-      {chatCount > 0 && (
-        <li className={usageRowClassName}>
-          <ChatIcon
-            aria-hidden
-            className="size-3.5 shrink-0 text-subtle-foreground"
-          />
-          <UsageText
-            title={formatCount(chatCount, CHAT_FORMS)}
-            note={chatNote}
-          />
-        </li>
-      )}
+      <li className={usageRowClassName}>
+        <ChatIcon
+          aria-hidden
+          className="size-3.5 shrink-0 text-subtle-foreground"
+        />
+        <UsageText title={formatCount(chatCount, CHAT_FORMS)} note={chatNote} />
+      </li>
     </ul>
   );
 }

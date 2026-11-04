@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactElement, ReactNode } from "react";
 
-import { ChatIcon, DocumentIcon, GraphChatIcon } from "@/components/icons";
+import { ChatIcon, DocumentIcon } from "@/components/icons";
 import { useRenameField } from "@/components/sidebar/rename-field";
 import { sidebarRowClassName } from "@/components/sidebar/sidebar-panel";
 import { ContextMenu } from "@/components/ui/context-menu";
@@ -171,7 +171,6 @@ function ChatRow({
 }) {
   const href = routes.chat(chat.id);
   const current = useIsCurrent(href);
-  const Icon = chat.startedFromGraph ? GraphChatIcon : ChatIcon;
   const activity = chatActivityLabel(chat, getNow());
   const badge = toStatusBadge(chat);
   const renameField = useEntryRenameField(chat, "Новое название чата");
@@ -186,7 +185,7 @@ function ChatRow({
         loose && "size-[18px]"
       )}
     >
-      <Icon className="size-[15px]" />
+      <ChatIcon className="size-[15px]" />
     </span>
   );
 

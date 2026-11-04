@@ -1,213 +1,12 @@
-import type { Graph, Stage } from "@/features/graphs/model";
 import {
   LIBRARY_AUTHOR,
   type LibraryCatalog,
-  type LibraryGraph,
   type LibraryPreset,
 } from "@/features/library/model";
 import {
   DEFAULT_ASSISTANT_CONFIG,
   type Preset,
 } from "@/features/presets/model";
-import { NEUTRAL_AVATAR } from "@/lib/avatar";
-import { buildGraph, graphSettings } from "@/mocks/graph-builder";
-import { GRAPHS, ML_COURSEWORK, stage } from "@/mocks/graphs";
-
-function graph(id: string): Graph {
-  const found = GRAPHS.find((candidate) => candidate.id === id);
-  if (!found) throw new Error(`Нет графа ${id}`);
-  return found;
-}
-
-/** Шаблон с тем же устройством, что у графа из «Мои агенты». */
-function templateOf(
-  base: Graph,
-  { id, name, description }: { id: string; name: string; description: string }
-): Graph {
-  return {
-    ...base,
-    id,
-    name,
-    settings: graphSettings(description),
-    versions: [],
-  };
-}
-
-const THESIS_STAGES: Stage[] = [
-  stage(2),
-  stage(3),
-  stage(4),
-  stage(5),
-  stage(6),
-];
-
-const DOCS_STAGES: Stage[] = [
-  { id: 1, name: "Структура", color: "#5B5BD6", textColor: "#5B5BD6" },
-  { id: 2, name: "Разделы", color: "#A23FC0", textColor: "#A23FC0" },
-  { id: 3, name: "Проверка терминов", color: "#B7791F", textColor: "#8A5A0B" },
-];
-
-const DEFENSE_STAGES: Stage[] = [
-  { id: 1, name: "Тезисы доклада", color: "#2F855A", textColor: "#2F855A" },
-  { id: 2, name: "Слайды", color: "#A23FC0", textColor: "#A23FC0" },
-  { id: 3, name: "Вопросы комиссии", color: "#B7791F", textColor: "#8A5A0B" },
-];
-
-const GRANT_STAGES: Stage[] = [
-  { id: 1, name: "Актуальность", color: "#5B5BD6", textColor: "#5B5BD6" },
-  { id: 2, name: "Научный задел", color: "#0F8A7E", textColor: "#0F7A70" },
-  { id: 3, name: "План работ", color: "#2563EB", textColor: "#2563EB" },
-  { id: 4, name: "Бюджет", color: "#B7791F", textColor: "#8A5A0B" },
-];
-
-const TEMPLATE_GRAPHS: Graph[] = [
-  templateOf(graph("coursework-standard"), {
-    id: "template-coursework",
-    name: "Курсовая работа",
-    description: "Обзор, методология, исследование, текст, рецензия",
-  }),
-  templateOf(graph("imrad-article"), {
-    id: "template-imrad",
-    name: "Научная статья IMRaD",
-    description: "Введение, методы, результаты, обсуждение",
-  }),
-  templateOf(graph("literature-review"), {
-    id: "template-literature-review",
-    name: "Литературный обзор",
-    description: "Поиск, отбор и синтез источников",
-  }),
-  templateOf(graph("essay"), {
-    id: "template-essay",
-    name: "Эссе",
-    description: "Тезис, аргументы, редактура",
-  }),
-  buildGraph({
-    id: "template-thesis",
-    name: "ВКР",
-    initial: "В",
-    avatar: { color: "#4B5BB8", tint: "#EDEFF9" },
-    runFolder: ML_COURSEWORK,
-    stages: THESIS_STAGES,
-    settings: graphSettings("Полный цикл выпускной работы по главам"),
-    versions: [],
-    steps: [
-      { kind: "agents", stageId: 2, presetIds: ["literature-analyst"] },
-      {
-        kind: "hilt",
-        stageId: 2,
-        id: "review-check",
-        name: "Проверка обзора",
-        instruction: "Проверьте охват источников и цитаты к тезисам.",
-      },
-      { kind: "agents", stageId: 3, presetIds: ["methodologist"] },
-      {
-        kind: "hilt",
-        stageId: 3,
-        id: "methodology-approval",
-        name: "Утверждение методологии",
-        instruction: "Согласуйте цель, задачи и методы с руководителем.",
-      },
-      {
-        kind: "agents",
-        stageId: 4,
-        presetIds: ["researcher", "data-analyst"],
-      },
-      {
-        kind: "hilt",
-        stageId: 4,
-        id: "results-check",
-        name: "Проверка результатов",
-        instruction: "Убедитесь, что выводы следуют из данных.",
-      },
-      { kind: "agents", stageId: 5, presetIds: ["writer"] },
-      { kind: "agents", stageId: 6, presetIds: ["reviewer"] },
-      {
-        kind: "hilt",
-        stageId: 6,
-        id: "final-check",
-        name: "Финальная проверка",
-        instruction: "Прочитайте текст и рецензию, затем примите работу.",
-      },
-    ],
-  }),
-  buildGraph({
-    id: "template-tech-docs",
-    name: "Техническая документация",
-    initial: "Т",
-    avatar: { color: "#8A5A0B", tint: "#FCEFD6" },
-    runFolder: ML_COURSEWORK,
-    stages: DOCS_STAGES,
-    settings: graphSettings("Структура, разделы, проверка терминов"),
-    versions: [],
-    steps: [
-      { kind: "agents", stageId: 1, presetIds: ["methodologist"] },
-      { kind: "agents", stageId: 2, presetIds: ["writer"] },
-      { kind: "agents", stageId: 3, presetIds: ["style-editor"] },
-      {
-        kind: "hilt",
-        stageId: 3,
-        id: "terms-check",
-        name: "Проверка терминов",
-        instruction: "Проверьте, что термины употребляются единообразно.",
-      },
-    ],
-  }),
-];
-
-const PUBLIC_GRAPHS: Graph[] = [
-  buildGraph({
-    id: "public-defense",
-    name: "Подготовка к защите",
-    initial: "З",
-    avatar: { color: "#2F855A", tint: "#E6F4EC" },
-    runFolder: ML_COURSEWORK,
-    stages: DEFENSE_STAGES,
-    settings: graphSettings("Тезисы доклада, слайды, вопросы комиссии"),
-    versions: [],
-    steps: [
-      { kind: "agents", stageId: 1, presetIds: ["writer"] },
-      { kind: "agents", stageId: 2, presetIds: ["style-editor"] },
-      {
-        kind: "hilt",
-        stageId: 2,
-        id: "slides-check",
-        name: "Проверка слайдов",
-        instruction: "Просмотрите слайды и тезисы перед репетицией.",
-      },
-      { kind: "agents", stageId: 3, presetIds: ["reviewer"] },
-    ],
-  }),
-  buildGraph({
-    id: "public-grant",
-    name: "Грантовая заявка",
-    initial: "Г",
-    avatar: { color: "#B3470A", tint: "#FDEEE4" },
-    runFolder: ML_COURSEWORK,
-    stages: GRANT_STAGES,
-    settings: graphSettings("Актуальность, задел, план работ, бюджет"),
-    versions: [],
-    steps: [
-      { kind: "agents", stageId: 1, presetIds: ["literature-analyst"] },
-      { kind: "agents", stageId: 2, presetIds: ["researcher"] },
-      {
-        kind: "hilt",
-        stageId: 2,
-        id: "groundwork-check",
-        name: "Проверка задела",
-        instruction: "Проверьте, что задел подтверждён публикациями.",
-      },
-      { kind: "agents", stageId: 3, presetIds: ["methodologist"] },
-      { kind: "agents", stageId: 4, presetIds: ["data-analyst"] },
-      {
-        kind: "hilt",
-        stageId: 4,
-        id: "budget-check",
-        name: "Проверка бюджета",
-        instruction: "Сверьте бюджет с правилами фонда.",
-      },
-    ],
-  }),
-];
 
 const TEMPLATE_PRESETS: Preset[] = [
   {
@@ -304,17 +103,10 @@ const TEMPLATE_COPIES: Record<string, number> = {
   "template-annotator": 980,
   "template-literature": 1675,
   "template-general": 3020,
-  "template-coursework": 4210,
-  "template-imrad": 1530,
-  "template-literature-review": 2380,
-  "template-essay": 1890,
-  "template-thesis": 960,
-  "template-tech-docs": 410,
 };
 
 const PUBLIC_PRESETS: LibraryPreset[] = [
   {
-    kind: "preset",
     author: "Ирина К.",
     copies: 312,
     preset: {
@@ -335,7 +127,6 @@ const PUBLIC_PRESETS: LibraryPreset[] = [
     },
   },
   {
-    kind: "preset",
     author: "Alex M.",
     copies: 128,
     preset: {
@@ -358,21 +149,8 @@ const PUBLIC_PRESETS: LibraryPreset[] = [
   },
 ];
 
-const PUBLIC_GRAPH_AUTHORS: Record<string, { author: string; copies: number }> =
-  {
-    "public-defense": { author: "Мария Л.", copies: 540 },
-    "public-grant": { author: "Олег С.", copies: 87 },
-  };
-
 export const LIBRARY_TEMPLATES: LibraryCatalog = {
-  graphs: TEMPLATE_GRAPHS.map((template): LibraryGraph => ({
-    kind: "graph",
-    graph: template,
-    author: LIBRARY_AUTHOR,
-    copies: TEMPLATE_COPIES[template.id] ?? 0,
-  })),
   presets: TEMPLATE_PRESETS.map((preset): LibraryPreset => ({
-    kind: "preset",
     preset,
     author: LIBRARY_AUTHOR,
     copies: TEMPLATE_COPIES[preset.id] ?? 0,
@@ -380,23 +158,5 @@ export const LIBRARY_TEMPLATES: LibraryCatalog = {
 };
 
 export const LIBRARY_PUBLIC: LibraryCatalog = {
-  graphs: PUBLIC_GRAPHS.map((published): LibraryGraph => {
-    const authorship = PUBLIC_GRAPH_AUTHORS[published.id];
-    if (!authorship) throw new Error(`Нет автора у ${published.id}`);
-    return { kind: "graph", graph: published, ...authorship };
-  }),
   presets: PUBLIC_PRESETS,
 };
-
-/** С чего начинается пустой агент: вход и выход без этапов. */
-export const EMPTY_GRAPH: Graph = buildGraph({
-  id: "empty",
-  name: "Новый агент",
-  initial: "Н",
-  avatar: NEUTRAL_AVATAR,
-  runFolder: ML_COURSEWORK,
-  stages: [],
-  settings: graphSettings(""),
-  versions: [],
-  steps: [],
-});

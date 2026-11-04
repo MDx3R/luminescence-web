@@ -5,7 +5,6 @@ import type { Preset } from "@/features/presets/model";
 import { type PresetUsage, presetUsage } from "@/features/presets/usage";
 import { removeFromCachedList } from "@/lib/cached-list";
 import { CHAT_TRANSCRIPTS } from "@/mocks/chats";
-import { GRAPHS } from "@/mocks/graphs";
 import { PRESETS } from "@/mocks/presets";
 import { respond } from "@/mocks/respond";
 
@@ -14,7 +13,7 @@ function fetchPresets(): Promise<Preset[]> {
 }
 
 function fetchPresetUsage(presetId: string): Promise<PresetUsage> {
-  return respond(presetUsage(presetId, GRAPHS, CHAT_TRANSCRIPTS));
+  return respond(presetUsage(presetId, CHAT_TRANSCRIPTS));
 }
 
 export const presetQueries = {

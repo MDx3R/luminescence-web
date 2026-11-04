@@ -4,15 +4,13 @@ import {
   authorLine,
   authorTitle,
   categoryChips,
-  countCatalog,
-  filterCatalog,
+  filterPresets,
   itemKind,
   itemMeta,
   mineCatalog,
   publicCatalog,
 } from "@/features/library/catalog";
 import type { Preset } from "@/features/presets/model";
-import { GRAPHS } from "@/mocks/graphs";
 import { LIBRARY_PUBLIC, LIBRARY_TEMPLATES } from "@/mocks/library";
 import { PRESETS } from "@/mocks/presets";
 
@@ -34,9 +32,8 @@ function linkPublished(preset: Preset): Preset {
 }
 
 describe("mineCatalog", () => {
-  it("shows your graphs and presets without an author", () => {
-    const mine = mineCatalog(GRAPHS, PRESETS);
-    expect(mine.graphs).toHaveLength(GRAPHS.length);
+  it("shows your presets without an author", () => {
+    const mine = mineCatalog(PRESETS);
     expect(mine.presets.every((item) => item.author === null)).toBe(true);
     expect(
       mine.presets.find((item) => item.preset.id === "style-editor")?.copies
@@ -72,38 +69,19 @@ describe("publicCatalog", () => {
   });
 });
 
-describe("filterCatalog", () => {
-  it("lists graphs before presets", () => {
-    const items = filterCatalog(LIBRARY_TEMPLATES, "all", null);
-    expect(items.map((item) => item.kind)).toEqual([
-      ...LIBRARY_TEMPLATES.graphs.map(() => "graph"),
-      ...LIBRARY_TEMPLATES.presets.map(() => "preset"),
+describe("filterPresets", () => {
+  it("keeps only presets of the chosen category", () => {
+    const items = filterPresets(LIBRARY_TEMPLATES.presets, "Исследование");
+    expect(items.map((item) => item.preset.id)).toEqual([
+      "template-supervisor",
+      "template-literature",
     ]);
   });
 
-  it("keeps only presets of the chosen category", () => {
-    const items = filterCatalog(LIBRARY_TEMPLATES, "presets", "Исследование");
-    expect(
-      items.map((item) => item.kind === "preset" && item.preset.id)
-    ).toEqual(["template-supervisor", "template-literature"]);
-  });
-});
-
-describe("filterCatalog with «Все»", () => {
-  it("ignores the category chosen under «Пресеты»", () => {
-    expect(filterCatalog(LIBRARY_TEMPLATES, "all", "Данные")).toHaveLength(
-      LIBRARY_TEMPLATES.graphs.length + LIBRARY_TEMPLATES.presets.length
+  it("returns every preset when no category is chosen", () => {
+    expect(filterPresets(LIBRARY_TEMPLATES.presets, null)).toHaveLength(
+      LIBRARY_TEMPLATES.presets.length
     );
-  });
-});
-
-describe("countCatalog", () => {
-  it("counts every type", () => {
-    expect(countCatalog(LIBRARY_PUBLIC)).toEqual({
-      all: 4,
-      graphs: 2,
-      presets: 2,
-    });
   });
 });
 
@@ -119,38 +97,36 @@ describe("categoryChips", () => {
 
 describe("card text", () => {
   const [template] = LIBRARY_TEMPLATES.presets;
-  const [publicGraph] = LIBRARY_PUBLIC.graphs;
+  const [published] = LIBRARY_PUBLIC.presets;
 
-  it("describes presets by model and tools, graphs by their shape", () => {
+  it("describes a preset by its category, model and tools", () => {
     expect(itemKind(template!)).toBe("пресет · исследование");
     expect(itemMeta(template!)).toBe("Auto · 1 инстр.");
-    expect(itemKind(publicGraph!)).toBe("агент · граф");
-    expect(itemMeta(publicGraph!)).toBe("3 агента · 1 hilt");
   });
 
   it("names the author with copies", () => {
-    expect(authorLine(publicGraph!, "public")).toEqual({
-      text: "Мария Л. · 540 копий",
+    expect(authorLine(published!, "public")).toEqual({
+      text: "Ирина К. · 312 копий",
       published: false,
     });
     expect(authorTitle(template!)).toBe("Шаблон Luminescence");
-    expect(authorTitle(publicGraph!)).toBe("Автор: Мария Л.");
+    expect(authorTitle(published!)).toBe("Автор: Ирина К.");
   });
 
   it("shows the publication status of your preset", () => {
-    const mine = mineCatalog([], [styleEditor, linkPublished(translator)]);
-    const [published, byLink] = mine.presets;
-    expect(authorLine(published!, "mine")).toEqual({
+    const mine = mineCatalog([styleEditor, linkPublished(translator)]);
+    const [own, byLink] = mine.presets;
+    expect(authorLine(own!, "mine")).toEqual({
       text: "опубликован · 46 копий",
       published: true,
     });
-    expect(authorLine(published!, "public")?.text).toBe("вы · 46 копий");
+    expect(authorLine(own!, "public")?.text).toBe("вы · 46 копий");
     expect(authorLine(byLink!, "mine")?.text).toBe("опубликован по ссылке");
     expect(authorTitle(byLink!)).toBe("Ваш пресет");
   });
 
   it("has no author line for an unpublished preset of yours", () => {
-    const [item] = mineCatalog([], [translator]).presets;
+    const [item] = mineCatalog([translator]).presets;
     expect(authorLine(item!, "mine")).toBeNull();
   });
 });

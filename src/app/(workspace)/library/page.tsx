@@ -14,7 +14,6 @@ async function prefetchLibrary(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
   await Promise.all([
-    queryClient.prefetchQuery(libraryQueries.myGraphs()),
     queryClient.prefetchQuery(libraryQueries.catalog("templates")),
     queryClient.prefetchQuery(libraryQueries.catalog("public")),
   ]);

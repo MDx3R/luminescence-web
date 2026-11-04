@@ -35,7 +35,7 @@ export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
   tools: [],
 };
 
-/** Пресет ассистента: начальная конфигурация агента для чатов и графов. */
+/** Пресет ассистента: начальная конфигурация для чатов. */
 export type Preset = {
   id: string;
   name: string;

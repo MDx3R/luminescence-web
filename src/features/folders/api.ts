@@ -55,8 +55,7 @@ export function useUpdateFolderSettings(folderId: string) {
 }
 
 /**
- * Меняет чат в дереве папок: чат запуска сообщает, работают ли его агенты,
- * ждёт ли он пользователя и когда в нём что-то происходило.
+ * Меняет чат в дереве папок: статус и время последней активности.
  */
 export function useUpdateChat(chatId: string) {
   const queryClient = useQueryClient();

@@ -6,13 +6,10 @@ import { FOLDER_TREE } from "@/mocks/folders";
 import { PRESETS } from "@/mocks/presets";
 
 describe("demo chats", () => {
-  it("give every assistant chat in the tree a transcript", () => {
-    const assistantChats = listChats(FOLDER_TREE).filter(
-      (chat) => !chat.startedFromGraph
-    );
+  it("give every chat in the tree a transcript", () => {
     const withTranscript = new Set(CHAT_TRANSCRIPTS.map((t) => t.chatId));
     expect(
-      assistantChats.filter((chat) => !withTranscript.has(chat.id))
+      listChats(FOLDER_TREE).filter((chat) => !withTranscript.has(chat.id))
     ).toEqual([]);
   });
 

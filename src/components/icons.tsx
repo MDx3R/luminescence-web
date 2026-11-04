@@ -25,18 +25,6 @@ function Icon({ strokeWidth = 1.7, children, ...props }: IconProps) {
   );
 }
 
-/** Граф: «Мои агенты». */
-export function GraphIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="2.5" y="9.5" width="5" height="5" rx="1.2" />
-      <rect x="16.5" y="3.5" width="5" height="5" rx="1.2" />
-      <rect x="16.5" y="15.5" width="5" height="5" rx="1.2" />
-      <path d="M7.5 12h4M11.5 12V6h5M11.5 12v6h5" />
-    </Icon>
-  );
-}
-
 /** Карточка пресета ассистента. */
 export function PresetIcon(props: IconProps) {
   return (
@@ -58,7 +46,7 @@ export function NewPresetIcon(props: IconProps) {
   );
 }
 
-/** Библиотека агентов и пресетов. */
+/** Библиотека пресетов. */
 export function LibraryIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -80,27 +68,6 @@ export function SourcesIcon(props: IconProps) {
   );
 }
 
-/** Компоненты графа. */
-export function PaletteIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-      <path d="M12 8v8M8 12h8" />
-    </Icon>
-  );
-}
-
-export function NewAgentIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <circle cx="6" cy="6" r="2.5" />
-      <circle cx="6" cy="18" r="2.5" />
-      <circle cx="15" cy="12" r="2.5" />
-      <path d="M8.3 7.2 12.7 10.8M8.3 16.8l4.4-3.6M19 4v5M16.5 6.5h5" />
-    </Icon>
-  );
-}
-
 export function NewChatIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -114,18 +81,6 @@ export function ChatIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M4 5h16v11H9l-5 4z" />
-    </Icon>
-  );
-}
-
-/** Чат с оркестратором, начатый с графа. */
-export function GraphChatIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 5h16v11H9l-5 4z" />
-      <circle cx="9" cy="10.5" r="1.4" />
-      <circle cx="15" cy="10.5" r="1.4" />
-      <path d="M10.4 10.5h3.2" />
     </Icon>
   );
 }
@@ -187,32 +142,6 @@ export function LayersIcon(props: IconProps) {
   );
 }
 
-export function FitViewIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={1.8} {...props}>
-      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-    </Icon>
-  );
-}
-
-export function AutoLayoutIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={1.8} {...props}>
-      <rect x="3" y="9" width="5" height="6" rx="1" />
-      <rect x="16" y="9" width="5" height="6" rx="1" />
-      <path d="M8 12h8" />
-    </Icon>
-  );
-}
-
-export function StageFramesIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={1.8} {...props}>
-      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
-    </Icon>
-  );
-}
-
 /** Свойства узла: ползунки. */
 export function NodePropertiesIcon(props: IconProps) {
   return (
@@ -220,16 +149,6 @@ export function NodePropertiesIcon(props: IconProps) {
       <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
       <circle cx="16" cy="7" r="2" />
       <circle cx="10" cy="17" r="2" />
-    </Icon>
-  );
-}
-
-/** Чаты с этим графом: история. */
-export function GraphChatsIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={1.8} {...props}>
-      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-      <path d="M3 3v5h5M12 7v5l3 2" />
     </Icon>
   );
 }
@@ -330,66 +249,6 @@ export function AutocompleteIcon(props: IconProps) {
       <path d="M4 7h10M4 12h6" />
       <path d="M4 17h4" strokeDasharray="1.5 2.5" />
       <path d="M15 11l5 3-5 3z" fill="currentColor" stroke="none" />
-    </Icon>
-  );
-}
-
-/** Оркестратор: узел, который раздаёт работу агентам. */
-export function OrchestratorIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={2} {...props}>
-      <circle cx="12" cy="12" r="2.5" />
-      <circle cx="5" cy="6" r="1.6" />
-      <circle cx="19" cy="6" r="1.6" />
-      <circle cx="12" cy="20" r="1.6" />
-      <path d="M6.4 7.2 10 10.4M17.6 7.2 14 10.4M12 14.5v4" />
-    </Icon>
-  );
-}
-
-/** Ход запуска: узлы графа столбиком. */
-export function RunMapIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={1.8} {...props}>
-      <circle cx="7" cy="5" r="2" />
-      <circle cx="7" cy="12" r="2" />
-      <circle cx="7" cy="19" r="2" />
-      <path d="M7 7v3M7 14v3M12 5h7M12 12h7M12 19h5" />
-    </Icon>
-  );
-}
-
-/** Параллельный этап: работа расходится на несколько агентов. */
-export function ParallelIcon(props: IconProps) {
-  return (
-    <Icon strokeWidth={2.2} {...props}>
-      <path d="M4 12h5M9 12l5-6h6M9 12l5 6h6M9 12h11" />
-    </Icon>
-  );
-}
-
-/** Залитые знаки управления запуском: пауза, продолжить, остановить. */
-export function PauseGlyph(props: IconProps) {
-  return (
-    <Icon fill="currentColor" stroke="none" {...props}>
-      <rect x="5.5" y="4.5" width="4.5" height="15" rx="1" />
-      <rect x="14" y="4.5" width="4.5" height="15" rx="1" />
-    </Icon>
-  );
-}
-
-export function PlayGlyph(props: IconProps) {
-  return (
-    <Icon fill="currentColor" stroke="none" {...props}>
-      <path d="M7 4.5v15l12.5-7.5z" />
-    </Icon>
-  );
-}
-
-export function StopGlyph(props: IconProps) {
-  return (
-    <Icon fill="currentColor" stroke="none" {...props}>
-      <rect x="5" y="5" width="14" height="14" rx="2.5" />
     </Icon>
   );
 }

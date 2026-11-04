@@ -33,7 +33,7 @@ export function PresetsPanel() {
     <SidebarPanel
       actions={
         <>
-          <IconButton label="Новый пресет" onClick={() => openCreate("preset")}>
+          <IconButton label="Новый пресет" onClick={openCreate}>
             <NewPresetIcon />
           </IconButton>
           <IconButton label="Поиск пресетов">
