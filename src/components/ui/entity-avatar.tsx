@@ -15,8 +15,6 @@ const entityAvatarVariants = cva(
         xl: "size-8 rounded-lg text-heading",
         /** Карточка библиотеки. */
         card: "size-[30px] rounded-[7px] text-body",
-        /** Заголовок истории агента. */
-        "2xl": "size-9 rounded-[10px] text-[15px]",
         /** Заголовок просмотра карточки библиотеки. */
         "3xl": "size-[38px] rounded-[9px] text-[15px]",
       },
@@ -32,7 +30,7 @@ type EntityAvatarProps = VariantProps<typeof entityAvatarVariants> & {
   className?: string;
 };
 
-/** Плитка с буквой: аватар агента, пресета или графа. Цвета приходят из данных. */
+/** Плитка с буквой: аватар пресета. Цвета приходят из данных. */
 function EntityAvatar({
   initial,
   color,

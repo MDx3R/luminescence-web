@@ -1,4 +1,4 @@
-/** Скачивание файла, собранного в браузере: экспорт пресета, графа, документа. */
+/** Скачивание файла, собранного в браузере: экспорт пресета и документа. */
 export function downloadFile(fileName: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");

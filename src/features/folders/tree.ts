@@ -79,11 +79,11 @@ export function locateEntry(
   return { folder, path: subfolders.map((subfolder) => subfolder.name) };
 }
 
-/** Последний активный обычный чат папки: его открывает панель рядом с документом. */
+/** Последний активный чат папки: его открывает панель рядом с документом. */
 export function findLatestChat(folder: Folder): ChatEntry | undefined {
   let latest: ChatEntry | undefined;
   for (const chat of listFolderChats(folder)) {
-    if (chat.startedFromGraph || !chat.lastActivityAt) continue;
+    if (!chat.lastActivityAt) continue;
     if (
       !latest?.lastActivityAt ||
       chat.lastActivityAt > latest.lastActivityAt
@@ -94,10 +94,10 @@ export function findLatestChat(folder: Folder): ChatEntry | undefined {
   return latest;
 }
 
-/** Недавние обычные чаты всего дерева, последний активный первым. */
+/** Недавние чаты всего дерева, последний активный первым. */
 export function listRecentChats(tree: FolderTree, count: number): ChatEntry[] {
   return listChats(tree)
-    .filter((chat) => !chat.startedFromGraph && chat.lastActivityAt)
+    .filter((chat) => chat.lastActivityAt)
     .sort((a, b) =>
       (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? "")
     )

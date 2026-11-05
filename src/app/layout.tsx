@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Luminescence",
-  description: "Графы агентов для учебных и научных работ",
+  description: "Ассистент с пресетами для учебных и научных работ",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -35,8 +35,8 @@ const folder: Folder = {
           kind: "chat",
           id: "c",
           name: "В",
-          status: "error",
-          statusReason: "нет доступа",
+          status: "unread",
+          statusReason: "новый фрагмент",
           lastActivityAt: "2026-10-25T14:04:00+03:00",
         },
       ],
@@ -48,13 +48,13 @@ const folder: Folder = {
 describe("summarizeFolderStatuses", () => {
   it("shows the two most recent statuses, including nested folders", () => {
     const { visible, hidden } = summarizeFolderStatuses(folder);
-    expect(visible.map((badge) => badge.status)).toEqual(["running", "error"]);
+    expect(visible.map((badge) => badge.status)).toEqual(["running", "unread"]);
     expect(hidden.map((badge) => badge.status)).toEqual(["unread"]);
   });
 
   it("names the chat and the reason in the tooltip", () => {
     const { visible } = summarizeFolderStatuses(folder);
-    expect(visible[1]?.tooltip).toBe("Ошибка в чате «В»: нет доступа");
+    expect(visible[1]?.tooltip).toBe("Новый ответ в чате «В»: новый фрагмент");
   });
 
   it("returns nothing for a folder without statuses", () => {
@@ -75,10 +75,10 @@ describe("toStatusBadge", () => {
       toStatusBadge({
         kind: "chat",
         id: "p",
-        name: "Двойники",
-        status: "paused",
-        statusReason: "пауза на шаге «Писатель»",
+        name: "Идеи",
+        status: "running",
+        statusReason: "ассистент отвечает",
       })?.tooltip
-    ).toBe("Пауза: пауза на шаге «Писатель»");
+    ).toBe("Работает: ассистент отвечает");
   });
 });

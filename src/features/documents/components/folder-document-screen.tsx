@@ -26,7 +26,7 @@ import {
   useDocumentStore,
 } from "@/features/documents/store/document-store-context";
 import { folderQueries } from "@/features/folders/api";
-import type { ChatEntry, Folder } from "@/features/folders/model";
+import type { Folder } from "@/features/folders/model";
 import {
   findLatestChat,
   listFolderChats,
@@ -177,14 +177,9 @@ function Breadcrumb({
   );
 }
 
-/** Обычные чаты папки: чаты запусков графа ведёт оркестратор. */
-function sideChats(folder: Folder): ChatEntry[] {
-  return listFolderChats(folder).filter((chat) => !chat.startedFromGraph);
-}
-
 function useFolderChatConfig(folder: Folder): SideChatConfig {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
-  const chats = sideChats(folder);
+  const chats = listFolderChats(folder);
   const transcripts = useSuspenseQueries({
     queries: chats.map((chat) => chatQueries.transcript(chat.id)),
   });

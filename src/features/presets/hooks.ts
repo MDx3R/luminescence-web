@@ -54,7 +54,7 @@ export function useDuplicatePreset() {
   return (preset: Preset) =>
     copyPreset(
       preset,
-      defaultName("preset", { name: preset.name, source: "mine" }),
+      defaultName({ name: preset.name, source: "mine" }),
       `Создана копия «${preset.name}»`
     );
 }

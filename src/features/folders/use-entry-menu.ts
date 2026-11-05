@@ -96,12 +96,11 @@ export function useEntryMenu(entry: FolderEntry): ContextMenuEntry[] {
             ]
           : []),
         separator("danger"),
-        // Идущий запуск сначала останавливают в самом чате.
         remove(
           "Удалить чат",
           `Чат «${entry.name}» удалён`,
           [href],
-          entry.status === "running" ? "идёт запуск" : undefined
+          entry.status === "running" ? "работает" : undefined
         ),
       ];
     }

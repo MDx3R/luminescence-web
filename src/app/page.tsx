@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation";
 
-import { COURSEWORK_GRAPH_ID } from "@/mocks/graphs";
+import { routes } from "@/lib/routes";
 
-/** В демо стартовый экран — редактор графа «Курсовая работа (стандарт)». */
+/**
+ * Демо начинается с чата «Как оформить список литературы»: в нём уже есть
+ * ответ ассистента. Экран «Главная» на этом адресе собирают отдельно.
+ */
 export default function HomePage() {
-  redirect(`/graphs/${COURSEWORK_GRAPH_ID}`);
+  redirect(routes.chat("bibliography-format"));
 }

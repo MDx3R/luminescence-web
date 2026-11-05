@@ -43,18 +43,6 @@ export function formatWholeSeconds(ms: number): string {
   return `${INTEGER.format(Math.round(ms / 1000))} с`;
 }
 
-/** Токены коротко, как в сводках запусков: «86k», «1,1M». */
-export function formatTokens(tokens: number): string {
-  return tokens >= 1_000_000
-    ? `${formatOneDecimal(tokens / 1_000_000)}M`
-    : `${formatInteger(Math.round(tokens / 1000))}k`;
-}
-
-/** Стоимость в целых рублях: «8 ₽». */
-export function formatCost(rubles: number): string {
-  return `${formatInteger(rubles)} ₽`;
-}
-
 /** Стоимость в рублях: «2,1 ₽». */
 export function formatRubles(value: number): string {
   return `${ONE_DECIMAL.format(value)} ₽`;
