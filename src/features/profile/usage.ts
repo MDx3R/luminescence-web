@@ -1,6 +1,6 @@
 import { formatGrouped } from "@/features/profile/format";
-import type { PlanId } from "@/features/profile/tariff";
-import { planById } from "@/features/profile/tariff";
+import type { Billing, PlanId } from "@/features/profile/tariff";
+import { planById, planPrice } from "@/features/profile/tariff";
 
 export type UsageTone = "accent" | "warning";
 
@@ -17,11 +17,11 @@ type UsageNumbers = {
   sources: number;
 };
 
-/** Потолки макета. Каждая следующая ступень выше предыдущей. */
+/** Потолки карточек. Plus между Free и Pro, Teams выше Pro. */
 const LIMITS: Record<PlanId, UsageNumbers> = {
   free: { messages: 500, runs: 10, sources: 1 },
-  plus: { messages: 5000, runs: 200, sources: 20 },
-  pro: { messages: 10000, runs: 400, sources: 35 },
+  plus: { messages: 2500, runs: 100, sources: 10 },
+  pro: { messages: 5000, runs: 200, sources: 20 },
   teams: { messages: 25000, runs: 1000, sources: 50 },
 };
 
@@ -65,9 +65,9 @@ export function profileUsage(plan: PlanId): UsageMeter[] {
   ];
 }
 
-export function renewalLabel(plan: PlanId): string {
+export function renewalLabel(plan: PlanId, billing: Billing): string {
   if (plan === "free") return "Лимиты обновятся 1 декабря";
-  return `Следующее списание 3 декабря · ${planById(plan).price}`;
+  return `Следующее списание 3 декабря · ${planPrice(planById(plan), billing)}`;
 }
 
 export function subscriptionAction(plan: PlanId): {

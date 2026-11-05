@@ -87,6 +87,7 @@ export function ProfileIdentity() {
   const setAvatar = useProfileStore((state) => state.setAvatar);
   const rename = useProfileStore((state) => state.rename);
   const plan = useProfileStore((state) => state.tariff.plan);
+  const billing = useProfileStore((state) => state.tariff.billing);
   const openTariffs = useProfileStore((state) => state.openTariffs);
   const showToast = useToastStore((state) => state.showToast);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -458,7 +459,7 @@ export function ProfileIdentity() {
           </div>
         ))}
         <p className="text-label text-subtle-foreground">
-          {renewalLabel(plan)}
+          {renewalLabel(plan, billing)}
         </p>
         <Button
           variant={action.tone === "primary" ? "primary" : "outline"}

@@ -6,9 +6,9 @@ import { profileUsage } from "@/features/profile/usage";
 const plain = (value: string) => value.replace(/\s/g, " ");
 
 describe("лимиты профиля", () => {
-  it("держит Free у потолка сообщений и поднимает потолок на Базовом", () => {
+  it("держит Free у потолка сообщений и поднимает потолок на Pro", () => {
     const free = profileUsage("free").find((row) => row.label === "Сообщения");
-    const plus = profileUsage("plus").find((row) => row.label === "Сообщения");
+    const pro = profileUsage("pro").find((row) => row.label === "Сообщения");
 
     expect(free).toEqual({
       label: "Сообщения",
@@ -16,12 +16,12 @@ describe("лимиты профиля", () => {
       percent: 92,
       tone: "warning",
     });
-    expect(plain(plus?.value ?? "")).toBe("1 284 из 5 000");
-    expect(plus?.tone).toBe("accent");
-    expect(plus?.percent).toBe(26);
+    expect(plain(pro?.value ?? "")).toBe("1 284 из 5 000");
+    expect(pro?.tone).toBe("accent");
+    expect(pro?.percent).toBe(26);
   });
 
-  it("держит потолки Профессионального между Базовым и Teams", () => {
+  it("держит потолки Plus ниже Pro и Pro ниже Teams", () => {
     const ceiling = (plan: "plus" | "pro" | "teams", label: string) => {
       const value = profileUsage(plan).find(
         (row) => row.label === label
