@@ -18,9 +18,8 @@ export type TariffState = {
 export type Plan = {
   id: PlanId;
   name: string;
-  /** Цена за месяц без скидки. У Free — 0. */
-  monthly: number;
-  team: boolean;
+  /** Цена за месяц без скидки. У Free — 0, у Teams цены нет. */
+  monthly: number | null;
   features: readonly string[];
 };
 
@@ -29,7 +28,6 @@ export const PLANS: readonly Plan[] = [
     id: "free",
     name: "Free",
     monthly: 0,
-    team: false,
     features: [
       "500 сообщений в месяц",
       "10 запусков графов",
@@ -40,8 +38,7 @@ export const PLANS: readonly Plan[] = [
   {
     id: "plus",
     name: "Plus",
-    monthly: 500,
-    team: false,
+    monthly: 990,
     features: [
       "2 500 сообщений в месяц",
       "100 запусков графов",
@@ -52,8 +49,7 @@ export const PLANS: readonly Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    monthly: 990,
-    team: false,
+    monthly: 1990,
     features: [
       "5 000 сообщений в месяц",
       "200 запусков графов",
@@ -64,8 +60,7 @@ export const PLANS: readonly Plan[] = [
   {
     id: "teams",
     name: "Teams",
-    monthly: 1490,
-    team: true,
+    monthly: null,
     features: [
       "Всё из Pro",
       "Общие папки и источники",
@@ -101,8 +96,9 @@ export function yearlyMonthlyPrice(monthly: number): number {
   return Math.round((monthly * 0.8) / 10) * 10;
 }
 
-/** Цена на карточке: за месяц, со скидкой если выбран год. */
+/** Цена на карточке: за месяц, со скидкой если выбран год. Пусто, если цены нет. */
 export function planPrice(plan: Plan, billing: Billing): string {
+  if (plan.monthly === null) return "";
   if (plan.monthly === 0) return "0 ₽";
   const amount =
     billing === "year" ? yearlyMonthlyPrice(plan.monthly) : plan.monthly;
@@ -126,10 +122,11 @@ export type PlanCard = {
 /** Карточки окна тарифов для текущего плана и выбранной оплаты. */
 export function planCards(current: PlanId, billing: Billing): PlanCard[] {
   return PLANS.map((plan) => {
+    const priced = plan.monthly !== null;
     const isCurrent = plan.id === current;
     const upgrades = RANK[plan.id] > RANK[current];
-    const primary = upgrades && plan.id === "pro";
-    const link = !isCurrent && !primary && plan.id !== "free";
+    const primary = priced && upgrades && plan.id === "pro";
+    const link = priced && !isCurrent && !primary && plan.id !== "free";
     const action: PlanCardAction = primary
       ? "primary"
       : link
@@ -142,15 +139,15 @@ export function planCards(current: PlanId, billing: Billing): PlanCard[] {
       name: plan.name,
       price: planPrice(plan, billing),
       period:
-        plan.monthly === 0
-          ? "навсегда"
-          : plan.team
-            ? "за участника"
+        plan.monthly === null
+          ? ""
+          : plan.monthly === 0
+            ? "навсегда"
             : "в месяц",
       features: plan.features,
       highlighted: plan.id === "pro" && current === "free",
       action,
-      cta: `Перейти на ${plan.name}`,
+      cta: priced ? `Перейти на ${plan.name}` : "",
     };
   });
 }
@@ -166,13 +163,16 @@ export type PaymentQuote = {
 
 /** Сумма на шаге «Перейти к оплате». Сеть не вызывается. */
 export function paymentQuote(plan: Plan, billing: Billing): PaymentQuote {
+  if (plan.monthly === null) {
+    throw new Error(`У тарифа ${plan.name} нет цены`);
+  }
+  const monthly = plan.monthly;
   const year = billing === "year";
-  const list = year ? plan.monthly * 12 : plan.monthly;
-  const due = year ? yearlyMonthlyPrice(plan.monthly) * 12 : plan.monthly;
+  const list = year ? monthly * 12 : monthly;
+  const due = year ? yearlyMonthlyPrice(monthly) * 12 : monthly;
   const period = year ? "год" : "месяц";
-  const member = plan.team ? " · 1 участник" : "";
   return {
-    line: `${plan.name} · ${period}${member}`,
+    line: `${plan.name} · ${period}`,
     price: formatWholeRubles(list),
     save: year ? `−${formatWholeRubles(list - due)}` : null,
     total: formatWholeRubles(due),
@@ -195,8 +195,9 @@ export function switchBilling(
   return { ...state, billing };
 }
 
-/** «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы. */
+/** «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы. Teams без цены туда не ведёт. */
 export function chooseTariff(state: TariffState, plan: PlanId): TariffState {
+  if (planById(plan).monthly === null) return state;
   return { ...state, open: true, step: "pay", payFor: plan };
 }
 

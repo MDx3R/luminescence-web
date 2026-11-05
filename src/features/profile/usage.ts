@@ -17,12 +17,12 @@ type UsageNumbers = {
   sources: number;
 };
 
-/** Потолки карточек. Plus между Free и Pro, Teams выше Pro. */
+/** Потолки полосок. У Teams сообщения и запуски как у Pro, выше только источники. */
 const LIMITS: Record<PlanId, UsageNumbers> = {
   free: { messages: 500, runs: 10, sources: 1 },
   plus: { messages: 2500, runs: 100, sources: 10 },
   pro: { messages: 5000, runs: 200, sources: 20 },
-  teams: { messages: 25000, runs: 1000, sources: 50 },
+  teams: { messages: 5000, runs: 200, sources: 50 },
 };
 
 /**
@@ -67,7 +67,9 @@ export function profileUsage(plan: PlanId): UsageMeter[] {
 
 export function renewalLabel(plan: PlanId, billing: Billing): string {
   if (plan === "free") return "Лимиты обновятся 1 декабря";
-  return `Следующее списание 3 декабря · ${planPrice(planById(plan), billing)}`;
+  const price = planPrice(planById(plan), billing);
+  if (!price) return "Следующее списание 3 декабря";
+  return `Следующее списание 3 декабря · ${price}`;
 }
 
 export function subscriptionAction(plan: PlanId): {

@@ -21,7 +21,7 @@ describe("лимиты профиля", () => {
     expect(pro?.percent).toBe(26);
   });
 
-  it("держит потолки Plus ниже Pro и Pro ниже Teams", () => {
+  it("держит Plus ниже Pro, а у Teams сообщения и запуски как у Pro", () => {
     const ceiling = (plan: "plus" | "pro" | "teams", label: string) => {
       const value = profileUsage(plan).find(
         (row) => row.label === label
@@ -36,8 +36,9 @@ describe("лимиты профиля", () => {
     expect(ceiling("plus", "Сообщения")).toBeLessThan(
       ceiling("pro", "Сообщения")
     );
-    expect(ceiling("pro", "Сообщения")).toBeLessThan(
-      ceiling("teams", "Сообщения")
+    expect(ceiling("teams", "Сообщения")).toBe(ceiling("pro", "Сообщения"));
+    expect(ceiling("teams", "Запуски графов")).toBe(
+      ceiling("pro", "Запуски графов")
     );
     expect(ceiling("plus", "Источники")).toBeLessThan(
       ceiling("pro", "Источники")
@@ -45,6 +46,13 @@ describe("лимиты профиля", () => {
     expect(ceiling("pro", "Источники")).toBeLessThan(
       ceiling("teams", "Источники")
     );
+
+    const teams = Object.fromEntries(
+      profileUsage("teams").map((row) => [row.label, plain(row.value)])
+    );
+    expect(teams["Сообщения"]).toBe("1 284 из 5 000");
+    expect(teams["Запуски графов"]).toBe("8 из 200");
+    expect(teams["Источники"]).toBe("0,6 из 50 ГБ");
   });
 
   it("отдаёт самую длинную долю токенов самому занятому агенту", () => {

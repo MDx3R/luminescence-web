@@ -46,7 +46,10 @@ export function TariffDialog() {
   const showToast = useToastStore((state) => state.showToast);
   const paying =
     tariff.step === "pay" && tariff.payFor ? planById(tariff.payFor) : null;
-  const quote = paying ? paymentQuote(paying, tariff.billing) : null;
+  const quote =
+    paying && paying.monthly !== null
+      ? paymentQuote(paying, tariff.billing)
+      : null;
   const cards = planCards(tariff.plan, tariff.billing);
 
   return (
@@ -59,7 +62,7 @@ export function TariffDialog() {
       <DialogContent
         aria-label="Тарифы"
         backdropClassName="bg-foreground/18"
-        className="w-[924px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
+        className="w-max border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
       >
         <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2 pl-5">
           {tariff.step === "pay" && (
@@ -73,14 +76,17 @@ export function TariffDialog() {
               <ProfileBackIcon />
             </IconButton>
           )}
-          <DialogTitle className="min-w-0 flex-1 text-[15px]">
+          <DialogTitle className="shrink-0 text-[15px]">
             {tariff.step === "pay" && paying
               ? `Оформление ${paying.name}`
               : "Тарифы"}
           </DialogTitle>
           <SegmentedControl
             label="Оплата"
-            className={cn("w-[240px]", profileSegmentTrackClass)}
+            className={cn(
+              "ml-auto w-[240px] shrink-0",
+              profileSegmentTrackClass
+            )}
             itemClassName={profileSegmentItemClass}
             value={tariff.billing}
             onValueChange={switchBilling}
@@ -98,24 +104,28 @@ export function TariffDialog() {
         </header>
         {tariff.step === "plans" ? (
           <div className="px-5 pt-1 pb-5">
-            <div className="grid grid-cols-4 items-start gap-2.5">
+            <div className="grid w-max grid-cols-2 gap-2.5">
               {cards.map((card) => (
                 <article
                   key={card.id}
                   className={cn(
-                    "flex min-h-[320px] min-w-0 flex-col gap-[18px] rounded-xl border border-[#E8E6DF] bg-surface px-[18px] pt-5 pb-4",
+                    "flex min-h-[320px] w-[213px] flex-col gap-[18px] rounded-xl border border-[#E8E6DF] bg-surface px-[18px] pt-5 pb-4",
                     card.highlighted &&
                       "border-[#A5A5EC] shadow-[0_0_0_1px_#A5A5EC]"
                   )}
                 >
                   <div>
                     <h3 className="text-[14px] font-semibold">{card.name}</h3>
-                    <p className="mt-1.5 text-[24px] leading-[1.2] font-semibold tracking-[-0.015em] whitespace-nowrap">
-                      {card.price}
-                    </p>
-                    <p className="text-label text-subtle-foreground">
-                      {card.period}
-                    </p>
+                    {card.price ? (
+                      <p className="mt-1.5 text-[24px] leading-[1.2] font-semibold tracking-[-0.015em] whitespace-nowrap">
+                        {card.price}
+                      </p>
+                    ) : null}
+                    {card.period ? (
+                      <p className="text-label text-subtle-foreground">
+                        {card.period}
+                      </p>
+                    ) : null}
                   </div>
                   <ul className="flex flex-1 flex-col gap-2.5">
                     {card.features.map((feature) => (
