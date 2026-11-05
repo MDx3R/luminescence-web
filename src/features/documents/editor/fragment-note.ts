@@ -1,108 +1,263 @@
 import { Extension } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 
-/** Заметка на выделении: диапазон в документе, без запроса к модели. */
-export type FragmentNote = { from: number; to: number };
+/** Агент, которого позвали в заметку через @. Чип не обязателен. */
+export type NoteAgent = {
+  id: string;
+  name: string;
+  initial: string;
+  tint: string;
+  color: string;
+};
 
-export const fragmentNoteKey = new PluginKey<FragmentNote[]>("fragmentNote");
+export type NoteMessage = {
+  id: string;
+  author: "user" | "agent";
+  text: string;
+  agent?: NoteAgent;
+};
+
+/** Короткий тред на фрагменте. Живёт в состоянии редактора этой сессии. */
+export type FragmentThread = {
+  id: string;
+  from: number;
+  to: number;
+  messages: NoteMessage[];
+};
+
+export type FragmentNoteState = {
+  threads: FragmentThread[];
+  /** Какой тред открыт. null — попап заметки закрыт. */
+  openId: string | null;
+};
+
+export type FragmentNoteMeta =
+  | {
+      type: "add";
+      id: string;
+      from: number;
+      to: number;
+      text: string;
+      fragment: string;
+      agent: NoteAgent | null;
+      messageId: string;
+      replyId: string;
+    }
+  | {
+      type: "reply";
+      id: string;
+      text: string;
+      fragment: string;
+      agent: NoteAgent | null;
+      messageId: string;
+      replyId: string;
+    }
+  | { type: "open"; id: string | null };
+
+export const fragmentNoteKey = new PluginKey<FragmentNoteState>("fragmentNote");
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     fragmentNote: {
-      /** Подчёркивает фрагмент и увеличивает значок заметок у абзаца. */
-      addFragmentNote: (range: { from: number; to: number }) => ReturnType;
+      /** Создаёт тред на фрагменте. С агентом сразу кладёт мок-ответ. */
+      addFragmentThread: (input: {
+        from: number;
+        to: number;
+        text: string;
+        agent: NoteAgent | null;
+      }) => ReturnType;
+      /** Продолжает тред. Без агента сообщение остаётся только пользовательским. */
+      replyFragmentThread: (input: {
+        id: string;
+        text: string;
+        agent: NoteAgent | null;
+      }) => ReturnType;
+      /** Открывает тред у фрагмента или закрывает попап. */
+      openFragmentThread: (id: string | null) => ReturnType;
     };
   }
 }
 
-function mapNotes(
-  notes: readonly FragmentNote[],
-  mapping: { map: (pos: number, assoc: number) => number }
-): FragmentNote[] {
-  return notes.flatMap((note) => {
-    const from = mapping.map(note.from, 1);
-    const to = mapping.map(note.to, -1);
-    return from < to ? [{ from, to }] : [];
+export const EMPTY_NOTES: FragmentNoteState = { threads: [], openId: null };
+
+let noteSeq = 0;
+
+function nextNoteId(prefix: string): string {
+  noteSeq += 1;
+  return `${prefix}-${noteSeq}`;
+}
+
+/** Мок-ответ в тот же тред: без сети и без модели. */
+export function mockAgentReply(
+  agentName: string,
+  fragment: string,
+  text: string
+): string {
+  const quote = fragment.replace(/\s+/g, " ").trim();
+  const clipped = quote.length > 96 ? `${quote.slice(0, 96)}…` : quote;
+  return `${agentName}: по фрагменту «${clipped}» — ${text}`;
+}
+
+export function buildThread(
+  meta: Extract<FragmentNoteMeta, { type: "add" }>
+): FragmentThread {
+  return {
+    id: meta.id,
+    from: meta.from,
+    to: meta.to,
+    messages: messagesFor(meta),
+  };
+}
+
+export function appendReply(
+  thread: FragmentThread,
+  meta: Extract<FragmentNoteMeta, { type: "reply" }>
+): FragmentThread {
+  return { ...thread, messages: [...thread.messages, ...messagesFor(meta)] };
+}
+
+function messagesFor(
+  meta: Pick<
+    Extract<FragmentNoteMeta, { type: "add" }>,
+    "text" | "fragment" | "agent" | "messageId" | "replyId"
+  >
+): NoteMessage[] {
+  const user: NoteMessage = {
+    id: meta.messageId,
+    author: "user",
+    text: meta.text,
+  };
+  if (!meta.agent) return [user];
+  return [
+    user,
+    {
+      id: meta.replyId,
+      author: "agent",
+      text: mockAgentReply(meta.agent.name, meta.fragment, meta.text),
+      agent: meta.agent,
+    },
+  ];
+}
+
+function mapThreads(
+  threads: readonly FragmentThread[],
+  map: (pos: number, assoc: number) => number
+): FragmentThread[] {
+  return threads.flatMap((thread) => {
+    const from = map(thread.from, 1);
+    const to = map(thread.to, -1);
+    return from < to ? [{ ...thread, from, to }] : [];
   });
 }
 
-/** Значок на поле абзаца: контур комментария и число заметок. */
-function noteBadge(count: number): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "fragment-note-count";
-  button.setAttribute("aria-label", `Комментарии к фрагменту: ${count}`);
-  button.contentEditable = "false";
-  button.innerHTML =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z"></path></svg>';
-  button.append(document.createTextNode(String(count)));
-  return button;
+function keptOpen(
+  threads: readonly FragmentThread[],
+  openId: string | null
+): string | null {
+  return openId && threads.some((thread) => thread.id === openId)
+    ? openId
+    : null;
 }
 
-function noteDecorations(
-  doc: ProseMirrorNode,
-  notes: readonly FragmentNote[]
-): DecorationSet {
-  const decorations: Decoration[] = [];
-  const counts = new Map<number, number>();
-  for (const note of notes) {
-    const from = Math.max(0, Math.min(note.from, doc.content.size));
-    const to = Math.max(from, Math.min(note.to, doc.content.size));
-    if (from >= to) continue;
-    doc.nodesBetween(from, to, (node, pos) => {
-      if (!node.isTextblock) return;
-      const start = Math.max(from, pos + 1);
-      const end = Math.min(to, pos + node.nodeSize - 1);
-      if (start >= end) return;
-      decorations.push(
-        Decoration.inline(start, end, { class: "fragment-note" })
-      );
-      counts.set(pos, (counts.get(pos) ?? 0) + 1);
-    });
+/** Следующее состояние заметок: карта документа, новый тред или ответ. */
+export function reduceNotes(
+  state: FragmentNoteState,
+  change: {
+    meta?: FragmentNoteMeta;
+    docChanged: boolean;
+    map?: (pos: number, assoc: number) => number;
   }
-  for (const [pos, count] of counts) {
-    const node = doc.nodeAt(pos);
-    if (!node) continue;
-    decorations.push(
-      Decoration.node(pos, pos + node.nodeSize, {
-        class: "has-fragment-note",
-      })
-    );
-    decorations.push(
-      Decoration.widget(pos + 1, () => noteBadge(count), {
-        side: -1,
-        ignoreSelection: true,
-        stopEvent: () => true,
-        key: `fragment-note-${pos}-${count}`,
-      })
-    );
+): FragmentNoteState {
+  let threads = state.threads;
+  if (change.docChanged && change.map)
+    threads = mapThreads(threads, change.map);
+  const meta = change.meta;
+  if (!meta) return { threads, openId: keptOpen(threads, state.openId) };
+  if (meta.type === "open") {
+    return { threads, openId: keptOpen(threads, meta.id) };
   }
-  return DecorationSet.create(doc, decorations);
+  if (meta.type === "add") {
+    if (meta.from >= meta.to || !meta.text.trim()) {
+      return { threads, openId: keptOpen(threads, state.openId) };
+    }
+    const thread = buildThread(meta);
+    return { threads: [...threads, thread], openId: thread.id };
+  }
+  return {
+    threads: threads.map((thread) =>
+      thread.id === meta.id && meta.text.trim()
+        ? appendReply(thread, meta)
+        : thread
+    ),
+    openId: keptOpen(threads, state.openId),
+  };
 }
 
 /**
- * Локальные заметки к выделению. После отправки фрагмент остаётся
- * с янтарным подчёркиванием, а на поле абзаца — значок с числом.
+ * Заметки к выделению. Быстрое действие ИИ сюда не пишет: тред
+ * появляется только из композера заметки.
  */
 export const FragmentNoteMark = Extension.create({
   name: "fragmentNote",
 
   addCommands() {
     return {
-      addFragmentNote:
-        (range) =>
+      addFragmentThread:
+        (input) =>
         ({ state, tr, dispatch }) => {
-          const from = Math.min(range.from, range.to);
-          const to = Math.max(range.from, range.to);
-          if (from >= to || to > state.doc.content.size) return false;
-          const notes = fragmentNoteKey.getState(state) ?? [];
+          const from = Math.min(input.from, input.to);
+          const to = Math.max(input.from, input.to);
+          const text = input.text.trim();
+          if (from >= to || !text || to > state.doc.content.size) return false;
           dispatch?.(
             tr
-              .setMeta(fragmentNoteKey, [...notes, { from, to }])
+              .setMeta(fragmentNoteKey, {
+                type: "add",
+                id: nextNoteId("thread"),
+                from,
+                to,
+                text,
+                fragment: state.doc.textBetween(from, to, " "),
+                agent: input.agent,
+                messageId: nextNoteId("msg"),
+                replyId: nextNoteId("msg"),
+              } satisfies FragmentNoteMeta)
               .setMeta("addToHistory", false)
-              .setSelection(TextSelection.create(state.doc, to))
+          );
+          return true;
+        },
+      replyFragmentThread:
+        (input) =>
+        ({ state, tr, dispatch }) => {
+          const text = input.text.trim();
+          const notes = fragmentNoteKey.getState(state) ?? EMPTY_NOTES;
+          const thread = notes.threads.find((item) => item.id === input.id);
+          if (!thread || !text) return false;
+          dispatch?.(
+            tr
+              .setMeta(fragmentNoteKey, {
+                type: "reply",
+                id: thread.id,
+                text,
+                fragment: state.doc.textBetween(thread.from, thread.to, " "),
+                agent: input.agent,
+                messageId: nextNoteId("msg"),
+                replyId: nextNoteId("msg"),
+              } satisfies FragmentNoteMeta)
+              .setMeta("addToHistory", false)
+          );
+          return true;
+        },
+      openFragmentThread:
+        (id) =>
+        ({ tr, dispatch }) => {
+          dispatch?.(
+            tr
+              .setMeta(fragmentNoteKey, {
+                type: "open",
+                id,
+              } satisfies FragmentNoteMeta)
+              .setMeta("addToHistory", false)
           );
           return true;
         },
@@ -111,22 +266,41 @@ export const FragmentNoteMark = Extension.create({
 
   addProseMirrorPlugins() {
     return [
-      new Plugin<FragmentNote[]>({
+      new Plugin<FragmentNoteState>({
         key: fragmentNoteKey,
         state: {
-          init: () => [],
+          init: () => EMPTY_NOTES,
           apply: (tr, value) => {
-            const next = tr.getMeta(fragmentNoteKey) as
-              FragmentNote[] | undefined;
-            if (next) return next;
-            return tr.docChanged ? mapNotes(value, tr.mapping) : value;
+            const meta = tr.getMeta(fragmentNoteKey) as
+              FragmentNoteMeta | undefined;
+            if (!meta && !tr.docChanged) return value;
+            return reduceNotes(value, {
+              meta,
+              docChanged: tr.docChanged,
+              map: (pos, assoc) => tr.mapping.map(pos, assoc),
+            });
           },
         },
         props: {
-          decorations(state) {
-            const notes = fragmentNoteKey.getState(state) ?? [];
-            if (notes.length === 0) return null;
-            return noteDecorations(state.doc, notes);
+          handleClick(view, pos, event) {
+            const target = event.target;
+            if (target instanceof Element && target.closest(".agent-change")) {
+              return false;
+            }
+            const notes = fragmentNoteKey.getState(view.state) ?? EMPTY_NOTES;
+            const thread = notes.threads.find(
+              (item) => pos > item.from && pos < item.to
+            );
+            if (!thread) return false;
+            view.dispatch(
+              view.state.tr
+                .setMeta(fragmentNoteKey, {
+                  type: "open",
+                  id: thread.id,
+                } satisfies FragmentNoteMeta)
+                .setMeta("addToHistory", false)
+            );
+            return false;
           },
         },
       }),

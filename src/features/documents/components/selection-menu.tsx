@@ -83,26 +83,22 @@ function ActionGlyph({ id }: { id: InlineActionId }) {
   );
 }
 
-/** Меню под искрой: агент сверху, затем действия в порядке макета. */
+/**
+ * Меню искры: агент сверху, затем действия. Выбор подставляет мок
+ * в фрагмент. Это не тред и не заметка.
+ */
 export function QuickActionsMenu({
   assistant,
   onAction,
-  anchor,
 }: {
   assistant: { name: string; initial: string; tint: string; color: string };
   onAction: (action: InlineAction) => void;
-  /** Абзац выделения: меню открывается под ним, а не под кнопкой. */
-  anchor: HTMLElement | null;
 }) {
   return (
-    <MenuContent
-      anchor={anchor}
-      side="bottom"
-      align="start"
-      alignOffset={-4}
-      sideOffset={-2}
+    <div
+      role="menu"
       aria-label="Быстрые действия ИИ"
-      className="w-[260px]"
+      className="w-[260px] rounded-card border border-border-strong bg-surface p-1.5 shadow-popover"
     >
       <div className="flex items-center gap-1.5 px-2 pt-1.5 pb-1 text-meta text-edge">
         <span
@@ -115,18 +111,21 @@ export function QuickActionsMenu({
         {assistant.name}
       </div>
       {INLINE_ACTIONS.map((action) => (
-        <MenuItem
+        <button
           key={action.id}
-          className="gap-2.5 rounded-lg px-2 py-1.5 data-highlighted:bg-chrome"
+          type="button"
+          role="menuitem"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-chrome"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onAction(action)}
         >
           <span className="inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground">
             <ActionGlyph id={action.id} />
           </span>
           <span className="flex-1">{action.label}</span>
-        </MenuItem>
+        </button>
       ))}
-    </MenuContent>
+    </div>
   );
 }
 

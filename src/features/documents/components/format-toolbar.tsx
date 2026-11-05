@@ -7,7 +7,6 @@ import {
   type ComponentProps,
   type ReactNode,
   useEffect,
-  useRef,
   useState,
 } from "react";
 
@@ -32,12 +31,7 @@ import {
 } from "@/components/ui/tooltip";
 import { CitationNumber } from "@/features/chats/components/citation";
 import type { CitedSource } from "@/features/chats/model";
-import {
-  InsertMenu,
-  QuickActionsMenu,
-} from "@/features/documents/components/selection-menu";
-import type { InlineAction } from "@/features/documents/inline-actions";
-import { useDocumentStore } from "@/features/documents/store/document-store-context";
+import { InsertMenu } from "@/features/documents/components/selection-menu";
 import { cn } from "@/lib/utils";
 
 type MarkName = "bold" | "italic" | "underline" | "strike" | "code";
@@ -130,20 +124,24 @@ const LISTS = [
 export function FormatToolbar({
   editor,
   citations,
-  assistant,
   menuAnchor,
+  actionsOpen,
+  noteOpen,
   onPopupChange,
-  onAction,
+  onActionsToggle,
+  onComment,
   style,
 }: {
   editor: Editor;
   citations: CitedSource[];
-  assistant: { name: string; initial: string; tint: string; color: string };
-  /** Абзац выделения: искра, «+» и комментарий открываются под ним. */
+  /** Абзац выделения: «+» открывается под ним, а не под кнопкой. */
   menuAnchor: HTMLElement | null;
+  actionsOpen: boolean;
+  noteOpen: boolean;
   /** Пока открыто окно ссылки или список источников, панель не прячется. */
   onPopupChange: (open: boolean) => void;
-  onAction: (action: InlineAction) => void;
+  onActionsToggle: () => void;
+  onComment: () => void;
   style: ComponentProps<"div">["style"];
 }) {
   const active = useEditorState({
@@ -166,29 +164,26 @@ export function FormatToolbar({
     <div
       role="toolbar"
       aria-label="Островок редактирования"
+      data-editor-chrome=""
       style={style}
       className="absolute z-20 flex items-center gap-0.5 rounded-[12px] border border-border-strong bg-surface p-1 shadow-popover"
     >
-      <Menu onOpenChange={onPopupChange}>
-        <ToolbarButton
-          render={<MenuTrigger />}
-          label="Быстрые действия ИИ"
-          className="size-8 rounded-lg"
-        >
-          <QuickActionsIcon className="size-[18px]" />
-        </ToolbarButton>
-        <QuickActionsMenu
-          assistant={assistant}
-          onAction={onAction}
-          anchor={menuAnchor}
-        />
-      </Menu>
-      <CommentButton
-        editor={editor}
-        assistantName={assistant.name}
-        anchor={menuAnchor}
-        onOpenChange={onPopupChange}
-      />
+      <ToolbarButton
+        label="Быстрые действия ИИ"
+        pressed={actionsOpen}
+        className="size-8 rounded-lg"
+        onClick={onActionsToggle}
+      >
+        <QuickActionsIcon className="size-[18px]" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Заметка к фрагменту"
+        pressed={noteOpen}
+        className="size-8 rounded-lg"
+        onClick={onComment}
+      >
+        <CommentIcon />
+      </ToolbarButton>
       <ToolbarSeparator />
       <Menu onOpenChange={onPopupChange}>
         <ToolbarButton
@@ -396,143 +391,6 @@ function CommentIcon() {
     >
       <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
     </svg>
-  );
-}
-
-/** Заметка к выделению: поле на абзаце, без запроса к модели. */
-function CommentButton({
-  editor,
-  assistantName,
-  anchor,
-  onOpenChange,
-}: {
-  editor: Editor;
-  assistantName: string;
-  anchor: HTMLElement | null;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const showToast = useDocumentStore((state) => state.showToast);
-  const [text, setText] = useState("");
-  const [mention, setMention] = useState(true);
-  const [open, setOpen] = useState(false);
-  const range = useRef<{ from: number; to: number } | null>(null);
-  const sendTip = mention
-    ? "Отправить агенту · Enter"
-    : "Сохранить заметку · Enter";
-
-  function changeOpen(next: boolean) {
-    if (next) {
-      const { from, to } = editor.state.selection;
-      range.current = from === to ? null : { from, to };
-    }
-    setOpen(next);
-    onOpenChange(next);
-    if (!next) {
-      setText("");
-      setMention(true);
-    }
-  }
-
-  function send() {
-    const trimmed = text.trim();
-    if (!trimmed && !mention) return;
-    const saved = range.current;
-    if (saved) editor.commands.addFragmentNote(saved);
-    if (!mention) showToast("Заметка добавлена · агенту не отправлена");
-    changeOpen(false);
-  }
-
-  return (
-    <Popover open={open} onOpenChange={changeOpen}>
-      <ToolbarButton
-        render={<PopoverTrigger />}
-        label="Комментарий · @агент — задание агенту"
-        className="size-8 rounded-lg"
-      >
-        <CommentIcon />
-      </ToolbarButton>
-      <PopoverContent
-        anchor={anchor}
-        side="bottom"
-        align="start"
-        alignOffset={-4}
-        sideOffset={-4}
-        className="w-[400px] p-0 text-body leading-[1.45] shadow-popover"
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            send();
-          }}
-        >
-          <div className="flex flex-wrap items-center gap-1.5 px-3.5 pt-3 pb-1">
-            {mention && (
-              <span className="inline-flex h-6 items-center rounded-md bg-accent-tint px-2 text-body font-medium whitespace-nowrap text-link">
-                @{assistantName}
-              </span>
-            )}
-            <label className="min-w-[120px] flex-1">
-              <span className="sr-only">Текст комментария</span>
-              <input
-                autoFocus
-                value={text}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (!mention && value.startsWith("@")) {
-                    setMention(true);
-                    setText(value.slice(1));
-                    return;
-                  }
-                  setText(value);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Backspace" && !text && mention) {
-                    event.preventDefault();
-                    setMention(false);
-                  }
-                }}
-                placeholder={
-                  mention
-                    ? "Что сделать с фрагментом?"
-                    : "Заметка к фрагменту · @ — позвать агента"
-                }
-                className="h-[26px] w-full bg-transparent p-0 text-body text-foreground outline-none placeholder:text-subtle-foreground"
-              />
-            </label>
-          </div>
-          <div className="flex items-center gap-2 pt-1.5 pr-2 pb-2 pl-3.5">
-            <span className="flex-1" />
-            <Tooltip>
-              <TooltipTrigger
-                type="submit"
-                aria-label={sendTip}
-                className={cn(
-                  "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 text-background",
-                  mention ? "bg-foreground" : "bg-muted-foreground"
-                )}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.95"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M12 19V5M6 11l6-6 6 6" />
-                </svg>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" align="end">
-                {sendTip}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </form>
-      </PopoverContent>
-    </Popover>
   );
 }
 

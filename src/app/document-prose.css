@@ -182,21 +182,12 @@
   }
 
   /*
-   * Выделение и фрагмент инлайн-правки: заливка, ореол в 1px и радиус 2px.
-   * Ореол — тот же отступ, что box-shadow у выделенной фразы в макете.
+   * Выделение и фрагмент инлайн-правки: заливка, ореол в 1px и радиус 2px
+   * рисуются отдельными строками поверх клиентских прямоугольников.
+   * Нативное выделение прозрачное, чтобы не складываться со строками.
    */
   & ::selection {
-    background: var(--color-selection);
-    color: var(--color-foreground);
-  }
-
-  & .text-selection,
-  & .inline-edit-target {
-    border-radius: 2px;
-    background: var(--color-selection);
-    box-shadow: 0 0 0 1px var(--color-selection);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    background: transparent;
   }
 
   & .inline-edit-removed {
@@ -215,15 +206,41 @@
     color: var(--color-inline-added-foreground);
   }
 
-  /* Правка агента: зачёркивание и вставка с полями 1px 2px. */
+  /* Правка агента: одна обводка, только пока фрагмент выбран. */
   & .agent-change {
     position: relative;
     border-radius: 4px;
     cursor: pointer;
+    outline: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  & .agent-change.is-current:not(.is-clean) {
+  /*
+   * Клик выбирает узел и может сфокусировать оболочку. Этот слой
+   * не рисуем: ни focus, ни selectednode, ни тень нажатия.
+   */
+  & .node-agentChange:focus,
+  & .node-agentChange:focus-visible,
+  & .node-agentChange.ProseMirror-selectednode,
+  & .agent-change:focus,
+  & .agent-change:focus-visible,
+  & .agent-change.ProseMirror-selectednode {
+    outline: none;
+    box-shadow: none;
+  }
+
+  & .agent-change.is-current:not(.is-clean),
+  & .agent-change.is-current:not(.is-clean):focus,
+  & .agent-change.is-current:not(.is-clean):focus-visible {
+    outline: none;
     box-shadow: 0 0 0 2px var(--color-review);
+  }
+
+  & .agent-change del,
+  & .agent-change ins {
+    outline: none;
+    box-shadow: none;
   }
 
   & .agent-change del {
@@ -449,42 +466,6 @@
       white-space: nowrap;
       vertical-align: 2px;
     }
-  }
-
-  /* Заметка на выделении: янтарное подчёркивание и значок на поле. */
-  & .fragment-note {
-    background: #fcf3dc;
-    border-bottom: 2px solid #e9c46a;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  & .has-fragment-note {
-    position: relative;
-  }
-
-  & .fragment-note-count {
-    position: absolute;
-    top: 0;
-    right: -38px;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    height: 24px;
-    padding: 0 5px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--color-caution);
-    font-family: var(--font-sans);
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  & .fragment-note-count:hover {
-    background: var(--color-hover);
   }
 
   /* Правка из чата: блоки на одной зелёной подложке с полосой слева. */

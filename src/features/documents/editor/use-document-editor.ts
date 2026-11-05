@@ -25,7 +25,6 @@ import { FragmentNoteMark } from "@/features/documents/editor/fragment-note";
 import { HeadingMarker } from "@/features/documents/editor/heading-marker";
 import { InlineEdit } from "@/features/documents/editor/inline-edit";
 import { SourceNote } from "@/features/documents/editor/source-note";
-import { TextSelectionPaint } from "@/features/documents/editor/text-selection";
 import type { DocumentText, PendingChatEdit } from "@/features/documents/model";
 
 type DocumentEditorOptions = {
@@ -95,7 +94,6 @@ export function useDocumentEditor({
     Completion.configure({ text: text.completion }),
     InlineEdit,
     AgentChange.configure({ changes: text.agentChanges ?? [] }),
-    TextSelectionPaint,
     ChatEdit.configure({ edit: pendingEdit }),
     SourceNote.configure({ text: note }),
   ]);

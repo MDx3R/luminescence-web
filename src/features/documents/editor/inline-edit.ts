@@ -34,6 +34,8 @@ declare module "@tiptap/core" {
       /** Заменяет фрагмент предложенным текстом. */
       acceptInlineEdit: () => ReturnType;
       closeInlineEdit: () => ReturnType;
+      /** Сразу подставляет мок в выделение. Заметку и тред не открывает. */
+      applySelectionMock: (text: string) => ReturnType;
     };
   }
 }
@@ -98,6 +100,18 @@ export const InlineEdit = Extension.create({
           dispatch?.(tr.setMeta(inlineEditKey, meta({ type: "close" })));
           return true;
         },
+      /** Подставляет мок-результат в выделение и закрывает жест. Тред не создаёт. */
+      applySelectionMock:
+        (text: string) =>
+        ({ state, tr, dispatch }) => {
+          const { from, to, empty } = state.selection;
+          if (empty || !text) return false;
+          tr.replaceWith(from, to, inlineNodes(state.schema, text));
+          const end = tr.mapping.map(to);
+          tr.setSelection(TextSelection.create(tr.doc, end));
+          dispatch?.(tr);
+          return true;
+        },
     };
   },
 
@@ -135,11 +149,7 @@ export const InlineEdit = Extension.create({
             const current = inlineEditKey.getState(state);
             if (!current) return null;
             const { from, to, proposal } = current;
-            if (!proposal) {
-              return DecorationSet.create(state.doc, [
-                Decoration.inline(from, to, { class: "inline-edit-target" }),
-              ]);
-            }
+            if (!proposal) return null;
             return DecorationSet.create(state.doc, [
               Decoration.inline(from, to, { class: "inline-edit-removed" }),
               Decoration.widget(

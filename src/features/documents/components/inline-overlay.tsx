@@ -15,11 +15,18 @@ import {
   useState,
 } from "react";
 
+import { AnchoredPopup } from "@/features/documents/components/anchored-popup";
 import { FormatToolbar } from "@/features/documents/components/format-toolbar";
+import { FragmentThreadPopup } from "@/features/documents/components/fragment-thread-popup";
 import {
   InlineAskPanel,
   InlineDiffPanel,
 } from "@/features/documents/components/inline-ai-panel";
+import { QuickActionsMenu } from "@/features/documents/components/selection-menu";
+import {
+  EMPTY_NOTES,
+  fragmentNoteKey,
+} from "@/features/documents/editor/fragment-note";
 import { inlineEditKey } from "@/features/documents/editor/inline-edit";
 import {
   type InlineAction,
@@ -71,6 +78,7 @@ function useInlineState(editor: Editor) {
         focused: current.isFocused,
         inline: inlineEditKey.getState(current.state) ?? null,
         docSize: current.state.doc.content.size,
+        notes: fragmentNoteKey.getState(current.state) ?? EMPTY_NOTES,
       };
     },
   });
@@ -124,11 +132,13 @@ export function InlineOverlay({
   text,
   config,
   article,
+  scrollRef,
 }: {
   editor: Editor;
   text: DocumentText;
   config: InlineConfig;
   article: RefObject<HTMLElement | null>;
+  scrollRef: RefObject<HTMLElement | null>;
 }) {
   const sendToChat = useDocumentStore((state) => state.sendToChat);
   const state = useInlineState(editor);
@@ -136,36 +146,53 @@ export function InlineOverlay({
   // Фокус ушёл с текста на панель с клавиатуры: панель не прячется.
   const [focusInside, setFocusInside] = useState(false);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [composing, setComposing] = useState<{
+    from: number;
+    to: number;
+  } | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const { inline } = state;
+  const { inline, notes } = state;
+  const openThread =
+    notes.threads.find((thread) => thread.id === notes.openId) ?? null;
+  const noteOpen = composing !== null || openThread !== null;
   const stage = inline
     ? inline.proposal
       ? "diff"
       : "ask"
-    : state.textSelected && (state.focused || popupOpen || focusInside)
+    : state.textSelected &&
+        (state.focused || popupOpen || focusInside || actionsOpen || noteOpen)
       ? "format"
       : null;
   const range = inline ?? (stage ? state : null);
   const anchor = useAnchor(editor, article, range, `${stage}:${state.docSize}`);
+  if (!state.textSelected && actionsOpen) setActionsOpen(false);
 
   // Клик мимо панели закрывает её, пока правка не предложена.
   useEffect(() => {
     // Окна ссылки и источников панели открыты вне неё: клик в них не мимо.
     if (stage !== "ask" || popupOpen) return;
     function onPointerDown(event: PointerEvent) {
-      if (overlayRef.current?.contains(event.target as Node)) return;
+      const target = event.target;
+      if (overlayRef.current?.contains(target as Node)) return;
+      if (
+        target instanceof Element &&
+        target.closest("[data-anchored-popup]")
+      ) {
+        return;
+      }
       editor.commands.closeInlineEdit();
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [editor, stage, popupOpen]);
 
-  if (!stage || !anchor || !range) return null;
-
-  const fragment = getTextBetween(editor.state.doc, range, {
-    textSerializers: getTextSerializersFromSchema(editor.schema),
-  });
+  const fragment = range
+    ? getTextBetween(editor.state.doc, range, {
+        textSerializers: getTextSerializersFromSchema(editor.schema),
+      })
+    : "";
 
   function propose(next: Proposal) {
     const variant =
@@ -200,65 +227,137 @@ export function InlineOverlay({
     editor.chain().closeInlineEdit().focus().run();
   }
 
+  function toggleActions() {
+    if (!actionsOpen) {
+      setComposing(null);
+      editor.commands.openFragmentThread(null);
+    }
+    setActionsOpen((open) => !open);
+  }
+
+  function toggleComment() {
+    if (composing || openThread) {
+      setComposing(null);
+      editor.commands.openFragmentThread(null);
+      return;
+    }
+    const { from, to } = editor.state.selection;
+    if (from === to) return;
+    setActionsOpen(false);
+    setComposing({ from, to });
+  }
+
+  const actionRange = state.textSelected
+    ? { from: state.from, to: state.to }
+    : null;
+  const noteRange = openThread ?? composing;
+
   return (
-    <div
-      ref={overlayRef}
-      onFocus={() => setFocusInside(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocusInside(false);
-        }
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") close();
-      }}
-    >
-      {stage !== "diff" && (
-        <FormatToolbar
+    <>
+      {stage && anchor && range && (
+        <div
+          ref={overlayRef}
+          onFocus={() => setFocusInside(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setFocusInside(false);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") close();
+          }}
+        >
+          {stage !== "diff" && (
+            <FormatToolbar
+              editor={editor}
+              citations={text.citations}
+              menuAnchor={anchor.block}
+              actionsOpen={actionsOpen}
+              noteOpen={noteOpen}
+              onPopupChange={setPopupOpen}
+              onActionsToggle={toggleActions}
+              onComment={toggleComment}
+              style={{ top: anchor.toolbarTop, left: anchor.left - 4 }}
+            />
+          )}
+          {stage === "ask" && (
+            <InlineAskPanel
+              citeHint={text.inlineDemo?.citeFrom ?? "из источников документа"}
+              sendToChatLabel={config.sendToChatLabel}
+              onAsk={(request) => propose({ kind: "custom", request })}
+              onSendToChat={(request) => {
+                sendToChat(request || config.defaultQuestion, {
+                  path: config.quotePath,
+                  text: fragment,
+                });
+                editor.commands.closeInlineEdit();
+              }}
+              onAction={(action) =>
+                propose({ kind: "action", action, attempt: 0 })
+              }
+              style={{ top: anchor.panelTop, left: anchor.left }}
+            />
+          )}
+          {stage === "diff" && inline?.proposal && (
+            <InlineDiffPanel
+              label={inline.proposal.label}
+              assistantName={config.assistantName}
+              onAccept={() => editor.chain().acceptInlineEdit().focus().run()}
+              onReject={close}
+              onRetry={
+                proposal?.kind === "action" &&
+                variantsOf(proposal.action).length > 1
+                  ? () =>
+                      propose({ ...proposal, attempt: proposal.attempt + 1 })
+                  : undefined
+              }
+              onRefine={() => editor.commands.proposeInlineEdit(null)}
+              style={{ top: anchor.panelTop, left: anchor.left }}
+            />
+          )}
+        </div>
+      )}
+      {actionsOpen && actionRange && (
+        <AnchoredPopup
           editor={editor}
-          citations={text.citations}
-          assistant={config.assistant}
-          menuAnchor={anchor.block}
-          onPopupChange={setPopupOpen}
-          onAction={(action) => {
-            if (!editor.commands.openInlineEdit()) return;
-            propose({ kind: "action", action, attempt: 0 });
+          article={article}
+          scrollRef={scrollRef}
+          range={actionRange}
+          label="Быстрые действия ИИ"
+          onClose={() => setActionsOpen(false)}
+        >
+          <QuickActionsMenu
+            assistant={config.assistant}
+            onAction={(action) => {
+              const source = getTextBetween(editor.state.doc, actionRange, {
+                textSerializers: getTextSerializersFromSchema(editor.schema),
+              });
+              const [mock] = inlineVariants(
+                text.inlineDemo,
+                source,
+                action.id,
+                text.citations.length
+              );
+              editor.commands.applySelectionMock(mock ?? source);
+              setActionsOpen(false);
+            }}
+          />
+        </AnchoredPopup>
+      )}
+      {noteRange && (
+        <FragmentThreadPopup
+          key={openThread?.id ?? "new"}
+          editor={editor}
+          article={article}
+          scrollRef={scrollRef}
+          range={noteRange}
+          thread={openThread}
+          onClose={() => {
+            setComposing(null);
+            editor.commands.openFragmentThread(null);
           }}
-          style={{ top: anchor.toolbarTop, left: anchor.left - 4 }}
         />
       )}
-      {stage === "ask" && (
-        <InlineAskPanel
-          citeHint={text.inlineDemo?.citeFrom ?? "из источников документа"}
-          sendToChatLabel={config.sendToChatLabel}
-          onAsk={(request) => propose({ kind: "custom", request })}
-          onSendToChat={(request) => {
-            sendToChat(request || config.defaultQuestion, {
-              path: config.quotePath,
-              text: fragment,
-            });
-            editor.commands.closeInlineEdit();
-          }}
-          onAction={(action) => propose({ kind: "action", action, attempt: 0 })}
-          style={{ top: anchor.panelTop, left: anchor.left }}
-        />
-      )}
-      {stage === "diff" && inline?.proposal && (
-        <InlineDiffPanel
-          label={inline.proposal.label}
-          assistantName={config.assistantName}
-          onAccept={() => editor.chain().acceptInlineEdit().focus().run()}
-          onReject={close}
-          onRetry={
-            proposal?.kind === "action" &&
-            variantsOf(proposal.action).length > 1
-              ? () => propose({ ...proposal, attempt: proposal.attempt + 1 })
-              : undefined
-          }
-          onRefine={() => editor.commands.proposeInlineEdit(null)}
-          style={{ top: anchor.panelTop, left: anchor.left }}
-        />
-      )}
-    </div>
+    </>
   );
 }

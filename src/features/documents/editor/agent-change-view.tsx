@@ -3,6 +3,7 @@
 import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { NodeViewWrapper } from "@tiptap/react";
 import { Check, X } from "lucide-react";
+import type { MouseEvent } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { agentReviewKey } from "@/features/documents/editor/agent-review";
@@ -37,6 +38,11 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
       aria-label="Правка агента"
       contentEditable={false}
       onClick={() => editor.commands.focusAgentChange(id)}
+      onMouseDown={(event: MouseEvent<HTMLElement>) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest("button")) return;
+        event.preventDefault();
+      }}
       className={cn(
         "agent-change",
         current && "is-current",
@@ -73,8 +79,8 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
           </IconButton>
         </span>
       </span>
-      <del>{deleted}</del>
-      <ins>{inserted}</ins>
+      {deleted ? <del>{deleted}</del> : null}
+      {inserted ? <ins>{inserted}</ins> : null}
     </NodeViewWrapper>
   );
 }
