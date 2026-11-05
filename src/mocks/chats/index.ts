@@ -1,4 +1,5 @@
 import type { ChatTranscript } from "@/features/chats/model";
+import { ASK_CHATS } from "@/mocks/chats/ask-chats";
 import { BIBLIOGRAPHY_CHAT } from "@/mocks/chats/bibliography";
 import { FOLDER_CHATS } from "@/mocks/chats/folder-chats";
 import { HOME_CHATS } from "@/mocks/chats/home-chats";
@@ -11,6 +12,7 @@ export const CHAT_TRANSCRIPTS: ChatTranscript[] = [
   ...FOLDER_CHATS,
   ...HOME_CHATS,
   ...LOOSE_CHATS,
+  ...ASK_CHATS,
 ];
 
 /** Переписка чата; новый чат — пресет по умолчанию, вся библиотека, пусто. */

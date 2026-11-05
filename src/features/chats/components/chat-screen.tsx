@@ -5,10 +5,13 @@ import { Group, Panel } from "react-resizable-panels";
 
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { chatQueries } from "@/features/chats/api";
+import { composerSlot } from "@/features/chats/asks";
 import { ChatHeader } from "@/features/chats/components/chat-header";
 import { ChatPanel } from "@/features/chats/components/chat-panel";
 import { Composer } from "@/features/chats/components/composer";
+import { ConfirmationCard } from "@/features/chats/components/confirmation-card";
 import { MessageFeed } from "@/features/chats/components/message-feed";
+import { QuestionCard } from "@/features/chats/components/question-card";
 import type { ChatTranscript } from "@/features/chats/model";
 import {
   ChatStoreProvider,
@@ -95,6 +98,8 @@ function ChatLayout({
   statusReason?: string;
 }) {
   const panelOpen = useChatStore((state) => state.panelOpen);
+  const slot = useChatStore((state) => composerSlot(state.asks));
+  const waitingForPerson = slot !== "composer";
 
   return (
     <Group orientation="horizontal" className="h-full">
@@ -103,12 +108,18 @@ function ChatLayout({
           <ChatHeader
             title={title}
             folderName={folderName}
-            status={status}
-            statusReason={statusReason}
+            status={waitingForPerson ? "waiting" : status}
+            statusReason={
+              slot === "confirm"
+                ? "Ждёт вашего решения"
+                : slot === "question"
+                  ? "Ждёт вашего ответа"
+                  : statusReason
+            }
           />
           <ChatNotice status={status} statusReason={statusReason} />
           <MessageFeed />
-          <Composer />
+          <ChatComposer />
         </div>
       </Panel>
       {panelOpen && <ResizeHandle />}
@@ -125,6 +136,14 @@ function ChatLayout({
       )}
     </Group>
   );
+}
+
+/** Карточка подтверждения или вопроса занимает то же место, что поле ввода. */
+function ChatComposer() {
+  const slot = useChatStore((state) => composerSlot(state.asks));
+  if (slot === "confirm") return <ConfirmationCard />;
+  if (slot === "question") return <QuestionCard />;
+  return <Composer />;
 }
 
 /** Ошибка и ожидание видны в ленте; работающий чат показывает пишущийся ответ. */
