@@ -282,7 +282,7 @@ export const AGENTS: Agent[] = [
     ],
     permissions: { ...perms, web: "ask", create: "auto" },
     version: 3,
-    inMine: false,
+    inMine: true,
     folderIds: ["ml-coursework"],
     placements: [
       {
@@ -336,7 +336,7 @@ export const AGENTS: Agent[] = [
     ],
     permissions: { ...perms, web: "no", create: "no" },
     version: 1,
-    inMine: false,
+    inMine: true,
     folderIds: ["ml-coursework"],
     placements: [
       {
@@ -386,7 +386,7 @@ export const AGENTS: Agent[] = [
     ],
     permissions: { ...perms, web: "auto", create: "ask" },
     version: 2,
-    inMine: false,
+    inMine: true,
     folderIds: ["ml-coursework"],
     placements: [
       { folderId: "ml-coursework", role: "Агент папки", memories: [] },

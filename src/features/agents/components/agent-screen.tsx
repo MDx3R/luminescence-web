@@ -501,20 +501,33 @@ function IslandStatus({
   }
   const published = Boolean(agent.publication);
   const adds = agent.publication?.adds ?? 0;
+  const clean = published && !dirty;
+  const title = clean
+    ? "Публикация в библиотеке"
+    : published
+      ? undefined
+      : "Опубликовать в библиотеке агентов";
   return (
     <Menu>
       <MenuTrigger
-        title={published && !dirty ? "Публикация в библиотеке" : undefined}
+        title={title}
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover"
       >
-        {published && !dirty && (
+        {clean && (
           <Globe
             className="size-3.5 text-success"
             strokeWidth={2.25}
             aria-hidden
           />
         )}
-        {(dirty || !published) && (
+        {!published && (
+          <Globe
+            className="size-3.5 text-muted-foreground"
+            strokeWidth={2.25}
+            aria-hidden
+          />
+        )}
+        {published && dirty && (
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}
         {published ? "Опубликован" : "Опубликовать"}
