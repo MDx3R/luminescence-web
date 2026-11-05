@@ -7,6 +7,7 @@ import { useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 
+import { AgentChange } from "@/features/documents/editor/agent-change";
 import {
   ChatEdit,
   type ChatEditStatus,
@@ -17,6 +18,7 @@ import { Completion } from "@/features/documents/editor/completion";
 import { HeadingMarker } from "@/features/documents/editor/heading-marker";
 import { InlineEdit } from "@/features/documents/editor/inline-edit";
 import { SourceNote } from "@/features/documents/editor/source-note";
+import { TextSelectionPaint } from "@/features/documents/editor/text-selection";
 import type { DocumentText, PendingChatEdit } from "@/features/documents/model";
 
 type DocumentEditorOptions = {
@@ -75,6 +77,8 @@ export function useDocumentEditor({
     HeadingMarker,
     Completion.configure({ text: text.completion }),
     InlineEdit,
+    AgentChange.configure({ changes: text.agentChanges ?? [] }),
+    TextSelectionPaint,
     ChatEdit.configure({ edit: pendingEdit }),
     SourceNote.configure({ text: note }),
   ]);
@@ -94,6 +98,7 @@ export function useDocumentEditor({
           previous.reconfigure({ plugins: mounted.state.plugins })
         );
       } else {
+        mounted.commands.seedAgentChanges();
         mounted.commands.setTextSelection(
           TextSelection.atEnd(mounted.state.doc).from
         );

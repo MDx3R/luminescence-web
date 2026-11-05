@@ -17,6 +17,7 @@ import { DocumentHeader } from "@/features/documents/components/document-header"
 import { DocumentLayout } from "@/features/documents/components/document-layout";
 import { DocumentSurface } from "@/features/documents/components/document-surface";
 import { FolderIsland } from "@/features/documents/components/folder-island";
+import { ReviewIsland } from "@/features/documents/components/review-island";
 import type { SideChatConfig } from "@/features/documents/components/side-chat/model";
 import { SideChatPanel } from "@/features/documents/components/side-chat/side-chat-panel";
 import { useInlineConfig } from "@/features/documents/components/side-chat/use-side-chat";
@@ -84,6 +85,9 @@ function FolderDocumentLayout({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [saved, setSaved] = useState(true);
+  const [reviewOpen, setReviewOpen] = useState(
+    (text.agentChanges?.length ?? 0) > 0
+  );
   const autocomplete = useDocumentStore((state) => state.autocomplete);
   const config = useFolderChatConfig(folder);
   const inline = useInlineConfig(config, {
@@ -122,13 +126,24 @@ function FolderDocumentLayout({
           inline={inline}
           scrollRef={scrollRef}
         />
-        <FolderIsland
-          folderId={folder.id}
-          folderName={folder.name}
-          folderDocumentCount={listFolderDocuments(folder).length}
-          documentPath={documentPath}
-          fileName={fileName}
-        />
+        {reviewOpen ? (
+          editor && (
+            <ReviewIsland
+              editor={editor}
+              fileName={fileName}
+              otherFiles={text.otherReviewFiles ?? []}
+              onLeave={() => setReviewOpen(false)}
+            />
+          )
+        ) : (
+          <FolderIsland
+            folderId={folder.id}
+            folderName={folder.name}
+            folderDocumentCount={listFolderDocuments(folder).length}
+            documentPath={documentPath}
+            fileName={fileName}
+          />
+        )}
       </main>
     </DocumentLayout>
   );

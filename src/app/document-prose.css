@@ -7,6 +7,7 @@
   font-size: 15px;
   line-height: 1.7;
   color: var(--color-foreground);
+  caret-color: var(--color-foreground);
   outline: none;
 
   & h1 {
@@ -161,10 +162,22 @@
     color: var(--color-foreground);
   }
 
+  /*
+   * Выделение и фрагмент инлайн-правки: заливка, ореол в 1px и радиус 2px.
+   * Ореол — тот же отступ, что box-shadow у выделенной фразы в макете.
+   */
+  & ::selection {
+    background: var(--color-selection);
+    color: var(--color-foreground);
+  }
+
+  & .text-selection,
   & .inline-edit-target {
     border-radius: 2px;
     background: var(--color-selection);
     box-shadow: 0 0 0 1px var(--color-selection);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   & .inline-edit-removed {
@@ -179,13 +192,108 @@
   }
 
   & .inline-edit-added {
-    margin-left: 0.25em;
     background: var(--color-success-soft);
     color: var(--color-inline-added-foreground);
   }
 
+  /* Правка агента: зачёркивание и вставка с полями 1px 2px. */
+  & .agent-change {
+    position: relative;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  & .agent-change.is-current:not(.is-clean) {
+    box-shadow: 0 0 0 2px var(--color-review);
+  }
+
+  & .agent-change del {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: var(--color-inline-removed);
+    color: var(--color-danger-foreground);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--color-danger-foreground) 50%,
+      transparent
+    );
+  }
+
+  & .agent-change ins {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: var(--color-success-soft);
+    color: var(--color-inline-added-foreground);
+    text-decoration: none;
+  }
+
+  & .agent-change.is-clean del {
+    display: none;
+  }
+
+  & .agent-change.is-clean ins {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  & .agent-change-bar {
+    position: absolute;
+    bottom: 100%;
+    left: -4px;
+    z-index: 25;
+    display: none;
+    padding-bottom: 6px;
+    line-height: 1;
+  }
+
+  & .agent-change:hover .agent-change-bar,
+  & .agent-change.is-current .agent-change-bar {
+    display: block;
+  }
+
+  & .agent-change.is-clean.is-current .agent-change-bar {
+    display: none;
+  }
+
+  & .agent-change.is-clean:hover .agent-change-bar {
+    display: block;
+  }
+
+  /* Полоса на поле абзаца, где правка ещё не решена. */
+  & .agent-change-block {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: -22px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--color-review);
+      pointer-events: none;
+    }
+  }
+
+  & li.agent-change-block::before {
+    left: -40px;
+  }
+
   & .completion {
     color: var(--color-edge);
+
+    & .caret-thin {
+      display: inline-block;
+      width: 1.5px;
+      height: 18px;
+      margin: 0 1px;
+      background: var(--color-foreground);
+      vertical-align: -3px;
+      animation: var(--animate-blink);
+    }
 
     & kbd {
       display: inline-flex;

@@ -186,7 +186,7 @@ function IslandToast() {
   const toast = useDocumentStore((state) => state.toast);
   const dismissToast = useDocumentStore((state) => state.dismissToast);
 
-  useAutoDismiss(toast, dismissToast, TOAST_MS);
+  useAutoDismiss(toast, dismissToast, toast?.ms ?? TOAST_MS);
 
   if (!toast) return null;
   return (
@@ -196,6 +196,18 @@ function IslandToast() {
     >
       <Check aria-hidden className="size-3.5 stroke-[2.2] text-toast-check" />
       {toast.text}
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.run();
+            dismissToast(toast.id);
+          }}
+          className="h-[26px] cursor-pointer rounded-md bg-toolbar-raised px-2.5 text-label text-toolbar-accent hover:bg-toolbar-hover"
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 }

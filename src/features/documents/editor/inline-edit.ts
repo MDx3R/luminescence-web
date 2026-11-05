@@ -145,10 +145,13 @@ export const InlineEdit = Extension.create({
               Decoration.widget(
                 to,
                 () => {
+                  const holder = document.createElement("span");
                   const added = document.createElement("span");
                   added.className = "inline-edit-added";
                   added.textContent = proposal.text;
-                  return added;
+                  // Пробел между фразами, как в макете: он сам без подложки.
+                  holder.append(document.createTextNode(" "), added);
+                  return holder;
                 },
                 { side: 1, key: proposal.text }
               ),

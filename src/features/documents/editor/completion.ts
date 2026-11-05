@@ -96,10 +96,12 @@ export const Completion = Extension.create<{ text: string | undefined }>({
                   const ghost = document.createElement("span");
                   ghost.className = "completion";
                   ghost.setAttribute("aria-hidden", "true");
-                  ghost.textContent = text;
+                  const caret = document.createElement("span");
+                  caret.className = "caret-thin";
+                  caret.setAttribute("aria-hidden", "true");
                   const hint = document.createElement("kbd");
                   hint.textContent = "Tab";
-                  ghost.append(hint);
+                  ghost.append(caret, document.createTextNode(text), hint);
                   return ghost;
                 },
                 { side: 1 }
