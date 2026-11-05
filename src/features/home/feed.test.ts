@@ -208,6 +208,12 @@ describe("home feed", () => {
         detail: "Не удалось прочитать scan_2019_vak.pdf",
         cta: "Открыть",
       },
+      {
+        id: "rag-lit-review",
+        title: "Литобзор по RAG в вузах",
+        detail: "Ждёт вас",
+        cta: "Ответить",
+      },
     ]);
     expect(
       listRecent(FOLDER_TREE, HOME_RUNS, HOME_RUN_GRAPHS, DEMO_NOW).map(
@@ -228,13 +234,6 @@ describe("home feed", () => {
         markTip: "Работает · шаг 3 из 5",
       },
       {
-        id: "answer-metrics",
-        title: "Метрики качества ответов",
-        when: "14:09",
-        mark: "unread",
-        markTip: "Новый ответ",
-      },
-      {
         id: "chapter-1",
         title: "Глава 1. Обзор литературы.md",
         when: "14:06",
@@ -247,6 +246,13 @@ describe("home feed", () => {
         when: "14:05",
         mark: null,
         markTip: null,
+      },
+      {
+        id: "chapter-plan",
+        title: "План глав",
+        when: "13:30",
+        mark: "unread",
+        markTip: "Новый ответ",
       },
     ]);
   });

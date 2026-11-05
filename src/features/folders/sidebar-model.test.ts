@@ -10,10 +10,10 @@ import {
   groupChats,
   INITIAL_PINNED_FOLDERS,
   LOOSE_FOLDER_ID,
+  paletteGroups,
   previewChats,
   SEARCH_EMPTY,
   SEARCH_EMPTY_IN_FOLDER,
-  searchHits,
   switcherGroups,
   toggleMember,
 } from "@/features/folders/sidebar-model";
@@ -38,15 +38,36 @@ describe("chatWhen", () => {
 });
 
 describe("previewChats", () => {
-  it("keeps a short list whole", () => {
+  it("shows the mock's seven chats split across the date groups", () => {
     const folder = FOLDER_TREE.folders[0];
     expect(folder).toBeDefined();
     const preview = previewChats(listFolderChats(folder!), false);
-    expect(preview.moreLabel).toBeNull();
-    expect(preview.visible[0]?.id).toBe("coursework-standard-live");
+    expect(preview.visible.map((chat) => chat.name)).toEqual([
+      "Применение RAG в высшем образовании",
+      "Идеи для методологии",
+      "Выбор темы",
+      "Литобзор по RAG в вузах",
+      "Нейросети в прогнозировании спроса",
+      "Метрики качества ответов",
+      "План эксперимента",
+    ]);
+    expect(preview.moreLabel).toMatch(/^Ещё /);
     expect(
       groupChats(preview.visible, now).map((group) => group.label)
-    ).toEqual(["Сегодня"]);
+    ).toEqual(["Сегодня", "Вчера", "На этой неделе", "Ранее"]);
+    expect(chatWhen("2026-10-11T10:00:00+03:00", now)).toBe("earlier");
+    expect(chatWhen("2026-10-10T10:00:00+03:00", now)).toBe("earlier");
+  });
+
+  it("moves a pinned chat into the pinned group", () => {
+    const chats = listFolderChats(FOLDER_TREE.folders[0]!);
+    const pinned = new Set(["topic-choice"]);
+    const preview = previewChats(chats, false, pinned);
+    expect(preview.visible[0]?.id).toBe("topic-choice");
+    expect(groupChats(preview.visible, now, pinned)[0]).toMatchObject({
+      label: "Закреплённые",
+      chats: [expect.objectContaining({ id: "topic-choice" })],
+    });
   });
 
   it("hides chats after the seventh and can show them again", () => {
@@ -119,6 +140,10 @@ describe("switcherGroups", () => {
       "ML-курсовая",
       "ВКР",
     ]);
+    expect(groups[2]?.items.map((item) => item.name)).toEqual([
+      "Статья в журнал",
+      "Английский B2",
+    ]);
     expect(groups[3]?.count).toBe(String(FOLDER_TREE.folders.length));
   });
 
@@ -131,26 +156,55 @@ describe("switcherGroups", () => {
   });
 });
 
-describe("searchHits", () => {
-  it("filters chats, documents and folders by name across the tree", () => {
-    const hits = searchHits(FOLDER_TREE, "обзор литературы");
+describe("paletteGroups", () => {
+  it("opens on recent chats in the folder and the command list", () => {
+    const groups = paletteGroups(FOLDER_TREE, "ml-coursework", "", true);
+    expect(groups.map((group) => group.title)).toEqual([
+      "Недавнее в папке",
+      "Команды",
+    ]);
     expect(
-      hits.chats.flatMap((hit) => (hit.kind === "chat" ? [hit.chat.name] : []))
-    ).toEqual([]);
+      groups[1]?.items.flatMap((item) =>
+        item.kind === "command" ? [item.name] : []
+      )
+    ).toEqual([
+      "Новый чат в папке",
+      "Сменить папку",
+      "Настройки папки",
+      "Свернуть боковую панель",
+      "Новая папка",
+    ]);
+  });
+
+  it("names recent chats without a folder chip differently", () => {
+    const groups = paletteGroups(FOLDER_TREE, "ml-coursework", "", false);
+    expect(groups[0]?.title).toBe("Недавнее");
+  });
+
+  it("finds the literature review chat and the chapter inside the folder", () => {
+    const groups = paletteGroups(
+      FOLDER_TREE,
+      "ml-coursework",
+      "обзор литературы",
+      true
+    );
+    expect(groups.map((group) => group.title)).toEqual(["Чаты", "Документы"]);
     expect(
-      hits.documents.flatMap((hit) =>
-        hit.kind === "document" ? [hit.document.name] : []
+      groups[0]?.items.flatMap((item) =>
+        item.kind === "chat" ? [item.name] : []
+      )
+    ).toEqual(["Обзор литературы по RAG"]);
+    expect(
+      groups[1]?.items.flatMap((item) =>
+        item.kind === "document" ? [item.name] : []
       )
     ).toEqual(["Глава 1. Обзор литературы"]);
-    expect(hits.folders).toEqual([]);
   });
 
   it("uses the artifact sentences when nothing matches", () => {
-    expect(searchHits(FOLDER_TREE, "нет такого")).toEqual({
-      chats: [],
-      documents: [],
-      folders: [],
-    });
+    expect(
+      paletteGroups(FOLDER_TREE, "ml-coursework", "нет такого", true)
+    ).toEqual([]);
     expect(SEARCH_EMPTY_IN_FOLDER).toContain("В этой папке ничего не нашлось");
     expect(SEARCH_EMPTY).toBe("Ничего не нашлось");
     expect(DOCUMENTS_EMPTY).toBe("Пока нет документов");

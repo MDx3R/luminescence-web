@@ -39,6 +39,37 @@ export const FOLDER_SEARCH_EMPTY = "Папок с таким названием 
 
 export const DOCUMENTS_EMPTY = "Пока нет документов";
 
+export const AGENTS_EMPTY = "Пока нет агентов";
+
+/** Ранг «Недавних» в переключателе, как `recent` в макете. Закреплённые сюда не попадают. */
+const RECENT_FOLDER_RANK: Record<string, number> = {
+  "ml-coursework": 1,
+  "journal-article": 2,
+  thesis: 3,
+  "english-b2": 4,
+};
+
+export const PALETTE_COMMANDS = [
+  { id: "new-chat", name: "Новый чат в папке", shortcut: "Ctrl + N" },
+  { id: "switch-folder", name: "Сменить папку", shortcut: "Ctrl + O" },
+  { id: "folder-settings", name: "Настройки папки", shortcut: "" },
+  { id: "collapse", name: "Свернуть боковую панель", shortcut: "Ctrl + \\" },
+  { id: "new-folder", name: "Новая папка", shortcut: "" },
+] as const;
+
+export type PaletteCommandId = (typeof PALETTE_COMMANDS)[number]["id"];
+
+export type PaletteItem =
+  | { kind: "chat"; id: string; name: string; where: string }
+  | { kind: "document"; id: string; name: string; where: string }
+  | { kind: "folder"; id: string; name: string }
+  | { kind: "command"; id: PaletteCommandId; name: string; shortcut: string };
+
+export type PaletteGroup = {
+  title: string;
+  items: PaletteItem[];
+};
+
 export type ChatWhen = "today" | "yesterday" | "week" | "earlier";
 
 const WHEN_LABEL: Record<ChatWhen, string> = {
@@ -89,15 +120,6 @@ export type ChatGroup = {
   chats: ChatEntry[];
 };
 
-export type SearchHit =
-  | { kind: "chat"; chat: ChatEntry; where: string }
-  | {
-      kind: "document";
-      document: FolderEntry & { kind: "document" };
-      where: string;
-    }
-  | { kind: "folder"; folder: Folder };
-
 /** Плитка папки: буква и пара токенов. Неизвестная папка — нейтральная. */
 export function folderTile(folder: { id: string; name: string }): {
   initial: string;
@@ -108,7 +130,8 @@ export function folderTile(folder: { id: string; name: string }): {
     thesis: "bg-warning-soft text-warning-foreground",
     "journal-article": "bg-success-soft text-success",
     diploma: "bg-hover text-muted-foreground",
-    "english-b2": "bg-danger-soft text-danger-icon",
+    // В макете нет токена на эту пару: заливка #FDE8E4, буква #B4432C.
+    "english-b2": "bg-[#FDE8E4] text-[#B4432C]",
   };
   const initial = folder.name.trim().charAt(0).toLocaleUpperCase("ru") || "·";
   return {
@@ -177,37 +200,46 @@ export function otherFoldersNeedAttention(
   return count;
 }
 
-function byActivity(a: ChatEntry, b: ChatEntry): number {
-  return (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? "");
-}
-
 /**
- * Семь самых свежих чатов. moreLabel — «Ещё N» или «Свернуть»,
- * если список длиннее.
+ * Семь первых чатов в порядке папки. Закреплённые поднимаются наверх,
+ * не меняя порядок остальных. moreLabel — «Ещё N» или «Свернуть».
  */
 export function previewChats(
   chats: readonly ChatEntry[],
-  showAll: boolean
+  showAll: boolean,
+  pinnedIds: ReadonlySet<string> = new Set()
 ): { visible: ChatEntry[]; moreLabel: string | null } {
-  const sorted = [...chats].sort(byActivity);
-  if (sorted.length <= CHAT_PREVIEW)
-    return { visible: sorted, moreLabel: null };
-  if (showAll) return { visible: sorted, moreLabel: "Свернуть" };
-  const hidden = sorted.length - CHAT_PREVIEW;
+  const ordered = [
+    ...chats.filter((chat) => pinnedIds.has(chat.id)),
+    ...chats.filter((chat) => !pinnedIds.has(chat.id)),
+  ];
+  if (ordered.length <= CHAT_PREVIEW)
+    return { visible: ordered, moreLabel: null };
+  if (showAll) return { visible: ordered, moreLabel: "Свернуть" };
+  const hidden = ordered.length - CHAT_PREVIEW;
   return {
-    visible: sorted.slice(0, CHAT_PREVIEW),
+    visible: ordered.slice(0, CHAT_PREVIEW),
     moreLabel: `Ещё ${hidden}`,
   };
 }
 
+/** Группы видимых чатов. Закреплённые — отдельная группа над датами. */
 export function groupChats(
   chats: readonly ChatEntry[],
-  now: string
+  now: string,
+  pinnedIds: ReadonlySet<string> = new Set()
 ): ChatGroup[] {
-  return WHEN_ORDER.map((when) => ({
+  const pinned = chats.filter((chat) => pinnedIds.has(chat.id));
+  const dated = WHEN_ORDER.map((when) => ({
     label: WHEN_LABEL[when],
-    chats: chats.filter((chat) => chatWhen(chat.lastActivityAt, now) === when),
+    chats: chats.filter(
+      (chat) =>
+        !pinnedIds.has(chat.id) && chatWhen(chat.lastActivityAt, now) === when
+    ),
   })).filter((group) => group.chats.length > 0);
+  return pinned.length
+    ? [{ label: "Закреплённые", chats: pinned }, ...dated]
+    : dated;
 }
 
 export function filterByName<T extends { name: string }>(
@@ -294,22 +326,11 @@ export function switcherGroups(
   const pinned = folders.filter((item) => pinnedIds.has(item.id));
   const rest = folders.filter((item) => !pinnedIds.has(item.id));
   const recent = rest
-    .map((item) => {
-      const folder = tree.folders.find((candidate) => candidate.id === item.id);
-      const latest = folder
-        ? listFolderChats(folder).reduce(
-            (stamp, chat) =>
-              (chat.lastActivityAt ?? "") > stamp
-                ? (chat.lastActivityAt ?? "")
-                : stamp,
-            ""
-          )
-        : "";
-      return { item, latest };
-    })
-    .filter((entry) => entry.latest)
-    .sort((a, b) => b.latest.localeCompare(a.latest))
-    .map((entry) => entry.item);
+    .filter((item) => RECENT_FOLDER_RANK[item.id] !== undefined)
+    .sort(
+      (a, b) =>
+        (RECENT_FOLDER_RANK[a.id] ?? 0) - (RECENT_FOLDER_RANK[b.id] ?? 0)
+    );
   const recentIds = new Set(recent.map((item) => item.id));
   const remaining = rest
     .filter((item) => !recentIds.has(item.id))
@@ -322,41 +343,119 @@ export function switcherGroups(
   ].filter((group) => group.items.length > 0);
 }
 
-/** Поиск по всем папкам: чаты, документы и сами папки. */
-export function searchHits(
-  tree: FolderTree,
-  query: string
-): {
-  chats: SearchHit[];
-  documents: SearchHit[];
-  folders: SearchHit[];
-} {
+type LocatedChat = { id: string; name: string; where: string };
+type LocatedDocument = { id: string; name: string; where: string };
+
+function chatsIn(tree: FolderTree, folderId: string): LocatedChat[] {
+  if (folderId === LOOSE_FOLDER_ID) {
+    return tree.looseChats.map((chat) => ({
+      id: chat.id,
+      name: chat.name,
+      where: LOOSE_FOLDER_NAME,
+    }));
+  }
+  const folder = tree.folders.find((item) => item.id === folderId);
+  if (!folder) return [];
+  return listFolderChats(folder).map((chat) => ({
+    id: chat.id,
+    name: chat.name,
+    where: folder.name,
+  }));
+}
+
+function allChats(tree: FolderTree): LocatedChat[] {
+  return [
+    ...chatsIn(tree, LOOSE_FOLDER_ID),
+    ...tree.folders.flatMap((folder) => chatsIn(tree, folder.id)),
+  ];
+}
+
+function documentsIn(tree: FolderTree, folderId: string): LocatedDocument[] {
+  const folders =
+    folderId === LOOSE_FOLDER_ID
+      ? []
+      : tree.folders.filter((folder) => folder.id === folderId);
+  return folders.flatMap((folder) =>
+    listFolderDocuments(folder).map((document) => ({
+      id: document.id,
+      name: document.name,
+      where: folder.name,
+    }))
+  );
+}
+
+function commandItems(query: string): PaletteItem[] {
   const normalized = query.trim().toLocaleLowerCase("ru");
-  const chats: SearchHit[] = [];
-  const documents: SearchHit[] = [];
-  const folders: SearchHit[] = [];
-  if (!normalized) return { chats, documents, folders };
-  for (const folder of tree.folders) {
-    if (includesName(folder.name, normalized)) {
-      folders.push({ kind: "folder", folder });
-    }
-    for (const chat of listFolderChats(folder)) {
-      if (includesName(chat.name, normalized)) {
-        chats.push({ kind: "chat", chat, where: folder.name });
-      }
-    }
-    for (const document of listFolderDocuments(folder)) {
-      if (includesName(document.name, normalized)) {
-        documents.push({ kind: "document", document, where: folder.name });
-      }
-    }
+  return PALETTE_COMMANDS.filter(
+    (command) => !normalized || includesName(command.name, normalized)
+  ).map((command) => ({
+    kind: "command",
+    id: command.id,
+    name: command.name,
+    shortcut: command.shortcut,
+  }));
+}
+
+/**
+ * Командная палитра. Пустой запрос — недавние чаты области и команды.
+ * С текстом — чаты, документы, папки (только без чипа) и команды.
+ * Список папки под диалогом эта функция не фильтрует.
+ */
+export function paletteGroups(
+  tree: FolderTree,
+  folderId: string,
+  query: string,
+  scoped: boolean
+): PaletteGroup[] {
+  const normalized = query.trim().toLocaleLowerCase("ru");
+  const commands = commandItems(normalized);
+  if (!normalized) {
+    const recent = (scoped ? chatsIn(tree, folderId) : allChats(tree)).slice(
+      0,
+      5
+    );
+    return [
+      {
+        title: scoped ? "Недавнее в папке" : "Недавнее",
+        items: recent.map((chat) => ({ kind: "chat" as const, ...chat })),
+      },
+      { title: "Команды", items: commands },
+    ].filter((group) => group.items.length > 0);
   }
-  for (const chat of tree.looseChats) {
-    if (includesName(chat.name, normalized)) {
-      chats.push({ kind: "chat", chat, where: LOOSE_FOLDER_NAME });
-    }
-  }
-  return { chats, documents, folders };
+  const chats = (scoped ? chatsIn(tree, folderId) : allChats(tree)).filter(
+    (chat) => includesName(chat.name, normalized)
+  );
+  const documents = (
+    scoped
+      ? documentsIn(tree, folderId)
+      : tree.folders.flatMap((folder) => documentsIn(tree, folder.id))
+  ).filter((document) => includesName(document.name, normalized));
+  const folders = scoped
+    ? []
+    : tree.folders.filter((folder) => includesName(folder.name, normalized));
+  return [
+    {
+      title: "Чаты",
+      items: chats
+        .slice(0, 6)
+        .map((chat) => ({ kind: "chat" as const, ...chat })),
+    },
+    {
+      title: "Документы",
+      items: documents
+        .slice(0, 4)
+        .map((document) => ({ kind: "document" as const, ...document })),
+    },
+    {
+      title: "Папки",
+      items: folders.slice(0, 3).map((folder) => ({
+        kind: "folder" as const,
+        id: folder.id,
+        name: folder.name,
+      })),
+    },
+    { title: "Команды", items: commands },
+  ].filter((group) => group.items.length > 0);
 }
 
 export function entryFolderName(tree: FolderTree, entryId: string): string {
