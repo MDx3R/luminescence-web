@@ -9,16 +9,6 @@ export const FOLDER_TREE: FolderTree = {
       entries: [
         {
           kind: "chat",
-          id: "rag-in-higher-education",
-          name: "Применение RAG в высшем образовании",
-          startedFromGraph: true,
-          status: "running",
-          statusReason:
-            "2 агента параллельно: Аналитик практик вузов, Нормоконтролёр",
-          lastActivityAt: "2026-10-25T14:04:00+03:00",
-        },
-        {
-          kind: "chat",
           id: "methodology-ideas",
           name: "Идеи для методологии",
           status: "running",
@@ -30,20 +20,6 @@ export const FOLDER_TREE: FolderTree = {
           name: "Выбор темы",
           status: "unread",
           lastActivityAt: "2026-10-25T13:45:00+03:00",
-        },
-        {
-          kind: "chat",
-          id: "demand-forecasting",
-          name: "Нейросети в прогнозировании спроса",
-          startedFromGraph: true,
-          lastActivityAt: "2026-10-21T18:00:00+03:00",
-        },
-        {
-          kind: "chat",
-          id: "rag-literature-review",
-          name: "Литобзор по RAG в вузах",
-          startedFromGraph: true,
-          lastActivityAt: "2026-10-02T12:00:00+03:00",
         },
         {
           kind: "folder",
@@ -128,28 +104,10 @@ export const FOLDER_TREE: FolderTree = {
       entries: [
         {
           kind: "chat",
-          id: "it-graduates-market",
-          name: "Рынок труда выпускников ИТ",
-          startedFromGraph: true,
-          status: "error",
-          statusReason: "Исследователь не смог подключиться к «Росстат»",
-          lastActivityAt: "2026-10-25T13:40:00+03:00",
-        },
-        {
-          kind: "chat",
           id: "chapter-plan",
           name: "План глав",
           status: "unread",
           lastActivityAt: "2026-10-25T13:30:00+03:00",
-        },
-        {
-          kind: "chat",
-          id: "logistics-digital-twins",
-          name: "Цифровые двойники в логистике",
-          startedFromGraph: true,
-          status: "paused",
-          statusReason: "пауза на шаге «Писатель»",
-          lastActivityAt: "2026-10-25T09:10:00+03:00",
         },
         {
           kind: "document",
@@ -165,13 +123,6 @@ export const FOLDER_TREE: FolderTree = {
       name: "Статья в журнал",
       entries: [
         { kind: "chat", id: "imrad-structure", name: "Структура IMRaD" },
-        {
-          kind: "chat",
-          id: "generative-ethics",
-          name: "Этика генеративных моделей",
-          startedFromGraph: true,
-          lastActivityAt: "2026-10-11T16:00:00+03:00",
-        },
         {
           kind: "document",
           id: "article-draft",

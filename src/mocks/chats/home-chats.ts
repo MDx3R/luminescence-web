@@ -11,6 +11,32 @@ const LIBRARY: SourceSelection = {
 /** Чаты, которые главная показывает в «Ждёт вас» и «Недавнем». */
 export const HOME_CHATS: ChatTranscript[] = [
   {
+    chatId: "coursework-standard-live",
+    presetId: "universal-assistant",
+    sources: LIBRARY,
+    attachedSourceIds: [],
+    messages: [
+      {
+        role: "user",
+        id: "coursework-live-ask",
+        text: "Продолжи курсовую по текущему плану.",
+      },
+    ],
+  },
+  {
+    chatId: "coursework-plan-wait",
+    presetId: "universal-assistant",
+    sources: LIBRARY,
+    attachedSourceIds: [],
+    messages: [
+      {
+        role: "user",
+        id: "coursework-plan-ask",
+        text: "Подтверди план обзора, когда он будет готов.",
+      },
+    ],
+  },
+  {
     chatId: "answer-metrics",
     presetId: "universal-assistant",
     sources: LIBRARY,

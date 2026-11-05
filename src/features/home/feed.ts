@@ -5,10 +5,10 @@ import {
   listChats,
   listDocuments,
 } from "@/features/folders/tree";
-import type { GraphChat } from "@/features/graphs/model";
 import {
   NO_FOLDER_NAME,
   RECENT_LIMIT,
+  type HomeRun,
   type NamedGraph,
   type RecentItem,
   type RecentMark,
@@ -114,7 +114,7 @@ function byRecent(a: string | undefined, b: string | undefined): number {
 
 function graphOf(
   chatId: string,
-  graphChats: GraphChat[],
+  graphChats: HomeRun[],
   graphs: NamedGraph[]
 ): { name: string | null; progress: number; stepLabel: string | null } | null {
   const link = graphChats.find((chat) => chat.chatId === chatId);
@@ -129,7 +129,7 @@ function graphOf(
 /** Запуск подписывается именем графа, обычный чат — своим. */
 function waitTitle(
   chat: ChatEntry,
-  graphChats: GraphChat[],
+  graphChats: HomeRun[],
   graphs: NamedGraph[]
 ): string {
   if (!chat.startedFromGraph) return chat.name;
@@ -143,7 +143,7 @@ function waitTitle(
  */
 export function listWaiting(
   tree: FolderTree,
-  graphChats: GraphChat[],
+  graphChats: HomeRun[],
   graphs: NamedGraph[]
 ): WaitItem[] {
   return listChats(tree)
@@ -180,7 +180,7 @@ function recentMark(chat: ChatEntry): RecentMark | null {
  */
 export function listRecent(
   tree: FolderTree,
-  graphChats: GraphChat[],
+  graphChats: HomeRun[],
   graphs: NamedGraph[],
   now: string,
   limit = RECENT_LIMIT

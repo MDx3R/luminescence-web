@@ -15,9 +15,9 @@ describe("parseScreen", () => {
       screen: "chat",
       id: "topic-choice",
     });
-    expect(parseScreen("/graphs/essay")).toEqual({
-      screen: "graph",
-      id: "essay",
+    expect(parseScreen("/documents/chapter-1")).toEqual({
+      screen: "document",
+      id: "chapter-1",
     });
   });
 

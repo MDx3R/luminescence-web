@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { folderQueries } from "@/features/folders/api";
-import { graphQueries } from "@/features/graphs/api";
 import { homeQueries } from "@/features/home/api";
 import { HomeComposer } from "@/features/home/components/home-composer";
 import {
@@ -18,17 +17,16 @@ import { HOME_NEWS } from "@/features/home/model";
 import { dismissHomeNews, isHomeNewsDismissed } from "@/features/home/news";
 import { getNow } from "@/lib/clock";
 import { DEMO_ACCOUNT } from "@/mocks/account";
+import { HOME_RUN_GRAPHS } from "@/mocks/home-runs";
 
 /** Главная: приветствие, новое сообщение, что ждёт и немного недавнего. */
 export function HomeScreen() {
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
-  const { data: graphs } = useSuspenseQuery(graphQueries.list());
-  const { data: graphChats } = useSuspenseQuery(homeQueries.graphChats());
+  const { data: runs } = useSuspenseQuery(homeQueries.runs());
   const [newsVisible, setNewsVisible] = useState(() => !isHomeNewsDismissed());
   const now = getNow();
-  const named = graphs.map((graph) => ({ id: graph.id, name: graph.name }));
-  const waiting = listWaiting(tree, graphChats, named);
-  const recent = listRecent(tree, graphChats, named, now);
+  const waiting = listWaiting(tree, runs, HOME_RUN_GRAPHS);
+  const recent = listRecent(tree, runs, HOME_RUN_GRAPHS, now);
 
   return (
     <div className="h-full overflow-y-auto bg-background">

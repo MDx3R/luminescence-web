@@ -5,8 +5,6 @@ import {
 } from "@tanstack/react-query";
 
 import { folderQueries } from "@/features/folders/api";
-import { componentCatalogQuery } from "@/features/graph-editor/api";
-import { graphQueries } from "@/features/graphs/api";
 import { presetQueries } from "@/features/presets/api";
 import { sourceQueries } from "@/features/sources/api";
 import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
@@ -21,12 +19,10 @@ async function prefetchSidebar(): Promise<DehydratedState> {
   const queryClient = makeQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(folderQueries.tree()),
-    queryClient.prefetchQuery(graphQueries.list()),
     queryClient.prefetchQuery(presetQueries.list()),
     queryClient.prefetchQuery(sourceQueries.list()),
     queryClient.prefetchQuery(sourceQueries.scopes()),
     queryClient.prefetchQuery(sourceQueries.tags()),
-    queryClient.prefetchQuery(componentCatalogQuery()),
   ]);
   return dehydrate(queryClient);
 }

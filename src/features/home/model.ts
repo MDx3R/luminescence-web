@@ -52,8 +52,18 @@ export type RecentItem = {
   markTip: string | null;
 };
 
-/** Имя графа для подписи запуска. */
+/** Имя запуска для подписи строки на главной. */
 export type NamedGraph = {
   id: string;
   name: string;
+};
+
+/** Ход запуска, который главная показывает вместо имени чата. */
+export type HomeRun = {
+  chatId: string;
+  graphId: string;
+  /** Доля пройденного, 0–100. */
+  progress: number;
+  /** Ход словами, если известен шаг: «шаг 3 из 5». */
+  stepLabel?: string;
 };

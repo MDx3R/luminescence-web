@@ -1,19 +1,19 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import type { GraphChat } from "@/features/graphs/model";
-import { GRAPH_CHATS } from "@/mocks/graphs";
+import type { HomeRun } from "@/features/home/model";
+import { HOME_RUNS } from "@/mocks/home-runs";
 import { respond } from "@/mocks/respond";
 
-/** Запуски графов: прогресс и имя графа для строк главной. */
-export function fetchHomeGraphChats(): Promise<GraphChat[]> {
-  return respond(GRAPH_CHATS);
+/** Запуски для строк главной: прогресс и подпись шага. */
+export function fetchHomeRuns(): Promise<HomeRun[]> {
+  return respond(HOME_RUNS);
 }
 
 export const homeQueries = {
   all: () => ["home"] as const,
-  graphChats: () =>
+  runs: () =>
     queryOptions({
-      queryKey: [...homeQueries.all(), "graph-chats"],
-      queryFn: fetchHomeGraphChats,
+      queryKey: [...homeQueries.all(), "runs"],
+      queryFn: fetchHomeRuns,
     }),
 };

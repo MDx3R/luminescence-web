@@ -5,12 +5,10 @@ import { useState } from "react";
 
 import { ChipRadioGroup } from "@/components/ui/chip-radio-group";
 import { IconButton } from "@/components/ui/icon-button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import {
   categoryChips,
-  countCatalog,
-  filterCatalog,
+  filterPresets,
   itemKey,
 } from "@/features/library/catalog";
 import { LibraryCard } from "@/features/library/components/library-card";
@@ -19,7 +17,6 @@ import { useItemActions, useLibraryCatalogs } from "@/features/library/hooks";
 import {
   LIBRARY_SOURCE_LABEL,
   type LibrarySource,
-  type LibraryType,
   isLibrarySource,
 } from "@/features/library/model";
 import type { PresetCategory } from "@/features/presets/model";
@@ -31,38 +28,22 @@ const SOURCES = [
   "public",
 ] as const satisfies readonly LibrarySource[];
 
-const TYPE_LABELS: Record<LibraryType, string> = {
-  all: "Все",
-  graphs: "Агенты",
-  presets: "Пресеты",
-};
-
-const NEW_ITEM_LABEL: Record<LibraryType, string> = {
-  all: "Создать агента или пресет",
-  graphs: "Новый агент",
-  presets: "Новый пресет",
-};
-
 /** «Все категории» в фильтре: у категорий пресетов нет такого значения. */
 const ALL_CATEGORIES = "all";
 
-/** Экран S1: агенты и пресеты — ваши, шаблоны и опубликованные людьми. */
+/** Экран S1: пресеты — ваши, шаблоны и опубликованные людьми. */
 export function LibraryScreen() {
   const catalogs = useLibraryCatalogs();
   const openCreate = useCreateDialogStore((state) => state.openCreate);
   const [source, setSource] = useState<LibrarySource>("templates");
-  const [type, setType] = useState<LibraryType>("all");
   const [category, setCategory] = useState<PresetCategory | null>(null);
   const [viewingKey, setViewingKey] = useState<string | null>(null);
   const actionsFor = useItemActions();
 
   const catalog = catalogs[source];
-  const items = filterCatalog(catalog, type, category);
-  const counts = countCatalog(catalog);
+  const items = filterPresets(catalog.presets, category);
   // Карточка остаётся открытой, пока она есть в разделе: например, после публикации.
-  const viewing = [...catalog.graphs, ...catalog.presets].find(
-    (item) => itemKey(item) === viewingKey
-  );
+  const viewing = catalog.presets.find((item) => itemKey(item) === viewingKey);
 
   return (
     <Tabs
@@ -83,47 +64,28 @@ export function LibraryScreen() {
         </TabsList>
         <div className="flex-1" />
         <IconButton
-          label={NEW_ITEM_LABEL[type]}
+          label="Новый пресет"
           tooltipAlign="end"
-          onClick={() =>
-            openCreate(type === "presets" ? "preset" : "graph", type === "all")
-          }
+          onClick={openCreate}
         >
           <Plus />
         </IconButton>
       </header>
       <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
-        <SegmentedControl
-          label="Тип"
-          options={(["all", "graphs", "presets"] as const).map((value) => ({
-            value,
-            label: TYPE_LABELS[value],
-            count: counts[value],
-          }))}
-          value={type}
-          onValueChange={setType}
-          size="md"
-          className="inline-flex rounded-lg"
+        <ChipRadioGroup
+          label="Категория пресета"
+          options={[
+            { value: ALL_CATEGORIES, label: "Все категории" },
+            ...categoryChips(catalog.presets, category).map((chip) => ({
+              value: chip.category,
+              label: `${chip.category} · ${chip.count}`,
+            })),
+          ]}
+          value={category ?? ALL_CATEGORIES}
+          onValueChange={(next) =>
+            setCategory(next === ALL_CATEGORIES ? null : next)
+          }
         />
-        {type === "presets" && (
-          <>
-            <span aria-hidden className="h-[18px] w-px bg-border-strong" />
-            <ChipRadioGroup
-              label="Категория пресета"
-              options={[
-                { value: ALL_CATEGORIES, label: "Все категории" },
-                ...categoryChips(catalog.presets, category).map((chip) => ({
-                  value: chip.category,
-                  label: `${chip.category} · ${chip.count}`,
-                })),
-              ]}
-              value={category ?? ALL_CATEGORIES}
-              onValueChange={(next) =>
-                setCategory(next === ALL_CATEGORIES ? null : next)
-              }
-            />
-          </>
-        )}
       </div>
       <TabsPanel value={source}>
         {items.length > 0 ? (

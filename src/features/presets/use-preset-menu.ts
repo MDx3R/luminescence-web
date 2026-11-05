@@ -86,7 +86,7 @@ export function usePresetMenu(preset: Preset): ContextMenuEntry[] {
         if (panels.editingId === preset.id) panels.closePreset();
         removeWithUndo({
           remove: () => removePreset(preset.id),
-          message: `Пресет «${preset.name}» удалён · агенты, созданные из него, не меняются`,
+          message: `Пресет «${preset.name}» удалён`,
         });
       },
     },

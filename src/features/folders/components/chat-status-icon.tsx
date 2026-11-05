@@ -20,13 +20,6 @@ function StatusGlyph({ status }: { status: ChatStatus }) {
       return (
         <span className="size-[7px] rounded-full bg-warning shadow-[0_0_0_2.5px_var(--color-warning-soft)]" />
       );
-    case "paused":
-      return (
-        <svg viewBox="0 0 24 24" className="size-2.5 fill-subtle-foreground">
-          <rect x="5" y="4" width="5" height="16" rx="1" />
-          <rect x="14" y="4" width="5" height="16" rx="1" />
-        </svg>
-      );
     case "error":
       return (
         <svg viewBox="0 0 24 24" fill="none" className="size-3">

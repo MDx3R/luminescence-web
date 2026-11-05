@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { FolderTree } from "@/features/folders/model";
-import type { GraphChat } from "@/features/graphs/model";
 import {
   canSend,
   formatRecentWhen,
@@ -9,9 +8,10 @@ import {
   listRecent,
   listWaiting,
 } from "@/features/home/feed";
+import type { HomeRun } from "@/features/home/model";
 import { DEMO_NOW } from "@/lib/clock";
 import { FOLDER_TREE } from "@/mocks/folders";
-import { GRAPH_CHATS, GRAPHS } from "@/mocks/graphs";
+import { HOME_RUN_GRAPHS, HOME_RUNS } from "@/mocks/home-runs";
 
 const NOW = "2026-10-25T14:10:00+03:00";
 
@@ -74,24 +74,16 @@ const tree: FolderTree = {
   ],
 };
 
-const graphChats: GraphChat[] = [
+const graphChats: HomeRun[] = [
   {
     chatId: "run",
     graphId: "g1",
-    version: 1,
     progress: 40,
-    tokens: 1,
-    costRub: 1,
-    outcome: "",
   },
   {
     chatId: "wait",
     graphId: "g1",
-    version: 1,
     progress: 10,
-    tokens: 1,
-    costRub: 1,
-    outcome: "",
   },
 ];
 
@@ -196,9 +188,8 @@ describe("home feed", () => {
   });
 
   it("builds the demo home from the mocks", () => {
-    const graphs = GRAPHS.map((graph) => ({ id: graph.id, name: graph.name }));
     expect(
-      listWaiting(FOLDER_TREE, GRAPH_CHATS, graphs).map((item) => ({
+      listWaiting(FOLDER_TREE, HOME_RUNS, HOME_RUN_GRAPHS).map((item) => ({
         id: item.id,
         title: item.title,
         detail: item.detail,
@@ -219,13 +210,15 @@ describe("home feed", () => {
       },
     ]);
     expect(
-      listRecent(FOLDER_TREE, GRAPH_CHATS, graphs, DEMO_NOW).map((item) => ({
-        id: item.id,
-        title: item.title,
-        when: item.when,
-        mark: item.mark,
-        markTip: item.markTip,
-      }))
+      listRecent(FOLDER_TREE, HOME_RUNS, HOME_RUN_GRAPHS, DEMO_NOW).map(
+        (item) => ({
+          id: item.id,
+          title: item.title,
+          when: item.when,
+          mark: item.mark,
+          markTip: item.markTip,
+        })
+      )
     ).toEqual([
       {
         id: "coursework-standard-live",

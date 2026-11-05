@@ -3,20 +3,18 @@ import type { Route } from "next";
 /** Ссылки на экраны; шаблоны путей проверяет typedRoutes. */
 export const routes = {
   home: "/" as const satisfies Route,
-  graph: (id: string): Route<`/graphs/${string}`> => `/graphs/${id}`,
   chat: (id: string): Route<`/chats/${string}`> => `/chats/${id}`,
   document: (id: string): Route<`/documents/${string}`> => `/documents/${id}`,
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
   library: "/library" as const satisfies Route,
 };
 
-/** Адрес экрана сущности: графа, чата, документа или источника. */
+/** Адрес экрана сущности: чата, документа или источника. */
 export type ScreenHref = ReturnType<
-  (typeof routes)["graph" | "chat" | "document" | "source"]
+  (typeof routes)["chat" | "document" | "source"]
 >;
 
 const SCREEN_BY_SEGMENT = {
-  graphs: "graph",
   chats: "chat",
   documents: "document",
   sources: "source",
@@ -40,10 +38,6 @@ export function parseScreen(pathname: string): ScreenRef | null {
     return null;
   }
   return { screen: SCREEN_BY_SEGMENT[segment], id: decodeURIComponent(id) };
-}
-
-export function isGraphEditorPath(pathname: string): boolean {
-  return pathname.startsWith("/graphs/");
 }
 
 export function isHomePath(pathname: string): boolean {

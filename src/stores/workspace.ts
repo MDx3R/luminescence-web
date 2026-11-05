@@ -2,8 +2,7 @@ import type { Route } from "next";
 import { create } from "zustand";
 
 /** Разделы левого сайдбара. Библиотека — отдельный экран, а не раздел. */
-export type SidebarSection =
-  "folders" | "graphs" | "presets" | "sources" | "palette";
+export type SidebarSection = "folders" | "presets" | "sources";
 
 type WorkspaceState = {
   sidebarSection: SidebarSection;
@@ -16,7 +15,7 @@ type WorkspaceState = {
 };
 
 export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
-  sidebarSection: "palette",
+  sidebarSection: "folders",
   sidebarOpen: false,
   lastWorkspacePath: "/",
   openSection: (section) => set({ sidebarSection: section, sidebarOpen: true }),

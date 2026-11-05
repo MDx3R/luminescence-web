@@ -5,10 +5,7 @@ import { HOME_CHATS } from "@/mocks/chats/home-chats";
 import { LOOSE_CHATS } from "@/mocks/chats/loose-chats";
 import { PRESETS } from "@/mocks/presets";
 
-/**
- * Переписка демо-чатов. Чаты, начатые с графа, ведёт оркестратор: их
- * сценарии — в mocks/runs.
- */
+/** Переписка демо-чатов. */
 export const CHAT_TRANSCRIPTS: ChatTranscript[] = [
   BIBLIOGRAPHY_CHAT,
   ...FOLDER_CHATS,

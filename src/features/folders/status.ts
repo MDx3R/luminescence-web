@@ -5,7 +5,6 @@ const STATUS_LABEL: Record<ChatStatus, string> = {
   running: "Работает",
   unread: "Новый ответ",
   waiting: "Ждёт вас",
-  paused: "Пауза",
   error: "Ошибка",
 };
 

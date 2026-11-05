@@ -1,29 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { Folder, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 
-import {
-  GraphIcon,
-  LibraryIcon,
-  PaletteIcon,
-  PresetIcon,
-  SourcesIcon,
-} from "@/components/icons";
+import { LibraryIcon, PresetIcon, SourcesIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
-import { IndicatorDot } from "@/components/ui/indicator-dot";
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
-import { graphQueries } from "@/features/graphs/api";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
-import {
-  isGraphEditorPath,
-  isHomePath,
-  isLibraryPath,
-  routes,
-} from "@/lib/routes";
+import { isHomePath, isLibraryPath, routes } from "@/lib/routes";
 import { DEMO_ACCOUNT } from "@/mocks/account";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
@@ -31,13 +17,10 @@ type SectionItem = {
   section: SidebarSection;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
-  /** Янтарная точка: в разделе что-то ждёт человека. */
-  badge?: boolean;
 };
 
 const PRIMARY_SECTIONS: SectionItem[] = [
   { section: "folders", label: "Папки и чаты", icon: Folder },
-  { section: "graphs", label: "Мои агенты", icon: GraphIcon },
   { section: "presets", label: "Пресеты ассистентов", icon: PresetIcon },
 ];
 
@@ -45,12 +28,6 @@ const SOURCES_SECTION: SectionItem = {
   section: "sources",
   label: "Источники",
   icon: SourcesIcon,
-};
-
-const PALETTE_SECTION: SectionItem = {
-  section: "palette",
-  label: "Компоненты графа",
-  icon: PaletteIcon,
 };
 
 const barClassName =
@@ -65,9 +42,7 @@ export function ActivityBarPlaceholder() {
 export function ActivityBar() {
   const pathname = usePathname();
   const inLibrary = isLibraryPath(pathname);
-  const inEditor = isGraphEditorPath(pathname);
   const onHome = isHomePath(pathname);
-  const hasWaitingRuns = useHasWaitingRuns();
 
   return (
     <nav aria-label="Основные разделы" className={barClassName}>
@@ -87,18 +62,11 @@ export function ActivityBar() {
         />
       </IconButton>
       {PRIMARY_SECTIONS.map((item) => (
-        <SectionButton
-          key={item.section}
-          item={
-            item.section === "graphs"
-              ? { ...item, badge: hasWaitingRuns }
-              : item
-          }
-        />
+        <SectionButton key={item.section} item={item} />
       ))}
       <IconButton
         size="lg"
-        label="Библиотека агентов и пресетов"
+        label="Библиотека пресетов"
         tooltipSide="right"
         active={inLibrary}
         aria-current={inLibrary ? "page" : undefined}
@@ -107,12 +75,6 @@ export function ActivityBar() {
         <LibraryIcon />
       </IconButton>
       <SectionButton item={SOURCES_SECTION} />
-      {inEditor && (
-        <>
-          <span aria-hidden className="my-1.5 h-px w-[22px] bg-input" />
-          <SectionButton item={PALETTE_SECTION} />
-        </>
-      )}
       <div className="flex-1" />
       <IconButton size="lg" label="Настройки" tooltipSide="right">
         <Settings />
@@ -199,13 +161,6 @@ function SectionButton({ item }: { item: SectionItem }) {
       onClick={handleClick}
     >
       <Icon />
-      {item.badge && <IndicatorDot ring="chrome" />}
     </IconButton>
   );
-}
-
-/** Есть запуск графа, который ждёт решения человека. */
-function useHasWaitingRuns(): boolean {
-  const { data } = useQuery(graphQueries.list());
-  return data?.some((graph) => graph.runs.waiting > 0) ?? false;
 }

@@ -6,7 +6,6 @@ import {
 import { Suspense } from "react";
 
 import { folderQueries } from "@/features/folders/api";
-import { graphQueries } from "@/features/graphs/api";
 import { homeQueries } from "@/features/home/api";
 import { HomeScreen } from "@/features/home/components/home-screen";
 import { presetQueries } from "@/features/presets/api";
@@ -18,9 +17,8 @@ async function prefetchHome(): Promise<DehydratedState> {
   const queryClient = makeQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(folderQueries.tree()),
-    queryClient.prefetchQuery(graphQueries.list()),
     queryClient.prefetchQuery(presetQueries.list()),
-    queryClient.prefetchQuery(homeQueries.graphChats()),
+    queryClient.prefetchQuery(homeQueries.runs()),
   ]);
   return dehydrate(queryClient);
 }

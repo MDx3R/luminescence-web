@@ -1,16 +1,19 @@
 import type { SourceSelection } from "@/features/sources/model";
 
 /**
- * Статусы чатов в дереве: работает, новый ответ, ждёт вас (HILT или вопрос
- * агента), пауза, ошибка. Тихий чат статуса не имеет.
+ * Статусы чата в дереве: работает, новый ответ, ждёт человека или ошибка.
+ * Тихий чат статуса не имеет.
  */
-export type ChatStatus = "running" | "unread" | "waiting" | "paused" | "error";
+export type ChatStatus = "running" | "unread" | "waiting" | "error";
 
 export type ChatEntry = {
   kind: "chat";
   id: string;
   name: string;
-  /** Чат, начатый с графа, ведёт оркестратор. */
+  /**
+   * Строка главной подписывается именем запуска, а не чата.
+   * Редактора графа больше нет: это только пометка в дереве.
+   */
   startedFromGraph?: boolean;
   /** Время последнего события в чате, ISO 8601; у нового чата его нет. */
   lastActivityAt?: string;
