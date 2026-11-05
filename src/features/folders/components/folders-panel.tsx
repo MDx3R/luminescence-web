@@ -16,10 +16,14 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   type ReactElement,
   type ReactNode,
+  type RefObject,
   Suspense,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { NodePropertiesIcon, SourcesIcon } from "@/components/icons";
 import { useRenameField } from "@/components/sidebar/rename-field";
@@ -150,12 +154,15 @@ export function FoldersPanel() {
   );
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const switcherAnchorRef = useRef<HTMLButtonElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scoped, setScoped] = useState(true);
   const [autoComplete, setAutoComplete] = useState<
     Readonly<Record<string, boolean>>
   >({});
+  // У «Без папки» нет настроек: окно закрывается, кнопка не рисуется.
+  if (loose && settingsOpen) setSettingsOpen(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -221,6 +228,7 @@ export function FoldersPanel() {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative z-30 flex h-12 shrink-0 items-center gap-0.5 px-2">
         <button
+          ref={switcherAnchorRef}
           type="button"
           aria-haspopup="dialog"
           aria-expanded={switcherOpen}
@@ -230,7 +238,7 @@ export function FoldersPanel() {
             setSwitcherOpen((open) => !open);
           }}
           className={cn(
-            "flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[7px] px-1.5 text-left text-foreground hover:bg-hover",
+            "flex h-8 min-w-0 shrink cursor-pointer items-center gap-2 rounded-[7px] px-1.5 text-left text-foreground hover:bg-hover",
             switcherOpen && "bg-active hover:bg-active"
           )}
         >
@@ -265,26 +273,28 @@ export function FoldersPanel() {
             </Tooltip>
           )}
         </button>
-        <IconButton
-          label="Настройки папки"
-          tooltipAlign="end"
-          active={settingsOpen}
-          aria-haspopup="dialog"
-          aria-expanded={settingsOpen}
-          className="[&_svg]:size-[18px]"
-          onClick={() => {
-            setSwitcherOpen(false);
-            setSettingsOpen((open) => !open);
-          }}
-        >
-          <NodePropertiesIcon />
-        </IconButton>
+        {!loose && (
+          <IconButton
+            label="Настройки папки"
+            tooltipAlign="end"
+            active={settingsOpen}
+            aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
+            className="ml-auto [&_svg]:size-[18px]"
+            onClick={() => {
+              setSwitcherOpen(false);
+              setSettingsOpen((open) => !open);
+            }}
+          >
+            <NodePropertiesIcon />
+          </IconButton>
+        )}
         <IconButton
           label="Поиск · Ctrl + K"
           tooltipAlign="end"
           active={searchOpen}
           aria-pressed={searchOpen}
-          className="[&_svg]:size-[18px]"
+          className={cn("[&_svg]:size-[18px]", loose && "ml-auto")}
           onClick={() => {
             setSwitcherOpen(false);
             setSettingsOpen(false);
@@ -324,6 +334,7 @@ export function FoldersPanel() {
 
       {switcherOpen && (
         <FolderSwitcher
+          anchorRef={switcherAnchorRef}
           tree={tree}
           currentId={folderId}
           pinnedIds={pinnedIds}
@@ -879,6 +890,7 @@ function useRenameSlot(entry: FolderEntry, label: string): ReactNode {
 }
 
 function FolderSwitcher({
+  anchorRef,
   tree,
   currentId,
   pinnedIds,
@@ -886,6 +898,7 @@ function FolderSwitcher({
   onTogglePin,
   onClose,
 }: {
+  anchorRef: RefObject<HTMLButtonElement | null>;
   tree: FolderTree;
   currentId: string;
   pinnedIds: ReadonlySet<string>;
@@ -893,6 +906,7 @@ function FolderSwitcher({
   onTogglePin: (id: string) => void;
   onClose: () => void;
 }) {
+  const popupRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const [cursorQuery, setCursorQuery] = useState("");
@@ -904,8 +918,44 @@ function FolderSwitcher({
   const items = groups.flatMap((group) => group.items);
   const index = Math.min(cursor, Math.max(items.length - 1, 0));
 
-  return (
+  useLayoutEffect(() => {
+    const popup = popupRef.current;
+    const anchor = anchorRef.current;
+    if (!popup || !anchor) return;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.top = `${rect.bottom + 4}px`;
+      popup.style.left = `${rect.left}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(anchor);
+    const panel = anchor.closest("aside");
+    if (panel) observer.observe(panel);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [anchorRef]);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (popupRef.current?.contains(target)) return;
+      if (anchorRef.current?.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [anchorRef, onClose]);
+
+  return createPortal(
     <div
+      ref={popupRef}
       role="dialog"
       aria-label="Выбор папки"
       onKeyDown={(event) => {
@@ -923,7 +973,7 @@ function FolderSwitcher({
           onPick(items[index].id);
         }
       }}
-      className="absolute top-11 left-2 z-30 flex w-[300px] flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-dialog"
+      className="fixed z-popover flex w-[300px] flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-dialog"
     >
       <label className="flex h-10 items-center gap-2 border-b border-separator px-3">
         <Search
@@ -961,7 +1011,6 @@ function FolderSwitcher({
                   item={item}
                   tree={tree}
                   current={item.id === currentId}
-                  active={items[index]?.id === item.id}
                   pinned={pinnedIds.has(item.id)}
                   onPick={() => onPick(item.id)}
                   onTogglePin={() => onTogglePin(item.id)}
@@ -981,7 +1030,8 @@ function FolderSwitcher({
           <b className="font-semibold text-muted-foreground">↵</b>
         </span>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -989,7 +1039,6 @@ function SwitcherRow({
   item,
   tree,
   current,
-  active,
   pinned,
   onPick,
   onTogglePin,
@@ -997,7 +1046,6 @@ function SwitcherRow({
   item: SwitcherItem;
   tree: FolderTree;
   current: boolean;
-  active: boolean;
   pinned: boolean;
   onPick: () => void;
   onTogglePin: () => void;
@@ -1012,8 +1060,7 @@ function SwitcherRow({
         onClick={onPick}
         className={cn(
           "flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui text-foreground hover:bg-hover",
-          current && "bg-separator",
-          active && !current && "bg-hover"
+          current && "bg-separator"
         )}
       >
         {item.loose ? (
