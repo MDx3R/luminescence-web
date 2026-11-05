@@ -18,6 +18,8 @@ type EntryMenuHandlers = {
   onPin?: () => void;
   onMove?: () => void;
   onOpenWithChat?: () => void;
+  /** Свой путь удаления: чат, которого ещё нет в дереве. Возвращает восстановление. */
+  onRemove?: () => (() => void) | null;
 };
 
 const separator = (id: string) =>
@@ -50,7 +52,7 @@ export function useEntryMenu(
     danger: true,
     onSelect: () =>
       removeWithUndo({
-        remove: () => removeEntry(entry.id),
+        remove: () => handlers.onRemove?.() ?? removeEntry(entry.id),
         message,
         screens,
       }),

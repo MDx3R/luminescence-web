@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ChatEntry } from "@/features/folders/model";
 import {
   activeFolderId,
+  chatClickPaints,
   chatWhen,
   DOCUMENTS_EMPTY,
   documentRows,
@@ -10,10 +11,12 @@ import {
   groupChats,
   INITIAL_PINNED_FOLDERS,
   LOOSE_FOLDER_ID,
+  nextFolderChatName,
   paletteGroups,
   previewChats,
   SEARCH_EMPTY,
   SEARCH_EMPTY_IN_FOLDER,
+  sidebarTitle,
   switcherGroups,
   toggleMember,
 } from "@/features/folders/sidebar-model";
@@ -237,6 +240,35 @@ describe("activeFolderId", () => {
       "thesis"
     );
     expect(activeFolderId(FOLDER_TREE, "/", null)).toBe("ml-coursework");
+  });
+});
+
+describe("chatClickPaints", () => {
+  it("keeps a host chat unpainted after the visible title changes", () => {
+    const key = "Идеи для методологии";
+    expect(sidebarTitle({ ideas: "Черновик" }, "ideas", key)).toBe("Черновик");
+    expect(chatClickPaints(false, key)).toBe(false);
+    expect(chatClickPaints(true, key)).toBe(false);
+    expect(chatClickPaints(false, "Черновик")).toBe(true);
+  });
+
+  it("paints the rest of the panel chats on the document host", () => {
+    expect(chatClickPaints(true, "Выбор темы")).toBe(false);
+    expect(chatClickPaints(false, "Применение RAG в высшем образовании")).toBe(
+      false
+    );
+    expect(chatClickPaints(true, "Применение RAG в высшем образовании")).toBe(
+      true
+    );
+    expect(chatClickPaints(false, "Новый чат")).toBe(true);
+  });
+});
+
+describe("nextFolderChatName", () => {
+  it("names the inserted row and the ones after it", () => {
+    expect(nextFolderChatName(0)).toBe("Новый чат");
+    expect(nextFolderChatName(1)).toBe("Новый чат 2");
+    expect(nextFolderChatName(2)).toBe("Новый чат 3");
   });
 });
 

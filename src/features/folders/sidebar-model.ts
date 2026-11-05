@@ -41,6 +41,49 @@ export const DOCUMENTS_EMPTY = "Пока нет документов";
 
 export const AGENTS_EMPTY = "Пока нет агентов";
 
+/**
+ * Чаты, которые хост чата открывает в основной панели и не красит.
+ * Ключ — исходное имя из дерева, не подпись после переименования.
+ */
+const CHAT_HOST_OPENS = new Set([
+  "Применение RAG в высшем образовании",
+  "Идеи для методологии",
+  "Выбор темы",
+  "Литобзор по RAG в вузах",
+  "Нейросети в прогнозировании спроса",
+  "Метрики качества ответов",
+  "План эксперимента",
+  "Сравнение эмбеддингов",
+  "Вопросы к защите",
+  "Оформление графиков",
+  "Подбор датасета",
+]);
+
+/**
+ * Клик красит строку, если хост не перехватывает чат.
+ * В чате перехвачены чаты панели, в документе — два чата рядом с текстом.
+ */
+export function chatClickPaints(onDocument: boolean, key: string): boolean {
+  if (onDocument) {
+    return key !== "Идеи для методологии" && key !== "Выбор темы";
+  }
+  return !CHAT_HOST_OPENS.has(key);
+}
+
+/** Подпись строки. Новое имя лежит отдельно от ключа, по которому решается подсветка. */
+export function sidebarTitle(
+  titles: Readonly<Record<string, string>>,
+  id: string,
+  key: string
+): string {
+  return titles[id] ?? key;
+}
+
+/** Имя вставленного чата: первый — «Новый чат», дальше «Новый чат 2». */
+export function nextFolderChatName(existing: number): string {
+  return existing ? `Новый чат ${existing + 1}` : "Новый чат";
+}
+
 /** Ранг «Недавних» в переключателе, как `recent` в макете. Закреплённые сюда не попадают. */
 const RECENT_FOLDER_RANK: Record<string, number> = {
   "ml-coursework": 1,

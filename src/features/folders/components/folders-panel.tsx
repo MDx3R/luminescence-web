@@ -75,11 +75,14 @@ import {
   FOLDER_SEARCH_EMPTY,
   FOLDER_SEARCH_PLACEHOLDER,
   folderTile,
+  chatClickPaints,
   groupChats,
   INITIAL_PINNED_FOLDERS,
   LOOSE_FOLDER_ID,
   LOOSE_FOLDER_NAME,
+  nextFolderChatName,
   otherFoldersNeedAttention,
+  sidebarTitle,
   paletteGroups,
   type PaletteCommandId,
   type PaletteItem,
@@ -107,38 +110,17 @@ import { getNow } from "@/lib/clock";
 import { parseScreen, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
-import { renameTarget } from "@/stores/rename";
+import { renameTarget, useRenameStore } from "@/stores/rename";
 import { useToastStore } from "@/stores/toast";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 const rowClassName =
   "flex h-[30px] w-full min-w-0 cursor-pointer items-center gap-[7px] rounded-md px-2 text-left text-ui text-foreground hover:bg-hover aria-[current=page]:bg-active data-[menu=true]:bg-active";
 
-/** Чаты, которые хост чата открывает в основной панели и не красит. */
-const CHAT_HOST_OPENS = new Set([
-  "Применение RAG в высшем образовании",
-  "Идеи для методологии",
-  "Выбор темы",
-  "Литобзор по RAG в вузах",
-  "Нейросети в прогнозировании спроса",
-  "Метрики качества ответов",
-  "План эксперимента",
-  "Сравнение эмбеддингов",
-  "Вопросы к защите",
-  "Оформление графиков",
-  "Подбор датасета",
-]);
-
-/**
- * Клик красит строку, если хост не перехватывает чат.
- * В чате перехвачены чаты панели, в документе — два чата рядом с текстом.
- * Подсветку агента клик снимает в любом случае, ещё до этой развилки.
- */
-function chatClickPaints(onDocument: boolean, name: string): boolean {
-  if (onDocument) {
-    return name !== "Идеи для методологии" && name !== "Выбор темы";
-  }
-  return !CHAT_HOST_OPENS.has(name);
+/** Правый клик по подложке меню закрывает его и имя не пишет. */
+function menuBackdropSaves(reason: string, event: Event): boolean {
+  if (reason !== "outside-press") return false;
+  return !("button" in event && event.button === 2);
 }
 
 const LITERATURE_CHAPTER = "Глава 1. Обзор литературы";
@@ -242,6 +224,14 @@ export function FoldersPanel() {
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteScoped, setPaletteScoped] = useState(true);
   const [paletteIndex, setPaletteIndex] = useState(0);
+  const addFolderChatRef = useRef<() => void>(() => {});
+  const folderChatSerial = useRef(0);
+  const folderChatCounts = useRef<Record<string, number>>({});
+  const [extraChats, setExtraChats] = useState<
+    Readonly<Record<string, ChatEntry[]>>
+  >({});
+  // Новое имя отдельно от исходного ключа: подсветка смотрит на имя из дерева.
+  const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
   const [agents, setAgents] =
     useState<Readonly<Record<string, FolderAgent[]>>>(SEED_AGENTS);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
@@ -286,12 +276,12 @@ export function FoldersPanel() {
           return;
         }
         event.preventDefault();
-        router.push(newChatHref);
+        addFolderChatRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [newChatHref, router]);
+  }, []);
 
   const pickFolder = (id: string) => {
     setOverrideId(id);
@@ -309,7 +299,7 @@ export function FoldersPanel() {
   };
   const runCommand = (id: PaletteCommandId) => {
     closePalette();
-    if (id === "new-chat") router.push(newChatHref);
+    if (id === "new-chat") addFolderChatRef.current();
     else if (id === "switch-folder") setSwitcherOpen(true);
     else if (id === "folder-settings" && folder) setSettingsOpen(true);
     else if (id === "collapse") toggleSidebar();
@@ -352,7 +342,61 @@ export function FoldersPanel() {
   const tile = folderTile({ id: folderId, name });
   const attentionCount = otherFoldersNeedAttention(tree, folderId);
   const attentionTip = `Ждут вас в других папках: ${attentionCount}`;
-  const chats = loose ? tree.looseChats : folder ? listFolderChats(folder) : [];
+  const folderChats = loose
+    ? tree.looseChats
+    : folder
+      ? listFolderChats(folder)
+      : [];
+  const chats = [...(extraChats[folderId] ?? []), ...folderChats];
+  const titled = <Entry extends { id: string; name: string }>(entry: Entry) => {
+    const title = sidebarTitle(titles, entry.id, entry.name);
+    return title === entry.name ? entry : { ...entry, name: title };
+  };
+  const rememberTitle = (id: string, next: string) =>
+    setTitles((current) => ({ ...current, [id]: next }));
+  const addFolderChat = () => {
+    const count = folderChatCounts.current[folderId] ?? 0;
+    folderChatCounts.current[folderId] = count + 1;
+    const chat: ChatEntry = {
+      kind: "chat",
+      id: `folder-chat:${folderId}:${folderChatSerial.current++}`,
+      name: nextFolderChatName(count),
+      lastActivityAt: getNow(),
+    };
+    setExtraChats((current) => ({
+      ...current,
+      [folderId]: [chat, ...(current[folderId] ?? [])],
+    }));
+    setHighlightId(chat.id);
+    setClosedSections((current) => {
+      const key = `${folderId}:chats`;
+      if (!current.has(key)) return current;
+      const next = new Set(current);
+      next.delete(key);
+      return next;
+    });
+    showToast(`Новый чат в «${folder?.name ?? LOOSE_FOLDER_NAME}»`);
+  };
+  useEffect(() => {
+    addFolderChatRef.current = addFolderChat;
+  });
+  const removeExtraChat = (id: string): (() => void) | null => {
+    const list = extraChats[folderId] ?? [];
+    const index = list.findIndex((chat) => chat.id === id);
+    const snapshot = list[index];
+    if (!snapshot) return null;
+    setExtraChats((current) => ({
+      ...current,
+      [folderId]: (current[folderId] ?? []).filter((chat) => chat.id !== id),
+    }));
+    return () =>
+      setExtraChats((current) => {
+        const next = [...(current[folderId] ?? [])];
+        if (next.some((chat) => chat.id === id)) return current;
+        next.splice(Math.min(index, next.length), 0, snapshot);
+        return { ...current, [folderId]: next };
+      });
+  };
   const preview = previewChats(chats, shownLists.has(folderId), chatPins);
   const groups = groupChats(preview.visible, getNow(), chatPins);
   const docs = folder ? documentRows(folder.entries, openSubs, "") : [];
@@ -607,8 +651,8 @@ export function FoldersPanel() {
           title="Чаты"
           open={!closedSections.has(`${folderId}:chats`)}
           addLabel="Новый чат · Ctrl + N"
-          addHref={newChatHref}
           className={loose ? undefined : "mt-2.5"}
+          onAdd={addFolderChat}
           onToggle={() => toggleSection(`${folderId}:chats`)}
         >
           {groups.map((group) => (
@@ -619,7 +663,7 @@ export function FoldersPanel() {
               {group.chats.map((chat) => (
                 <ChatRow
                   key={chat.id}
-                  chat={chat}
+                  chat={titled(chat)}
                   current={highlightId === chat.id}
                   pinned={chatPins.has(chat.id)}
                   onSelect={() => {
@@ -639,6 +683,12 @@ export function FoldersPanel() {
                     setSettingsOpen(false);
                     setSwitcherOpen(true);
                   }}
+                  onRename={rememberTitle}
+                  onRemove={
+                    chat.id.startsWith("folder-chat:")
+                      ? () => removeExtraChat(chat.id)
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -675,15 +725,16 @@ export function FoldersPanel() {
                 row.kind === "subfolder" ? (
                   <SubfolderRow
                     key={row.folder.id}
-                    folder={row.folder}
+                    folder={titled(row.folder)}
                     open={row.open}
                     count={row.count}
                     onToggle={() => toggleSub(row.folder.id)}
+                    onRename={rememberTitle}
                   />
                 ) : (
                   <DocumentRow
                     key={row.document.id}
-                    document={row.document}
+                    document={titled(row.document)}
                     nested={row.nested}
                     current={highlightId === row.document.id}
                     onSelect={() => {
@@ -693,6 +744,7 @@ export function FoldersPanel() {
                     onOpenWithChat={() => {
                       setHighlightId(row.document.id);
                     }}
+                    onRename={rememberTitle}
                   />
                 )
               )
@@ -1070,12 +1122,26 @@ function AgentRow({
       onSelect: onDelete,
     },
   ];
+  const commitRename = () => {
+    if (!editing) return;
+    const next = draft.trim();
+    if (next) onRename(next);
+    setEditing(false);
+  };
   return (
-    <RowShell name={agent.name} entries={entries} menuPaints={false}>
+    <RowShell
+      name={agent.name}
+      entries={entries}
+      menuPaints={false}
+      onMenuBackdrop={commitRename}
+    >
       <button
         type="button"
         aria-current={selected ? "page" : undefined}
-        onClick={onPick}
+        onClick={() => {
+          if (editing) return;
+          onPick();
+        }}
         className={rowClassName}
       >
         <AgentTile agent={agent} />
@@ -1083,15 +1149,19 @@ function AgentRow({
           <input
             value={draft}
             aria-label="Новое название"
-            autoFocus
             onChange={(event) => setDraft(event.target.value)}
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
-                const next = draft.trim();
-                if (next) onRename(next);
+                event.preventDefault();
+                commitRename();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
                 setEditing(false);
-              } else if (event.key === "Escape") setEditing(false);
+              }
             }}
             className="-mx-1 h-[22px] min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1 text-ui outline-none"
           />
@@ -1185,7 +1255,6 @@ function Section({
   title,
   open,
   addLabel,
-  addHref,
   onAdd,
   onToggle,
   className,
@@ -1194,7 +1263,6 @@ function Section({
   title: string;
   open: boolean;
   addLabel: string;
-  addHref?: ReturnType<typeof draftChatHref>;
   onAdd?: () => void;
   onToggle: () => void;
   className?: string;
@@ -1222,7 +1290,6 @@ function Section({
           tooltipAlign="end"
           className="rounded-[5px] opacity-0 group-hover/sec:opacity-100 focus-visible:opacity-100"
           onClick={onAdd}
-          {...(addHref ? { render: <Link href={addHref} /> } : {})}
         >
           <Plus className="stroke-[2.25]" />
         </IconButton>
@@ -1239,6 +1306,8 @@ function ChatRow({
   onSelect,
   onPin,
   onMove,
+  onRename,
+  onRemove,
 }: {
   chat: ChatEntry;
   current?: boolean;
@@ -1246,43 +1315,42 @@ function ChatRow({
   onSelect?: () => void;
   onPin?: () => void;
   onMove?: () => void;
+  onRename: (id: string, name: string) => void;
+  onRemove?: () => (() => void) | null;
 }) {
   const href = routes.chat(chat.id);
-  const entries = useEntryMenu(chat, { pinned, onPin, onMove });
-  const renameField = useRenameSlot(chat, "Новое название");
+  const entries = useEntryMenu(chat, { pinned, onPin, onMove, onRemove });
+  const renameField = useRenameSlot(chat, "Новое название", onRename);
   const Icon = chat.startedFromGraph ? HomeRunIcon : HomeChatIcon;
-  const icon = (
-    <Icon
-      strokeWidth={1.95}
-      className="size-4 shrink-0 text-muted-foreground"
-    />
-  );
-  if (renameField) {
-    return (
-      <div className={rowClassName}>
-        {icon}
-        {renameField}
-      </div>
-    );
-  }
   const statusLabel = chat.status ? sidebarStatusLabel(chat.status) : null;
   return (
     <RowShell name={chat.name} entries={entries} selected={current}>
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
-        onClick={onSelect}
+        onClick={(event) => {
+          if (renameField) {
+            event.preventDefault();
+            return;
+          }
+          onSelect?.();
+        }}
         className={rowClassName}
       >
-        {icon}
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate",
-            chat.status === "unread" && "font-semibold"
-          )}
-        >
-          {chat.name}
-        </span>
+        <Icon
+          strokeWidth={1.95}
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        {renameField ?? (
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate",
+              chat.status === "unread" && "font-semibold"
+            )}
+          >
+            {chat.name}
+          </span>
+        )}
         {chat.status && statusLabel && (
           <Tooltip>
             <TooltipTrigger
@@ -1306,40 +1374,39 @@ function DocumentRow({
   current = false,
   onSelect,
   onOpenWithChat,
+  onRename,
 }: {
   document: DocumentEntry;
   nested?: boolean;
   current?: boolean;
   onSelect?: () => void;
   onOpenWithChat?: () => void;
+  onRename: (id: string, name: string) => void;
 }) {
   const href = routes.document(document.id);
   const entries = useEntryMenu(document, { onOpenWithChat });
-  const renameField = useRenameSlot(document, "Новое название");
-  const icon = (
-    <HomeDocumentIcon
-      strokeWidth={1.95}
-      className="size-4 shrink-0 text-muted-foreground"
-    />
-  );
-  if (renameField) {
-    return (
-      <div className={cn(rowClassName, nested && "pl-[30px]")}>
-        {icon}
-        {renameField}
-      </div>
-    );
-  }
+  const renameField = useRenameSlot(document, "Новое название", onRename);
   return (
     <RowShell name={document.name} entries={entries} selected={current}>
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
-        onClick={onSelect}
+        onClick={(event) => {
+          if (renameField) {
+            event.preventDefault();
+            return;
+          }
+          onSelect?.();
+        }}
         className={cn(rowClassName, nested && "pl-[30px]")}
       >
-        {icon}
-        <span className="min-w-0 flex-1 truncate">{document.name}</span>
+        <HomeDocumentIcon
+          strokeWidth={1.95}
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        {renameField ?? (
+          <span className="min-w-0 flex-1 truncate">{document.name}</span>
+        )}
       </Link>
     </RowShell>
   );
@@ -1350,32 +1417,25 @@ function SubfolderRow({
   open,
   count,
   onToggle,
+  onRename,
 }: {
   folder: Folder;
   open: boolean;
   count: number;
   onToggle: () => void;
+  onRename: (id: string, name: string) => void;
 }) {
   const entries = useEntryMenu(folder);
-  const renameField = useRenameSlot(folder, "Новое название");
-  if (renameField) {
-    return (
-      <div className={rowClassName}>
-        <ChevronRight
-          aria-hidden
-          className="size-3.5 shrink-0 stroke-[2.25] text-subtle-foreground"
-        />
-        <SubfolderIcon />
-        {renameField}
-      </div>
-    );
-  }
+  const renameField = useRenameSlot(folder, "Новое название", onRename);
   return (
     <RowShell name={folder.name} entries={entries} menuPaints={false}>
       <button
         type="button"
         aria-expanded={open}
-        onClick={onToggle}
+        onClick={() => {
+          if (renameField) return;
+          onToggle();
+        }}
         className={rowClassName}
       >
         <ChevronRight
@@ -1386,7 +1446,9 @@ function SubfolderRow({
           )}
         />
         <SubfolderIcon />
-        <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+        {renameField ?? (
+          <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+        )}
         {!open && (
           <span className="text-caption text-edge group-hover/row:invisible">
             {count}
@@ -1402,6 +1464,7 @@ function RowShell({
   entries,
   selected = false,
   menuPaints = true,
+  onMenuBackdrop,
   children,
 }: {
   name: string;
@@ -1412,6 +1475,8 @@ function RowShell({
    * у подпапки строка остаётся прозрачной, а «…» красится отдельно.
    */
   menuPaints?: boolean;
+  /** Клик по подложке меню, когда у строки свой черновик, не из общего поля. */
+  onMenuBackdrop?: () => void;
   children: ReactElement<{ className?: string; "data-menu"?: "true" }>;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1429,7 +1494,16 @@ function RowShell({
       }}
     >
       {row}
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+      <Menu
+        open={menuOpen}
+        onOpenChange={(open, details) => {
+          if (!open && menuBackdropSaves(details.reason, details.event)) {
+            useRenameStore.getState().commit();
+            onMenuBackdrop?.();
+          }
+          setMenuOpen(open);
+        }}
+      >
         <Tooltip>
           <TooltipTrigger
             render={
@@ -1446,11 +1520,9 @@ function RowShell({
               </MenuTrigger>
             }
           />
-          {!menuOpen && (
-            <TooltipContent side="bottom" align="end">
-              Действия
-            </TooltipContent>
-          )}
+          <TooltipContent side="bottom" align="end">
+            Действия
+          </TooltipContent>
         </Tooltip>
         <MenuContent
           align="end"
@@ -1531,13 +1603,16 @@ function EntryMenuItems({ entries }: { entries: ContextMenuEntry[] }) {
   });
 }
 
-function useRenameSlot(entry: FolderEntry, label: string): ReactNode {
-  const renameEntry = useRenameEntry();
+function useRenameSlot(
+  entry: FolderEntry,
+  label: string,
+  onRename: (id: string, name: string) => void
+): ReactNode {
   return useRenameField({
     target: renameTarget(entry.kind, entry.id),
     name: entry.name,
     label,
-    onRename: (name) => renameEntry(entry.id, name),
+    onRename: (name) => onRename(entry.id, name),
   });
 }
 
@@ -2384,54 +2459,32 @@ function AgentCreateDialog({
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-[18px]">
           <div className="flex items-end gap-3">
             <span className="relative inline-flex">
-              {iconOpen ? (
-                <button
-                  type="button"
-                  aria-label="Иконка агента"
-                  aria-haspopup="dialog"
-                  aria-expanded
-                  onClick={() => setIconOpen(false)}
-                  className="cursor-pointer border-0 bg-transparent p-0"
-                >
-                  <AgentFace
-                    name={name || "Агент"}
-                    kind={icon.kind}
-                    glyph={icon.glyph}
-                    emoji={icon.emoji}
-                    letters={icon.letters}
-                    tint={face.tint}
-                    hue={face.hue}
-                    variant="create"
-                  />
-                </button>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Иконка агента"
-                        aria-haspopup="dialog"
-                        aria-expanded={false}
-                        onClick={() => setIconOpen(true)}
-                        className="cursor-pointer border-0 bg-transparent p-0"
-                      >
-                        <AgentFace
-                          name={name || "Агент"}
-                          kind={icon.kind}
-                          glyph={icon.glyph}
-                          emoji={icon.emoji}
-                          letters={icon.letters}
-                          tint={face.tint}
-                          hue={face.hue}
-                          variant="create"
-                        />
-                      </button>
-                    }
-                  />
-                  <TooltipContent side="top">Иконка</TooltipContent>
-                </Tooltip>
-              )}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label="Иконка агента"
+                      aria-haspopup="dialog"
+                      aria-expanded={iconOpen}
+                      onClick={() => setIconOpen((open) => !open)}
+                      className="cursor-pointer border-0 bg-transparent p-0"
+                    >
+                      <AgentFace
+                        name={name || "Агент"}
+                        kind={icon.kind}
+                        glyph={icon.glyph}
+                        emoji={icon.emoji}
+                        letters={icon.letters}
+                        tint={face.tint}
+                        hue={face.hue}
+                        variant="create"
+                      />
+                    </button>
+                  }
+                />
+                <TooltipContent side="top">Иконка</TooltipContent>
+              </Tooltip>
               {iconOpen && (
                 <AgentIconPicker
                   name={name || "Агент"}
