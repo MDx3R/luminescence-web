@@ -22,7 +22,7 @@ export function ProfileActivity() {
         <h2 className="flex-1 font-medium">Активность</h2>
         <span className="font-normal">{activity.summary}</span>
       </div>
-      <div className="rounded-xl border border-border bg-surface px-3.5 pt-3.5 pb-3">
+      <div className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 pt-3.5 pb-3">
         <div className="flex justify-center gap-2">
           <div className="grid grid-rows-7 gap-[3px] pt-4 text-micro leading-[11px] text-subtle-foreground">
             {DAYS.map((day, index) => (

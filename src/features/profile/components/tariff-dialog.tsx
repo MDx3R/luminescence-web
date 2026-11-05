@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  ProfileBackIcon,
+  ProfileCloseIcon,
+} from "@/features/profile/components/profile-icons";
 import {
   profileSegmentItemClass,
   profileSegmentTrackClass,
@@ -56,17 +60,18 @@ export function TariffDialog() {
       <DialogContent
         aria-label="Тарифы"
         backdropClassName="bg-foreground/18"
-        className="w-[700px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]"
+        className="w-[700px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
       >
         <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2 pl-5">
           {tariff.step === "pay" && (
             <IconButton
               label="Назад"
+              delay={0}
               tooltipSide="bottom"
               onClick={backToPlans}
               className="-ml-2.5"
             >
-              <ArrowLeft />
+              <ProfileBackIcon />
             </IconButton>
           )}
           <DialogTitle className="min-w-0 flex-1 text-[15px]">
@@ -84,11 +89,12 @@ export function TariffDialog() {
           />
           <IconButton
             label="Закрыть"
+            delay={0}
             tooltip="Закрыть · Esc"
             tooltipSide="bottom"
             render={<DialogClose />}
           >
-            <X />
+            <ProfileCloseIcon />
           </IconButton>
         </header>
         {tariff.step === "plans" ? (
@@ -98,7 +104,7 @@ export function TariffDialog() {
                 <article
                   key={card.id}
                   className={cn(
-                    "flex min-h-[320px] flex-col gap-[18px] rounded-xl border border-border bg-surface px-[18px] pt-5 pb-4",
+                    "flex min-h-[320px] flex-col gap-[18px] rounded-xl border border-[#E8E6DF] bg-surface px-[18px] pt-5 pb-4",
                     card.highlighted &&
                       "border-[#A5A5EC] shadow-[0_0_0_1px_#A5A5EC]"
                   )}

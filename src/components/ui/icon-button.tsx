@@ -40,6 +40,8 @@ type IconButtonProps = Omit<ComponentProps<typeof TooltipTrigger>, "children"> &
     tooltip?: ReactNode;
     tooltipSide?: ComponentProps<typeof TooltipContent>["side"];
     tooltipAlign?: ComponentProps<typeof TooltipContent>["align"];
+    /** Отступ подсказки. Без значения остаётся 6px общего тултипа. */
+    tooltipSideOffset?: number;
     children: ReactNode;
   };
 
@@ -51,6 +53,7 @@ function IconButton({
   active,
   tooltipSide = "bottom",
   tooltipAlign = "center",
+  tooltipSideOffset,
   className,
   children,
   ...props
@@ -64,7 +67,11 @@ function IconButton({
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide} align={tooltipAlign}>
+      <TooltipContent
+        side={tooltipSide}
+        align={tooltipAlign}
+        sideOffset={tooltipSideOffset}
+      >
         {tooltip ?? label}
       </TooltipContent>
     </Tooltip>

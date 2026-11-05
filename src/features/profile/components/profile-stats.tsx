@@ -45,7 +45,7 @@ export function ProfileStats() {
         {stats.kpis.map((kpi) => (
           <article
             key={kpi.label}
-            className="min-w-0 rounded-xl border border-border bg-surface px-3.5 pt-3 pb-2.5"
+            className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-3.5 pt-3 pb-2.5"
           >
             <p className="text-label text-subtle-foreground">{kpi.label}</p>
             <div className="mt-0.5 flex items-baseline gap-1.5">
@@ -77,7 +77,7 @@ export function ProfileStats() {
         ))}
       </div>
       <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-[minmax(0,1fr)_232px]">
-        <article className="min-w-0 rounded-xl border border-border bg-surface px-4 pt-3.5 pb-3">
+        <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 pt-3.5 pb-3">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">Токены</h3>
             <span className="text-label text-subtle-foreground">
@@ -164,7 +164,7 @@ export function ProfileStats() {
             </div>
           </div>
         </article>
-        <article className="min-w-0 rounded-xl border border-border bg-surface px-4 py-3.5">
+        <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 py-3.5">
           <h3 className="text-body font-semibold">По агентам</h3>
           <div className="mt-3 flex flex-col gap-3">
             {stats.agents.map((agent) => (
@@ -194,7 +194,7 @@ export function ProfileStats() {
         </article>
       </div>
       <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-2">
-        <article className="min-w-0 rounded-xl border border-border bg-surface px-4 py-3.5">
+        <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 py-3.5">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">По моделям</h3>
             <span className="text-label text-subtle-foreground">
@@ -252,7 +252,7 @@ export function ProfileStats() {
             ))}
           </div>
         </article>
-        <article className="min-w-0 rounded-xl border border-border bg-surface px-4 py-3.5">
+        <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 py-3.5">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">Запуски графов</h3>
             <span className="text-label text-subtle-foreground">

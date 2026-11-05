@@ -11,7 +11,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-  toolbar: { face: "size-6 text-caption", mark: "size-3.5", emoji: "text-sm" },
+  toolbar: {
+    face: "size-6 text-caption",
+    // Кнопка аккаунта задаёт всем svg 18px. Знак макета остаётся 14px.
+    mark: "size-3.5!",
+    emoji: "text-sm",
+  },
   menu: { face: "size-8 text-body", mark: "size-[18px]", emoji: "text-lg" },
   profile: {
     face: "size-20 text-[32px]",
@@ -76,7 +81,7 @@ export function AvatarFace({
 function Portrait() {
   const id = useId().replaceAll(":", "");
   return (
-    <svg viewBox="0 0 80 80" className="size-full">
+    <svg viewBox="0 0 80 80" className="size-full!">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#C9D6E3" />

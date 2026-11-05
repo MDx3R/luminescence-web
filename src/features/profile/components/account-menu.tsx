@@ -1,6 +1,5 @@
 "use client";
 
-import { LogOut, Sparkles, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +15,11 @@ import {
 } from "@/components/ui/menu";
 import { accountMenuItems, accountMenuOpen } from "@/features/profile/account";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
+import {
+  ProfileLogoutIcon,
+  ProfileSparkIcon,
+  ProfileUserIcon,
+} from "@/features/profile/components/profile-icons";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
@@ -49,7 +53,9 @@ export function AccountMenu() {
       <IconButton
         size="lg"
         label="Аккаунт"
+        delay={0}
         tooltipSide="right"
+        tooltipSideOffset={8}
         active={open || onProfile}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -61,8 +67,8 @@ export function AccountMenu() {
         aria-label="Аккаунт"
         side="right"
         align="end"
-        sideOffset={6}
-        className="w-[248px]"
+        sideOffset={8}
+        className="w-[248px] rounded-[12px] p-1"
       >
         <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pt-2 pb-2.5">
           <AvatarFace avatar={avatar} name={name} size="menu" />
@@ -84,7 +90,7 @@ export function AccountMenu() {
                 key={item.id}
                 render={<Link href={routes.profile} />}
               >
-                <UserRound className="size-4 text-muted-foreground" />
+                <ProfileUserIcon className="size-4" />
                 {item.label}
               </MenuLinkItem>
             ) : (
@@ -95,12 +101,12 @@ export function AccountMenu() {
                   if (pathname !== routes.profile) router.push(routes.profile);
                 }}
               >
-                <Sparkles className="size-4 text-muted-foreground" />
+                <ProfileSparkIcon className="size-4" />
                 {item.label}
               </MenuItem>
             )
           )}
-        <MenuSeparator />
+        <MenuSeparator className="mx-0" />
         {accountMenuItems(plan)
           .filter((item) => item.id === "logout")
           .map((item) => (
@@ -110,7 +116,7 @@ export function AccountMenu() {
                 showToast("Вы вышли из аккаунта", undefined, "bottom")
               }
             >
-              <LogOut className="size-4 text-muted-foreground" />
+              <ProfileLogoutIcon className="size-4" />
               {item.label}
             </MenuItem>
           ))}
