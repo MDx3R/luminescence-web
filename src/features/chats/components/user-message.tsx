@@ -1,3 +1,8 @@
+"use client";
+
+import { Pencil } from "lucide-react";
+
+import { IconButton } from "@/components/ui/icon-button";
 import type { UserMessage } from "@/features/chats/model";
 import { cn } from "@/lib/utils";
 
@@ -8,11 +13,54 @@ import { cn } from "@/lib/utils";
 export function UserMessageBubble({
   message,
   compact = false,
+  onEditAsk,
 }: {
   message: UserMessage;
   /** Узкая панель рядом с документом: мельче шрифт, шире пузырь. */
   compact?: boolean;
+  /** Снова открыть вопрос агента на месте поля ввода. */
+  onEditAsk?: (index: number) => void;
 }) {
+  if (message.asks) {
+    return (
+      <div
+        role="group"
+        aria-label="Ваши ответы"
+        className="flex w-full max-w-[min(340px,80%)] flex-col self-end rounded-[14px] bg-separator p-1.5"
+      >
+        {message.asks.map((ask, index) => (
+          <div
+            key={ask.prompt}
+            className="group relative flex flex-col gap-px rounded-[9px] py-1.5 pr-[34px] pl-2 hover:bg-active"
+          >
+            <span className="text-label text-subtle-foreground">
+              {ask.prompt}
+            </span>
+            <span
+              className={cn(
+                "text-[14px] leading-[1.5]",
+                ask.skipped && "text-subtle-foreground"
+              )}
+            >
+              {ask.skipped ? "Пропущено · решит агент" : ask.text}
+            </span>
+            {onEditAsk && (
+              <IconButton
+                label="Изменить ответ"
+                size="action"
+                tooltipSide="left"
+                onClick={() => onEditAsk(index)}
+                className="absolute top-1/2 right-1 -mt-[13px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              >
+                <Pencil className="stroke-[2.25]" />
+              </IconButton>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

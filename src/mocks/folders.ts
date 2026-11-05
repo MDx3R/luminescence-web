@@ -95,6 +95,16 @@ export const FOLDER_TREE: FolderTree = {
           status: "unread",
           lastActivityAt: "2026-10-25T14:09:00+03:00",
         },
+        {
+          kind: "chat",
+          id: "fresh-papers-cleanup",
+          name: "Свежие работы и уборка",
+        },
+        {
+          kind: "chat",
+          id: "rag-literature-review",
+          name: "Обзор литературы по RAG",
+        },
       ],
     },
     {

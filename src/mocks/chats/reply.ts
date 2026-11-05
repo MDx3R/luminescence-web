@@ -2,6 +2,7 @@ import type {
   AnswerStep,
   AssistantMessage,
   FinishedAnswer,
+  PresentedAgent,
 } from "@/features/chats/model";
 import {
   getModelOption,
@@ -92,6 +93,25 @@ export function mockAssistantReply(
       costRub: 0.2,
       cacheSavingsRub: 0.1,
     }),
+  };
+}
+
+/**
+ * Готовая реплика ассистента с заданным текстом. Модель не вызывается:
+ * ход и сведения те же, что у остальных демо-ответов.
+ */
+export function mockFollowUp(
+  text: string,
+  id: string,
+  presentedAs?: PresentedAgent
+): FinishedAnswer {
+  const reply = mockAssistantReply(text, { id, modelChoice: "sonnet-5.5" });
+  return {
+    ...reply,
+    presentedAs,
+    hits: [],
+    followUps: [],
+    blocks: [{ kind: "paragraph", content: [text] }],
   };
 }
 
