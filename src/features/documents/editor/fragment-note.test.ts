@@ -5,6 +5,7 @@ import {
   buildThread,
   mockAgentReply,
   reduceNotes,
+  threadAtPosition,
   type FragmentNoteMeta,
   type NoteAgent,
 } from "@/features/documents/editor/fragment-note";
@@ -81,6 +82,32 @@ describe("fragment threads", () => {
     );
     expect(next.threads).toEqual([]);
     expect(next.openId).toBeNull();
+  });
+});
+
+describe("threadAtPosition", () => {
+  const threads = [
+    { id: "wide", from: 2, to: 8 },
+    { id: "one", from: 10, to: 11 },
+  ];
+
+  it("opens the thread from its start, end, and a single character", () => {
+    expect(threadAtPosition(threads, 2)?.id).toBe("wide");
+    expect(threadAtPosition(threads, 8)?.id).toBe("wide");
+    expect(threadAtPosition(threads, 10)?.id).toBe("one");
+    expect(threadAtPosition(threads, 11)?.id).toBe("one");
+    expect(threadAtPosition(threads, 1)).toBeUndefined();
+    expect(threadAtPosition(threads, 9)).toBeUndefined();
+  });
+
+  it("picks one thread at a shared edge and does not merge them", () => {
+    const adjacent = [
+      { id: "left", from: 2, to: 8 },
+      { id: "right", from: 8, to: 20 },
+    ];
+    expect(threadAtPosition(adjacent, 5)?.id).toBe("left");
+    expect(threadAtPosition(adjacent, 8)?.id).toBe("left");
+    expect(threadAtPosition(adjacent, 12)?.id).toBe("right");
   });
 });
 

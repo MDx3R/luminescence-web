@@ -11,8 +11,8 @@ export type Box = {
 export type PopupPlace = {
   left: number;
   top: number;
-  /** Под видимой частью выделения или над ней, если снизу нет места. */
-  side: "below" | "above";
+  /** Над видимой частью выделения или под ней, если сверху нет места. */
+  side: "above" | "below";
 };
 
 const LINE_TOLERANCE = 3;
@@ -83,15 +83,82 @@ export function intersectBox(a: Box, b: Box): Box | null {
   return boxOf({ left, top, right, bottom });
 }
 
-/** Коробочка пересекается с чужой: её не рисуем поверх правки агента. */
+/** Коробочка пересекается с чужой. */
 export function overlapsBox(a: Box, b: Box): boolean {
   return intersectBox(a, b) !== null;
 }
 
 /**
- * Попап под видимой частью выделения. Горизонталь — от начала этой
- * части, но не дальше колонки редактора. Если снизу не влезает во
- * вьюпорт, попап встаёт над видимой частью.
+ * Чужой прямоугольник накрывает строку целиком. Лёгкое пересечение
+ * сюда не входит: строка при этом остаётся своей.
+ */
+export function coversBox(outer: Box, inner: Box): boolean {
+  return (
+    outer.left <= inner.left + 1 &&
+    outer.top <= inner.top + 1 &&
+    outer.right >= inner.right - 1 &&
+    outer.bottom >= inner.bottom - 1
+  );
+}
+
+export type LineHighlight = Box & {
+  /** Ореол строки. Гаснет, когда прямоугольник целиком лежит на правке. */
+  halo: boolean;
+};
+
+/**
+ * Заливка строки остаётся, даже если правка её пересекает.
+ * Ореол не рисуем только у прямоугольника, который правка накрыла
+ * целиком, чтобы у выбранной правки не появился второй контур.
+ */
+export function keepLineHighlights(
+  lines: readonly Box[],
+  blockers: readonly Box[]
+): LineHighlight[] {
+  return lines.map((line) => ({
+    ...line,
+    halo: !blockers.some((blocker) => coversBox(blocker, line)),
+  }));
+}
+
+/**
+ * Коробочка всего блока выше строк текста: её не склеиваем с линиями,
+ * иначе якорь уезжает к началу абзаца.
+ */
+export function withoutBlockRect(rects: readonly Box[]): Box[] {
+  if (rects.length < 2) return [...rects];
+  const shortest = Math.min(...rects.map((rect) => rect.height));
+  if (shortest <= 0) return [...rects];
+  const lines = rects.filter((rect) => rect.height <= shortest * 2);
+  return lines.length ? lines : [...rects];
+}
+
+/**
+ * Значки, попавшие в одну точку, разъезжаются вниз. Первый остаётся
+ * на строке, следующий начинается после его высоты и зазора.
+ * Одинаковая высота сохраняет порядок входа.
+ */
+export function spreadStackedTops<T extends { top: number }>(
+  items: readonly T[],
+  height: number,
+  gap: number
+): T[] {
+  const sorted = [...items].sort((a, b) => a.top - b.top);
+  const placed: T[] = [];
+  let nextTop = Number.NEGATIVE_INFINITY;
+  for (const item of sorted) {
+    const top = Math.max(item.top, nextTop);
+    placed.push({ ...item, top });
+    nextTop = top + height + gap;
+  }
+  return placed;
+}
+
+/**
+ * Попап сразу над видимой частью выделения. Горизонталь — от начала
+ * этой части, но не дальше колонки редактора. Если над ней нет места
+ * во вьюпорте, попап встаёт под видимой частью. Текст за краем окна
+ * якорем не становится.
  */
 export function placeAnchoredPopup({
   lines,
@@ -109,12 +176,13 @@ export function placeAnchoredPopup({
   gap?: number;
 }): PopupPlace | null {
   if (!lines.length || popup.width <= 0 || popup.height <= 0) return null;
+  const frame = intersectBox(scrollport, viewport);
+  if (!frame) return null;
   const visible = lines
-    .map((line) => intersectBox(line, scrollport))
+    .map((line) => intersectBox(line, frame))
     .filter((line): line is Box => line !== null);
-  const source = visible.length ? visible : lines;
-  const first = source[0];
-  const last = source[source.length - 1];
+  const first = visible[0];
+  const last = visible[visible.length - 1];
   if (!first || !last) return null;
 
   const minLeft = column.left;
@@ -124,13 +192,9 @@ export function placeAnchoredPopup({
       ? Math.min(Math.max(first.left, minLeft), maxLeft)
       : minLeft;
 
-  const belowTop = last.bottom + gap;
-  const fitsBelow = belowTop + popup.height <= viewport.bottom;
-  if (fitsBelow) return { left, top: belowTop, side: "below" };
   const aboveTop = first.top - gap - popup.height;
-  return {
-    left,
-    top: Math.max(viewport.top, aboveTop),
-    side: "above",
-  };
+  if (aboveTop >= viewport.top) {
+    return { left, top: aboveTop, side: "above" };
+  }
+  return { left, top: last.bottom + gap, side: "below" };
 }

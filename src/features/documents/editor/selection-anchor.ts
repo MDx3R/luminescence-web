@@ -5,24 +5,33 @@ import { type RefObject, useLayoutEffect, useState } from "react";
 
 import {
   boxOf,
+  keepLineHighlights,
   mergeLineRects,
-  overlapsBox,
   placeAnchoredPopup,
+  withoutBlockRect,
   type Box,
+  type LineHighlight,
 } from "@/features/documents/editor/line-geometry";
 
 export type AnchorRange = { from: number; to: number };
 
-/** Клиентские коробочки диапазона. Пустые обрывки строк отбрасываются. */
+/**
+ * Клиентские коробочки самого выделения, а не абзаца вокруг него.
+ * Сторона позиции заходит в текст, пустые обрывки и коробочка
+ * всего блока отбрасываются.
+ */
 export function rangeClientRects(editor: Editor, range: AnchorRange): Box[] {
   if (editor.isDestroyed) return [];
   try {
-    const start = editor.view.domAtPos(range.from);
-    const end = editor.view.domAtPos(range.to);
+    const start = editor.view.domAtPos(range.from, 1);
+    const end = editor.view.domAtPos(range.to, -1);
     const domRange = document.createRange();
     domRange.setStart(start.node, start.offset);
     domRange.setEnd(end.node, end.offset);
-    return mergeLineRects(Array.from(domRange.getClientRects()));
+    const raw = Array.from(domRange.getClientRects())
+      .map(boxOf)
+      .filter((rect) => rect.width >= 1 && rect.height >= 1);
+    return mergeLineRects(withoutBlockRect(raw));
   } catch {
     return [];
   }
@@ -33,8 +42,8 @@ function elementBox(element: HTMLElement): Box {
 }
 
 /**
- * Позиция попапа у живого выделения. На скролл и resize считается заново,
- * колесо документа не перехватывается.
+ * Позиция попапа над видимой частью выделения. На скролл и resize
+ * считается заново, колесо документа не перехватывается.
  */
 export function useAnchoredPopupPosition(
   editor: Editor,
@@ -88,10 +97,15 @@ export function useAnchoredPopupPosition(
         : null;
     if (popupEl) observer?.observe(popupEl);
     scroll?.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("scroll", measure, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
       scroll?.removeEventListener("scroll", measure);
+      window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
     };
   }, [article, editor, from, popup, scrollRef, to]);
@@ -99,11 +113,17 @@ export function useAnchoredPopupPosition(
   return from === undefined ? null : place;
 }
 
-/** Подсветка выделения по строкам, без коробочек поверх отдельных слов. */
-export function selectionLineRects(editor: Editor, range: AnchorRange): Box[] {
-  const blockers = agentChangeBoxes(editor);
-  return rangeClientRects(editor, range).filter(
-    (rect) => !blockers.some((blocker) => overlapsBox(rect, blocker))
+/**
+ * Подсветка выделения по строкам. Пересечение с правкой агента строку
+ * не выбрасывает; ореол гаснет только если прямоугольник целиком на правке.
+ */
+export function selectionLineRects(
+  editor: Editor,
+  range: AnchorRange
+): LineHighlight[] {
+  return keepLineHighlights(
+    rangeClientRects(editor, range),
+    agentChangeBoxes(editor)
   );
 }
 

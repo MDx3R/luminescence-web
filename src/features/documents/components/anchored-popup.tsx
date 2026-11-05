@@ -9,7 +9,7 @@ import type { AnchorRange } from "@/features/documents/editor/selection-anchor";
 import { cn } from "@/lib/utils";
 
 /**
- * Попап в document.body, position: fixed, у видимой части выделения.
+ * Попап в document.body, position: fixed, сразу над видимой частью выделения.
  * В поток колонки не входит и прокрутку документа не блокирует.
  */
 export function AnchoredPopup({
@@ -20,6 +20,7 @@ export function AnchoredPopup({
   label,
   className,
   onClose,
+  dismissOnPointerDown = true,
   children,
 }: {
   editor: Editor;
@@ -29,6 +30,8 @@ export function AnchoredPopup({
   label: string;
   className?: string;
   onClose: () => void;
+  /** Клик мимо закрывает окно. Escape закрывает в любом случае. */
+  dismissOnPointerDown?: boolean;
   children: ReactNode;
 }) {
   const popupRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,7 @@ export function AnchoredPopup({
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
+      if (!dismissOnPointerDown) return;
       const target = event.target;
       if (!(target instanceof Node)) return;
       if (popupRef.current?.contains(target)) return;
@@ -61,7 +65,7 @@ export function AnchoredPopup({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [onClose]);
+  }, [dismissOnPointerDown, onClose]);
 
   return createPortal(
     <div

@@ -7,6 +7,7 @@ import { type RefObject, useLayoutEffect, useState } from "react";
 
 import { fragmentNoteKey } from "@/features/documents/editor/fragment-note";
 import { inlineEditKey } from "@/features/documents/editor/inline-edit";
+import { spreadStackedTops } from "@/features/documents/editor/line-geometry";
 import {
   selectionLineRects,
   rangeClientRects,
@@ -19,7 +20,13 @@ type Paint = {
   top: number;
   width: number;
   height: number;
+  /** Ореол заливки. У прямоугольника целиком на правке его нет. */
+  halo: boolean;
 };
+
+/** Высота значка h-6 и зазор, чтобы соседний значок нажимался целиком. */
+const NOTE_ICON_HEIGHT = 24;
+const NOTE_ICON_GAP = 4;
 
 type NoteMark = {
   id: string;
@@ -30,7 +37,8 @@ type NoteMark = {
 
 /**
  * Заливка выделения и янтарная линия заметки по строкам диапазона.
- * Значок заметки стоит на правом поле у первой строки треда.
+ * Значок заметки стоит на правом поле у первой строки своего треда.
+ * Если два значка попадают в одну точку, следующий сдвигается вниз.
  */
 export function LineMarks({
   editor,
@@ -87,27 +95,31 @@ export function LineMarks({
       setSelection(
         highlight
           ? selectionLineRects(editor, highlight).map((rect, index) =>
-              paintOf(rect, origin, `sel-${index}`)
+              paintOf(rect, origin, `sel-${index}`, rect.halo)
             )
           : []
       );
       const threads = fragmentNoteKey.getState(state)?.threads ?? [];
+      const measured = threads.flatMap((thread) => {
+        const lines = rangeClientRects(editor, thread).map((rect, index) =>
+          paintOf(rect, origin, `${thread.id}-${index}`, false)
+        );
+        const first = lines[0];
+        if (!first) return [];
+        return [
+          {
+            id: thread.id,
+            lines,
+            iconTop: first.top,
+            count: thread.messages.length,
+            top: first.top,
+          },
+        ];
+      });
       setNotes(
-        threads.flatMap((thread) => {
-          const lines = rangeClientRects(editor, thread).map((rect, index) =>
-            paintOf(rect, origin, `${thread.id}-${index}`)
-          );
-          const first = lines[0];
-          if (!first) return [];
-          return [
-            {
-              id: thread.id,
-              lines,
-              iconTop: first.top,
-              count: thread.messages.length,
-            },
-          ];
-        })
+        spreadStackedTops(measured, NOTE_ICON_HEIGHT, NOTE_ICON_GAP).map(
+          ({ top, ...note }) => ({ ...note, iconTop: top })
+        )
       );
     }
     measure();
@@ -125,14 +137,13 @@ export function LineMarks({
         <span
           key={rect.key}
           aria-hidden
-          className="pointer-events-none absolute z-[-1] rounded-[2px]"
+          data-halo={rect.halo ? "true" : "false"}
+          className="selection-line pointer-events-none absolute z-[-1]"
           style={{
             left: rect.left,
             top: rect.top,
             width: rect.width,
             height: rect.height,
-            background: "var(--color-selection)",
-            boxShadow: "0 0 0 1px var(--color-selection)",
           }}
         />
       ))}
@@ -174,7 +185,8 @@ export function LineMarks({
 function paintOf(
   rect: { left: number; top: number; width: number; height: number },
   origin: DOMRect,
-  key: string
+  key: string,
+  halo: boolean
 ): Paint {
   return {
     key,
@@ -182,6 +194,7 @@ function paintOf(
     top: rect.top - origin.top,
     width: rect.width,
     height: rect.height,
+    halo,
   };
 }
 

@@ -56,15 +56,12 @@ type Proposal =
 
 type Anchor = {
   toolbarTop: number;
-  panelTop: number;
   left: number;
   block: HTMLElement;
 };
 
 /** Островок стоит на 50px выше абзаца, как в макете. */
 const TOOLBAR_OFFSET = 50;
-/** ИИ-панель и комментарий заходят на нижний край абзаца на 4px. */
-const PANEL_OVERLAP = 4;
 
 function useInlineState(editor: Editor) {
   return useEditorState({
@@ -84,7 +81,7 @@ function useInlineState(editor: Editor) {
   });
 }
 
-/** Положение панелей относительно статьи: над выделением и под его абзацем. */
+/** Островок относительно статьи: на 50px выше абзаца выделения. */
 function useAnchor(
   editor: Editor,
   article: RefObject<HTMLElement | null>,
@@ -109,7 +106,6 @@ function useAnchor(
       const blockBox = block.getBoundingClientRect();
       setAnchor({
         toolbarTop: blockBox.top - box.top - TOOLBAR_OFFSET,
-        panelTop: blockBox.bottom - box.top - PANEL_OVERLAP,
         left: blockBox.left - box.left,
         block,
       });
@@ -124,8 +120,8 @@ function useAnchor(
 }
 
 /**
- * Инлайн-редактор поверх текста: панель оформления над выделением,
- * ИИ-панель под ним и решение по предложенной правке.
+ * Инлайн-редактор поверх текста: островок над абзацем, а окна правки
+ * и заметки — над видимой частью выделения.
  */
 export function InlineOverlay({
   editor,
@@ -254,7 +250,7 @@ export function InlineOverlay({
 
   return (
     <>
-      {stage && anchor && range && (
+      {stage && stage !== "diff" && anchor && range && (
         <div
           ref={overlayRef}
           onFocus={() => setFocusInside(true)}
@@ -267,55 +263,70 @@ export function InlineOverlay({
             if (event.key === "Escape") close();
           }}
         >
-          {stage !== "diff" && (
-            <FormatToolbar
-              editor={editor}
-              citations={text.citations}
-              menuAnchor={anchor.block}
-              actionsOpen={actionsOpen}
-              noteOpen={noteOpen}
-              onPopupChange={setPopupOpen}
-              onActionsToggle={toggleActions}
-              onComment={toggleComment}
-              style={{ top: anchor.toolbarTop, left: anchor.left - 4 }}
-            />
-          )}
-          {stage === "ask" && (
-            <InlineAskPanel
-              citeHint={text.inlineDemo?.citeFrom ?? "из источников документа"}
-              sendToChatLabel={config.sendToChatLabel}
-              onAsk={(request) => propose({ kind: "custom", request })}
-              onSendToChat={(request) => {
-                sendToChat(request || config.defaultQuestion, {
-                  path: config.quotePath,
-                  text: fragment,
-                });
-                editor.commands.closeInlineEdit();
-              }}
-              onAction={(action) =>
-                propose({ kind: "action", action, attempt: 0 })
-              }
-              style={{ top: anchor.panelTop, left: anchor.left }}
-            />
-          )}
-          {stage === "diff" && inline?.proposal && (
-            <InlineDiffPanel
-              label={inline.proposal.label}
-              assistantName={config.assistantName}
-              onAccept={() => editor.chain().acceptInlineEdit().focus().run()}
-              onReject={close}
-              onRetry={
-                proposal?.kind === "action" &&
-                variantsOf(proposal.action).length > 1
-                  ? () =>
-                      propose({ ...proposal, attempt: proposal.attempt + 1 })
-                  : undefined
-              }
-              onRefine={() => editor.commands.proposeInlineEdit(null)}
-              style={{ top: anchor.panelTop, left: anchor.left }}
-            />
-          )}
+          <FormatToolbar
+            editor={editor}
+            citations={text.citations}
+            menuAnchor={anchor.block}
+            actionsOpen={actionsOpen}
+            noteOpen={noteOpen}
+            onPopupChange={setPopupOpen}
+            onActionsToggle={toggleActions}
+            onComment={toggleComment}
+            style={{ top: anchor.toolbarTop, left: anchor.left - 4 }}
+          />
         </div>
+      )}
+      {stage === "ask" && range && (
+        <AnchoredPopup
+          editor={editor}
+          article={article}
+          scrollRef={scrollRef}
+          range={range}
+          label="Изменить фрагмент"
+          dismissOnPointerDown={false}
+          onClose={close}
+        >
+          <InlineAskPanel
+            citeHint={text.inlineDemo?.citeFrom ?? "из источников документа"}
+            sendToChatLabel={config.sendToChatLabel}
+            onAsk={(request) => propose({ kind: "custom", request })}
+            onSendToChat={(request) => {
+              sendToChat(request || config.defaultQuestion, {
+                path: config.quotePath,
+                text: fragment,
+              });
+              editor.commands.closeInlineEdit();
+            }}
+            onAction={(action) =>
+              propose({ kind: "action", action, attempt: 0 })
+            }
+          />
+        </AnchoredPopup>
+      )}
+      {stage === "diff" && inline?.proposal && range && (
+        <AnchoredPopup
+          editor={editor}
+          article={article}
+          scrollRef={scrollRef}
+          range={range}
+          label="Предложенная правка"
+          dismissOnPointerDown={false}
+          onClose={close}
+        >
+          <InlineDiffPanel
+            label={inline.proposal.label}
+            assistantName={config.assistantName}
+            onAccept={() => editor.chain().acceptInlineEdit().focus().run()}
+            onReject={close}
+            onRetry={
+              proposal?.kind === "action" &&
+              variantsOf(proposal.action).length > 1
+                ? () => propose({ ...proposal, attempt: proposal.attempt + 1 })
+                : undefined
+            }
+            onRefine={() => editor.commands.proposeInlineEdit(null)}
+          />
+        </AnchoredPopup>
       )}
       {actionsOpen && actionRange && (
         <AnchoredPopup

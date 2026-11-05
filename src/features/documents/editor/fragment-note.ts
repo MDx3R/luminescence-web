@@ -159,6 +159,25 @@ function keptOpen(
     : null;
 }
 
+/**
+ * Тред, в который попал клик. Края диапазона входят в него, поэтому
+ * открывается и фрагмент из одного символа. Из нескольких попаданий
+ * берётся самый короткий тред, чужой тред к нему не присоединяется.
+ */
+export function threadAtPosition<T extends { from: number; to: number }>(
+  threads: readonly T[],
+  pos: number
+): T | undefined {
+  let found: T | undefined;
+  for (const thread of threads) {
+    if (pos < thread.from || pos > thread.to) continue;
+    if (!found || thread.to - thread.from < found.to - found.from) {
+      found = thread;
+    }
+  }
+  return found;
+}
+
 /** Следующее состояние заметок: карта документа, новый тред или ответ. */
 export function reduceNotes(
   state: FragmentNoteState,
@@ -288,9 +307,7 @@ export const FragmentNoteMark = Extension.create({
               return false;
             }
             const notes = fragmentNoteKey.getState(view.state) ?? EMPTY_NOTES;
-            const thread = notes.threads.find(
-              (item) => pos > item.from && pos < item.to
-            );
+            const thread = threadAtPosition(notes.threads, pos);
             if (!thread) return false;
             view.dispatch(
               view.state.tr
