@@ -17,11 +17,12 @@ type UsageNumbers = {
   sources: number;
 };
 
-/** Потолки макета. Команда шире только по источникам. */
+/** Потолки макета. Бизнес строго между Pro и Командой. */
 const LIMITS: Record<PlanId, UsageNumbers> = {
   free: { messages: 500, runs: 10, sources: 1 },
   pro: { messages: 5000, runs: 200, sources: 20 },
-  team: { messages: 5000, runs: 200, sources: 50 },
+  business: { messages: 10000, runs: 400, sources: 35 },
+  team: { messages: 25000, runs: 1000, sources: 50 },
 };
 
 /**
@@ -31,6 +32,7 @@ const LIMITS: Record<PlanId, UsageNumbers> = {
 const USED: Record<PlanId, UsageNumbers> = {
   free: { messages: 462, runs: 8, sources: 0.6 },
   pro: { messages: 1284, runs: 8, sources: 0.6 },
+  business: { messages: 1284, runs: 8, sources: 0.6 },
   team: { messages: 1284, runs: 8, sources: 0.6 },
 };
 

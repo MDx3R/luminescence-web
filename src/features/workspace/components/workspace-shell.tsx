@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { CreateDialog } from "@/features/library/components/create-dialog";
 import { PresetPanel } from "@/features/presets/components/preset-editor";
 import { PublishDialog } from "@/features/presets/components/publish-dialog";
+import { TariffDialog } from "@/features/profile/components/tariff-dialog";
 import {
   ActivityBar,
   ActivityBarPlaceholder,
@@ -39,6 +40,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       </Suspense>
       <CreateDialog />
       <PublishDialog />
+      <TariffDialog />
       <Toaster />
     </div>
   );

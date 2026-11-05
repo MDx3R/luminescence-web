@@ -21,6 +21,32 @@ describe("лимиты профиля", () => {
     expect(pro?.percent).toBe(26);
   });
 
+  it("держит потолки Бизнес между Pro и Командой", () => {
+    const ceiling = (plan: "pro" | "business" | "team", label: string) => {
+      const value = profileUsage(plan).find(
+        (row) => row.label === label
+      )?.value;
+      return Number(
+        plain(value ?? "")
+          .replace(/^.*из\s*/, "")
+          .replace(/\D/g, "")
+      );
+    };
+
+    expect(ceiling("pro", "Сообщения")).toBeLessThan(
+      ceiling("business", "Сообщения")
+    );
+    expect(ceiling("business", "Сообщения")).toBeLessThan(
+      ceiling("team", "Сообщения")
+    );
+    expect(ceiling("pro", "Источники")).toBeLessThan(
+      ceiling("business", "Источники")
+    );
+    expect(ceiling("business", "Источники")).toBeLessThan(
+      ceiling("team", "Источники")
+    );
+  });
+
   it("отдаёт самую длинную долю токенов самому занятому агенту", () => {
     const agents = profileStatistics("days").agents;
     const busiest = agents.reduce((best, agent) =>

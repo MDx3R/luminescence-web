@@ -27,7 +27,7 @@ export function ProfileStats() {
   const stats = profileStatistics(period);
 
   return (
-    <section aria-label="Статистика" className="@container">
+    <section aria-label="Статистика">
       <div className="mb-2 flex items-center">
         <h2 className="flex-1 text-meta font-medium text-subtle-foreground">
           Статистика
@@ -41,7 +41,7 @@ export function ProfileStats() {
           options={PERIODS}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2.5 @min-[790px]:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2.5">
         {stats.kpis.map((kpi) => (
           <article
             key={kpi.label}
@@ -76,7 +76,7 @@ export function ProfileStats() {
           </article>
         ))}
       </div>
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-[minmax(0,1fr)_232px]">
+      <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_232px] gap-2.5">
         <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 pt-3.5 pb-3">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">Токены</h3>
@@ -193,7 +193,7 @@ export function ProfileStats() {
           </div>
         </article>
       </div>
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
         <article className="min-w-0 rounded-xl border border-[#E8E6DF] bg-surface px-4 py-3.5">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">По моделям</h3>

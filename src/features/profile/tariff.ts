@@ -1,6 +1,6 @@
 import { formatWholeRubles } from "@/features/profile/format";
 
-export type PlanId = "free" | "pro" | "team";
+export type PlanId = "free" | "pro" | "business" | "team";
 
 export type Billing = "month" | "year";
 
@@ -50,12 +50,24 @@ export const PLANS: readonly Plan[] = [
     ],
   },
   {
+    id: "business",
+    name: "Бизнес",
+    monthly: 1240,
+    team: false,
+    features: [
+      "10 000 сообщений в месяц",
+      "400 запусков графов",
+      "35 ГБ источников",
+      "Общие папки",
+    ],
+  },
+  {
     id: "team",
     name: "Команда",
     monthly: 1490,
     team: true,
     features: [
-      "Всё из Pro",
+      "Всё из Бизнес",
       "Общие папки и источники",
       "Агенты для команды",
       "Управление участниками",
@@ -63,7 +75,12 @@ export const PLANS: readonly Plan[] = [
   },
 ];
 
-const RANK: Record<PlanId, number> = { free: 0, pro: 1, team: 2 };
+const RANK: Record<PlanId, number> = {
+  free: 0,
+  pro: 1,
+  business: 2,
+  team: 3,
+};
 
 export const INITIAL_TARIFF: TariffState = {
   open: false,

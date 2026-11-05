@@ -59,7 +59,7 @@ export function TariffDialog() {
       <DialogContent
         aria-label="Тарифы"
         backdropClassName="bg-foreground/18"
-        className="w-[700px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
+        className="w-[780px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
       >
         <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2 pl-5">
           {tariff.step === "pay" && (
@@ -98,12 +98,12 @@ export function TariffDialog() {
         </header>
         {tariff.step === "plans" ? (
           <div className="px-5 pt-1 pb-5">
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-4 gap-2">
               {cards.map((card) => (
                 <article
                   key={card.id}
                   className={cn(
-                    "flex min-h-[320px] flex-col gap-[18px] rounded-xl border border-[#E8E6DF] bg-surface px-[18px] pt-5 pb-4",
+                    "flex min-h-[320px] min-w-0 flex-col gap-[18px] rounded-xl border border-[#E8E6DF] bg-surface px-3 pt-5 pb-4",
                     card.highlighted &&
                       "border-[#A5A5EC] shadow-[0_0_0_1px_#A5A5EC]"
                   )}

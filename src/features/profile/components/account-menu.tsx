@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
@@ -29,7 +29,6 @@ import { useToastStore } from "@/stores/toast";
 /** Аватар внизу тулбара: профиль, тариф и выход. */
 export function AccountMenu() {
   const pathname = usePathname();
-  const router = useRouter();
   const name = useProfileStore((state) => state.name);
   const avatar = useProfileStore((state) => state.avatar);
   const plan = useProfileStore((state) => state.tariff.plan);
@@ -94,13 +93,7 @@ export function AccountMenu() {
                 {item.label}
               </MenuLinkItem>
             ) : (
-              <MenuItem
-                key={item.id}
-                onClick={() => {
-                  openTariffs();
-                  if (pathname !== routes.profile) router.push(routes.profile);
-                }}
-              >
+              <MenuItem key={item.id} onClick={openTariffs}>
                 <ProfileSparkIcon className="size-4 shrink-0 text-muted-foreground" />
                 {item.label}
               </MenuItem>
