@@ -17,19 +17,20 @@ import { formatCount, pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { CALL_FORMS, TOKEN_FORMS } from "@/lib/word-forms";
 
+/** Доли из токенов: info, accent, success, muted, faint, line-control, wait. */
 const TOKEN_SHARE: Record<TokenShareKind, { label: string; swatch: string }> = {
-  "tool-results": { label: "Результаты инструментов", swatch: "bg-tool" },
-  "source-fragments": { label: "Фрагменты источников", swatch: "bg-source" },
+  "tool-results": { label: "Результаты инструментов", swatch: "bg-info" },
+  "source-fragments": { label: "Фрагменты источников", swatch: "bg-accent" },
   "system-prompt": {
     label: "Системный промпт",
     swatch: "bg-muted-foreground",
   },
   "tool-specs": { label: "Описание инструментов", swatch: "bg-edge" },
   "step-markup": { label: "Служебная разметка шагов", swatch: "bg-input" },
-  "user-message": { label: "Ваше сообщение", swatch: "bg-accent" },
+  "user-message": { label: "Ваше сообщение", swatch: "bg-warning" },
   "answer-text": { label: "Текст ответа", swatch: "bg-success" },
   reasoning: { label: "Рассуждения", swatch: "bg-accent" },
-  "tool-arguments": { label: "Аргументы вызовов", swatch: "bg-tool" },
+  "tool-arguments": { label: "Аргументы вызовов", swatch: "bg-info" },
 };
 
 /** Узкая доля всё равно видна на полосе. */
@@ -50,33 +51,33 @@ export function GenerationInfo({
   return (
     <section
       aria-label="Сведения о генерации"
-      className="max-w-[560px] rounded-card border border-border bg-surface text-label"
+      className="rounded-xl border border-border bg-surface text-ui text-foreground"
     >
-      <header className="flex items-center gap-2 border-b border-separator px-3 py-[9px]">
-        <h3 className="text-ui font-semibold">Сведения о генерации</h3>
-        <span className="flex-1 truncate text-subtle-foreground">
+      <header className="flex items-center gap-2 pt-3 pr-2.5 pb-0 pl-4">
+        <h3 className="text-body font-semibold">Сведения о генерации</h3>
+        <span className="min-w-0 flex-1 truncate text-subtle-foreground">
           {headline}
         </span>
-        <IconButton size="xs" label="Закрыть сведения" onClick={onClose}>
-          <X className="size-3! stroke-[2.4]" />
+        <IconButton size="sm" label="Закрыть сведения" onClick={onClose}>
+          <X className="stroke-[1.95]" />
         </IconButton>
       </header>
-      <dl className="grid grid-cols-4 divide-x divide-separator border-b border-separator">
+      <dl className="grid grid-cols-4 gap-4 px-4 pt-3 pb-4">
         {kpis.map((kpi) => (
-          <div key={kpi.label} className="flex flex-col px-3 py-2">
-            <dt className="text-caption text-subtle-foreground">{kpi.label}</dt>
-            <dd className="text-body font-semibold">{kpi.value}</dd>
-            <dd className="truncate text-caption text-subtle-foreground">
-              {kpi.note}
+          <div key={kpi.label} className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-meta text-subtle-foreground">{kpi.label}</dt>
+            <dd className="text-[16px] leading-[1.3] font-semibold tabular-nums">
+              {kpi.value}
             </dd>
+            <dd className="truncate text-meta text-edge">{kpi.note}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid grid-cols-2 gap-4 p-3">
+      <div className="grid grid-cols-2 gap-7 border-t border-separator p-4">
         <TokenBreakdown title="Вход" shares={generation.input} />
         <TokenBreakdown title="Выход" shares={generation.output} />
       </div>
-      <div className="grid grid-cols-2 gap-4 px-3 pb-3">
+      <div className="grid grid-cols-2 gap-7 border-t border-separator p-4">
         <StatList
           title={`Инструменты · ${formatCount(calls, CALL_FORMS)}`}
           rows={generation.tools.map((tool) => ({
@@ -111,21 +112,21 @@ function TokenBreakdown({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline gap-1.5">
-        <h4 className="font-semibold">{title}</h4>
-        <span className="text-subtle-foreground">
+        <h4 className="font-semibold text-foreground">{title}</h4>
+        <span className="text-subtle-foreground tabular-nums">
           {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
         </span>
       </div>
       <div
         role="img"
         aria-label={shares.map(describe).join(", ")}
-        className="flex h-2 overflow-hidden rounded bg-separator"
+        className="flex h-1.5 gap-0.5"
       >
         {shares.map((share) => (
           <span
             key={share.kind}
             className={cn(
-              "shadow-[inset_-1px_0_0_var(--color-surface)]",
+              "min-w-[3px] rounded-[3px]",
               TOKEN_SHARE[share.kind].swatch
             )}
             style={{
@@ -134,26 +135,24 @@ function TokenBreakdown({
           />
         ))}
       </div>
-      <ul className="flex flex-col gap-[3px]">
+      <ul className="flex flex-col gap-[5px]">
         {shares.map((share) => (
-          <li key={share.kind} className="flex items-center gap-2">
+          <li key={share.kind} className="flex items-baseline gap-2">
             <span
               aria-hidden
               className={cn(
-                "size-2 shrink-0 rounded-[2px]",
+                "size-2 shrink-0 translate-y-[-1px] rounded-full",
                 TOKEN_SHARE[share.kind].swatch
               )}
             />
-            <span className="min-w-0 flex-1 text-body-foreground">
+            <span className="min-w-0 flex-1">
               {TOKEN_SHARE[share.kind].label}
               {share.note && (
                 <span className="text-subtle-foreground"> · {share.note}</span>
               )}
             </span>
-            <span className="font-mono text-caption">
-              {formatInteger(share.tokens)}
-            </span>
-            <span className="w-[34px] text-right font-mono text-caption text-subtle-foreground">
+            <span className="tabular-nums">{formatInteger(share.tokens)}</span>
+            <span className="w-[34px] text-right text-edge tabular-nums">
               {formatShare(share.tokens, total)}
             </span>
           </li>
@@ -173,25 +172,20 @@ function StatList({
   monoLabels?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <h4 className="font-semibold">{title}</h4>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-1.5">
         {rows.map((row) => (
-          <li key={row.label} className="flex items-center gap-2">
+          <li key={row.label} className="flex items-baseline gap-2">
             <span
               className={cn(
-                "flex-1",
-                monoLabels ? "font-mono text-meta" : "text-body-foreground"
+                "min-w-0 flex-1",
+                monoLabels && "font-mono text-meta"
               )}
             >
               {row.label}
             </span>
-            <span
-              className={cn(
-                "text-subtle-foreground",
-                !monoLabels && "font-mono text-caption"
-              )}
-            >
+            <span className="text-subtle-foreground tabular-nums">
               {row.value}
             </span>
           </li>

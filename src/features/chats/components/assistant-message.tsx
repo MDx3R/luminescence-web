@@ -6,13 +6,13 @@ import { useState } from "react";
 
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { answerPlainText } from "@/features/chats/answer";
+import { answerDuration, answerPlainText } from "@/features/chats/answer";
+import { orchestratorName } from "@/features/chats/assistant";
 import { AnswerBody } from "@/features/chats/components/answer-body";
 import { COMPOSER_INPUT_ID } from "@/features/chats/components/composer";
 import { CopyButton } from "@/features/chats/components/copy-button";
@@ -30,7 +30,7 @@ import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
-import { formatClock } from "@/lib/format";
+import { formatClock, formatWholeSeconds } from "@/lib/format";
 import { toggleInSet } from "@/lib/toggle";
 
 /**
@@ -47,10 +47,7 @@ export function AssistantMessageView({
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
-    <article
-      aria-label="Ответ ассистента"
-      className="-mr-2 -ml-3 flex flex-col gap-2 rounded-card py-1.5 pr-2 pl-3"
-    >
+    <article aria-label="Ответ ассистента" className="flex flex-col gap-3.5">
       <MessageHeader message={message} />
       <ReasoningBlock message={message} />
       <AnswerBody message={message} />
@@ -89,19 +86,19 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
   const preset = presetOrDefault(presets, presetId);
   const model = getModelOption(message.model);
   const auto = message.modelChoice === "auto";
-  const name = preset.isDefault ? "Универсальный" : preset.name;
 
   return (
-    <header className="flex items-center gap-2 text-label text-muted-foreground">
+    <header className="flex items-center gap-2 text-ui text-subtle-foreground">
       <EntityAvatar
-        size="2xs"
-        initial={preset.isDefault ? "У" : preset.initial}
-        color={preset.isDefault ? "var(--color-accent)" : preset.avatar.color}
-        tint={
-          preset.isDefault ? "var(--color-accent-tint)" : preset.avatar.tint
-        }
+        size="xs"
+        className="rounded-[6px] text-micro"
+        initial={preset.initial}
+        color={preset.avatar.color}
+        tint={preset.avatar.tint}
       />
-      <span className="font-medium text-foreground">{name}</span>
+      <span className="font-semibold text-foreground">
+        {orchestratorName(preset)}
+      </span>
       <Tooltip>
         <TooltipTrigger
           render={<span className="text-subtle-foreground" />}
@@ -113,13 +110,11 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
           {auto ? `Режим Auto выбрал ${model.name}` : `Ответила ${model.name}`}
         </TooltipContent>
       </Tooltip>
-      {message.status === "streaming" ? (
-        <span className="inline-flex items-center gap-1 text-foreground">
-          <Spinner className="size-3 text-accent" />
-          печатает…
+      {message.status === "done" && (
+        <span className="text-edge">
+          · {formatClock(message.completedAt)} ·{" "}
+          {formatWholeSeconds(answerDuration(message))}
         </span>
-      ) : (
-        <span className="text-edge">· {formatClock(message.completedAt)}</span>
       )}
     </header>
   );
@@ -139,12 +134,12 @@ function FinishedAnswerFooter({
   return (
     <>
       <div className="-ml-1.5 flex items-center gap-0.5">
-        <CopyButton text={answerPlainText(message)} />
-        <IconButton size="action" label="Ответить заново">
+        <CopyButton text={answerPlainText(message)} size="sm" />
+        <IconButton size="sm" label="Ответить заново">
           <RotateCw />
         </IconButton>
         <IconButton
-          size="action"
+          size="sm"
           label="Сведения о генерации"
           active={infoOpen}
           aria-expanded={infoOpen}

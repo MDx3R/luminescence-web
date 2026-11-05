@@ -1,7 +1,8 @@
 "use client";
 
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Paperclip } from "lucide-react";
-import { useRef } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 import { ToolbarDivider } from "@/components/ui/toolbar-divider";
@@ -12,27 +13,92 @@ import {
   VoiceInputButton,
   useVoiceDraft,
 } from "@/features/chats/components/composer-controls";
+import { HashMentionList } from "@/features/chats/components/hash-mentions";
 import { ModelMenu } from "@/features/chats/components/model-menu";
 import { PresetMenu } from "@/features/chats/components/preset-menu";
 import { SourcePicker } from "@/features/chats/components/source-picker";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
+import {
+  draftSegments,
+  hashQuery,
+  insertMention,
+  mentionChoices,
+} from "@/features/chats/mentions";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
+import { sourceQueries } from "@/features/sources/api";
+import type { Source } from "@/features/sources/model";
+import { cn } from "@/lib/utils";
 
 /** id поля ввода: «Что дальше» возвращает в него фокус. */
 export const COMPOSER_INPUT_ID = "chat-composer-input";
 
 /**
- * Поле ввода: текст, голос, источники ответа, пресет и модель. Enter
- * отправляет, Shift+Enter переносит строку.
+ * Поле ввода: текст, голос, источники ответа, оркестратор и модель.
+ * «#» открывает список источников. Enter отправляет, Shift+Enter переносит
+ * строку; пока список открыт, Enter вставляет источник.
  */
 export function Composer() {
   const draft = useChatStore((state) => state.draft);
   const setDraft = useChatStore((state) => state.setDraft);
   const appendToDraft = useChatStore((state) => state.appendToDraft);
   const send = useChatStore((state) => state.send);
+  const { data: sources } = useSuspenseQuery(sourceQueries.list());
   const voice = useVoiceDraft(transcribeVoice, appendToDraft);
+  const [mentioned, setMentioned] = useState<string[]>([]);
+  const [hashClosed, setHashClosed] = useState(false);
+  const [hashSel, setHashSel] = useState(0);
   // Окна выбора выравниваются по краям поля ввода, а не по своим кнопкам.
   const formRef = useRef<HTMLFormElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+
+  const query = hashClosed ? null : hashQuery(draft);
+  const rows = query === null ? [] : mentionChoices(sources, query, mentioned);
+  const selected = rows.length === 0 ? 0 : Math.min(hashSel, rows.length - 1);
+  const segments = draftSegments(draft, mentioned);
+
+  function changeDraft(value: string) {
+    setDraft(value);
+    setHashClosed(false);
+    if (hashQuery(value) === null) setHashSel(0);
+  }
+
+  function submit() {
+    send();
+    setMentioned([]);
+    setHashClosed(false);
+    setHashSel(0);
+  }
+
+  function pick(source: Source) {
+    setDraft(insertMention(draft, source.name));
+    setMentioned((current) =>
+      current.includes(source.name) ? current : [...current, source.name]
+    );
+    setHashSel(0);
+  }
+
+  function onInterceptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (query === null) return false;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const count = rows.length || 1;
+      const next =
+        (selected + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
+      setHashSel(next);
+      return true;
+    }
+    if ((event.key === "Enter" || event.key === "Tab") && rows[selected]) {
+      event.preventDefault();
+      pick(rows[selected]);
+      return true;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setHashClosed(true);
+      return true;
+    }
+    return false;
+  }
 
   return (
     <div className="shrink-0 px-6 pb-[18px]">
@@ -40,38 +106,74 @@ export function Composer() {
         ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
-          send();
+          submit();
         }}
-        className="mx-auto max-w-[720px] rounded-xl border border-input bg-surface shadow-composer focus-within:border-accent-border"
+        className="relative mx-auto max-w-[720px]"
       >
-        <label className="block px-3.5 pt-2.5 pb-1">
-          <span className="sr-only">Сообщение ассистенту</span>
-          <ComposerTextarea
-            id={COMPOSER_INPUT_ID}
-            value={draft}
-            onValueChange={setDraft}
-            onSubmit={send}
-            placeholder="Спросите что-нибудь… # — документ или источник"
-            className="text-title"
+        {query !== null && (
+          <HashMentionList
+            query={query}
+            sources={rows}
+            selected={selected}
+            onHover={setHashSel}
+            onPick={pick}
           />
-        </label>
-        {voice.recording && (
-          <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
         )}
-        <div className="flex items-center gap-1 px-2 pt-1 pb-2">
-          <IconButton label="Прикрепить документ или файл" tooltipSide="top">
-            <Paperclip />
-          </IconButton>
-          <SourcePicker anchor={formRef} />
-          <div className="flex-1" />
-          <PresetMenu anchor={formRef} />
-          <ToolbarDivider className="mx-0 h-4" />
-          <ModelMenu />
-          <VoiceInputButton
-            recording={voice.recording}
-            onToggle={voice.toggle}
-          />
-          <SendButton />
+        <div className="rounded-[14px] border border-input bg-surface shadow-hairline">
+          <label className="block px-3.5 pt-2.5 pb-1">
+            <span className="sr-only">Сообщение агенту</span>
+            <div className="relative">
+              <div
+                ref={mirrorRef}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 overflow-hidden font-sans text-[14px] leading-[1.5] break-words whitespace-pre-wrap text-foreground"
+              >
+                {segments.map((segment, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      segment.mention &&
+                        "rounded-[4px] bg-label-blue-soft text-label-blue shadow-[0_0_0_1px_var(--color-label-blue-soft)]"
+                    )}
+                  >
+                    {segment.text}
+                  </span>
+                ))}
+              </div>
+              <ComposerTextarea
+                id={COMPOSER_INPUT_ID}
+                value={draft}
+                onValueChange={changeDraft}
+                onSubmit={submit}
+                onInterceptKeyDown={onInterceptKeyDown}
+                placeholder="Спросите что-нибудь… # — документ или источник"
+                onScroll={(event) => {
+                  if (mirrorRef.current) {
+                    mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+                  }
+                }}
+                className="relative font-sans text-[14px] leading-[1.5] text-transparent caret-foreground placeholder:text-edge"
+              />
+            </div>
+          </label>
+          {voice.recording && (
+            <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
+          )}
+          <div className="flex items-center gap-1 px-2 pt-1 pb-2">
+            <IconButton label="Прикрепить документ или файл" tooltipSide="top">
+              <Paperclip />
+            </IconButton>
+            <SourcePicker anchor={formRef} />
+            <div className="flex-1" />
+            <PresetMenu anchor={formRef} />
+            <ToolbarDivider className="mx-0 h-4" />
+            <ModelMenu />
+            <VoiceInputButton
+              recording={voice.recording}
+              onToggle={voice.toggle}
+            />
+            <SendButton />
+          </div>
         </div>
       </form>
     </div>

@@ -20,13 +20,84 @@ import {
   ERROR_FORMS,
   ITERATION_FORMS,
   STEP_FORMS,
-  TOOL_FORMS,
 } from "@/lib/word-forms";
+
+/** Как шаг выглядит: чтение страницы — отдельный вид веб-вызова. */
+export type StepVisual =
+  "route" | "reasoning" | "sources" | "web" | "page" | "answer";
+
+const STEP_LABEL: Record<StepVisual, string> = {
+  route: "Выбор модели",
+  reasoning: "Рассуждение",
+  sources: "Поиск по источникам",
+  web: "Поиск в интернете",
+  page: "Чтение страницы",
+  answer: "Ответ",
+};
+
+const STEP_NOW: Record<StepVisual, string> = {
+  route: "Выбираю модель…",
+  reasoning: "Рассуждаю…",
+  sources: "Ищу в источниках…",
+  web: "Ищу в интернете…",
+  page: "Читаю страницу…",
+  answer: "Пишу ответ…",
+};
 
 const TOOL_STEPS = new Set<AnswerStepKind>(["sources", "web"]);
 
+/** Вызов инструмента: поиск по источникам или в интернете. */
 export function isToolStep(step: AnswerStep): boolean {
   return TOOL_STEPS.has(step.kind);
+}
+
+export function stepVisual(step: AnswerStep): StepVisual {
+  if (step.kind === "web") {
+    return step.title === "fetch_page" ? "page" : "web";
+  }
+  if (step.kind === "reasoning") return "reasoning";
+  return step.kind;
+}
+
+/** Человеческое название шага; имя инструмента остаётся в подсказке. */
+export function stepTitle(step: AnswerStep): string {
+  const visual = stepVisual(step);
+  if (visual === "route") {
+    return `${STEP_LABEL.route} · ${step.title.replace(/^Auto → /, "")}`;
+  }
+  return STEP_LABEL[visual];
+}
+
+/** Что происходит прямо сейчас, пока шаг ещё идёт. */
+export function stepNow(step: AnswerStep): string {
+  return STEP_NOW[stepVisual(step)];
+}
+
+export function stepTip(step: AnswerStep): string {
+  const visual = stepVisual(step);
+  if (visual === "sources" || visual === "web" || visual === "page") {
+    return `Инструмент ${step.title}`;
+  }
+  return STEP_LABEL[visual];
+}
+
+/** Подпись живой строки: действие текущего шага. */
+export function liveStepLabel(message: AssistantMessage): string | null {
+  const live = message.steps.find((step) => step.running);
+  return live ? stepNow(live) : null;
+}
+
+/** Метки видов в свёрнутой строке: без выбора модели, по первому появлению. */
+export function reasoningMarks(
+  message: AssistantMessage
+): Exclude<StepVisual, "route">[] {
+  const seen: Exclude<StepVisual, "route">[] = [];
+  for (const step of message.steps) {
+    const visual = stepVisual(step);
+    if (visual === "route" || seen.includes(visual)) continue;
+    seen.push(visual);
+  }
+  return seen;
 }
 
 /** Длительность ответа: сумма шагов, у пишущегося — на текущий момент. */
@@ -39,16 +110,14 @@ export function stepKinds(message: AssistantMessage): AnswerStepKind[] {
   return [...new Set(message.steps.map((step) => step.kind))];
 }
 
-/** «7 шагов · 3 инструмента · 14,0 с»; пока ответ пишется — «· идёт». */
+/**
+ * Хвост строки рассуждений. Готовый ответ: «7 шагов · 14,0 с».
+ * Пока пишется — только число шагов, действие вынесено в живую подпись.
+ */
 export function describeSteps(message: AssistantMessage): string {
-  const tools = message.steps.filter(isToolStep).length;
-  return [
-    formatCount(message.steps.length, STEP_FORMS),
-    formatCount(tools, TOOL_FORMS),
-    message.status === "streaming"
-      ? "идёт"
-      : formatSeconds(answerDuration(message)),
-  ].join(" · ");
+  const steps = formatCount(message.steps.length, STEP_FORMS);
+  if (message.status === "streaming") return steps;
+  return `${steps} · ${formatSeconds(answerDuration(message))}`;
 }
 
 /** Процитированные источники по порядку номеров. */

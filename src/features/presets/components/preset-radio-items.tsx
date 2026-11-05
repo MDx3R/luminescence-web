@@ -12,9 +12,12 @@ import type { Preset } from "@/features/presets/model";
 export function PresetRadioItems({
   value,
   onSelect,
+  nameOf = (preset) => preset.name,
 }: {
   value: string;
   onSelect: (preset: Preset) => void;
+  /** Подпись в меню. На экране чата у пресета по умолчанию короткое имя. */
+  nameOf?: (preset: Preset) => string;
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
 
@@ -35,7 +38,7 @@ export function PresetRadioItems({
             tint={preset.avatar.tint}
           />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-medium">{preset.name}</span>
+            <span className="font-medium">{nameOf(preset)}</span>
             <span className="text-caption text-subtle-foreground">
               {preset.role} · {getModelOption(preset.model).shortName}
             </span>

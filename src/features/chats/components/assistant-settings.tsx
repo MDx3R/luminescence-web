@@ -12,7 +12,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
 import { NativeSelect } from "@/components/ui/native-select";
-import { assistantChanges } from "@/features/chats/assistant";
+import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { getModelOption } from "@/features/models/catalog";
@@ -52,7 +52,7 @@ export function AssistantSettings() {
   return (
     <div className="flex flex-col gap-4 px-4 pt-3.5 pb-5 text-ui">
       <div className="flex flex-col gap-[5px]">
-        <span className="text-label text-muted-foreground">Пресет</span>
+        <span className="text-label text-muted-foreground">Оркестратор</span>
         <div className="flex items-center gap-0.5">
           <Menu>
             <MenuTrigger className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-input bg-surface px-[9px] py-1.5 text-left text-body hover:bg-hover data-popup-open:border-accent">
@@ -62,14 +62,16 @@ export function AssistantSettings() {
                 color={preset.avatar.color}
                 tint={preset.avatar.tint}
               />
-              <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {orchestratorName(preset)}
+              </span>
               <ChevronDown
                 aria-hidden
                 className="size-3.5 text-subtle-foreground"
               />
             </MenuTrigger>
             <MenuContent
-              aria-label="Пресеты"
+              aria-label="Оркестратор"
               sideOffset={4}
               className="w-(--anchor-width) p-1"
             >

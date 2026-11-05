@@ -20,16 +20,13 @@ export function AnswerBody({
 
   return (
     <div
-      className={cn(
-        "flex flex-col gap-2.5 text-title leading-[1.6]",
-        className
-      )}
+      className={cn("flex flex-col gap-3 text-[14px] leading-[1.7]", className)}
     >
       {message.blocks.map((block, index) =>
         block.kind === "code" ? (
           <pre
             key={index}
-            className="rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-label leading-[1.6] break-words whitespace-pre-wrap"
+            className="rounded-[10px] border border-border bg-surface px-3.5 py-3 font-mono text-label leading-[1.65] break-words whitespace-pre-wrap"
           >
             {block.text}
           </pre>

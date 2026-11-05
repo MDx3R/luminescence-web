@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowUp, Mic } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, useState } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { HomeSendIcon } from "@/features/home/components/home-icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,18 +14,22 @@ import { cn } from "@/lib/utils";
 export function ComposerTextarea({
   onValueChange,
   onSubmit,
+  onInterceptKeyDown,
   className,
   ...props
 }: Omit<ComponentProps<"textarea">, "onChange" | "onKeyDown"> & {
   value: string;
   onValueChange: (value: string) => void;
   onSubmit: () => void;
+  /** true — клавиша обработана, Enter не отправляет сообщение. */
+  onInterceptKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
 }) {
   return (
     <textarea
       rows={2}
       onChange={(event) => onValueChange(event.target.value)}
       onKeyDown={(event) => {
+        if (onInterceptKeyDown?.(event)) return;
         if (
           event.key === "Enter" &&
           !event.shiftKey &&
@@ -90,7 +95,7 @@ export function VoiceInputButton({
   );
 }
 
-/** Отправить: тёмная кнопка в конце поля ввода. */
+/** Отправить: круглая кнопка 30×30 в конце поля ввода. */
 export function SendButton({ size }: { size?: "sm" }) {
   return (
     <IconButton
@@ -99,11 +104,15 @@ export function SendButton({ size }: { size?: "sm" }) {
       label="Отправить"
       tooltipSide="top"
       className={cn(
-        "rounded-lg bg-foreground text-background hover:bg-foreground/85 hover:text-background",
-        size === "sm" && "[&_svg]:size-3.5"
+        "bg-foreground text-background hover:bg-foreground/85 hover:text-background",
+        size === "sm" ? "[&_svg]:size-3.5" : "rounded-full"
       )}
     >
-      <ArrowUp className="stroke-[2.2]" />
+      {size === "sm" ? (
+        <ArrowUp className="stroke-[2.2]" />
+      ) : (
+        <HomeSendIcon className="size-4" />
+      )}
     </IconButton>
   );
 }

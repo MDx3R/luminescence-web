@@ -7,7 +7,10 @@ import {
   citedHits,
   describeSteps,
   generationSummary,
+  liveStepLabel,
+  reasoningMarks,
   stepKinds,
+  stepTitle,
 } from "@/features/chats/answer";
 import type { AssistantMessage } from "@/features/chats/model";
 import { CHAT_TRANSCRIPTS } from "@/mocks/chats";
@@ -34,9 +37,30 @@ describe("answer summary", () => {
     expect(answerDuration(streaming)).toBe(3900);
   });
 
-  it("describes steps and tool calls", () => {
-    expect(describeSteps(done)).toBe("7 шагов · 3 инструмента · 14,0 с");
-    expect(describeSteps(streaming)).toBe("4 шага · 1 инструмент · идёт");
+  it("describes the reasoning row the way the chat draws it", () => {
+    expect(describeSteps(done)).toBe("7 шагов · 14,0 с");
+    expect(describeSteps(streaming)).toBe("4 шага");
+    expect(liveStepLabel(streaming)).toBe("Пишу ответ…");
+    expect(liveStepLabel(done)).toBeNull();
+  });
+
+  it("names steps in human language and keeps tool ids for the tip", () => {
+    expect(done.steps.map(stepTitle)).toEqual([
+      "Выбор модели · Claude Sonnet 5.5",
+      "Рассуждение",
+      "Поиск по источникам",
+      "Поиск в интернете",
+      "Чтение страницы",
+      "Рассуждение",
+      "Ответ",
+    ]);
+    expect(reasoningMarks(done)).toEqual([
+      "reasoning",
+      "sources",
+      "web",
+      "page",
+      "answer",
+    ]);
   });
 
   it("lists step kinds once, in order", () => {

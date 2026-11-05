@@ -64,7 +64,8 @@
   --color-danger-soft: #fbe4e1;
   --color-danger-foreground: #a61e1e;
   --color-danger-icon: #c2410c;
-  --color-success: #2f855a;
+  /* Токен success: текст «готово» и доля «Текст ответа». */
+  --color-success: #256d47;
   --color-success-soft: #e3f4ec;
   /* Предупреждение без тревоги: «источники не выбраны». */
   --color-caution: #b7791f;
@@ -73,6 +74,8 @@
   --color-recording-soft: #fdf1f0;
   --color-recording-wave: #e5a29c;
   --color-unread: #2563eb;
+  /* Токен info: веб-шаги и доли инструментов в сведениях о генерации. */
+  --color-info: #2563eb;
 
   /* Изменения файлов в ответе ассистента и правки в редакторе. */
   --color-diff-panel: #fcfbf8;
@@ -120,6 +123,8 @@
   --shadow-node: 0 1px 2px rgb(31 30 29 / 0.06);
   --shadow-popover: 0 8px 24px rgb(31 30 29 / 0.12);
   --shadow-composer: 0 1px 3px rgb(31 30 29 / 0.05);
+  /* Токен shadow-hairline: поле ввода чата. */
+  --shadow-hairline: 0 1px 3px rgb(31 30 29 / 0.12);
   /* Окна над полем ввода: крупнее меню. */
   --shadow-dialog: 0 12px 32px rgb(31 30 29 / 0.14);
   /* Тёмные панели: оформление над выделением и уведомления. */

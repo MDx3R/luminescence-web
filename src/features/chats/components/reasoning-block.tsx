@@ -4,85 +4,146 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { Spinner } from "@/components/ui/spinner";
-import { describeSteps, stepKinds } from "@/features/chats/answer";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  describeSteps,
+  liveStepLabel,
+  reasoningMarks,
+  stepTip,
+  stepTitle,
+  stepVisual,
+} from "@/features/chats/answer";
 import { STEP_STYLE } from "@/features/chats/components/step-style";
 import type { AssistantMessage } from "@/features/chats/model";
 import { formatSeconds } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * Свёрнутый ход ответа над текстом. Пока ответ пишется, блок раскрыт.
+ * Ход ответа одной строкой. Пока шаг идёт, строка называет текущее действие
+ * и остаётся свёрнутой. Готовый ответ — «Рассуждения и действия»; клик по
+ * шагу открывает подробности в ленте.
  */
-export function ReasoningBlock({
-  message,
-  onToggle,
-}: {
-  message: AssistantMessage;
-  onToggle?: () => void;
-}) {
-  const [open, setOpen] = useState(message.status === "streaming");
+export function ReasoningBlock({ message }: { message: AssistantMessage }) {
+  const [open, setOpen] = useState(false);
+  const [openStep, setOpenStep] = useState<number | null>(null);
+  const streaming = message.status === "streaming";
+  const now = liveStepLabel(message);
 
   return (
-    <div className="rounded-lg border border-border bg-surface">
+    <div className="flex flex-col rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          onToggle?.();
-        }}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-label hover:bg-hover"
+        onClick={() => setOpen(!open)}
+        className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-body hover:bg-background"
       >
         <ChevronRight
           aria-hidden
           className={cn(
-            "size-3.5 text-muted-foreground transition-transform",
+            "size-3 shrink-0 stroke-[2.6] text-muted-foreground",
             open && "rotate-90"
           )}
         />
-        <span className="font-medium">Рассуждения и действия</span>
-        <span className="truncate text-subtle-foreground">
-          {describeSteps(message)}
-        </span>
-        <span className="ml-auto flex shrink-0 gap-[3px]" aria-hidden>
-          {stepKinds(message).map((kind) => (
-            <span
-              key={kind}
-              className={cn("size-2 rounded-[2px]", STEP_STYLE[kind].swatch)}
-            />
-          ))}
+        {streaming ? (
+          <>
+            <Spinner className="size-3 text-accent" />
+            <span className="text-foreground">{now}</span>
+          </>
+        ) : (
+          <span className="font-medium">Рассуждения и действия</span>
+        )}
+        <span className="text-edge">{describeSteps(message)}</span>
+        <span className="flex-1" />
+        <span className="flex shrink-0 gap-1" aria-hidden>
+          {reasoningMarks(message).map((mark) => {
+            const style = STEP_STYLE[mark];
+            const Icon = style.icon;
+            return (
+              <span
+                key={mark}
+                className={cn(
+                  "inline-flex size-[22px] items-center justify-center rounded-full",
+                  style.tile,
+                  style.text
+                )}
+              >
+                <Icon className="size-3" strokeWidth={2.6} />
+              </span>
+            );
+          })}
         </span>
       </button>
       {open && (
-        <ol className="flex flex-col gap-px pr-2.5 pb-2 pl-[30px]">
-          {message.steps.map((step, index) => (
-            <li
-              key={index}
-              className="flex items-baseline gap-2 text-label leading-normal"
-            >
-              <span
-                className={cn(
-                  "shrink-0 font-mono text-meta",
-                  STEP_STYLE[step.kind].text
+        <ol className="flex flex-col gap-0.5 border-t border-separator px-2 pt-1 pb-2.5">
+          {message.steps.map((step, index) => {
+            const visual = stepVisual(step);
+            const style = STEP_STYLE[visual];
+            const Icon = style.icon;
+            const expanded = openStep === index;
+            return (
+              <li key={index} className="relative">
+                {index < message.steps.length - 1 && (
+                  <span
+                    aria-hidden
+                    className="absolute top-8 bottom-[-4px] left-5 w-px bg-border"
+                  />
                 )}
-              >
-                {step.title}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                {step.summary}
-              </span>
-              {step.running ? (
-                <Spinner
-                  label="выполняется"
-                  className={cn("size-[11px]", STEP_STYLE[step.kind].text)}
-                />
-              ) : (
-                <span className="shrink-0 text-caption text-subtle-foreground">
-                  {formatSeconds(step.durationMs)}
-                </span>
-              )}
-            </li>
-          ))}
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setOpenStep(expanded ? null : index)}
+                  className="flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 text-left hover:bg-chrome"
+                >
+                  <Tooltip>
+                    <TooltipTrigger
+                      tabIndex={-1}
+                      render={
+                        <span
+                          className={cn(
+                            "relative inline-flex size-6 shrink-0 items-center justify-center rounded-full",
+                            step.running ? "bg-accent-tint" : style.tile,
+                            style.text
+                          )}
+                        />
+                      }
+                    >
+                      {step.running ? (
+                        <Spinner
+                          label="выполняется"
+                          className="size-3.5 text-accent"
+                        />
+                      ) : (
+                        <Icon className="size-3.5" strokeWidth={2.25} />
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      {stepTip(step)}
+                    </TooltipContent>
+                  </Tooltip>
+                  <span className="flex min-w-0 flex-1 flex-col gap-px pt-0.5">
+                    <span className="text-body font-medium">
+                      {stepTitle(step)}
+                    </span>
+                    <span className="text-ui leading-normal text-subtle-foreground">
+                      {step.summary}
+                    </span>
+                  </span>
+                  <span className="shrink-0 pt-0.5 text-label text-edge tabular-nums">
+                    {formatSeconds(step.durationMs)}
+                  </span>
+                </button>
+                {expanded && (
+                  <pre className="mt-0.5 mr-2 mb-1.5 ml-11 rounded-md bg-chrome px-3 py-2.5 font-mono text-meta leading-[1.6] break-words whitespace-pre-wrap text-muted-foreground">
+                    {step.detail}
+                  </pre>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
     </div>

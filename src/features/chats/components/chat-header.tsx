@@ -34,7 +34,7 @@ export function ChatHeader({
   const togglePanel = useChatStore((state) => state.togglePanel);
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-background px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
       <SidebarToggle />
       <div className="flex min-w-0 flex-1 items-center gap-[7px] pl-1">
         <span className="shrink-0 text-body text-subtle-foreground">
@@ -43,7 +43,10 @@ export function ChatHeader({
         <span aria-hidden className="shrink-0 text-body text-edge">
           /
         </span>
-        <HomeChatIcon className="size-4 shrink-0 text-muted-foreground" />
+        <HomeChatIcon
+          strokeWidth={1.95}
+          className="size-4 shrink-0 text-muted-foreground"
+        />
         <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
         {status && (
           <Tooltip>
