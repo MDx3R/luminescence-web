@@ -12,4 +12,8 @@ describe("cn", () => {
   it("still resolves conflicting font sizes", () => {
     expect(cn("text-caption", "text-heading")).toBe("text-heading");
   });
+
+  it("даёт тени выбора аватара победить тень окна", () => {
+    expect(cn("shadow-dialog", "shadow-popover")).toBe("shadow-popover");
+  });
 });

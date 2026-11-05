@@ -90,7 +90,7 @@ export function AccountMenu() {
                 key={item.id}
                 render={<Link href={routes.profile} />}
               >
-                <ProfileUserIcon className="size-4" />
+                <ProfileUserIcon className="size-4 shrink-0 text-muted-foreground" />
                 {item.label}
               </MenuLinkItem>
             ) : (
@@ -101,7 +101,7 @@ export function AccountMenu() {
                   if (pathname !== routes.profile) router.push(routes.profile);
                 }}
               >
-                <ProfileSparkIcon className="size-4" />
+                <ProfileSparkIcon className="size-4 shrink-0 text-muted-foreground" />
                 {item.label}
               </MenuItem>
             )
@@ -116,7 +116,7 @@ export function AccountMenu() {
                 showToast("Вы вышли из аккаунта", undefined, "bottom")
               }
             >
-              <ProfileLogoutIcon className="size-4" />
+              <ProfileLogoutIcon className="size-4 shrink-0 text-muted-foreground" />
               {item.label}
             </MenuItem>
           ))}

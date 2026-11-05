@@ -90,10 +90,31 @@ export function ProfilePencilIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function ProfileCheckIcon(props: SVGProps<SVGSVGElement>) {
+type SizedMarkProps = SVGProps<SVGSVGElement> & { size?: number };
+
+/** Галочка макета: m5 12 4.5 4.5L19 7. Размер и толщина задаёт место. */
+export function ProfileCheckIcon({
+  size = 14,
+  strokeWidth = 2.25,
+  ...props
+}: SizedMarkProps) {
   return (
-    <Mark size={14} strokeWidth={2.25} {...props}>
+    <Mark size={size} strokeWidth={strokeWidth} {...props}>
       <path d="m5 12 4.5 4.5L19 7" />
+    </Mark>
+  );
+}
+
+/** Стрелка вверх из лотка, не Lucide Upload. */
+export function ProfileUploadIcon({
+  size = 18,
+  strokeWidth = 1.75,
+  ...props
+}: SizedMarkProps) {
+  return (
+    <Mark size={size} strokeWidth={strokeWidth} {...props}>
+      <path d="M12 16V4M7 9l5-5 5 5" />
+      <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
     </Mark>
   );
 }

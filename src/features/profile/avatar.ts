@@ -135,6 +135,12 @@ export type ProfileAvatar = {
   hue: number;
   /** Макетное фото: без файла, только локальный портрет. */
   photo: boolean;
+  /**
+   * Запасные book и 📚 уже стоят на аватаре.
+   * Ячейка закрашивается только после щелчка.
+   */
+  glyphPicked: boolean;
+  emojiPicked: boolean;
 };
 
 export const INITIAL_AVATAR: ProfileAvatar = {
@@ -144,6 +150,8 @@ export const INITIAL_AVATAR: ProfileAvatar = {
   emoji: "📚",
   hue: 0,
   photo: false,
+  glyphPicked: false,
+  emojiPicked: false,
 };
 
 export const AVATAR_MODES: readonly { kind: AvatarKind; label: string }[] = [
@@ -159,6 +167,22 @@ export function avatarLetters(avatar: ProfileAvatar, name: string): string {
   if (typed) return typed;
   const first = name.trim()[0];
   return first ? first.toUpperCase() : "Д";
+}
+
+/** Ячейка знака закрашена только после выбора, не из запасного book. */
+export function avatarGlyphSelected(
+  avatar: ProfileAvatar,
+  id: GlyphId
+): boolean {
+  return avatar.glyphPicked && avatar.glyph === id;
+}
+
+/** Ячейка эмодзи закрашена только после выбора, не из запасного 📚. */
+export function avatarEmojiSelected(
+  avatar: ProfileAvatar,
+  emoji: string
+): boolean {
+  return avatar.emojiPicked && avatar.emoji === emoji;
 }
 
 /** «Убрать» снимает фото и возвращает букву, не стирая набранный текст. */

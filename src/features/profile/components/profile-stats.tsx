@@ -1,11 +1,11 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { HomeSparkIcon } from "@/features/home/components/home-icons";
 import { HoverTip } from "@/features/profile/components/hover-tip";
+import { ProfileCheckIcon } from "@/features/profile/components/profile-icons";
 import {
   profileSegmentItemClass,
   profileSegmentTrackClass,
@@ -275,7 +275,11 @@ export function ProfileStats() {
                 className="inline-flex items-center gap-[5px] whitespace-nowrap"
               >
                 {part.kind === "ok" && (
-                  <Check className="size-3 stroke-[2.6] text-[#15803D]" />
+                  <ProfileCheckIcon
+                    size={12}
+                    strokeWidth={2.6}
+                    className="text-[#15803D]"
+                  />
                 )}
                 {part.kind === "error" && <RunErrorIcon />}
                 {part.kind === "stopped" && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Upload } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ import {
   AVATAR_GLYPHS,
   AVATAR_HUES,
   AVATAR_MODES,
+  avatarEmojiSelected,
+  avatarGlyphSelected,
   avatarLetters,
   avatarWithoutPhoto,
   type GlyphId,
@@ -39,6 +41,7 @@ import {
   ProfileCameraIcon,
   ProfileCheckIcon,
   ProfilePencilIcon,
+  ProfileUploadIcon,
 } from "@/features/profile/components/profile-icons";
 import {
   profileSegmentItemClass,
@@ -153,7 +156,7 @@ export function ProfileIdentity() {
               tooltipSide="right"
               tooltipSideOffset={8}
               onClick={() => setPickerOpen((open) => !open)}
-              className="absolute -right-0.5 -bottom-0.5 rounded-full border border-border-strong bg-surface hover:bg-surface [&_svg]:size-3.5"
+              className="absolute -right-0.5 -bottom-0.5 box-content rounded-full border border-border-strong bg-surface hover:bg-surface [&_svg]:size-3.5"
             >
               <ProfileCameraIcon />
             </IconButton>
@@ -198,7 +201,7 @@ export function ProfileIdentity() {
               >
                 {(Object.keys(AVATAR_GLYPHS) as GlyphId[]).map((id) => {
                   const [label, path] = AVATAR_GLYPHS[id];
-                  const selected = avatar.glyph === id;
+                  const selected = avatarGlyphSelected(avatar, id);
                   return (
                     <Tooltip key={id}>
                       <TooltipTrigger
@@ -207,7 +210,13 @@ export function ProfileIdentity() {
                         role="radio"
                         aria-checked={selected}
                         aria-label={label}
-                        onClick={() => setAvatar({ kind: "glyph", glyph: id })}
+                        onClick={() =>
+                          setAvatar({
+                            kind: "glyph",
+                            glyph: id,
+                            glyphPicked: true,
+                          })
+                        }
                         className={cn(
                           "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
                           selected
@@ -246,7 +255,7 @@ export function ProfileIdentity() {
                 className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
               >
                 {AVATAR_EMOJIS.map((emoji) => {
-                  const selected = avatar.emoji === emoji;
+                  const selected = avatarEmojiSelected(avatar, emoji);
                   return (
                     <button
                       key={emoji}
@@ -254,7 +263,13 @@ export function ProfileIdentity() {
                       role="radio"
                       aria-checked={selected}
                       aria-label={emoji}
-                      onClick={() => setAvatar({ kind: "emoji", emoji })}
+                      onClick={() =>
+                        setAvatar({
+                          kind: "emoji",
+                          emoji,
+                          emojiPicked: true,
+                        })
+                      }
                       className={cn(
                         "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-[17px]",
                         selected
@@ -274,7 +289,7 @@ export function ProfileIdentity() {
                 onClick={() => setAvatar({ kind: "photo", photo: true })}
                 className="mt-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-[1.5px] border-dashed border-input bg-background px-3 py-3 text-left text-ui hover:border-accent hover:bg-[#F4F4FD]"
               >
-                <Upload className="size-[18px] shrink-0 text-muted-foreground" />
+                <ProfileUploadIcon className="shrink-0 text-muted-foreground" />
                 <span className="flex flex-col">
                   <span>Загрузить фото</span>
                   <span className="text-meta text-subtle-foreground">
@@ -295,14 +310,14 @@ export function ProfileIdentity() {
                 <button
                   type="button"
                   onClick={() => setAvatar({ kind: "photo", photo: true })}
-                  className="h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui hover:bg-chrome"
+                  className="box-content h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui hover:bg-chrome"
                 >
                   Заменить
                 </button>
                 <button
                   type="button"
                   onClick={() => setAvatar(avatarWithoutPhoto(avatar))}
-                  className="h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui text-danger-icon hover:bg-chrome"
+                  className="box-content h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui text-danger-icon hover:bg-chrome"
                 >
                   Убрать
                 </button>
@@ -370,7 +385,7 @@ export function ProfileIdentity() {
               tooltipSide="top"
               disabled={!draft.trim()}
               onClick={saveName}
-              className="size-[26px] text-link hover:text-link disabled:opacity-100 [&_svg]:size-3.5"
+              className="size-[26px] text-link hover:text-link disabled:cursor-pointer disabled:opacity-100 disabled:hover:bg-hover [&_svg]:size-3.5"
             >
               <ProfileCheckIcon />
             </IconButton>
@@ -436,10 +451,11 @@ export function ProfileIdentity() {
         <Button
           variant={action.tone === "primary" ? "primary" : "outline"}
           className={cn(
-            "h-8 w-full rounded-lg",
+            "h-8 rounded-lg",
             action.tone === "primary"
-              ? "font-medium hover:bg-body-foreground"
-              : "border-border-strong hover:bg-chrome"
+              ? "w-full font-medium hover:bg-body-foreground"
+              : // 32px контента, рамка снаружи. Ширина минус px-3 и рамку, чтобы content-box не вылез из колонки.
+                "box-content w-[calc(100%-1.5rem-2px)] border-border-strong py-0 hover:bg-chrome"
           )}
           onClick={openTariffs}
         >
@@ -455,7 +471,7 @@ export function ProfileIdentity() {
           <span className="min-w-0 flex-1 text-body">{setting.label}</span>
           <Menu>
             <MenuTrigger
-              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui text-foreground hover:bg-hover"
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui text-body-foreground hover:bg-hover hover:text-body-foreground"
               aria-label={setting.label}
             >
               {settings[setting.id] === "Auto" && (
@@ -484,6 +500,7 @@ export function ProfileIdentity() {
                     key={option}
                     value={option}
                     className="data-checked:not-data-highlighted:bg-transparent!"
+                    indicator={<ProfileCheckIcon />}
                     indicatorClassName="text-link"
                   >
                     {option}

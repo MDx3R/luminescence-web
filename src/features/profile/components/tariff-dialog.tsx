@@ -1,7 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   ProfileBackIcon,
+  ProfileCheckIcon,
   ProfileCloseIcon,
 } from "@/features/profile/components/profile-icons";
 import {
@@ -124,7 +123,7 @@ export function TariffDialog() {
                         key={feature}
                         className="flex items-start gap-[7px] text-ui leading-[1.4] text-body-foreground"
                       >
-                        <Check className="mt-0.5 size-3.5 shrink-0 stroke-[2.25] text-accent" />
+                        <ProfileCheckIcon className="mt-0.5 shrink-0 text-accent" />
                         <span>{feature}</span>
                       </li>
                     ))}
