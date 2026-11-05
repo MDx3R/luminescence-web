@@ -4,11 +4,10 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
-import { type Toast, useToastStore } from "@/stores/toast";
+import { cn } from "@/lib/utils";
+import { type Toast, toastDuration, useToastStore } from "@/stores/toast";
 
-const TOAST_MS = 2800;
-
-/** Уведомление о действии сверху по центру экрана; удаление можно отменить. */
+/** Уведомление о действии: обычное сверху, профиль — снизу по центру. */
 function Toaster() {
   const toast = useToastStore((state) => state.toast);
 
@@ -24,7 +23,12 @@ function ToastCard({ toast }: { toast: Toast }) {
   const dismissToast = useToastStore((state) => state.dismissToast);
   // Пока на уведомлении курсор или фокус, оно не исчезает: успеть «Отменить».
   const [paused, setPaused] = useState(false);
-  useAutoDismiss(paused ? null : toast, dismissToast, TOAST_MS);
+  const profile = toast.placement === "bottom";
+  useAutoDismiss(
+    paused ? null : toast,
+    dismissToast,
+    toastDuration(toast.placement, Boolean(toast.action))
+  );
 
   return (
     <div
@@ -32,12 +36,19 @@ function ToastCard({ toast }: { toast: Toast }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="fixed top-14 left-1/2 z-toast flex max-w-[640px] -translate-x-1/2 items-center gap-2.5 rounded-card bg-foreground py-2 pr-2 pl-3 text-ui text-background shadow-dark"
+      className={cn(
+        "fixed left-1/2 z-toast flex -translate-x-1/2 items-center bg-foreground text-ui text-background",
+        profile
+          ? "bottom-7 h-[38px] gap-3 rounded-[10px] pr-2 pl-3.5 shadow-[0_8px_24px_rgb(31_30_29/0.2)]"
+          : "top-14 max-w-[640px] gap-2.5 rounded-card py-2 pr-2 pl-3 shadow-dark"
+      )}
     >
-      <Check
-        aria-hidden
-        className="size-3.5 shrink-0 stroke-[2.2] text-toast-check"
-      />
+      {profile ? null : (
+        <Check
+          aria-hidden
+          className="size-3.5 shrink-0 stroke-[2.2] text-toast-check"
+        />
+      )}
       <span className="min-w-0">{toast.text}</span>
       {toast.action && (
         <button
@@ -46,7 +57,11 @@ function ToastCard({ toast }: { toast: Toast }) {
             toast.action?.onSelect();
             dismissToast(toast.id);
           }}
-          className="h-[26px] cursor-pointer rounded-md bg-toolbar-raised px-2.5 text-label text-toolbar-accent hover:bg-toolbar-hover"
+          className={
+            profile
+              ? "h-[26px] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
+              : "h-[26px] cursor-pointer rounded-md bg-toolbar-raised px-2.5 text-label text-toolbar-accent hover:bg-toolbar-hover"
+          }
         >
           {toast.action.label}
         </button>

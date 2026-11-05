@@ -36,6 +36,8 @@ type IconButtonProps = Omit<ComponentProps<typeof TooltipTrigger>, "children"> &
   VariantProps<typeof iconButtonVariants> & {
     /** Подпись: показывается в подсказке и служит доступным именем. */
     label: string;
+    /** Текст подсказки, если он длиннее доступного имени. */
+    tooltip?: ReactNode;
     tooltipSide?: ComponentProps<typeof TooltipContent>["side"];
     tooltipAlign?: ComponentProps<typeof TooltipContent>["align"];
     children: ReactNode;
@@ -44,6 +46,7 @@ type IconButtonProps = Omit<ComponentProps<typeof TooltipTrigger>, "children"> &
 /** Кнопка-иконка с подсказкой: основной вид действий в интерфейсе. */
 function IconButton({
   label,
+  tooltip,
   size,
   active,
   tooltipSide = "bottom",
@@ -62,7 +65,7 @@ function IconButton({
         {children}
       </TooltipTrigger>
       <TooltipContent side={tooltipSide} align={tooltipAlign}>
-        {label}
+        {tooltip ?? label}
       </TooltipContent>
     </Tooltip>
   );

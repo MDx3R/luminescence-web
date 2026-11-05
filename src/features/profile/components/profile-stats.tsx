@@ -5,6 +5,11 @@ import { useState } from "react";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { HomeSparkIcon } from "@/features/home/components/home-icons";
+import { HoverTip } from "@/features/profile/components/hover-tip";
+import {
+  profileSegmentItemClass,
+  profileSegmentTrackClass,
+} from "@/features/profile/segments";
 import {
   profileStatistics,
   type ProfilePeriod,
@@ -22,20 +27,21 @@ export function ProfileStats() {
   const stats = profileStatistics(period);
 
   return (
-    <section aria-label="Статистика">
+    <section aria-label="Статистика" className="@container">
       <div className="mb-2 flex items-center">
         <h2 className="flex-1 text-meta font-medium text-subtle-foreground">
           Статистика
         </h2>
         <SegmentedControl
           label="Период"
-          className="-my-1 w-[196px]"
+          className={cn("-my-1 w-[196px]", profileSegmentTrackClass)}
+          itemClassName={profileSegmentItemClass}
           value={period}
           onValueChange={setPeriod}
           options={PERIODS}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 @min-[790px]:grid-cols-4">
         {stats.kpis.map((kpi) => (
           <article
             key={kpi.label}
@@ -70,7 +76,7 @@ export function ProfileStats() {
           </article>
         ))}
       </div>
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-[minmax(0,1fr)_232px]">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-[minmax(0,1fr)_232px]">
         <article className="min-w-0 rounded-xl border border-border bg-surface px-4 pt-3.5 pb-3">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">Токены</h3>
@@ -137,10 +143,10 @@ export function ProfileStats() {
                 </svg>
                 <div className="absolute inset-0 flex">
                   {stats.columns.map((column, index) => (
-                    <div
+                    <HoverTip
                       key={index}
-                      title={column.tip}
-                      className="min-w-0 flex-1"
+                      tip={column.tip}
+                      className="relative h-full min-w-0 flex-1 cursor-default before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-checkbox before:opacity-0 before:content-[''] hover:before:opacity-100"
                     />
                   ))}
                 </div>
@@ -187,7 +193,7 @@ export function ProfileStats() {
           </div>
         </article>
       </div>
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 @min-[790px]:grid-cols-2">
         <article className="min-w-0 rounded-xl border border-border bg-surface px-4 py-3.5">
           <div className="flex items-baseline gap-2">
             <h3 className="text-body font-semibold">По моделям</h3>
@@ -219,9 +225,9 @@ export function ProfileStats() {
                       style={{ width: `${model.percent}%` }}
                     >
                       {model.split.map((part) => (
-                        <span
+                        <HoverTip
                           key={part.name}
-                          title={part.tip}
+                          tip={part.tip}
                           className="h-1 min-w-0.5 rounded-[2px]"
                           style={{
                             flex: part.flex,
@@ -273,7 +279,7 @@ export function ProfileStats() {
                 )}
                 {part.kind === "error" && <RunErrorIcon />}
                 {part.kind === "stopped" && (
-                  <span className="mx-0.5 size-2 rounded-[2px] bg-checkbox" />
+                  <span className="mx-0.5 size-2 rounded-[2px] bg-edge" />
                 )}
                 {part.name}{" "}
                 <span className="text-subtle-foreground tabular-nums">

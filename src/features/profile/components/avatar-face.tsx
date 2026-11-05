@@ -55,7 +55,9 @@ export function AvatarFace({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth={size === "profile" ? 1.5 : 1.75}
+          strokeWidth={
+            size === "profile" ? 1.5 : size === "toolbar" ? 2.25 : 1.75
+          }
           strokeLinecap="round"
           strokeLinejoin="round"
           className={box.mark}

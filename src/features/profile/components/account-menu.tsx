@@ -19,7 +19,6 @@ import { AvatarFace } from "@/features/profile/components/avatar-face";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { DEMO_ACCOUNT } from "@/mocks/account";
 import { useToastStore } from "@/stores/toast";
 
@@ -36,6 +35,7 @@ export function AccountMenu() {
   useCloseTariffsOffProfile();
 
   const planName = planById(plan).name;
+  const onProfile = pathname === routes.profile;
 
   return (
     <Menu
@@ -50,7 +50,7 @@ export function AccountMenu() {
         size="lg"
         label="Аккаунт"
         tooltipSide="right"
-        active={open}
+        active={open || onProfile}
         aria-haspopup="menu"
         aria-expanded={open}
         render={<MenuTrigger />}
@@ -72,14 +72,7 @@ export function AccountMenu() {
               {DEMO_ACCOUNT.email}
             </span>
           </span>
-          <span
-            className={cn(
-              "inline-flex h-5 shrink-0 items-center rounded-full px-[7px] text-micro font-medium",
-              plan === "free"
-                ? "bg-separator text-muted-foreground"
-                : "bg-accent-soft text-link"
-            )}
-          >
+          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-caption font-medium text-muted-foreground">
             {planName}
           </span>
         </div>
@@ -113,7 +106,9 @@ export function AccountMenu() {
           .map((item) => (
             <MenuItem
               key={item.id}
-              onClick={() => showToast("Вы вышли из аккаунта")}
+              onClick={() =>
+                showToast("Вы вышли из аккаунта", undefined, "bottom")
+              }
             >
               <LogOut className="size-4 text-muted-foreground" />
               {item.label}

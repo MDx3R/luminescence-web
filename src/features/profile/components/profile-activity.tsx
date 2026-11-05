@@ -1,3 +1,4 @@
+import { HoverTip } from "@/features/profile/components/hover-tip";
 import { PROFILE_ACTIVITY } from "@/features/profile/statistics";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +43,11 @@ export function ProfileActivity() {
               className="grid auto-cols-[11px] grid-flow-col grid-rows-[repeat(7,11px)] gap-[3px]"
             >
               {activity.cells.map((cell, index) => (
-                <span
+                <HoverTip
                   key={index}
-                  title={cell.tip}
+                  tip={cell.tip}
                   className={cn(
-                    "size-[11px] min-w-0 rounded-[2px] hover:outline hover:outline-offset-1 hover:outline-link",
+                    "size-[11px] min-w-0 rounded-[2px] hover:outline-[1.5px] hover:outline-offset-1 hover:outline-link hover:outline-solid",
                     LEVEL[cell.level]
                   )}
                 />

@@ -1,7 +1,7 @@
 "use client";
 
 import { Camera, Check, ChevronDown, Pencil, Upload } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -27,9 +27,14 @@ import {
   AVATAR_HUES,
   AVATAR_MODES,
   avatarLetters,
+  avatarWithoutPhoto,
   type GlyphId,
 } from "@/features/profile/avatar";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
+import {
+  profileSegmentItemClass,
+  profileSegmentTrackClass,
+} from "@/features/profile/segments";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import {
@@ -74,6 +79,7 @@ export function ProfileIdentity() {
   const openTariffs = useProfileStore((state) => state.openTariffs);
   const showToast = useToastStore((state) => state.showToast);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const cameraRef = useRef<HTMLSpanElement>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
   const [settings, setSettings] = useState<Record<SettingId, string>>({
@@ -94,12 +100,29 @@ export function ProfileIdentity() {
     if (!next) return;
     rename(next);
     setEditing(false);
-    showToast("Имя изменено");
+    showToast("Имя изменено", undefined, "bottom");
   };
 
   return (
     <aside aria-label="Профиль" className="flex flex-col">
-      <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+      <Popover
+        open={pickerOpen}
+        onOpenChange={(next, details) => {
+          const target = details.event.target;
+          // Закрытие с подложки приходит раньше click. Камера сама
+          // переключает окно, поэтому то же нажатие не открывает его снова.
+          if (
+            !next &&
+            details.reason === "outside-press" &&
+            target instanceof Node &&
+            cameraRef.current?.contains(target)
+          ) {
+            details.cancel();
+            return;
+          }
+          setPickerOpen(next);
+        }}
+      >
         <div className="relative size-20">
           <PopoverTrigger
             aria-label="Сменить аватар"
@@ -107,15 +130,17 @@ export function ProfileIdentity() {
           >
             <AvatarFace avatar={avatar} name={name} size="profile" />
           </PopoverTrigger>
-          <IconButton
-            size="sm"
-            label="Сменить аватар"
-            tooltipSide="right"
-            onClick={() => setPickerOpen((open) => !open)}
-            className="absolute -right-0.5 -bottom-0.5 rounded-full border border-border-strong bg-surface [&_svg]:size-3.5"
-          >
-            <Camera />
-          </IconButton>
+          <span ref={cameraRef} className="contents">
+            <IconButton
+              size="sm"
+              label="Сменить аватар"
+              tooltipSide="right"
+              onClick={() => setPickerOpen((open) => !open)}
+              className="absolute -right-0.5 -bottom-0.5 rounded-full border border-border-strong bg-surface [&_svg]:size-3.5"
+            >
+              <Camera />
+            </IconButton>
+          </span>
           <PopoverContent
             aria-label="Иконка"
             side="bottom"
@@ -125,6 +150,8 @@ export function ProfileIdentity() {
           >
             <SegmentedControl
               label="Вид иконки"
+              className={profileSegmentTrackClass}
+              itemClassName={profileSegmentItemClass}
               value={avatar.kind}
               onValueChange={(kind) => setAvatar({ kind })}
               options={AVATAR_MODES.map((mode) => ({
@@ -140,7 +167,7 @@ export function ProfileIdentity() {
                 onChange={(event) =>
                   setAvatar({
                     kind: "letter",
-                    letter: event.target.value.slice(0, 2).toUpperCase(),
+                    letter: event.target.value.slice(0, 2),
                   })
                 }
                 className="mt-2 h-8 rounded-lg px-2.5 uppercase"
@@ -150,7 +177,7 @@ export function ProfileIdentity() {
               <div
                 role="radiogroup"
                 aria-label="Знак"
-                className="mt-2 grid grid-cols-8 justify-between gap-y-1"
+                className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
               >
                 {(Object.keys(AVATAR_GLYPHS) as GlyphId[]).map((id) => {
                   const [label, path] = AVATAR_GLYPHS[id];
@@ -190,7 +217,7 @@ export function ProfileIdentity() {
               <div
                 role="radiogroup"
                 aria-label="Эмодзи"
-                className="mt-2 grid grid-cols-8 justify-between gap-y-1"
+                className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
               >
                 {AVATAR_EMOJIS.map((emoji) => {
                   const selected = avatar.emoji === emoji;
@@ -246,9 +273,7 @@ export function ProfileIdentity() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setAvatar({ kind: "letter", letter: "", photo: false })
-                  }
+                  onClick={() => setAvatar(avatarWithoutPhoto(avatar))}
                   className="h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui text-danger-icon hover:bg-chrome"
                 >
                   Убрать
@@ -275,8 +300,9 @@ export function ProfileIdentity() {
                         onClick={() => setAvatar({ hue: index })}
                         className={cn(
                           "size-[18px] cursor-pointer rounded-full",
-                          selected &&
-                            "shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-foreground)]"
+                          selected
+                            ? "shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-foreground)]"
+                            : "shadow-[inset_0_0_0_1px_rgb(31_30_29/0.08)]"
                         )}
                         style={{ backgroundColor: item.color }}
                       />
@@ -306,11 +332,12 @@ export function ProfileIdentity() {
                   setEditing(false);
                 }
               }}
-              className="h-[30px] w-[10ch] max-w-[230px] border-0 bg-transparent text-[22px] font-semibold tracking-[-0.01em] text-foreground outline-none"
+              className="field-sizing-content h-[30px] max-w-[230px] min-w-10 flex-[0_1_auto] border-0 bg-transparent p-0 text-[22px] font-semibold tracking-[-0.01em] text-foreground caret-accent outline-none"
             />
             <IconButton
               size="sm"
               label="Сохранить"
+              tooltip="Сохранить · Enter"
               tooltipSide="top"
               disabled={!draft.trim()}
               onClick={saveName}
@@ -379,7 +406,9 @@ export function ProfileIdentity() {
           variant={action.tone === "primary" ? "primary" : "outline"}
           className={cn(
             "h-8 w-full rounded-lg",
-            action.tone === "line" && "border-border-strong"
+            action.tone === "primary"
+              ? "font-medium hover:bg-body-foreground"
+              : "border-border-strong hover:bg-chrome"
           )}
           onClick={openTariffs}
         >
@@ -419,7 +448,12 @@ export function ProfileIdentity() {
                 }
               >
                 {setting.options.map((option) => (
-                  <MenuRadioItem key={option} value={option}>
+                  <MenuRadioItem
+                    key={option}
+                    value={option}
+                    className="data-checked:not-data-highlighted:bg-transparent!"
+                    indicatorClassName="text-link"
+                  >
                     {option}
                   </MenuRadioItem>
                 ))}
@@ -442,6 +476,8 @@ export function ProfileIdentity() {
               setSwitches((current) => ({ ...current, [id]: checked }))
             }
             aria-label={label}
+            className="h-[18px] w-[30px] bg-input"
+            thumbClassName="size-3.5 shadow-[0_1px_2px_rgb(31_30_29/0.2)]"
           />
         </div>
       ))}

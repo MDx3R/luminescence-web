@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  profileSegmentItemClass,
+  profileSegmentTrackClass,
+} from "@/features/profile/segments";
 import { useProfileStore } from "@/features/profile/store";
 import {
   paymentQuote,
@@ -51,6 +55,7 @@ export function TariffDialog() {
     >
       <DialogContent
         aria-label="Тарифы"
+        backdropClassName="bg-foreground/18"
         className="w-[700px] border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]"
       >
         <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2 pl-5">
@@ -71,13 +76,15 @@ export function TariffDialog() {
           </DialogTitle>
           <SegmentedControl
             label="Оплата"
-            className="w-[236px]"
+            className={cn("w-[236px]", profileSegmentTrackClass)}
+            itemClassName={profileSegmentItemClass}
             value={tariff.billing}
             onValueChange={switchBilling}
             options={BILLING}
           />
           <IconButton
             label="Закрыть"
+            tooltip="Закрыть · Esc"
             tooltipSide="bottom"
             render={<DialogClose />}
           >
@@ -120,7 +127,7 @@ export function TariffDialog() {
                     {card.action === "primary" && (
                       <Button
                         variant="primary"
-                        className="h-8 w-full rounded-lg"
+                        className="h-8 w-full rounded-lg font-medium hover:bg-body-foreground"
                         onClick={() => chooseTariff(card.id)}
                       >
                         {card.cta}
@@ -146,14 +153,18 @@ export function TariffDialog() {
               <div className="mt-3.5 text-center">
                 <button
                   type="button"
-                  className="cursor-pointer text-label text-subtle-foreground hover:text-foreground"
+                  className="cursor-pointer text-label text-subtle-foreground hover:text-subtle-foreground"
                   onClick={() => {
                     const previous = tariff.plan;
                     cancelTariff();
-                    showToast("Подписка отменена, Free с 1 декабря", {
-                      label: "Отменить",
-                      onSelect: () => restorePlan(previous),
-                    });
+                    showToast(
+                      "Подписка отменена, Free с 1 декабря",
+                      {
+                        label: "Отменить",
+                        onSelect: () => restorePlan(previous),
+                      },
+                      "bottom"
+                    );
                   }}
                 >
                   Отменить подписку
@@ -186,10 +197,14 @@ export function TariffDialog() {
               </div>
               <Button
                 variant="primary"
-                className="h-9 w-full rounded-lg text-body"
+                className="h-9 w-full rounded-lg text-body font-medium hover:bg-body-foreground"
                 onClick={() => {
                   confirmTariff();
-                  showToast(`Подписка ${paying.name} оформлена`);
+                  showToast(
+                    `Подписка ${paying.name} оформлена`,
+                    undefined,
+                    "bottom"
+                  );
                 }}
               >
                 Перейти к оплате

@@ -153,11 +153,17 @@ export const AVATAR_MODES: readonly { kind: AvatarKind; label: string }[] = [
   { kind: "photo", label: "Фото" },
 ];
 
-/** Буква на аватаре: своя, иначе первая буква имени. */
+/** Буква на аватаре: своя как набрана, иначе первая буква имени заглавная. */
 export function avatarLetters(avatar: ProfileAvatar, name: string): string {
   const typed = avatar.letter.slice(0, 2);
   if (typed) return typed;
-  return name.trim()[0] || "Д";
+  const first = name.trim()[0];
+  return first ? first.toUpperCase() : "Д";
+}
+
+/** «Убрать» снимает фото и возвращает букву, не стирая набранный текст. */
+export function avatarWithoutPhoto(avatar: ProfileAvatar): ProfileAvatar {
+  return { ...avatar, kind: "letter", photo: false };
 }
 
 export function avatarHue(avatar: ProfileAvatar): AvatarHue {
