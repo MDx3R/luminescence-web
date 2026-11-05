@@ -25,6 +25,18 @@ function Icon({ strokeWidth = 1.7, children, ...props }: IconProps) {
   );
 }
 
+/** «Мои агенты» в тулбаре: двое людей. */
+export function AgentsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="8.5" r="3.5" />
+      <path d="M3 19.5a6 6 0 0 1 12 0" />
+      <path d="M16 5a3.5 3.5 0 0 1 0 7" />
+      <path d="M18 14.5a6 6 0 0 1 3 5" />
+    </Icon>
+  );
+}
+
 /** Карточка пресета ассистента. */
 export function PresetIcon(props: IconProps) {
   return (

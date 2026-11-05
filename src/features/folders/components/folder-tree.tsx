@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { FolderAgentsSection } from "@/features/agents/components/agents-sidebar";
 import { chatActivityLabel } from "@/features/folders/activity";
 import { useRenameEntry } from "@/features/folders/api";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
@@ -129,6 +130,7 @@ function FolderBranch({
       )}
       {open && (
         <div className="flex flex-col gap-px pl-[18px]">
+          {!nested && <FolderAgentsSection folderId={folder.id} />}
           {folder.entries.map((entry) => (
             <EntryRow
               key={entry.id}

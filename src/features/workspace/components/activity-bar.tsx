@@ -5,11 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 
-import { LibraryIcon, PresetIcon, SourcesIcon } from "@/components/icons";
+import { AgentsIcon, LibraryIcon, SourcesIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
-import { isHomePath, isLibraryPath, routes } from "@/lib/routes";
+import { isAgentsPath, isHomePath, isLibraryPath, routes } from "@/lib/routes";
 import { DEMO_ACCOUNT } from "@/mocks/account";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
@@ -21,7 +21,7 @@ type SectionItem = {
 
 const PRIMARY_SECTIONS: SectionItem[] = [
   { section: "folders", label: "Папки и чаты", icon: Folder },
-  { section: "presets", label: "Пресеты ассистентов", icon: PresetIcon },
+  { section: "agents", label: "Мои агенты", icon: AgentsIcon },
 ];
 
 const SOURCES_SECTION: SectionItem = {
@@ -66,7 +66,7 @@ export function ActivityBar() {
       ))}
       <IconButton
         size="lg"
-        label="Библиотека пресетов"
+        label="Библиотека агентов"
         tooltipSide="right"
         active={inLibrary}
         aria-current={inLibrary ? "page" : undefined}
@@ -135,19 +135,33 @@ function SectionButton({ item }: { item: SectionItem }) {
   const lastWorkspacePath = useWorkspaceStore(
     (state) => state.lastWorkspacePath
   );
-  const active = activeSection === item.section;
+  const onAgents = isAgentsPath(pathname);
+  const active =
+    item.section === "agents" ? onAgents : activeSection === item.section;
   const Icon = item.icon;
 
-  // Повторный клик по открытому разделу прячет сайдбар. Из библиотеки раздел
-  // открывается рядом с последним экраном, на котором был пользователь.
+  // «Мои агенты» — отдельный экран. Остальные разделы только открывают сайдбар.
+  // Повторный клик по уже открытому разделу его прячет.
   const handleClick = () => {
+    if (item.section === "agents") {
+      if (onAgents) {
+        toggleSidebar();
+        return;
+      }
+      openSection("agents");
+      router.push(routes.agents);
+      return;
+    }
+    if (onAgents) {
+      openSection(item.section);
+      router.push(lastWorkspacePath);
+      return;
+    }
     if (active) {
       toggleSidebar();
       return;
     }
     openSection(item.section);
-    // С главной адрес не меняется: раздел только открывает сайдбар.
-    // Из библиотеки возврат на последний рабочий экран.
     if (isLibraryPath(pathname)) router.push(lastWorkspacePath);
   };
 

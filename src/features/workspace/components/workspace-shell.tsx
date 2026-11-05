@@ -7,6 +7,8 @@ import { Group, Panel } from "react-resizable-panels";
 
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { Toaster } from "@/components/ui/toaster";
+import { AgentDialogs } from "@/features/agents/components/agent-dialogs";
+import { AgentScreen } from "@/features/agents/components/agent-screen";
 import { CreateDialog } from "@/features/library/components/create-dialog";
 import { PresetPanel } from "@/features/presets/components/preset-editor";
 import { PublishDialog } from "@/features/presets/components/publish-dialog";
@@ -16,14 +18,15 @@ import {
 } from "@/features/workspace/components/activity-bar";
 import { Sidebar } from "@/features/workspace/components/sidebar";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
-import { isLibraryPath } from "@/lib/routes";
+import { isAgentsPath, isLibraryPath } from "@/lib/routes";
+import { useAgentUiStore } from "@/stores/agent-ui";
 import { usePresetPanelsStore } from "@/stores/presets";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 /**
- * Каркас приложения: тулбар разделов, сворачиваемый сайдбар, экран и
- * редактор пресета справа. Сайдбар и пресет никогда не заменяют экран:
- * открытый редактор остаётся на месте.
+ * Каркас приложения: тулбар разделов, сворачиваемый сайдбар и экран.
+ * Настройка агента папки занимает экран, пока адрес не сменится.
+ * Редактор пресета остаётся справа и не заменяет экран.
  *
  * Тулбар и сайдбар зависят от адреса. Для известных демо-маршрутов адрес
  * известен при сборке; для остальных части каркаса ждут его в Suspense.
@@ -39,6 +42,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       </Suspense>
       <CreateDialog />
       <PublishDialog />
+      <AgentDialogs />
       <Toaster />
     </div>
   );
@@ -47,7 +51,17 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 function WorkspaceLayout({ children }: { children: ReactNode }) {
   const section = useActiveSidebarSection();
   const presetId = usePresetPanelsStore((state) => state.editingId);
+  const pathname = usePathname();
+  const folderAgent = useAgentUiStore((state) => state.folderAgent);
+  const closeFolderAgent = useAgentUiStore((state) => state.closeFolderAgent);
+  const onAgents = isAgentsPath(pathname);
+  const showFolderAgent = Boolean(folderAgent) && !onAgents;
+  const showPreset = Boolean(presetId) && !onAgents && !showFolderAgent;
   useRememberWorkspacePath();
+
+  useEffect(() => {
+    closeFolderAgent();
+  }, [pathname, closeFolderAgent]);
 
   return (
     <Group orientation="horizontal" className="min-w-0 flex-1">
@@ -64,10 +78,22 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
       )}
       {section && <ResizeHandle />}
       <Panel id="screen" minSize={480}>
-        <main className="h-full min-w-0">{children}</main>
+        <main className="h-full min-w-0">
+          {showFolderAgent && folderAgent ? (
+            <Suspense>
+              <AgentScreen
+                agentId={folderAgent.agentId}
+                place="folder"
+                folderId={folderAgent.folderId}
+              />
+            </Suspense>
+          ) : (
+            children
+          )}
+        </main>
       </Panel>
-      {presetId && <ResizeHandle />}
-      {presetId && (
+      {presetId && showPreset && <ResizeHandle />}
+      {presetId && showPreset && (
         <Panel
           id="preset"
           defaultSize={340}
@@ -93,6 +119,8 @@ function useRememberWorkspacePath() {
 
   useEffect(() => {
     // usePathname типизирован как string, но это всегда открытый сейчас маршрут.
-    if (!isLibraryPath(pathname)) rememberWorkspacePath(pathname as Route);
+    if (!isLibraryPath(pathname) && !isAgentsPath(pathname)) {
+      rememberWorkspacePath(pathname as Route);
+    }
   }, [pathname, rememberWorkspacePath]);
 }
