@@ -23,7 +23,7 @@ pnpm test
 pnpm format        # format:check для проверки
 ```
 
-Docker: `docker build -t luminescence-web .` собирает standalone-образ на node 22.
+Docker: `docker build -t luminescence-web .` собирает standalone-образ на node 22, `docker compose up --build` запускает его на http://localhost:3000.
 
 ## Структура
 
