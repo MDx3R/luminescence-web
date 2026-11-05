@@ -7,10 +7,9 @@ import type { ComponentType, SVGProps } from "react";
 
 import { LibraryIcon, PresetIcon, SourcesIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
-import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
+import { AccountMenu } from "@/features/profile/components/account-menu";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
 import { isHomePath, isLibraryPath, routes } from "@/lib/routes";
-import { DEMO_ACCOUNT } from "@/mocks/account";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
 type SectionItem = {
@@ -81,48 +80,6 @@ export function ActivityBar() {
       </IconButton>
       <AccountMenu />
     </nav>
-  );
-}
-
-/** Кто вошёл. Пунктов без экрана — профиля, тарифа, выхода — здесь нет. */
-function AccountMenu() {
-  const { name, initial, email, plan } = DEMO_ACCOUNT;
-
-  return (
-    <Menu>
-      <IconButton
-        size="lg"
-        label="Аккаунт"
-        tooltipSide="right"
-        aria-haspopup="menu"
-        render={<MenuTrigger />}
-      >
-        <span className="inline-flex size-6 items-center justify-center rounded-full bg-active text-caption font-semibold text-muted-foreground">
-          {initial}
-        </span>
-      </IconButton>
-      <MenuContent
-        aria-label="Аккаунт"
-        side="right"
-        align="end"
-        className="w-[248px]"
-      >
-        <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">
-            {initial}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-body font-medium">{name}</span>
-            <span className="truncate text-label text-subtle-foreground">
-              {email}
-            </span>
-          </span>
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-micro font-medium text-muted-foreground">
-            {plan}
-          </span>
-        </div>
-      </MenuContent>
-    </Menu>
   );
 }
 
