@@ -1,6 +1,6 @@
 import { formatGrouped } from "@/features/profile/format";
-import type { Billing, PlanId } from "@/features/profile/tariff";
-import { planById, planPrice } from "@/features/profile/tariff";
+import type { PlanId } from "@/features/profile/tariff";
+import { planById } from "@/features/profile/tariff";
 
 export type UsageTone = "accent" | "warning";
 
@@ -17,12 +17,12 @@ type UsageNumbers = {
   sources: number;
 };
 
-/** Потолки макета. Бизнес строго между Pro и Командой. */
+/** Потолки макета. Каждая следующая ступень выше предыдущей. */
 const LIMITS: Record<PlanId, UsageNumbers> = {
   free: { messages: 500, runs: 10, sources: 1 },
-  pro: { messages: 5000, runs: 200, sources: 20 },
-  business: { messages: 10000, runs: 400, sources: 35 },
-  team: { messages: 25000, runs: 1000, sources: 50 },
+  plus: { messages: 5000, runs: 200, sources: 20 },
+  pro: { messages: 10000, runs: 400, sources: 35 },
+  teams: { messages: 25000, runs: 1000, sources: 50 },
 };
 
 /**
@@ -31,9 +31,9 @@ const LIMITS: Record<PlanId, UsageNumbers> = {
  */
 const USED: Record<PlanId, UsageNumbers> = {
   free: { messages: 462, runs: 8, sources: 0.6 },
+  plus: { messages: 1284, runs: 8, sources: 0.6 },
   pro: { messages: 1284, runs: 8, sources: 0.6 },
-  business: { messages: 1284, runs: 8, sources: 0.6 },
-  team: { messages: 1284, runs: 8, sources: 0.6 },
+  teams: { messages: 1284, runs: 8, sources: 0.6 },
 };
 
 function meter(
@@ -65,9 +65,9 @@ export function profileUsage(plan: PlanId): UsageMeter[] {
   ];
 }
 
-export function renewalLabel(plan: PlanId, billing: Billing): string {
+export function renewalLabel(plan: PlanId): string {
   if (plan === "free") return "Лимиты обновятся 1 декабря";
-  return `Следующее списание 3 декабря · ${planPrice(planById(plan), billing)}`;
+  return `Следующее списание 3 декабря · ${planById(plan).price}`;
 }
 
 export function subscriptionAction(plan: PlanId): {

@@ -1,93 +1,61 @@
-import { formatWholeRubles } from "@/features/profile/format";
+export type PlanId = "free" | "plus" | "pro" | "teams";
 
-export type PlanId = "free" | "pro" | "business" | "team";
-
-export type Billing = "month" | "year";
-
-export type TariffStep = "plans" | "pay";
+export type PlanMark = "Plus" | "Pro";
 
 export type TariffState = {
   open: boolean;
-  step: TariffStep;
-  billing: Billing;
   plan: PlanId;
-  /** Тариф на шаге оплаты. Пусто, пока человек смотрит список. */
-  payFor: PlanId | null;
 };
 
 export type Plan = {
   id: PlanId;
   name: string;
-  /** Цена за месяц без скидки. У Free — 0. */
-  monthly: number;
-  team: boolean;
-  features: readonly string[];
+  /** Пометка рядом с названием. Не заменяет его. */
+  mark: PlanMark | null;
+  price: string;
+  caption: string;
+  /** Четвёртая карточка: розовая подложка. */
+  pink: boolean;
 };
 
 export const PLANS: readonly Plan[] = [
   {
     id: "free",
     name: "Free",
-    monthly: 0,
-    team: false,
-    features: [
-      "500 сообщений в месяц",
-      "10 запусков графов",
-      "1 ГБ источников",
-      "Агенты из библиотеки",
-    ],
+    mark: null,
+    price: "0 ₽",
+    caption: "Базовый функционал с ограничениями",
+    pink: false,
+  },
+  {
+    id: "plus",
+    name: "Базовый",
+    mark: "Plus",
+    price: "990 ₽/мес",
+    caption: "Полный доступ для одного пользователя",
+    pink: false,
   },
   {
     id: "pro",
-    name: "Pro",
-    monthly: 990,
-    team: false,
-    features: [
-      "5 000 сообщений в месяц",
-      "200 запусков графов",
-      "20 ГБ источников",
-      "Параллельные агенты",
-    ],
+    name: "Профессиональный",
+    mark: "Pro",
+    price: "1 990 ₽/мес",
+    caption: "Расширенные лимиты и ассистенты",
+    pink: false,
   },
   {
-    id: "business",
-    name: "Бизнес",
-    monthly: 1240,
-    team: false,
-    features: [
-      "10 000 сообщений в месяц",
-      "400 запусков графов",
-      "35 ГБ источников",
-      "Общие папки",
-    ],
-  },
-  {
-    id: "team",
-    name: "Команда",
-    monthly: 1490,
-    team: true,
-    features: [
-      "Всё из Бизнес",
-      "Общие папки и источники",
-      "Агенты для команды",
-      "Управление участниками",
-    ],
+    id: "teams",
+    name: "Teams",
+    mark: null,
+    price: "20–100 тыс. ₽/мес",
+    caption: "Вузы и организации, развёртывание в контуре",
+    pink: true,
   },
 ];
 
-const RANK: Record<PlanId, number> = {
-  free: 0,
-  pro: 1,
-  business: 2,
-  team: 3,
-};
-
 export const INITIAL_TARIFF: TariffState = {
   open: false,
-  step: "plans",
-  billing: "month",
   plan: "free",
-  payFor: null,
 };
 
 export function planById(id: PlanId): Plan {
@@ -96,128 +64,26 @@ export function planById(id: PlanId): Plan {
   return plan;
 }
 
-/** Годовая цена за месяц: −20% и округление до 10 ₽. */
-export function yearlyMonthlyPrice(monthly: number): number {
-  return Math.round((monthly * 0.8) / 10) * 10;
-}
-
-/** Цена на карточке: за месяц, со скидкой если выбран год. */
-export function planPrice(plan: Plan, billing: Billing): string {
-  if (plan.monthly === 0) return "0 ₽";
-  const amount =
-    billing === "year" ? yearlyMonthlyPrice(plan.monthly) : plan.monthly;
-  return formatWholeRubles(amount);
-}
-
-export type PlanCardAction = "current" | "primary" | "link" | "none";
-
-export type PlanCard = {
-  id: PlanId;
-  name: string;
-  price: string;
-  period: string;
-  features: readonly string[];
-  /** Pro подсвечен, пока человек на Free: это главный следующий шаг. */
-  highlighted: boolean;
-  action: PlanCardAction;
-  cta: string;
-};
-
-/** Карточки окна тарифов для текущего плана и выбранной оплаты. */
-export function planCards(current: PlanId, billing: Billing): PlanCard[] {
-  return PLANS.map((plan) => {
-    const isCurrent = plan.id === current;
-    const upgrades = RANK[plan.id] > RANK[current];
-    const primary = upgrades && plan.id === "pro";
-    const link = !isCurrent && !primary && plan.id !== "free";
-    const action: PlanCardAction = primary
-      ? "primary"
-      : link
-        ? "link"
-        : isCurrent
-          ? "current"
-          : "none";
-    return {
-      id: plan.id,
-      name: plan.name,
-      price: planPrice(plan, billing),
-      period:
-        plan.monthly === 0
-          ? "навсегда"
-          : plan.team
-            ? "за участника"
-            : "в месяц",
-      features: plan.features,
-      highlighted: plan.id === "pro" && current === "free",
-      action,
-      cta: plan.team ? "Перейти на «Команду»" : `Перейти на ${plan.name}`,
-    };
-  });
-}
-
-export type PaymentQuote = {
-  line: string;
-  /** Цена без скидки: месяц или двенадцать месяцев. */
-  price: string;
-  /** «−2 400 ₽» только у годовой оплаты. */
-  save: string | null;
-  total: string;
-};
-
-/** Сумма на шаге «Перейти к оплате». Сеть не вызывается. */
-export function paymentQuote(plan: Plan, billing: Billing): PaymentQuote {
-  const year = billing === "year";
-  const list = year ? plan.monthly * 12 : plan.monthly;
-  const due = year ? yearlyMonthlyPrice(plan.monthly) * 12 : plan.monthly;
-  const period = year ? "год" : "месяц";
-  const member = plan.team ? " · 1 участник" : "";
-  return {
-    line: `${plan.name} · ${period}${member}`,
-    price: formatWholeRubles(list),
-    save: year ? `−${formatWholeRubles(list - due)}` : null,
-    total: formatWholeRubles(due),
-  };
+/** Четыре карточки окна, сверху как в списке. */
+export function planCards(): readonly Plan[] {
+  return PLANS;
 }
 
 export function openTariffPopup(state: TariffState): TariffState {
-  return { ...state, open: true, step: "plans", payFor: null };
+  return { ...state, open: true };
 }
 
 export function closeTariffPopup(state: TariffState): TariffState {
-  return { ...state, open: false, step: "plans", payFor: null };
+  return { ...state, open: false };
 }
 
-/** Помесячно или год со скидкой. Выбор только локальный. */
-export function switchBilling(
-  state: TariffState,
-  billing: Billing
-): TariffState {
-  return { ...state, billing };
-}
-
-/** «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы. */
+/** Выбор карточки остаётся на этом устройстве: без оплаты и без сети. */
 export function chooseTariff(state: TariffState, plan: PlanId): TariffState {
-  return { ...state, open: true, step: "pay", payFor: plan };
-}
-
-export function backToPlans(state: TariffState): TariffState {
-  return { ...state, step: "plans" };
-}
-
-/** «Перейти к оплате» просто отмечает тариф выбранным. */
-export function confirmTariff(state: TariffState): TariffState {
-  if (!state.payFor) return state;
-  return {
-    ...state,
-    plan: state.payFor,
-    payFor: null,
-    open: false,
-    step: "plans",
-  };
+  return { ...state, plan, open: false };
 }
 
 export function cancelTariff(state: TariffState): TariffState {
-  return { ...state, plan: "free", open: false, step: "plans", payFor: null };
+  return { ...state, plan: "free", open: false };
 }
 
 export function restorePlan(state: TariffState, plan: PlanId): TariffState {

@@ -12,15 +12,15 @@ describe("меню аккаунта", () => {
   });
 
   it("скрывает улучшение, когда тариф уже платный", () => {
+    expect(accountMenuItems("plus").map((item) => item.id)).toEqual([
+      "profile",
+      "logout",
+    ]);
     expect(accountMenuItems("pro").map((item) => item.id)).toEqual([
       "profile",
       "logout",
     ]);
-    expect(accountMenuItems("business").map((item) => item.id)).toEqual([
-      "profile",
-      "logout",
-    ]);
-    expect(accountMenuItems("team").map((item) => item.id)).toEqual([
+    expect(accountMenuItems("teams").map((item) => item.id)).toEqual([
       "profile",
       "logout",
     ]);
