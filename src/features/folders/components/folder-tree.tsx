@@ -7,7 +7,10 @@ import type { ReactElement, ReactNode } from "react";
 
 import { ChatIcon, DocumentIcon } from "@/components/icons";
 import { useRenameField } from "@/components/sidebar/rename-field";
-import { sidebarRowClassName } from "@/components/sidebar/sidebar-panel";
+import {
+  SidebarEmpty,
+  sidebarRowClassName,
+} from "@/components/sidebar/sidebar-panel";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
   Tooltip,
@@ -129,14 +132,18 @@ function FolderBranch({
       )}
       {open && (
         <div className="flex flex-col gap-px pl-[18px]">
-          {folder.entries.map((entry) => (
-            <EntryRow
-              key={entry.id}
-              entry={entry}
-              expandedIds={expandedIds}
-              onToggleFolder={onToggleFolder}
-            />
-          ))}
+          {folder.entries.length === 0 ? (
+            <SidebarEmpty>Пока нет чатов</SidebarEmpty>
+          ) : (
+            folder.entries.map((entry) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                expandedIds={expandedIds}
+                onToggleFolder={onToggleFolder}
+              />
+            ))
+          )}
         </div>
       )}
     </>

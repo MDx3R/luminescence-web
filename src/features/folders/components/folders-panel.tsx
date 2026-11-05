@@ -6,10 +6,16 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { NewChatIcon } from "@/components/icons";
-import { SidebarPanel } from "@/components/sidebar/sidebar-panel";
+import { SidebarEmpty, SidebarPanel } from "@/components/sidebar/sidebar-panel";
 import { IconButton } from "@/components/ui/icon-button";
+import { SearchField } from "@/components/ui/search-field";
 import { folderQueries } from "@/features/folders/api";
 import { FolderTree } from "@/features/folders/components/folder-tree";
+import {
+  filterFolderTree,
+  folderIds,
+  toggleFolderOpen,
+} from "@/features/folders/search";
 import { listAncestors } from "@/features/folders/tree";
 import { parseScreen } from "@/lib/routes";
 
@@ -36,13 +42,35 @@ export function FoldersPanel() {
     }
   }
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase("ru");
+  const visibleTree = normalizedQuery ? filterFolderTree(tree, query) : tree;
+  const nothingFound =
+    normalizedQuery !== "" &&
+    visibleTree.folders.length === 0 &&
+    visibleTree.looseChats.length === 0;
+
+  // Совпадения сразу видны: папки по пути к ним раскрываются вместе с запросом.
+  const [revealedQuery, setRevealedQuery] = useState("");
+  if (normalizedQuery !== revealedQuery) {
+    setRevealedQuery(normalizedQuery);
+    if (normalizedQuery) {
+      const ids = folderIds(visibleTree);
+      setExpandedIds((current) => new Set([...current, ...ids]));
+    }
+  }
+
+  // Папка не уводит со страницы: клик только показывает или прячет её чаты.
   const toggleFolder = (folderId: string) =>
-    setExpandedIds((current) => {
-      const next = new Set(current);
-      if (next.has(folderId)) next.delete(folderId);
-      else next.add(folderId);
-      return next;
-    });
+    setExpandedIds(
+      (current) => toggleFolderOpen(current, folderId, pathname).expandedIds
+    );
+
+  const closeSearch = () => {
+    setQuery("");
+    setSearchOpen(false);
+  };
 
   return (
     <SidebarPanel
@@ -54,7 +82,15 @@ export function FoldersPanel() {
           <IconButton label="Новая папка">
             <FolderPlus />
           </IconButton>
-          <IconButton label="Поиск по чатам и документам">
+          <IconButton
+            label="Поиск по чатам и документам"
+            active={searchOpen}
+            aria-pressed={searchOpen}
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              setQuery("");
+            }}
+          >
             <Search />
           </IconButton>
           <IconButton
@@ -66,11 +102,27 @@ export function FoldersPanel() {
         </>
       }
     >
-      <FolderTree
-        tree={tree}
-        expandedIds={expandedIds}
-        onToggleFolder={toggleFolder}
-      />
+      {searchOpen && (
+        <SearchField
+          label="Поиск по чатам и папкам"
+          placeholder="Искать во всех папках…"
+          value={query}
+          autoFocus
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeSearch();
+          }}
+        />
+      )}
+      {nothingFound ? (
+        <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
+      ) : (
+        <FolderTree
+          tree={visibleTree}
+          expandedIds={expandedIds}
+          onToggleFolder={toggleFolder}
+        />
+      )}
     </SidebarPanel>
   );
 }
