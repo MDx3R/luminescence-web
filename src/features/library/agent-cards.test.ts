@@ -25,7 +25,7 @@ describe("agent library cards", () => {
     ).toEqual(["antiplagiat", "vak"]);
   });
 
-  it("sorts popular cards by copies and counts categories", () => {
+  it("sorts popular cards by copies and counts categories in group order", () => {
     const [first] = filterLibraryCards(
       cardsInSection(LIBRARY_CARDS, "templates"),
       "",
@@ -33,11 +33,48 @@ describe("agent library cards", () => {
       "popular"
     );
     expect(first?.id).toBe("helper");
-    expect(categoryCounts(cardsInSection(LIBRARY_CARDS, "templates"))).toEqual(
-      expect.arrayContaining([
-        { category: "Исследование", count: 2 },
-        { category: "Учёба", count: 2 },
-      ])
-    );
+    expect(categoryCounts(cardsInSection(LIBRARY_CARDS, "templates"))).toEqual([
+      { category: "Исследование", count: 2 },
+      { category: "Учёба", count: 2 },
+      { category: "Перевод", count: 1 },
+      { category: "Данные и код", count: 1 },
+    ]);
+    expect(categoryCounts(cardsInSection(LIBRARY_CARDS, "community"))).toEqual([
+      { category: "Проверка", count: 2 },
+      { category: "Учёба", count: 1 },
+      { category: "Письмо", count: 1 },
+      { category: "Презентации", count: 1 },
+      { category: "Данные и код", count: 1 },
+      { category: "Программирование", count: 1 },
+      { category: "Право", count: 1 },
+      { category: "Экономика", count: 1 },
+      { category: "Карьера", count: 1 },
+    ]);
+    expect(
+      categoryCounts(cardsInSection(LIBRARY_CARDS, "mine")).map(
+        (item) => item.category
+      )
+    ).toEqual(["Исследование", "Письмо"]);
+  });
+
+  it("keeps versions, scores and knowledge from the running mock", () => {
+    const helper = LIBRARY_CARDS.find((card) => card.id === "helper");
+    const literature = LIBRARY_CARDS.find((card) => card.id === "literature");
+    const economist = LIBRARY_CARDS.find((card) => card.id === "economist");
+    const mine = cardsInSection(LIBRARY_CARDS, "mine").map((card) => card.name);
+    expect(helper).toMatchObject({ version: "v3", published: "10 окт." });
+    expect(literature).toMatchObject({
+      version: "v3",
+      knowledge:
+        "Автор приложил «Обзоры RAG» · 6 док. Плюс документы папки, куда добавите",
+    });
+    expect(economist).toMatchObject({ score: 3, copies: 520 });
+    expect(mine).toEqual(["Корректор по ГОСТ", "Научный руководитель"]);
+    expect(literature?.usage.month.deltas).toEqual([
+      "+14%",
+      "+9%",
+      "+11%",
+      "+6%",
+    ]);
   });
 });
