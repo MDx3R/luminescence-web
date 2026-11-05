@@ -31,6 +31,12 @@ import {
 } from "@/components/ui/tooltip";
 import { CitationNumber } from "@/features/chats/components/citation";
 import type { CitedSource } from "@/features/chats/model";
+import {
+  InsertMenu,
+  QuickActionsMenu,
+} from "@/features/documents/components/selection-menu";
+import type { InlineAction } from "@/features/documents/inline-actions";
+import { useDocumentStore } from "@/features/documents/store/document-store-context";
 import { cn } from "@/lib/utils";
 
 type MarkName = "bold" | "italic" | "underline" | "strike" | "code";
@@ -105,15 +111,17 @@ const LISTS = [
 export function FormatToolbar({
   editor,
   citations,
+  assistant,
   onPopupChange,
-  onAsk,
+  onAction,
   style,
 }: {
   editor: Editor;
   citations: CitedSource[];
+  assistant: { name: string; initial: string; tint: string; color: string };
   /** Пока открыто окно ссылки или список источников, панель не прячется. */
   onPopupChange: (open: boolean) => void;
-  onAsk: () => void;
+  onAction: (action: InlineAction) => void;
   style: ComponentProps<"div">["style"];
 }) {
   const active = useEditorState({
@@ -137,12 +145,30 @@ export function FormatToolbar({
       role="toolbar"
       aria-label="Островок редактирования"
       style={style}
-      className="absolute z-20 flex h-9 items-center gap-0.5 rounded-full border border-border-strong bg-surface px-1 shadow-popover"
+      className="absolute z-20 flex items-center gap-0.5 rounded-[12px] border border-border-strong bg-surface p-1 shadow-popover"
     >
-      <ToolbarButton label="Быстрые действия ИИ" onClick={onAsk}>
-        <QuickActionsIcon className="size-[18px]" />
-      </ToolbarButton>
+      <Menu onOpenChange={onPopupChange}>
+        <ToolbarButton
+          render={<MenuTrigger />}
+          label="Быстрые действия ИИ"
+          className="size-8 rounded-lg"
+        >
+          <QuickActionsIcon className="size-[18px]" />
+        </ToolbarButton>
+        <QuickActionsMenu assistant={assistant} onAction={onAction} />
+      </Menu>
+      <CommentButton onOpenChange={onPopupChange} />
       <ToolbarSeparator />
+      <Menu onOpenChange={onPopupChange}>
+        <ToolbarButton
+          render={<MenuTrigger />}
+          label="Вставить: таблица, список, код…"
+          className="size-8 rounded-lg"
+        >
+          <PlusIcon />
+        </ToolbarButton>
+        <InsertMenu editor={editor} />
+      </Menu>
       <StyleMenu
         editor={editor}
         value={active.style}
@@ -265,7 +291,102 @@ function ListMenu({
 }
 
 function ToolbarSeparator() {
-  return <span aria-hidden className="mx-1 h-4 w-px bg-border" />;
+  return <span aria-hidden className="mx-[3px] h-[18px] w-px bg-hover" />;
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
+    </svg>
+  );
+}
+
+/** Заметка к выделению. @-меню чата здесь не открывается. */
+function CommentButton({
+  onOpenChange,
+}: {
+  onOpenChange: (open: boolean) => void;
+}) {
+  const showToast = useDocumentStore((state) => state.showToast);
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    onOpenChange(next);
+    if (!next) setText("");
+  }
+
+  return (
+    <Popover open={open} onOpenChange={changeOpen}>
+      <ToolbarButton
+        render={<PopoverTrigger />}
+        label="Комментарий · @агент — задание агенту"
+        className="size-8 rounded-lg"
+      >
+        <CommentIcon />
+      </ToolbarButton>
+      <PopoverContent side="bottom" sideOffset={2} className="w-[400px] p-2">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!text.trim()) return;
+            showToast("Заметка добавлена · агенту не отправлена");
+            changeOpen(false);
+          }}
+          className="flex items-end gap-2"
+        >
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">Комментарий к фрагменту</span>
+            <textarea
+              autoFocus
+              rows={2}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Комментарий. @агент — задание агенту"
+              className="w-full resize-none bg-transparent text-body leading-[1.45] outline-none placeholder:text-subtle-foreground"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={!text.trim()}
+            className="h-7 cursor-pointer rounded-lg bg-foreground px-2.5 text-label font-medium text-background hover:bg-foreground/85 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Отправить
+          </button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 type ToolbarButtonProps = Omit<
@@ -292,7 +413,7 @@ function ToolbarButton({
         // Фокус остаётся в тексте: иначе выделение пропадёт.
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
-          "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md px-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground",
+          "inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground",
           className
         )}
         {...props}

@@ -1,8 +1,10 @@
 "use client";
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
+import type { Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { Check } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { FoldedDocumentIcon } from "@/components/icons";
 import { RemovedScreen } from "@/components/removed-screen";
@@ -21,6 +23,12 @@ import { ReviewIsland } from "@/features/documents/components/review-island";
 import type { SideChatConfig } from "@/features/documents/components/side-chat/model";
 import { SideChatPanel } from "@/features/documents/components/side-chat/side-chat-panel";
 import { useInlineConfig } from "@/features/documents/components/side-chat/use-side-chat";
+import {
+  agentChangeIds,
+  agentReviewKey,
+  editsWaitingLabel,
+  shouldCloseReview,
+} from "@/features/documents/editor/agent-review";
 import { useDocumentEditor } from "@/features/documents/editor/use-document-editor";
 import type { FolderDocumentText } from "@/features/documents/model";
 import {
@@ -84,7 +92,6 @@ function FolderDocumentLayout({
   documentPath: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [saved, setSaved] = useState(true);
   const [reviewOpen, setReviewOpen] = useState(
     (text.agentChanges?.length ?? 0) > 0
   );
@@ -95,13 +102,14 @@ function FolderDocumentLayout({
     defaultQuestion:
       "Проверь этот фрагмент: подкреплён ли он источниками папки?",
   });
-  // Текст живёт в редакторе. Отметку «сохранено» держим локально, без сервера.
+  // Текст живёт в редакторе. Отметка в шапке смотрит на очередь правок.
   const editor = useDocumentEditor({
     text,
     label: fileName,
     autocomplete,
-    onEdit: () => setSaved(true),
+    onEdit: () => undefined,
   });
+  const otherFiles = text.otherReviewFiles ?? [];
 
   return (
     <DocumentLayout panel={<SideChatPanel label="Чат папки" config={config} />}>
@@ -114,10 +122,10 @@ function FolderDocumentLayout({
           panelName="чат папки"
           scrollRef={scrollRef}
         >
-          <Breadcrumb
-            folderName={folder.name}
-            path={documentPath}
-            saved={saved}
+          <Breadcrumb folderName={folder.name} path={documentPath} />
+          <FileMark
+            editor={editor}
+            initialPending={text.agentChanges?.length ?? 0}
           />
         </DocumentHeader>
         <DocumentSurface
@@ -126,15 +134,22 @@ function FolderDocumentLayout({
           inline={inline}
           scrollRef={scrollRef}
         />
-        {reviewOpen ? (
-          editor && (
-            <ReviewIsland
-              editor={editor}
-              fileName={fileName}
-              otherFiles={text.otherReviewFiles ?? []}
-              onLeave={() => setReviewOpen(false)}
-            />
-          )
+        {editor && reviewOpen ? (
+          <ReviewSession
+            editor={editor}
+            fileName={fileName}
+            otherFiles={otherFiles}
+            onClose={setReviewOpen}
+            folder={
+              <FolderIsland
+                folderId={folder.id}
+                folderName={folder.name}
+                folderDocumentCount={listFolderDocuments(folder).length}
+                documentPath={documentPath}
+                fileName={fileName}
+              />
+            }
+          />
         ) : (
           <FolderIsland
             folderId={folder.id}
@@ -149,15 +164,121 @@ function FolderDocumentLayout({
   );
 }
 
-/** Путь внутри папки, имя документа выделено; документ сохраняется сам. */
+/**
+ * Пока в этом файле есть правки — янтарная точка. Зелёная галочка
+ * появляется, только когда очередь этого файла пуста.
+ */
+function FileMark({
+  editor,
+  initialPending,
+}: {
+  editor: Editor | null;
+  initialPending: number;
+}) {
+  if (!editor) {
+    return initialPending > 0 ? (
+      <WaitingDot count={initialPending} />
+    ) : (
+      <SavedCheck />
+    );
+  }
+  return <LiveFileMark editor={editor} />;
+}
+
+function LiveFileMark({ editor }: { editor: Editor }) {
+  const pending = useEditorState({
+    editor,
+    selector: ({ editor: current }) => agentChangeIds(current.state.doc).length,
+  });
+  return pending > 0 ? <WaitingDot count={pending} /> : <SavedCheck />;
+}
+
+function WaitingDot({ count }: { count: number }) {
+  const label = editsWaitingLabel(count);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<span />}
+        tabIndex={0}
+        aria-label={label}
+        className="ml-1.5 inline-flex size-1.5 shrink-0 rounded-full bg-warning"
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function SavedCheck() {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<span />}
+        tabIndex={0}
+        aria-label="Сохранено"
+        className="ml-1.5 inline-flex shrink-0 text-success"
+      >
+        <Check aria-hidden className="size-4" />
+      </TooltipTrigger>
+      <TooltipContent>Сохранено</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Островок правок держится, пока в этом файле есть пометки или вердикты,
+ * а в других файлах ещё ждут правки. Пустой пульт без вердиктов не остаётся.
+ */
+function ReviewSession({
+  editor,
+  fileName,
+  otherFiles,
+  onClose,
+  folder,
+}: {
+  editor: Editor;
+  fileName: string;
+  otherFiles: FolderDocumentText["otherReviewFiles"];
+  onClose: (open: boolean) => void;
+  folder: ReactNode;
+}) {
+  const stats = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const state = agentReviewKey.getState(current.state);
+      return {
+        pending: agentChangeIds(current.state.doc).length,
+        decided: Object.keys(state?.decisions ?? {}).length,
+      };
+    },
+  });
+  const othersPending = (otherFiles ?? []).some((file) => file.pending > 0);
+  const close = shouldCloseReview({
+    pendingHere: stats.pending,
+    decided: stats.decided,
+    othersPending,
+  });
+
+  useEffect(() => {
+    if (close) onClose(false);
+  }, [close, onClose]);
+
+  if (close) return folder;
+  return (
+    <ReviewIsland
+      editor={editor}
+      fileName={fileName}
+      otherFiles={otherFiles ?? []}
+    />
+  );
+}
+
+/** Путь внутри папки, имя документа выделено. */
 function Breadcrumb({
   folderName,
   path,
-  saved,
 }: {
   folderName: string;
   path: string;
-  saved: boolean;
 }) {
   const parts = path.split("/");
   const name = parts.pop();
@@ -186,19 +307,6 @@ function Breadcrumb({
         </TooltipTrigger>
         <TooltipContent>Путь внутри папки «{folderName}»</TooltipContent>
       </Tooltip>
-      {saved && (
-        <Tooltip>
-          <TooltipTrigger
-            render={<span />}
-            tabIndex={0}
-            aria-label="Сохранено"
-            className="ml-1.5 inline-flex shrink-0 text-success"
-          >
-            <Check aria-hidden className="size-4" />
-          </TooltipTrigger>
-          <TooltipContent>Сохранено</TooltipContent>
-        </Tooltip>
-      )}
     </>
   );
 }

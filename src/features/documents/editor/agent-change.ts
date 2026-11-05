@@ -10,10 +10,13 @@ import {
   type AgentReviewMeta,
   type AgentReviewState,
   type ReviewVerdict,
+  type VerdictMark,
   agentChangeIds,
   agentReviewKey,
   findTextRange,
-  nextPendingId,
+  mapVerdictMark,
+  nextReviewCursor,
+  verdictRange,
 } from "@/features/documents/editor/agent-review";
 import type { AgentChange as AgentChangeSpec } from "@/features/documents/model";
 
@@ -33,33 +36,63 @@ declare module "@tiptap/core" {
       /** Обводит правку и прокручивает к ней. */
       focusAgentChange: (id: string) => ReturnType;
       toggleAgentReviewClean: () => ReturnType;
+      /** Возвращает последний вердикт по снимку, не снимая шаг истории. */
+      revertAgentVerdict: () => ReturnType;
     };
   }
+}
+
+function verdictText(node: ProseMirrorNode, verdict: ReviewVerdict): string {
+  return String(verdict === "ok" ? node.attrs.inserted : node.attrs.deleted);
+}
+
+type Replaced = { pos: number; node: ProseMirrorNode; verdict: ReviewVerdict };
+
+/** Заменяет узел текстом вердикта. Диапазон считается по итоговой карте. */
+function replaceNode(
+  tr: Transaction,
+  pos: number,
+  node: ProseMirrorNode,
+  verdict: ReviewVerdict
+): Replaced {
+  const text = verdictText(node, verdict);
+  const from = tr.mapping.map(pos);
+  tr.replaceWith(from, from + node.nodeSize, node.type.schema.text(text));
+  return { pos, node, verdict };
+}
+
+function undoMark(tr: Transaction, item: Replaced): VerdictMark {
+  const text = verdictText(item.node, item.verdict);
+  const from = tr.mapping.map(item.pos, -1);
+  return {
+    id: String(item.node.attrs.id),
+    deleted: String(item.node.attrs.deleted),
+    inserted: String(item.node.attrs.inserted),
+    verdict: item.verdict,
+    from,
+    to: from + text.length,
+  };
 }
 
 function replaceVerdict(
   doc: ProseMirrorNode,
   tr: Transaction,
   verdict: ReviewVerdict
-): Record<string, ReviewVerdict> {
+): { decisions: Record<string, ReviewVerdict>; undo: VerdictMark[] } {
   const decisions: Record<string, ReviewVerdict> = {};
+  const replaced: Replaced[] = [];
   const found: { pos: number; node: ProseMirrorNode }[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name === AGENT_CHANGE) found.push({ pos, node });
   });
   found.sort((a, b) => b.pos - a.pos);
   for (const item of found) {
-    const text = String(
-      verdict === "ok" ? item.node.attrs.inserted : item.node.attrs.deleted
-    );
-    tr.replaceWith(
-      item.pos,
-      item.pos + item.node.nodeSize,
-      doc.type.schema.text(text)
-    );
+    replaced.push(replaceNode(tr, item.pos, item.node, verdict));
     decisions[String(item.node.attrs.id)] = verdict;
   }
-  return decisions;
+  const undo = replaced.map((item) => undoMark(tr, item));
+  undo.sort((a, b) => a.from - b.from);
+  return { decisions, undo };
 }
 
 function replaceOne(
@@ -67,24 +100,21 @@ function replaceOne(
   tr: Transaction,
   id: string,
   verdict: ReviewVerdict
-): boolean {
-  let replaced = false;
+): VerdictMark | null {
+  let replaced: Replaced | null = null;
   doc.descendants((node, pos) => {
     if (replaced || node.type.name !== AGENT_CHANGE) return;
     if (String(node.attrs.id) !== id) return;
-    const text = String(
-      verdict === "ok" ? node.attrs.inserted : node.attrs.deleted
-    );
-    tr.replaceWith(pos, pos + node.nodeSize, doc.type.schema.text(text));
-    replaced = true;
+    replaced = replaceNode(tr, pos, node, verdict);
     return false;
   });
-  if (replaced) {
-    tr.setMeta(agentReviewKey, {
-      decisions: { [id]: verdict },
-    } satisfies AgentReviewMeta);
-  }
-  return replaced;
+  if (!replaced) return null;
+  const mark = undoMark(tr, replaced);
+  tr.setMeta(agentReviewKey, {
+    decisions: { [id]: verdict },
+    undo: [mark],
+  } satisfies AgentReviewMeta);
+  return mark;
 }
 
 /** Абзац или пункт списка, у которого на поле рисуется сиреневая полоса. */
@@ -199,8 +229,11 @@ export const AgentChange = Node.create<AgentChangeOptions>({
         () =>
         ({ state, tr, dispatch }) => {
           if (!agentChangeIds(state.doc).length) return false;
-          const decisions = replaceVerdict(state.doc, tr, "ok");
-          tr.setMeta(agentReviewKey, { decisions } satisfies AgentReviewMeta);
+          const { decisions, undo } = replaceVerdict(state.doc, tr, "ok");
+          tr.setMeta(agentReviewKey, {
+            decisions,
+            undo,
+          } satisfies AgentReviewMeta);
           dispatch?.(tr);
           return true;
         },
@@ -208,8 +241,11 @@ export const AgentChange = Node.create<AgentChangeOptions>({
         () =>
         ({ state, tr, dispatch }) => {
           if (!agentChangeIds(state.doc).length) return false;
-          const decisions = replaceVerdict(state.doc, tr, "no");
-          tr.setMeta(agentReviewKey, { decisions } satisfies AgentReviewMeta);
+          const { decisions, undo } = replaceVerdict(state.doc, tr, "no");
+          tr.setMeta(agentReviewKey, {
+            decisions,
+            undo,
+          } satisfies AgentReviewMeta);
           dispatch?.(tr);
           return true;
         },
@@ -246,6 +282,42 @@ export const AgentChange = Node.create<AgentChangeOptions>({
           );
           return true;
         },
+      revertAgentVerdict:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const undo = agentReviewKey.getState(state)?.undo;
+          const type = state.schema.nodes[AGENT_CHANGE];
+          if (!undo?.length || !type) return false;
+          // Нет точного текста — узел встаёт рядом, набор не стирается.
+          const located = undo.map((mark) => {
+            const range = verdictRange(state.doc, mark);
+            const from = Math.max(
+              0,
+              Math.min(mark.from, state.doc.content.size)
+            );
+            return { mark, from: range?.from ?? from, to: range?.to ?? from };
+          });
+          located.sort((a, b) => b.from - a.from);
+          for (const item of located) {
+            tr.replaceWith(
+              item.from,
+              item.to,
+              type.create({
+                id: item.mark.id,
+                deleted: item.mark.deleted,
+                inserted: item.mark.inserted,
+              })
+            );
+          }
+          const first = [...located].sort((a, b) => a.from - b.from)[0];
+          tr.setMeta(agentReviewKey, {
+            currentId: first?.mark.id ?? null,
+            clearDecisions: located.map((item) => item.mark.id),
+            undo: null,
+          } satisfies AgentReviewMeta);
+          dispatch?.(tr);
+          return true;
+        },
     };
   },
 
@@ -262,31 +334,48 @@ export const AgentChange = Node.create<AgentChangeOptions>({
     return [
       new Plugin<AgentReviewState>({
         key: agentReviewKey,
+        filterTransaction(tr, state) {
+          if (!tr.docChanged) return true;
+          const meta = tr.getMeta(agentReviewKey) as
+            AgentReviewMeta | undefined;
+          const allowed = new Set([
+            ...Object.keys(meta?.decisions ?? {}),
+            ...(meta?.clearDecisions ?? []),
+          ]);
+          const after = new Set(agentChangeIds(tr.doc));
+          return agentChangeIds(state.doc).every(
+            (id) => after.has(id) || allowed.has(id)
+          );
+        },
         state: {
-          init: () => ({ currentId: null, clean: false, decisions: {} }),
+          init: () => ({
+            currentId: null,
+            clean: false,
+            decisions: {},
+            undo: null,
+          }),
           apply(tr, value) {
             const meta = tr.getMeta(agentReviewKey) as
               AgentReviewMeta | undefined;
             const decisions = { ...value.decisions, ...meta?.decisions };
+            for (const id of meta?.clearDecisions ?? []) delete decisions[id];
             const ids = agentChangeIds(tr.doc);
             if (tr.docChanged) {
               for (const id of Object.keys(decisions)) {
                 if (ids.includes(id)) delete decisions[id];
               }
             }
-            let currentId =
-              meta && "currentId" in meta
-                ? (meta.currentId ?? null)
-                : value.currentId;
-            if (currentId && !ids.includes(currentId)) {
-              currentId = nextPendingId(ids, currentId);
-            } else if (!currentId && ids.length > 0) {
-              currentId = ids[0] ?? null;
+            let undo = value.undo;
+            if (undo && tr.docChanged && meta?.undo === undefined) {
+              undo = undo.map((mark) => mapVerdictMark(mark, tr.mapping));
+              if (undo.some((mark) => ids.includes(mark.id))) undo = null;
             }
+            if (meta && "undo" in meta) undo = meta.undo ?? null;
             return {
-              currentId,
+              currentId: nextReviewCursor(ids, value.currentId, meta),
               clean: meta?.clean ?? value.clean,
               decisions,
+              undo,
             };
           },
         },

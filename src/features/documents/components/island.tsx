@@ -49,7 +49,7 @@ export function Island({ children }: { children: ReactNode }) {
     <IslandAnchorContext.Provider value={ref}>
       <div
         ref={ref}
-        className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-border-strong bg-surface p-1 text-label whitespace-nowrap shadow-popover"
+        className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 text-label whitespace-nowrap shadow-popover"
       >
         {children}
         <IslandToast />
@@ -203,7 +203,7 @@ function IslandToast() {
             toast.action?.run();
             dismissToast(toast.id);
           }}
-          className="h-[26px] cursor-pointer rounded-md bg-toolbar-raised px-2.5 text-label text-toolbar-accent hover:bg-toolbar-hover"
+          className="-mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 text-label font-medium text-review"
         >
           {toast.action.label}
         </button>

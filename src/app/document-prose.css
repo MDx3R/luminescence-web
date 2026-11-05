@@ -130,8 +130,9 @@
     height: 20px;
     padding: 0 5px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     background: transparent;
+    user-select: none;
     color: var(--color-edge);
     font-family: var(--font-sans);
     font-size: var(--text-caption);
@@ -282,8 +283,126 @@
     left: -40px;
   }
 
-  & .completion {
+  /*
+   * Таблица макета: шапка, рамка ячеек и кнопки строки/столбца.
+   * Выделение ячейки — та же заливка, что у выделенной фразы.
+   */
+  & .tbl {
+    position: relative;
+    margin: 0 -14px 16px;
+    padding: 12px 14px;
+  }
+
+  & .tbl-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  & .tbl table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  & .tbl th,
+  & .tbl td {
+    position: relative;
+    height: 34px;
+    box-sizing: border-box;
+    min-width: 60px;
+    padding: 7px 10px;
+    border: 1px solid var(--color-border-strong);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & .tbl th {
+    background: var(--color-inset);
+    font-weight: 600;
+  }
+
+  & .tbl .selectedCell {
+    background: var(--color-selection);
+    box-shadow: inset 0 0 0 1px var(--color-selection);
+  }
+
+  & .tbl th.selectedCell {
+    background: color-mix(
+      in srgb,
+      var(--color-selection) 72%,
+      var(--color-inset)
+    );
+  }
+
+  & .tbl .is-active-cell {
+    box-shadow: inset 0 0 0 1px var(--color-selection);
+  }
+
+  & .tbl-mid {
+    position: absolute;
+    z-index: 6;
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-input);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-muted-foreground);
+    cursor: pointer;
+    box-shadow: var(--shadow-hairline);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.4);
+    transition:
+      opacity 0.12s,
+      transform 0.12s,
+      background 0.12s,
+      color 0.12s;
+  }
+
+  & .tbl-mid svg {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  & .tbl:hover .tbl-mid,
+  & .tbl .tbl-mid:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  & .tbl-mid:hover,
+  & .tbl-mid:focus-visible {
+    transform: scale(1);
+    border-color: var(--color-foreground);
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  & .tbl-mid:hover svg,
+  & .tbl-mid:focus-visible svg {
+    opacity: 1;
+  }
+
+  & p[data-table-title] {
+    margin: 0 0 -6px;
     color: var(--color-edge);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  & .completion {
+    position: fixed;
+    z-index: 5;
+    color: var(--color-edge);
+    white-space: nowrap;
+    pointer-events: none;
 
     & .caret-thin {
       display: inline-block;

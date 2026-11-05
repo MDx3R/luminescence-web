@@ -73,10 +73,17 @@ export function useInlineConfig(
 ): InlineConfig {
   const title = useOpenChatTitle(config);
   const assistant = useChatAssistant(config);
+  const preset = config.defaultAssistant.preset;
   return {
     quotePath,
     defaultQuestion,
-    assistantName: config.defaultAssistant.preset.name,
+    assistantName: preset.name,
+    assistant: {
+      name: preset.name,
+      initial: preset.initial,
+      tint: preset.avatar.tint,
+      color: preset.avatar.color,
+    },
     sendToChatLabel: title
       ? `Отправить в чат «${title}»`
       : `Отправить в новый чат · ${assistant.preset.name}`,

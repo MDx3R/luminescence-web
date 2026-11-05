@@ -14,6 +14,11 @@ import {
 import { FoldedDocumentIcon, QuickActionsIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Island } from "@/features/documents/components/island";
 import {
   agentChangeIds,
@@ -34,13 +39,10 @@ export function ReviewIsland({
   editor,
   fileName,
   otherFiles,
-  onLeave,
 }: {
   editor: Editor;
   fileName: string;
   otherFiles: OtherReviewFile[];
-  /** Второй файл в этом экране не открывается: островок папки возвращается. */
-  onLeave: () => void;
 }) {
   const showToast = useDocumentStore((state) => state.showToast);
   const { acceptAll, rejectAll } = useAgentReviewActions(editor);
@@ -80,17 +82,21 @@ export function ReviewIsland({
   return (
     <Island>
       <Menu>
-        <MenuTrigger
-          aria-label="Файлы с правками"
-          className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full pr-2 pl-1.5 text-ui font-medium text-foreground hover:bg-hover"
-        >
-          <QuickActionsIcon className="size-4" />
-          <span className="max-w-[170px] truncate">{fileName}</span>
-          <span className="font-normal text-subtle-foreground tabular-nums">
-            1 из {fileCount}
-          </span>
-          <ChevronDown className="size-3 stroke-[2.6] text-subtle-foreground" />
-        </MenuTrigger>
+        <Tooltip>
+          <TooltipTrigger
+            render={<MenuTrigger />}
+            aria-label="Файлы с правками"
+            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full pr-2 pl-1.5 text-ui font-medium text-foreground hover:bg-hover"
+          >
+            <QuickActionsIcon className="size-4" />
+            <span className="max-w-[170px] truncate">{fileName}</span>
+            <span className="font-normal text-subtle-foreground tabular-nums">
+              1 из {fileCount}
+            </span>
+            <ChevronDown className="size-3 stroke-[2.6] text-subtle-foreground" />
+          </TooltipTrigger>
+          <TooltipContent side="top">Файлы с правками</TooltipContent>
+        </Tooltip>
         <MenuContent
           side="top"
           align="start"
@@ -102,7 +108,7 @@ export function ReviewIsland({
             Файлы с правками
           </div>
           <MenuItem
-            className="bg-chrome"
+            className="bg-separator data-highlighted:bg-separator"
             onClick={() => {
               const id = review.currentId ?? review.ids[0];
               if (id) editor.commands.focusAgentChange(id);
@@ -202,7 +208,6 @@ export function ReviewIsland({
             onClick={() => {
               const file = otherFiles.find((item) => item.pending > 0);
               if (file) openOther(file);
-              onLeave();
             }}
             className="inline-flex h-[30px] cursor-pointer items-center gap-1 rounded-full bg-foreground px-3 text-ui font-medium text-background hover:bg-foreground/85"
           >

@@ -1,6 +1,7 @@
 "use client";
 
 import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import { type EditorState, TextSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
@@ -15,6 +16,11 @@ import {
 } from "@/features/documents/editor/chat-edit";
 import { Citation } from "@/features/documents/editor/citation";
 import { Completion } from "@/features/documents/editor/completion";
+import {
+  DocumentTableView,
+  TableEditorBridge,
+  TableTitle,
+} from "@/features/documents/editor/document-table";
 import { HeadingMarker } from "@/features/documents/editor/heading-marker";
 import { InlineEdit } from "@/features/documents/editor/inline-edit";
 import { SourceNote } from "@/features/documents/editor/source-note";
@@ -64,6 +70,15 @@ export function useDocumentEditor({
       heading: { levels: [1, 2, 3] },
       link: { openOnClick: false },
     }),
+    TableKit.configure({
+      table: {
+        resizable: false,
+        cellMinWidth: 60,
+        View: DocumentTableView,
+      },
+    }),
+    TableTitle,
+    TableEditorBridge,
     TaskList,
     TaskItem.configure({
       nested: true,

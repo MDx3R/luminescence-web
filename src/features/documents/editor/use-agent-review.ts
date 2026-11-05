@@ -30,13 +30,14 @@ function messageAfter(editor: Editor, verdict: ReviewVerdict): string {
 export function useAgentReviewActions(editor: Editor) {
   const showToast = useDocumentStore((state) => state.showToast);
 
-  function notify(text: string, undoId: string) {
+  function notify(text: string) {
     showToast(text, {
       ms: REVIEW_TOAST_MS,
       action: {
         label: "Отменить",
+        // Снимок вердикта, а не шаг истории: набор за эти секунды остаётся.
         run: () => {
-          editor.chain().undo().focusAgentChange(undoId).run();
+          editor.commands.revertAgentVerdict();
         },
       },
     });
@@ -45,23 +46,21 @@ export function useAgentReviewActions(editor: Editor) {
   return {
     accept(id: string) {
       if (!editor.commands.acceptAgentChange(id)) return;
-      notify(messageAfter(editor, "ok"), id);
+      notify(messageAfter(editor, "ok"));
     },
     reject(id: string) {
       if (!editor.commands.rejectAgentChange(id)) return;
-      notify(messageAfter(editor, "no"), id);
+      notify(messageAfter(editor, "no"));
     },
     acceptAll() {
-      const ids = agentChangeIds(editor.state.doc);
-      const first = ids[0];
-      if (!first || !editor.commands.acceptAllAgentChanges()) return;
-      notify(bulkDecisionMessage("ok", ids.length), first);
+      const count = agentChangeIds(editor.state.doc).length;
+      if (!count || !editor.commands.acceptAllAgentChanges()) return;
+      notify(bulkDecisionMessage("ok", count));
     },
     rejectAll() {
-      const ids = agentChangeIds(editor.state.doc);
-      const first = ids[0];
-      if (!first || !editor.commands.rejectAllAgentChanges()) return;
-      notify(bulkDecisionMessage("no", ids.length), first);
+      const count = agentChangeIds(editor.state.doc).length;
+      if (!count || !editor.commands.rejectAllAgentChanges()) return;
+      notify(bulkDecisionMessage("no", count));
     },
   };
 }

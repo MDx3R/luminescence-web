@@ -74,7 +74,6 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
         </span>
       </span>
       <del>{deleted}</del>
-      {!clean && " "}
       <ins>{inserted}</ins>
     </NodeViewWrapper>
   );

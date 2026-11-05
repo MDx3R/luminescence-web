@@ -37,6 +37,8 @@ export type InlineConfig = {
   defaultQuestion: string;
   /** Ассистент, который предлагает правку. */
   assistantName: string;
+  /** Строка агента в меню быстрых действий. */
+  assistant: { name: string; initial: string; tint: string; color: string };
   sendToChatLabel: string;
 };
 
@@ -210,8 +212,12 @@ export function InlineOverlay({
         <FormatToolbar
           editor={editor}
           citations={text.citations}
+          assistant={config.assistant}
           onPopupChange={setPopupOpen}
-          onAsk={() => editor.commands.openInlineEdit()}
+          onAction={(action) => {
+            if (!editor.commands.openInlineEdit()) return;
+            propose({ kind: "action", action, attempt: 0 });
+          }}
           style={{ top: anchor.toolbarTop, left: anchor.left }}
         />
       )}
