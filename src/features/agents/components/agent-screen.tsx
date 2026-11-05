@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Globe,
   Library,
   MessageSquarePlus,
   MoreHorizontal,
@@ -502,7 +503,17 @@ function IslandStatus({
   const adds = agent.publication?.adds ?? 0;
   return (
     <Menu>
-      <MenuTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover">
+      <MenuTrigger
+        title={published && !dirty ? "Публикация в библиотеке" : undefined}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover"
+      >
+        {published && !dirty && (
+          <Globe
+            className="size-3.5 text-success"
+            strokeWidth={2.25}
+            aria-hidden
+          />
+        )}
         {(dirty || !published) && (
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}

@@ -321,7 +321,7 @@ export const AGENTS: Agent[] = [
     instruction:
       "Проверяй оформление по ГОСТ 7.32-2017 и методичке кафедры: поля, заголовки, нумерацию рисунков и таблиц, список литературы. Правки предлагай, а не вноси.",
     auto: false,
-    depth: "flex",
+    depth: "mid",
     history: "compress",
     temperature: 0.4,
     topP: 0.9,

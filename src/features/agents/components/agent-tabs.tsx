@@ -220,9 +220,7 @@ function ModelCard({
       )}
       <Switch
         checked={agent.auto}
-        onCheckedChange={(auto) =>
-          onChange({ auto, depth: auto ? "flex" : agent.depth })
-        }
+        onCheckedChange={(auto) => onChange({ auto })}
         aria-label="Auto"
         title={
           agent.auto ? "Выключить и выбрать модель" : "Включить умный выбор"
@@ -305,7 +303,7 @@ export function KnowledgeTab({
         {agent.knowledge.map((item) => (
           <li
             key={item.id}
-            className="flex items-center gap-2.5 border-b border-separator px-3 py-2.5 last:border-b-0"
+            className="group flex items-center gap-2.5 border-b border-separator px-3 py-2.5 last:border-b-0"
           >
             {item.locked ? (
               <Lock className="size-3.5 text-subtle-foreground" />
@@ -323,10 +321,12 @@ export function KnowledgeTab({
             {!item.locked && (
               <IconButton
                 size="xs"
-                label={`Убрать ${item.label}`}
+                label="Убрать"
+                aria-label={`Убрать ${item.label}`}
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() => remove(item.id)}
               >
-                <Trash2 />
+                <X />
               </IconButton>
             )}
           </li>
@@ -593,7 +593,8 @@ export function MemoryTab({
               <IconButton
                 size="xs"
                 label="Забыть"
-                className="opacity-0 group-hover:opacity-100"
+                aria-label="Забыть запись"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() =>
                   write({
                     ...placement,
@@ -603,7 +604,7 @@ export function MemoryTab({
                   })
                 }
               >
-                <Trash2 />
+                <X />
               </IconButton>
             </li>
           ))}
@@ -620,7 +621,7 @@ export function MemoryTab({
                 const item = {
                   id: `mem-${trimmed.length}-${placement.memories.length}`,
                   text: trimmed,
-                  source: "добавлено вручную · только что",
+                  source: "добавлено вручную · сегодня",
                 };
                 write({
                   ...placement,

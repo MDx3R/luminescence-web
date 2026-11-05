@@ -1,7 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Check, Sparkles, X } from "lucide-react";
+import { Check, ChevronRight, Copy, Sparkles, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -39,10 +39,11 @@ import {
   AGENT_CATEGORIES,
   type Agent,
   CREATE_BASIS,
+  PERMISSIONS,
+  type PermissionKey,
   type PublicationVisibility,
   hueOf,
 } from "@/features/agents/model";
-import { formatCount } from "@/lib/plural";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAgentUiStore } from "@/stores/agent-ui";
@@ -453,17 +454,32 @@ function PublishForm({
               {agent.role}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-subtle-foreground">
-              <span>{agent.auto ? "Auto" : "Claude Sonnet 5.5"}</span>
-              <span>v{agent.version}</span>
-              <span>
-                {formatCount(agent.publication?.adds ?? 0, [
-                  "человек",
-                  "человека",
-                  "человек",
-                ])}
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1",
+                  agent.auto && "text-link"
+                )}
+              >
+                {agent.auto && <Sparkles className="size-3.5" aria-hidden />}
+                {agent.auto ? "Auto" : "Claude Sonnet 5.5"}
               </span>
-              <Link href={routes.library} className="text-accent">
+              <span
+                title={enabledToolNames(agent)}
+                className="inline-flex items-center gap-1"
+              >
+                <Wrench className="size-3" aria-hidden />
+                {enabledToolCount(agent)}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Copy className="size-3" aria-hidden />
+                {agent.publication?.adds ?? 0}
+              </span>
+              <Link
+                href={routes.library}
+                className="inline-flex items-center gap-0.5 font-medium text-link"
+              >
                 Открыть
+                <ChevronRight className="size-3" aria-hidden />
               </Link>
             </div>
           </div>
@@ -501,6 +517,30 @@ function PublishRow({ title, detail }: { title: string; detail: string }) {
       <Check className="size-4 text-success" />
     </li>
   );
+}
+
+const LIBRARY_CARD_TOOL: Record<PermissionKey, string> = {
+  search: "Поиск по источникам",
+  web: "Интернет",
+  edit: "Правка документов",
+  create: "Создание документов",
+  del: "Удаление",
+};
+
+function enabledTools(agent: Agent): PermissionKey[] {
+  return PERMISSIONS.filter((item) => agent.permissions[item.key] !== "no").map(
+    (item) => item.key
+  );
+}
+
+function enabledToolNames(agent: Agent): string {
+  return enabledTools(agent)
+    .map((key) => LIBRARY_CARD_TOOL[key])
+    .join(", ");
+}
+
+function enabledToolCount(agent: Agent): number {
+  return enabledTools(agent).length;
 }
 
 function StayRow({ title, detail }: { title: string; detail: string }) {
@@ -568,10 +608,12 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
         <p className="mt-2 text-body">
           Отметьте, что взять из новой версии. Остальное останется как у вас.
         </p>
-        <p className="mt-3 text-label font-medium">
-          Что нового · {UPDATE_NOTE.by}
-        </p>
-        <p className="mt-1 text-body">{UPDATE_NOTE.text}</p>
+        <div className="mt-3 flex flex-col gap-1 rounded-[10px] border border-[#e4e4fa] bg-[#f6f6fe] px-3.5 py-3">
+          <p className="text-label font-medium text-link">
+            Что нового · {UPDATE_NOTE.by}
+          </p>
+          <p className="text-body leading-[1.55]">{UPDATE_NOTE.text}</p>
+        </div>
       </header>
       <div className="px-5 py-3">
         <div className="mb-2 flex items-center justify-between">

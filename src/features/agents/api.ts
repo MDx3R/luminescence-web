@@ -194,7 +194,7 @@ export function useAgentCommands() {
       const item = {
         id: newId(),
         text: trimmed,
-        source: "добавлено вручную · только что",
+        source: "добавлено вручную · сегодня",
       };
       commit((agents) =>
         agents.map((candidate) =>
