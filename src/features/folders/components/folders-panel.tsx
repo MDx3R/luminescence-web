@@ -1,15 +1,7 @@
 "use client";
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  Search,
-  Star,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Search, Star, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -47,6 +39,20 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { draftChatHref } from "@/features/chats/draft";
+import {
+  AGENT_EMOJI,
+  AGENT_GLYPHS,
+  AGENT_HUES,
+  type AgentGlyph,
+  type AgentIconDraft,
+  type AgentIconKind,
+  createdAgentFace,
+  DEFAULT_AGENT_ICON,
+  fieldsFromPreset,
+  filterCreatePresets,
+  iconLetters,
+  iconModes,
+} from "@/features/folders/agent-create";
 import {
   folderQueries,
   useRemoveEntry,
@@ -101,7 +107,6 @@ import { getNow } from "@/lib/clock";
 import { parseScreen, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
-import { PRESETS } from "@/mocks/presets";
 import { renameTarget } from "@/stores/rename";
 import { useToastStore } from "@/stores/toast";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -135,21 +140,16 @@ function chatClickPaints(onDocument: boolean, name: string): boolean {
   return !CHAT_HOST_OPENS.has(name);
 }
 
-type AgentGlyph = "book" | "shield" | "compass" | "pen";
-
 type FolderAgent = {
   id: string;
   name: string;
+  kind?: AgentIconKind;
   glyph: AgentGlyph;
+  emoji?: string;
+  letters?: string;
   tint: string;
   hue: string;
-};
-
-const AGENT_GLYPH: Record<AgentGlyph, string> = {
-  book: "M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
-  shield: "M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z M9 12l2 2 4-4",
-  compass: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15.5 8.5l-2 5-5 2 2-5z",
-  pen: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4",
+  category?: string;
 };
 
 const SEED_AGENTS: Record<string, FolderAgent[]> = {
@@ -233,20 +233,11 @@ export function FoldersPanel() {
   const [agents, setAgents] =
     useState<Readonly<Record<string, FolderAgent[]>>>(SEED_AGENTS);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
-  const [highlightId, setHighlightId] = useState<string | null>(
-    screen?.screen === "document" ? screen.id : null
-  );
-  const [highlightPath, setHighlightPath] = useState(pathname);
+  // Оба хоста макета стартуют с open: null, поэтому маршрут документа строку не красит.
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const [autoComplete, setAutoComplete] = useState<
     Readonly<Record<string, boolean>>
   >({});
-  if (pathname !== highlightPath) {
-    setHighlightPath(pathname);
-    if (screen?.screen === "document") {
-      setHighlightId(screen.id);
-      setSelectedAgent(null);
-    }
-  }
   // У «Без папки» нет настроек: окно закрывается, кнопка не рисуется.
   if (loose && settingsOpen) setSettingsOpen(false);
 
@@ -676,6 +667,10 @@ export function FoldersPanel() {
                     document={row.document}
                     nested={row.nested}
                     current={highlightId === row.document.id}
+                    onSelect={() => {
+                      setHighlightId(row.document.id);
+                      setSelectedAgent(null);
+                    }}
                     onOpenWithChat={() => {
                       setHighlightId(row.document.id);
                       setSelectedAgent(null);
@@ -1058,12 +1053,7 @@ function AgentRow({
     },
   ];
   return (
-    <RowShell
-      name={agent.name}
-      entries={entries}
-      selected={selected}
-      menuPaints={false}
-    >
+    <RowShell name={agent.name} entries={entries} menuPaints={false}>
       <button
         type="button"
         aria-current={selected ? "page" : undefined}
@@ -1095,26 +1085,80 @@ function AgentRow({
   );
 }
 
+function AgentFace({
+  name,
+  kind,
+  glyph,
+  emoji = "📚",
+  letters = "",
+  tint,
+  hue,
+  variant,
+}: {
+  name: string;
+  kind: AgentIconKind;
+  glyph: AgentGlyph;
+  emoji?: string;
+  letters?: string;
+  tint: string;
+  hue: string;
+  variant: "row" | "create";
+}) {
+  const create = variant === "create";
+  const mark =
+    kind === "letter" ? (
+      iconLetters(letters, name)
+    ) : kind === "emoji" ? (
+      <span
+        className={
+          create ? "text-[20px] leading-none" : "text-[12px] leading-none"
+        }
+      >
+        {emoji}
+      </span>
+    ) : (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={create ? 1.75 : 2.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        className={create ? "size-[18px]" : "size-3"}
+      >
+        <path d={AGENT_GLYPHS[glyph][1]} />
+      </svg>
+    );
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold tracking-[-0.01em]",
+        create
+          ? "size-9 rounded-[10px] text-[15px]"
+          : "size-[18px] rounded-[5px] text-[10px]"
+      )}
+      style={{ background: tint, color: hue }}
+    >
+      {mark}
+    </span>
+  );
+}
+
 function AgentTile({ agent }: { agent: FolderAgent }) {
   return (
     <span className="inline-flex size-4 shrink-0 items-center justify-center">
-      <span
-        aria-hidden
-        className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px]"
-        style={{ background: agent.tint, color: agent.hue }}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-3"
-        >
-          <path d={AGENT_GLYPH[agent.glyph]} />
-        </svg>
-      </span>
+      <AgentFace
+        name={agent.name}
+        kind={agent.kind ?? "glyph"}
+        glyph={agent.glyph}
+        emoji={agent.emoji}
+        letters={agent.letters}
+        tint={agent.tint}
+        hue={agent.hue}
+        variant="row"
+      />
     </span>
   );
 }
@@ -1139,8 +1183,8 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("group/sec flex flex-col gap-px", className)}>
-      <div className="flex h-7 items-center gap-1 pr-0.5 pl-2">
+    <section className={cn("flex flex-col gap-px", className)}>
+      <div className="group/sec flex h-7 items-center gap-1 pr-0.5 pl-2">
         <button
           type="button"
           aria-expanded={open}
@@ -1242,11 +1286,13 @@ function DocumentRow({
   document,
   nested = false,
   current = false,
+  onSelect,
   onOpenWithChat,
 }: {
   document: DocumentEntry;
   nested?: boolean;
   current?: boolean;
+  onSelect?: () => void;
   onOpenWithChat?: () => void;
 }) {
   const href = routes.document(document.id);
@@ -1271,6 +1317,7 @@ function DocumentRow({
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
+        onClick={onSelect}
         className={cn(rowClassName, nested && "pl-[30px]")}
       >
         {icon}
@@ -1298,7 +1345,7 @@ function SubfolderRow({
       <div className={rowClassName}>
         <ChevronRight
           aria-hidden
-          className="size-3.5 shrink-0 text-subtle-foreground"
+          className="size-3.5 shrink-0 stroke-[2.25] text-subtle-foreground"
         />
         <SubfolderIcon />
         {renameField}
@@ -1316,13 +1363,17 @@ function SubfolderRow({
         <ChevronRight
           aria-hidden
           className={cn(
-            "size-3.5 shrink-0 text-subtle-foreground",
+            "size-3.5 shrink-0 stroke-[2.25] text-subtle-foreground",
             open && "rotate-90"
           )}
         />
         <SubfolderIcon />
         <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-        {!open && <span className="text-caption text-edge">{count}</span>}
+        {!open && (
+          <span className="text-caption text-edge group-hover/row:invisible">
+            {count}
+          </span>
+        )}
       </button>
     </RowShell>
   );
@@ -1558,7 +1609,7 @@ function FolderSwitcher({
       <label className="flex h-10 items-center gap-2 border-b border-hover px-3">
         <Search
           aria-hidden
-          className="size-[15px] shrink-0 text-subtle-foreground"
+          className="size-[15px] shrink-0 stroke-[2.1] text-subtle-foreground"
         />
         <span className="sr-only">Найти папку</span>
         <input
@@ -1643,8 +1694,8 @@ function SwitcherRow({
         aria-current={current ? "true" : undefined}
         onClick={onPick}
         className={cn(
-          "flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui text-foreground hover:bg-hover",
-          current && "bg-separator"
+          "flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui text-foreground",
+          current ? "bg-separator hover:bg-separator" : "hover:bg-hover"
         )}
       >
         {item.loose ? (
@@ -1689,24 +1740,35 @@ function SwitcherRow({
         )}
       </button>
       {!item.loose && (
-        <button
-          type="button"
-          aria-label={pinned ? "Открепить" : "Закрепить"}
-          aria-pressed={pinned}
-          onClick={onTogglePin}
-          className={cn(
-            "absolute right-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-[5px] opacity-0 group-hover/frow:opacity-100 hover:bg-hover focus-visible:opacity-100",
-            pinned && "opacity-100"
-          )}
-        >
-          <Star
-            aria-hidden
-            className={cn(
-              "size-[13px] stroke-[2.4]",
-              pinned ? "fill-[#F5C065] text-warning" : "fill-none text-edge"
-            )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={pinned ? "Открепить" : "Закрепить"}
+                aria-pressed={pinned}
+                onClick={onTogglePin}
+                className={cn(
+                  "absolute right-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-[5px] opacity-0 group-hover/frow:opacity-100 hover:bg-hover focus-visible:opacity-100",
+                  pinned && "opacity-100"
+                )}
+              >
+                <Star
+                  aria-hidden
+                  className={cn(
+                    "size-[13px] stroke-[2.4]",
+                    pinned
+                      ? "fill-[#F5C065] text-warning"
+                      : "fill-none text-edge"
+                  )}
+                />
+              </button>
+            }
           />
-        </button>
+          <TooltipContent side="bottom" align="end">
+            {pinned ? "Открепить" : "Закрепить"}
+          </TooltipContent>
+        </Tooltip>
       )}
     </div>
   );
@@ -1897,7 +1959,7 @@ function FolderSettingsDialog({
           className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui text-danger-icon hover:bg-chrome"
         >
           <span className="inline-flex size-6 shrink-0 items-center justify-center">
-            <Trash2 className="size-4" />
+            <FolderTrashIcon />
           </span>
           Удалить папку
         </button>
@@ -1962,6 +2024,25 @@ function FolderBookIcon() {
   );
 }
 
+function FolderTrashIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.95}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="size-4"
+    >
+      <path d="M4 7h16" />
+      <path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7" />
+      <path d="M6 7l.8 11.2A2 2 0 0 0 8.8 20h6.4a2 2 0 0 0 2-1.8L18 7" />
+    </svg>
+  );
+}
+
 function AutocompleteIcon() {
   return (
     <svg
@@ -2005,6 +2086,201 @@ const AGENT_CATEGORIES: { title: string; items: string[] }[] = [
   { title: "Прочее", items: ["Карьера", "Общие"] },
 ];
 
+function StrokeCheck({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="m5 12 4.5 4.5L19 7" />
+    </svg>
+  );
+}
+
+function CategoryTagIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="size-3.5 text-muted-foreground"
+    >
+      <path d="M3.5 12.1V5a1.5 1.5 0 0 1 1.5-1.5h7.1a1.5 1.5 0 0 1 1 .4l7.5 7.5a1.5 1.5 0 0 1 0 2.1l-7.1 7.1a1.5 1.5 0 0 1-2.1 0l-7.5-7.5a1.5 1.5 0 0 1-.4-1z" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+    </svg>
+  );
+}
+
+function AgentIconPicker({
+  name,
+  icon,
+  onChange,
+  onClose,
+}: {
+  name: string;
+  icon: AgentIconDraft;
+  onChange: (next: AgentIconDraft) => void;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Закрыть иконку"
+        className="fixed inset-0 z-[44]"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-label="Иконка"
+        className="absolute top-11 left-0 z-[45] w-[296px] rounded-xl border border-border-strong bg-surface p-2 text-left shadow-popover"
+      >
+        <div
+          role="tablist"
+          className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+        >
+          {iconModes().map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={icon.kind === id}
+              onClick={() => onChange({ ...icon, kind: id })}
+              className={cn(
+                "h-[26px] flex-1 cursor-pointer rounded-md text-label text-muted-foreground hover:text-foreground",
+                icon.kind === id &&
+                  "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(31,30,29,0.10)]"
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {icon.kind === "letter" && (
+          <input
+            value={icon.letters || iconLetters("", name)}
+            aria-label="Одна или две буквы"
+            maxLength={2}
+            onChange={(event) =>
+              onChange({
+                ...icon,
+                kind: "letter",
+                letters: event.target.value.slice(0, 2),
+              })
+            }
+            className="mt-2 h-8 w-full rounded-lg border border-input bg-surface px-2.5 text-body text-foreground uppercase focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
+          />
+        )}
+        {icon.kind === "glyph" && (
+          <div
+            role="radiogroup"
+            aria-label="Знак"
+            className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
+          >
+            {(Object.keys(AGENT_GLYPHS) as AgentGlyph[]).map((glyph) => {
+              const [label, path] = AGENT_GLYPHS[glyph];
+              const on = icon.glyph === glyph;
+              return (
+                <button
+                  key={glyph}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={label}
+                  onClick={() => onChange({ ...icon, kind: "glyph", glyph })}
+                  className={cn(
+                    "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
+                    on
+                      ? "bg-active text-foreground hover:bg-active"
+                      : "hover:bg-separator hover:text-foreground"
+                  )}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                    className="size-[18px]"
+                  >
+                    <path d={path} />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {icon.kind === "emoji" && (
+          <div
+            role="radiogroup"
+            aria-label="Эмодзи"
+            className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
+          >
+            {AGENT_EMOJI.map((emoji) => {
+              const on = icon.emoji === emoji;
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={emoji}
+                  onClick={() => onChange({ ...icon, kind: "emoji", emoji })}
+                  className={cn(
+                    "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-[17px] leading-none",
+                    on ? "bg-active hover:bg-active" : "hover:bg-separator"
+                  )}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="my-2 h-px bg-hover" />
+        <div
+          role="radiogroup"
+          aria-label="Цвет"
+          className="flex justify-between px-1 py-0.5"
+        >
+          {AGENT_HUES.map((hue, index) => {
+            const on = icon.hueIndex === index;
+            return (
+              <button
+                key={hue.label}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={hue.label}
+                onClick={() => onChange({ ...icon, hueIndex: index })}
+                className="size-[18px] cursor-pointer rounded-full"
+                style={{
+                  background: hue.hue,
+                  boxShadow: on
+                    ? "0 0 0 2px #FFFFFF, 0 0 0 4px #1F1E1D"
+                    : "inset 0 0 0 1px rgba(31,30,29,0.08)",
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+
 /** Окно «Новый агент»: строка появляется только после «Создать агента». */
 function AgentCreateDialog({
   onClose,
@@ -2021,6 +2297,8 @@ function AgentCreateDialog({
   const [mode, setMode] = useState<"zero" | "preset">("zero");
   const [presetId, setPresetId] = useState<string | null>(null);
   const [presetQuery, setPresetQuery] = useState("");
+  const [icon, setIcon] = useState<AgentIconDraft>(DEFAULT_AGENT_ICON);
+  const [iconOpen, setIconOpen] = useState(false);
   const [ai, setAi] = useState<"idle" | "busy" | "done">("idle");
   const canDescribe = role.trim().length > 8;
   const query = categoryQuery.trim().toLocaleLowerCase("ru");
@@ -2030,12 +2308,8 @@ function AgentCreateDialog({
       item.toLocaleLowerCase("ru").includes(query)
     ),
   })).filter((group) => group.items.length > 0);
-  const presetNeedle = presetQuery.trim().toLocaleLowerCase("ru");
-  const presets = PRESETS.filter((preset) =>
-    `${preset.name} ${preset.role}`
-      .toLocaleLowerCase("ru")
-      .includes(presetNeedle)
-  );
+  const presets = filterCreatePresets(presetQuery);
+  const face = AGENT_HUES[icon.hueIndex] ?? AGENT_HUES[0];
 
   useEffect(() => {
     if (ai !== "busy") return;
@@ -2052,6 +2326,7 @@ function AgentCreateDialog({
     >
       <DialogContent
         aria-label="Новый агент"
+        backdropClassName="bg-foreground/18"
         className="w-[480px] border border-border-strong shadow-[0_24px_64px_rgba(31,30,29,0.18)]"
       >
         <div className="flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-5">
@@ -2076,21 +2351,63 @@ function AgentCreateDialog({
         </div>
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-[18px]">
           <div className="flex items-end gap-3">
-            <span
-              aria-hidden
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.75}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-[18px]"
-              >
-                <path d={AGENT_GLYPH.pen} />
-              </svg>
+            <span className="relative inline-flex">
+              {iconOpen ? (
+                <button
+                  type="button"
+                  aria-label="Иконка агента"
+                  aria-haspopup="dialog"
+                  aria-expanded
+                  onClick={() => setIconOpen(false)}
+                  className="cursor-pointer border-0 bg-transparent p-0"
+                >
+                  <AgentFace
+                    name={name || "Агент"}
+                    kind={icon.kind}
+                    glyph={icon.glyph}
+                    emoji={icon.emoji}
+                    letters={icon.letters}
+                    tint={face.tint}
+                    hue={face.hue}
+                    variant="create"
+                  />
+                </button>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Иконка агента"
+                        aria-haspopup="dialog"
+                        aria-expanded={false}
+                        onClick={() => setIconOpen(true)}
+                        className="cursor-pointer border-0 bg-transparent p-0"
+                      >
+                        <AgentFace
+                          name={name || "Агент"}
+                          kind={icon.kind}
+                          glyph={icon.glyph}
+                          emoji={icon.emoji}
+                          letters={icon.letters}
+                          tint={face.tint}
+                          hue={face.hue}
+                          variant="create"
+                        />
+                      </button>
+                    }
+                  />
+                  <TooltipContent side="top">Иконка</TooltipContent>
+                </Tooltip>
+              )}
+              {iconOpen && (
+                <AgentIconPicker
+                  name={name || "Агент"}
+                  icon={icon}
+                  onChange={setIcon}
+                  onClose={() => setIconOpen(false)}
+                />
+              )}
             </span>
             <label className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-label text-muted-foreground">Имя</span>
@@ -2100,7 +2417,7 @@ function AgentCreateDialog({
                 aria-label="Имя"
                 placeholder="Например, Нормоконтролёр"
                 onChange={(event) => setName(event.target.value)}
-                className="h-9 rounded-lg border border-input bg-surface px-2.5 text-body text-foreground outline-none"
+                className="h-9 rounded-lg border border-input bg-surface px-2.5 text-body text-foreground focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
               />
             </label>
           </div>
@@ -2116,16 +2433,17 @@ function AgentCreateDialog({
                 setRole(event.target.value);
                 if (ai === "done") setAi("idle");
               }}
-              className="resize-y rounded-[10px] border border-input bg-surface px-3 py-2.5 text-[13.5px] leading-[1.55] text-foreground outline-none"
+              className="resize-y rounded-[10px] border border-input bg-surface px-3 py-2.5 text-[13.5px] leading-[1.55] text-foreground"
             />
             <span className="flex min-h-[26px] items-center">
               {ai === "busy" ? (
-                <span className="inline-flex items-center gap-1.5 text-ui text-link">
+                <span className="inline-flex animate-pulse-soft items-center gap-1.5 text-ui text-link">
                   <HomeSparkIcon className="size-4" />
                   Составляем инструкцию…
                 </span>
               ) : ai === "done" ? (
                 <span className="inline-flex items-center gap-1.5 text-ui text-success">
+                  <StrokeCheck className="size-3.5" />
                   Инструкция готова · её можно поправить на странице агента
                 </span>
               ) : (
@@ -2137,7 +2455,7 @@ function AgentCreateDialog({
                         disabled={!canDescribe}
                         onClick={() => setAi("busy")}
                         className={cn(
-                          "inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full pr-2 pl-1 text-ui disabled:cursor-default",
+                          "-ml-1 inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full pr-2 pl-1 text-ui hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent",
                           canDescribe ? "text-link" : "text-edge"
                         )}
                       >
@@ -2165,6 +2483,7 @@ function AgentCreateDialog({
                 onClick={() => setCategoryOpen((open) => !open)}
                 className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg bg-chrome px-2.5 text-ui"
               >
+                <CategoryTagIcon />
                 {category}
                 <ChevronDown
                   aria-hidden
@@ -2223,7 +2542,7 @@ function AgentCreateDialog({
                               >
                                 <span className="flex-1">{item}</span>
                                 {item === category && (
-                                  <span className="text-link">✓</span>
+                                  <StrokeCheck className="size-3.5 text-link" />
                                 )}
                               </button>
                             ))}
@@ -2292,21 +2611,34 @@ function AgentCreateDialog({
                         role="option"
                         aria-selected={selected}
                         onClick={() => {
+                          const next = fieldsFromPreset(preset, {
+                            name,
+                            role,
+                          });
                           setPresetId(preset.id);
-                          setName((current) => current || preset.name);
-                          setRole((current) => current || preset.role);
+                          setName(next.name);
+                          setRole(next.role);
+                          setCategory(next.category);
+                          setIcon((current) => ({
+                            ...current,
+                            kind: next.kind,
+                            glyph: next.glyph,
+                            hueIndex: next.hueIndex,
+                          }));
                         }}
                         className={cn(
-                          "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-chrome",
-                          selected && "bg-separator"
+                          "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left",
+                          selected
+                            ? "bg-separator hover:bg-separator"
+                            : "hover:bg-chrome"
                         )}
                       >
                         <span
                           aria-hidden
                           className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-semibold"
                           style={{
-                            background: preset.avatar.tint,
-                            color: preset.avatar.color,
+                            background: preset.tint,
+                            color: preset.hue,
                           }}
                         >
                           {preset.initial}
@@ -2314,9 +2646,23 @@ function AgentCreateDialog({
                         <span className="min-w-0 flex-1">
                           <span className="block text-body">{preset.name}</span>
                           <span className="block truncate text-label text-subtle-foreground">
-                            {preset.role}
+                            {preset.description}
                           </span>
                         </span>
+                        {selected && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1.95}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden
+                            className="size-4 shrink-0 text-link"
+                          >
+                            <path d="m5 12 4.5 4.5L19 7" />
+                          </svg>
+                        )}
                       </button>
                     );
                   })
@@ -2339,18 +2685,14 @@ function AgentCreateDialog({
             onClick={() => {
               const trimmed = name.trim();
               if (!trimmed) return;
-              const preset = PRESETS.find((item) => item.id === presetId);
               onCreate({
                 id: `agent-${Date.now()}`,
                 name: trimmed,
-                glyph: "pen",
-                tint:
-                  mode === "preset" && preset ? preset.avatar.tint : "#EEEEFB",
-                hue:
-                  mode === "preset" && preset ? preset.avatar.color : "#5B5BD6",
+                category,
+                ...createdAgentFace(icon),
               });
             }}
-            className="h-7 cursor-pointer rounded-lg bg-foreground px-3 text-ui font-medium text-background disabled:cursor-default disabled:opacity-40"
+            className="h-7 cursor-pointer rounded-lg bg-foreground px-3 text-ui font-medium text-background disabled:cursor-default disabled:bg-input disabled:text-surface"
           >
             Создать агента
           </button>
