@@ -101,7 +101,7 @@ export function Composer() {
   }
 
   return (
-    <div className="shrink-0 px-6 pb-[18px]">
+    <div className="shrink-0 pr-8 pb-[18px] pl-6">
       <form
         ref={formRef}
         onSubmit={(event) => {

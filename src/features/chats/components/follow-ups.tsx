@@ -1,15 +1,15 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { SaveAsSourceIcon } from "@/components/icons";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { SourceBookIcon } from "@/features/chats/components/step-style";
 import { cn } from "@/lib/utils";
 
 /** Вместе с «Сохранить как источник» действий не больше пяти. */
@@ -44,18 +44,19 @@ export function FollowUps({
   if (count === 0) return null;
 
   return (
-    <ul
-      aria-label="Что дальше"
-      className="-mt-0.5 -ml-0.5 flex max-w-[520px] flex-col"
-    >
+    <ul aria-label="Что дальше" className="-mt-1 flex max-w-[560px] flex-col">
       {asks.map((question, index) => (
         <FollowUpItem key={question} last={index === count - 1}>
           <button
             type="button"
             onClick={() => onAsk(question)}
-            className={followUpRowClassName}
+            className={followUpRowClassName(true)}
           >
             {question}
+            <ArrowRight
+              aria-hidden
+              className="ml-auto size-3.5 -translate-x-1 stroke-[2.25] text-accent opacity-0 transition duration-150 group-hover/fu:translate-x-0 group-hover/fu:opacity-100"
+            />
           </button>
         </FollowUpItem>
       ))}
@@ -67,10 +68,14 @@ export function FollowUps({
               <Tooltip>
                 <TooltipTrigger
                   onClick={() => setSaveState("saving")}
-                  className={followUpRowClassName}
+                  className={followUpRowClassName(true)}
                 >
-                  <SaveAsSourceIcon className="size-3.5 text-source" />
-                  Сохранить как источник
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-label-blue-soft text-label-blue">
+                    <SourceBookIcon className="size-3" strokeWidth={2.6} />
+                  </span>
+                  <span className="font-medium text-label-blue">
+                    Сохранить как источник
+                  </span>
                 </TooltipTrigger>
                 <TooltipContent>
                   Ассистент соберёт ответ в Markdown и добавит его в источники
@@ -80,14 +85,11 @@ export function FollowUps({
               <p
                 ref={statusRef}
                 tabIndex={-1}
-                className={cn(
-                  followUpRowClassName,
-                  "cursor-default text-muted-foreground outline-none hover:bg-transparent"
-                )}
+                className={cn(followUpRowClassName(false), "outline-none")}
               >
                 {saveState === "saving" ? (
                   <>
-                    <Spinner className="text-source" />
+                    <Spinner className="size-3.5 text-accent" />
                     Собираю Markdown…
                   </>
                 ) : (
@@ -113,10 +115,17 @@ export function FollowUps({
   );
 }
 
-const followUpRowClassName =
-  "flex w-full cursor-pointer items-center gap-[7px] rounded-md py-1 pr-2 pl-[22px] text-left text-ui leading-[1.45] text-body-foreground hover:bg-hover";
+/** Строка дерева: 13px, приглушённый текст, подсветка не заходит на уголок. */
+function followUpRowClassName(interactive: boolean) {
+  return cn(
+    "relative isolate flex min-h-[30px] w-fit max-w-full items-center gap-2 rounded-md py-1 pr-2.5 pl-6 text-left text-body leading-[1.45] text-muted-foreground before:absolute before:inset-y-0 before:right-0 before:left-[18px] before:-z-10 before:rounded-md",
+    interactive
+      ? "group/fu cursor-pointer hover:text-foreground hover:before:bg-hover"
+      : "cursor-default"
+  );
+}
 
-/** Пункт дерева: вертикальная линия слева и отвод к пункту. */
+/** Пункт дерева: скруглённый уголок и вертикаль к следующему пункту. */
 function FollowUpItem({
   last,
   children,
@@ -128,15 +137,14 @@ function FollowUpItem({
     <li className="relative">
       <span
         aria-hidden
-        className={cn(
-          "absolute top-0 left-1.5 w-px bg-input",
-          last ? "bottom-1/2" : "bottom-0"
-        )}
+        className="absolute top-0 left-2 h-1/2 w-2.5 rounded-bl-lg border-b border-l border-input"
       />
-      <span
-        aria-hidden
-        className="absolute top-1/2 left-1.5 h-px w-2.5 bg-input"
-      />
+      {!last && (
+        <span
+          aria-hidden
+          className="absolute top-1/2 bottom-0 left-2 w-px bg-input"
+        />
+      )}
       {children}
     </li>
   );

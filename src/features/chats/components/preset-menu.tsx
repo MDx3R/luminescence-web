@@ -1,8 +1,8 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import type { RefObject } from "react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { type RefObject, useState } from "react";
 
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
@@ -31,9 +31,14 @@ export function PresetMenu({
   const preset = presetOrDefault(presets, assistant.presetId);
   const name = orchestratorName(preset);
   const modified = assistantChanges(assistant, preset).length > 0;
+  const [query, setQuery] = useState("");
 
   return (
-    <Menu>
+    <Menu
+      onOpenChange={(open) => {
+        if (!open) setQuery("");
+      }}
+    >
       <ComposerChip
         render={<MenuTrigger />}
         aria-label={`Оркестратор: ${name}`}
@@ -60,16 +65,33 @@ export function PresetMenu({
         side="top"
         align="end"
         aria-label="Оркестратор"
-        className="w-80"
+        className="w-80 p-0"
       >
-        <PresetOptions />
-        <MenuSeparator />
-        <MenuItem onClick={() => openPanel("assistant")}>
-          <span className="inline-flex w-6 justify-center text-muted-foreground">
-            <SlidersHorizontal className="size-4 stroke-[1.95]" />
-          </span>
-          Настройки чата
-        </MenuItem>
+        <label className="flex h-10 shrink-0 items-center gap-2 border-b border-separator px-3 text-subtle-foreground">
+          <Search aria-hidden className="size-4 shrink-0 stroke-[1.95]" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") event.stopPropagation();
+            }}
+            placeholder="Найти агента"
+            aria-label="Поиск агента"
+            className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+          />
+        </label>
+        <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
+          <PresetOptions grouped query={query} />
+        </div>
+        <div className="px-1.5 pb-1.5">
+          <MenuSeparator />
+          <MenuItem onClick={() => openPanel("assistant")}>
+            <span className="inline-flex w-6 justify-center text-muted-foreground">
+              <SlidersHorizontal className="size-4 stroke-[1.95]" />
+            </span>
+            Настройки чата
+          </MenuItem>
+        </div>
       </MenuContent>
     </Menu>
   );

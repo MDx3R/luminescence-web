@@ -34,39 +34,76 @@ export function ChatHeader({
   const togglePanel = useChatStore((state) => state.togglePanel);
 
   return (
+    <ChatHeaderFrame
+      title={title}
+      folderName={folderName}
+      status={status}
+      statusReason={statusReason}
+      panelOpen={panelOpen}
+      onTogglePanel={togglePanel}
+    />
+  );
+}
+
+/**
+ * Та же шапка без хранилища чата: пока лента грузится, панель ещё не открыть.
+ * Классы совпадают с открытым чатом.
+ */
+export function ChatHeaderFrame({
+  title,
+  folderName,
+  status,
+  statusReason,
+  panelOpen = false,
+  onTogglePanel,
+}: {
+  title: string;
+  folderName: string;
+  status?: ChatStatus;
+  statusReason?: string;
+  panelOpen?: boolean;
+  onTogglePanel?: () => void;
+}) {
+  return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
       <SidebarToggle />
       <div className="flex min-w-0 flex-1 items-center gap-[7px] pl-1">
-        <span className="shrink-0 text-body text-subtle-foreground">
-          {folderName}
-        </span>
-        <span aria-hidden className="shrink-0 text-body text-edge">
-          /
-        </span>
-        <HomeChatIcon
-          strokeWidth={1.95}
-          className="size-4 shrink-0 text-muted-foreground"
-        />
-        <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
-        {status && (
-          <Tooltip>
-            <TooltipTrigger
-              render={<span className="inline-flex shrink-0" />}
-              aria-label={chatStatusLabel(status)}
-            >
-              <ChatStatusIcon status={status} />
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {statusReason ?? chatStatusLabel(status)}
-            </TooltipContent>
-          </Tooltip>
+        {title ? (
+          <>
+            <span className="shrink-0 text-body text-subtle-foreground">
+              {folderName}
+            </span>
+            <span aria-hidden className="shrink-0 text-body text-edge">
+              /
+            </span>
+            <HomeChatIcon
+              strokeWidth={1.95}
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+            <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
+            {status && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={<span className="inline-flex shrink-0" />}
+                  aria-label={chatStatusLabel(status)}
+                >
+                  <ChatStatusIcon status={status} />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {statusReason ?? chatStatusLabel(status)}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </>
+        ) : (
+          <h1 className="sr-only">Загрузка чата</h1>
         )}
       </div>
       <IconButton
         label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
         tooltipAlign="end"
         aria-pressed={panelOpen}
-        onClick={togglePanel}
+        onClick={onTogglePanel}
       >
         <PanelRight />
       </IconButton>

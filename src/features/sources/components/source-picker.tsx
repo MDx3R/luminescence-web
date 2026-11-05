@@ -57,6 +57,10 @@ type SourcePickerPopupProps = Pick<
   subtitle: string;
   /** Строка под переключателем режима: например, документы папки. */
   notice?: ReactNode;
+  /** Подпись режима «вся библиотека». В чате макет говорит «Все источники». */
+  libraryModeLabel?: string;
+  /** Кнопка сброса выбора. В чате макет говорит «Сбросить». */
+  clearLabel?: string;
   selection: SourceSelection;
   onModeChange: (mode: SourceSelection["mode"]) => void;
   onToggle: (item: SelectionItem) => void;
@@ -71,6 +75,8 @@ export function SourcePickerPopup({
   title,
   subtitle,
   notice,
+  libraryModeLabel = "Вся библиотека",
+  clearLabel = "Очистить",
   selection,
   onModeChange,
   onToggle,
@@ -107,7 +113,7 @@ export function SourcePickerPopup({
           options={[
             {
               value: "library",
-              label: "Вся библиотека",
+              label: libraryModeLabel,
               description: formatCount(sources.length, SOURCE_FORMS),
             },
             {
@@ -155,7 +161,7 @@ export function SourcePickerPopup({
             onClick={onClear}
             className="h-7 cursor-pointer rounded-md px-2 text-label text-muted-foreground hover:bg-hover"
           >
-            Очистить
+            {clearLabel}
           </button>
         )}
         <PopoverClose className="h-7 cursor-pointer rounded-md bg-foreground px-3 text-label font-medium text-background hover:bg-foreground/85">

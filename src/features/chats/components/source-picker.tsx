@@ -26,13 +26,16 @@ export function SourcePicker({
   );
   const clearSelection = useChatStore((state) => state.clearSelection);
   const summary = useSelectionSummary(selection);
+  const library = summary.library;
+  const label = library ? "Все источники" : summary.label;
+  const tooltip = library ? "Где искать" : `Источники: ${summary.tooltip}`;
 
   return (
     <Popover>
       <ComposerChip
         render={<PopoverTrigger />}
-        aria-label={`Источники: ${summary.label}`}
-        tooltip={`Источники: ${summary.tooltip}`}
+        aria-label={library ? "Где искать" : `Источники: ${summary.label}`}
+        tooltip={tooltip}
         className={cn(
           "rounded-full",
           summary.empty ? "text-caution" : "text-muted-foreground"
@@ -42,7 +45,7 @@ export function SourcePicker({
           strokeWidth={1.95}
           className="size-4 text-muted-foreground"
         />
-        <span className="truncate">{summary.label}</span>
+        <span className="truncate">{label}</span>
         <ChevronDown aria-hidden className="size-3 text-subtle-foreground" />
       </ComposerChip>
       <SourcePickerPopup
@@ -50,6 +53,8 @@ export function SourcePicker({
         side="top"
         title="Источники для ответа"
         subtitle="для всех сообщений чата"
+        libraryModeLabel="Все источники"
+        clearLabel="Сбросить"
         selection={selection}
         onModeChange={setSourceMode}
         onToggle={toggleSelectionItem}
