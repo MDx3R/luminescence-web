@@ -10,9 +10,20 @@ import {
   planById,
   planCards,
   switchBilling,
+  type PlanLine,
 } from "@/features/profile/tariff";
 
 const plain = (value: string) => value.replace(/\s/g, " ");
+
+function shown(lines: readonly PlanLine[]): string[] {
+  return lines.map((line) =>
+    plain(
+      line.kind === "shift"
+        ? `${line.label} ${line.from} → ${line.to}`
+        : line.text
+    )
+  );
+}
 
 describe("окно тарифов", () => {
   it("показывает Free, Plus, Pro и Teams в регистре макета", () => {
@@ -50,19 +61,96 @@ describe("окно тарифов", () => {
     expect(byId.teams).toMatchObject({
       price: "",
       period: "",
-      action: "none",
-      cta: "",
+      action: "discuss",
+      cta: "Обсудить",
     });
     expect(byId.teams?.price).not.toMatch(/490|участника/);
-    expect(byId.pro?.features).toEqual([
-      "5 000 сообщений в месяц",
-      "200 запусков графов",
-      "20 ГБ источников",
+    expect(byId.free?.linesLabel).toBe("Уже есть");
+    expect(shown(byId.free?.lines ?? [])).toEqual([
+      "500 сообщений в месяц",
+      "10 запусков графов",
+      "1 ГБ источников",
+      "Агенты из библиотеки",
+    ]);
+    expect(byId.plus?.linesLabel).toBe("Что изменится");
+    expect(shown(byId.plus?.lines ?? [])).toEqual([
+      "Сообщения 500 → 2 500",
+      "Запуски 10 → 100",
+      "Источники 1 ГБ → 10 ГБ",
+    ]);
+    expect(shown(byId.pro?.lines ?? [])).toEqual([
+      "Сообщения 500 → 5 000",
+      "Запуски 10 → 200",
+      "Источники 1 ГБ → 20 ГБ",
       "Параллельные агенты",
     ]);
-    expect(byId.teams?.features[0]).toBe("Всё из Pro");
-    expect(byId.plus?.features).not.toEqual(byId.pro?.features);
-    expect(byId.teams?.features).not.toEqual(byId.pro?.features);
+    expect(
+      byId.pro?.lines.find((line) => line.key === "parallel")
+    ).toMatchObject({ kind: "gain" });
+    expect(shown(byId.teams?.lines ?? [])).toEqual([
+      "Общие папки и источники",
+      "Агенты для команды",
+      "Управление участниками",
+      "Лимиты как у Pro",
+    ]);
+    expect(shown(byId.plus?.lines ?? []).join(" ")).not.toMatch(
+      /Агенты из библиотеки/
+    );
+    expect(shown(byId.pro?.lines ?? [])).not.toEqual(
+      shown(byId.plus?.lines ?? [])
+    );
+    expect(shown(byId.teams?.lines ?? [])).not.toEqual(
+      shown(byId.pro?.lines ?? [])
+    );
+    for (const card of month) {
+      expect(card.lines.length).toBeGreaterThanOrEqual(3);
+      expect(card.lines.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("на чужом плане показывает потерю, а на своём — то, что уже есть", () => {
+    const onPlus = planCards("plus", "month");
+    const plus = Object.fromEntries(onPlus.map((card) => [card.id, card]));
+    expect(plus.plus).toMatchObject({ action: "current", highlighted: false });
+    expect(shown(plus.plus?.lines ?? [])).toEqual([
+      "2 500 сообщений в месяц",
+      "100 запусков графов",
+      "10 ГБ источников",
+      "Агенты из библиотеки",
+    ]);
+    expect(plus.pro).toMatchObject({
+      highlighted: true,
+      action: "primary",
+      cta: "Перейти на Pro",
+    });
+    expect(shown(plus.pro?.lines ?? [])[0]).toBe("Сообщения 2 500 → 5 000");
+    expect(plus.free).toMatchObject({ action: "none", cta: "" });
+    expect(
+      plus.free?.lines.every((line) => line.kind !== "shift" || !line.up)
+    ).toBe(true);
+
+    const onPro = planCards("pro", "month");
+    const pro = Object.fromEntries(onPro.map((card) => [card.id, card]));
+    expect(pro.pro).toMatchObject({ action: "current", highlighted: false });
+    expect(shown(pro.plus?.lines ?? [])).toEqual([
+      "Сообщения 5 000 → 2 500",
+      "Запуски 200 → 100",
+      "Источники 20 ГБ → 10 ГБ",
+      "Параллельные агенты",
+    ]);
+    expect(
+      pro.plus?.lines.find((line) => line.key === "parallel")
+    ).toMatchObject({ kind: "loss" });
+    expect(shown(pro.teams?.lines ?? [])).toContain("Лимиты как у Pro");
+    expect(pro.teams).toMatchObject({ action: "discuss", price: "" });
+
+    const onTeams = planCards("teams", "month");
+    const teams = Object.fromEntries(onTeams.map((card) => [card.id, card]));
+    expect(teams.teams).toMatchObject({ action: "current", cta: "" });
+    expect(shown(teams.teams?.lines ?? [])).toContain(
+      "Папки, агенты и участники"
+    );
+    expect(shown(teams.pro?.lines ?? []).join(" ")).toMatch(/Общие папки/);
   });
 
   it("открывается на месте, считает год и выбирает Pro локально", () => {
