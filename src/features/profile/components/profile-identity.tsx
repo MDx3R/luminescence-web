@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
+import { IconButton, iconButtonVariants } from "@/components/ui/icon-button";
 import {
   Menu,
   MenuContent,
@@ -92,6 +92,7 @@ export function ProfileIdentity() {
   const showToast = useToastStore((state) => state.showToast);
   const [pickerOpen, setPickerOpen] = useState(false);
   const cameraRef = useRef<HTMLSpanElement>(null);
+  const saveTipId = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
   const [settings, setSettings] = useState<Record<SettingId, string>>({
@@ -377,18 +378,30 @@ export function ProfileIdentity() {
               }}
               className="field-sizing-content h-[30px] max-w-[230px] min-w-10 flex-[0_1_auto] border-0 bg-transparent p-0 text-[22px] font-semibold tracking-[-0.01em] text-foreground caret-accent outline-none"
             />
-            <IconButton
-              size="sm"
-              label="Сохранить"
-              delay={0}
-              tooltip="Сохранить · Enter"
-              tooltipSide="top"
-              disabled={!draft.trim()}
-              onClick={saveName}
-              className="size-[26px] text-link hover:text-link disabled:cursor-pointer disabled:opacity-100 disabled:hover:bg-hover [&_svg]:size-3.5"
-            >
-              <ProfileCheckIcon />
-            </IconButton>
+            {/* disabled остаётся на кнопке, поэтому пустое имя выпадает из табуляции.
+                Подсказка — сосед по :hover, как .tip в макете: триггер Tooltip гасит наведение. */}
+            <span className="relative inline-flex">
+              <button
+                type="button"
+                aria-label="Сохранить"
+                aria-describedby={saveTipId}
+                disabled={!draft.trim()}
+                onClick={saveName}
+                className={cn(
+                  iconButtonVariants({ size: "sm" }),
+                  "peer size-[26px] text-link hover:text-link disabled:cursor-pointer disabled:opacity-100 disabled:hover:bg-hover [&_svg]:size-3.5"
+                )}
+              >
+                <ProfileCheckIcon />
+              </button>
+              <span
+                id={saveTipId}
+                role="tooltip"
+                className="pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 z-tooltip hidden -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-meta leading-tight font-medium whitespace-nowrap text-background peer-hover:block peer-focus-visible:block"
+              >
+                Сохранить · Enter
+              </span>
+            </span>
           </>
         ) : (
           <>
@@ -500,8 +513,11 @@ export function ProfileIdentity() {
                     key={option}
                     value={option}
                     className="data-checked:not-data-highlighted:bg-transparent!"
-                    indicator={<ProfileCheckIcon />}
-                    indicatorClassName="text-link"
+                    indicator={
+                      // .mi svg в архиве красит знак в #66645E и ставит flex-basis 16px поверх индиго обёртки.
+                      <ProfileCheckIcon className="flex-[0_0_16px] text-muted-foreground" />
+                    }
+                    indicatorClassName="text-muted-foreground"
                   >
                     {option}
                   </MenuRadioItem>
