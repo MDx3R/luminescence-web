@@ -218,7 +218,7 @@ export function LibraryDocumentIcon(props: IconProps) {
 export function VisualModeIcon(props: IconProps) {
   return (
     <Icon strokeWidth={1.8} {...props}>
-      <path d="M5 6h14M5 11h10M5 16h14M5 21h8" />
+      <path d="M5 6h14M5 11h10M5 16h14" />
     </Icon>
   );
 }
