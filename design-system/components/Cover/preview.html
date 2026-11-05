@@ -1,0 +1,50 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Luminescence — обложка</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+.cover{position:relative;width:960px;height:300px;background:var(--bg);overflow:hidden}
+svg{position:absolute;left:0;top:0}
+.accent{fill:var(--accent)}
+.accent-tint{fill:var(--accent-tint)}
+.ink{fill:var(--ink)}
+.rail{fill:var(--selected)}
+.wait{fill:var(--wait)}
+.dot-ink{fill:var(--on-ink)}
+.text{position:absolute;left:40px;bottom:32px;max-width:880px}
+.name{margin:0;font:600 64px/.95 Inter,system-ui,sans-serif;letter-spacing:-0.02em;color:var(--ink)}
+.tag{margin:12px 0 0;font:400 14px/1.4 Inter,system-ui,sans-serif;color:var(--muted)}
+</style></head>
+<body>
+<div class="cover">
+<!--
+  blocks:  accent-tint 360×112 (main slab), accent 216×112, ink 168×112, selected 168×112, wait 48×112 (small signal)
+  layout:  top-band skeleton (name 12 letters is >440px at 64px): a strip of unequal bands bleeding off the top, square corners like the panel edges
+  pattern: literal motif — the logo is a glowing dot ("люминесценция"), so discs from radius-pill: 3 rows × 10 accent discs r=4 on the accent-tint slab, pitch space-6 (24), plus 5 on-ink discs on the ink band
+  scales:  pitch 24 (space-6), gaps 0, band height 112 (space-10×2.8 → 112 = 16×7), disc r 4 (space-1)
+-->
+<svg width="960" height="112" viewBox="0 0 960 112" aria-hidden="true">
+  <path class="accent-tint" d="M0 0h360v112H0z"/>
+  <path class="accent" d="M360 0h216v112H360z"/>
+  <path class="ink" d="M576 0h168v112H576z"/>
+  <path class="rail" d="M744 0h168v112H744z"/>
+  <path class="wait" d="M912 0h48v112H912z"/>
+  <g class="accent">
+    <circle cx="36" cy="32" r="4"/><circle cx="60" cy="32" r="4"/><circle cx="84" cy="32" r="4"/><circle cx="108" cy="32" r="4"/><circle cx="132" cy="32" r="4"/><circle cx="156" cy="32" r="4"/><circle cx="180" cy="32" r="4"/><circle cx="204" cy="32" r="4"/><circle cx="228" cy="32" r="4"/><circle cx="252" cy="32" r="4"/>
+    <circle cx="36" cy="56" r="4"/><circle cx="60" cy="56" r="4"/><circle cx="84" cy="56" r="4"/><circle cx="108" cy="56" r="4"/><circle cx="132" cy="56" r="4"/><circle cx="156" cy="56" r="4"/><circle cx="180" cy="56" r="4"/><circle cx="204" cy="56" r="4"/><circle cx="228" cy="56" r="4"/><circle cx="252" cy="56" r="4"/>
+    <circle cx="36" cy="80" r="4"/><circle cx="60" cy="80" r="4"/><circle cx="84" cy="80" r="4"/><circle cx="108" cy="80" r="4"/><circle cx="132" cy="80" r="4"/><circle cx="156" cy="80" r="4"/><circle cx="180" cy="80" r="4"/><circle cx="204" cy="80" r="4"/><circle cx="228" cy="80" r="4"/><circle cx="252" cy="80" r="4"/>
+    <circle cx="324" cy="56" r="12"/>
+  </g>
+  <g class="dot-ink">
+    <circle cx="612" cy="56" r="4"/><circle cx="636" cy="56" r="4"/><circle cx="660" cy="56" r="4"/><circle cx="684" cy="56" r="4"/><circle cx="708" cy="56" r="4"/>
+  </g>
+</svg>
+<div class="text">
+<h1 class="name">Luminescence</h1>
+<p class="tag">Спокойная рабочая среда для учёбы и исследований с агентами</p>
+</div>
+</div>
+</body>
+</html>
