@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { chatQueries } from "@/features/chats/api";
+import { ChatPending } from "@/features/chats/components/chat-pending";
 import { ChatScreen } from "@/features/chats/components/chat-screen";
 import { fetchFolderTree } from "@/features/folders/api";
 import { listChats } from "@/features/folders/tree";
@@ -35,8 +36,13 @@ export default async function ChatPage({
 
   return (
     <HydrationBoundary state={await prefetchChat(chatId)}>
-      <Suspense>
-        <ChatScreen chatId={chatId} title={chat.name} />
+      <Suspense fallback={<ChatPending />}>
+        <ChatScreen
+          chatId={chatId}
+          title={chat.name}
+          status={chat.status}
+          statusReason={chat.statusReason}
+        />
       </Suspense>
     </HydrationBoundary>
   );

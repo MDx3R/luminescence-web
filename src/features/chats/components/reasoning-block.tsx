@@ -12,14 +12,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Свёрнутый ход ответа над текстом. Пока ответ пишется, блок раскрыт.
- * Нажатие на блок переводит открытую карту запроса на этот ответ.
  */
 export function ReasoningBlock({
   message,
   onToggle,
 }: {
   message: AssistantMessage;
-  onToggle: () => void;
+  onToggle?: () => void;
 }) {
   const [open, setOpen] = useState(message.status === "streaming");
 
@@ -30,7 +29,7 @@ export function ReasoningBlock({
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
-          onToggle();
+          onToggle?.();
         }}
         className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-label hover:bg-hover"
       >

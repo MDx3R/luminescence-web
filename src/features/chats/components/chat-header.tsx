@@ -3,21 +3,64 @@
 import { PanelRight } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { ToolbarDivider } from "@/components/ui/toolbar-divider";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
+import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
+import type { ChatStatus } from "@/features/folders/model";
+import { chatStatusLabel } from "@/features/folders/status";
+import { HomeChatIcon } from "@/features/home/components/home-icons";
 import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 
-export function ChatHeader({ title }: { title: string }) {
+/**
+ * Шапка чата: папка или «Без папки», имя чата и настройки справа.
+ * Состав тулбара слева не меняется — это общая кнопка сайдбара.
+ */
+export function ChatHeader({
+  title,
+  folderName,
+  status,
+  statusReason,
+}: {
+  title: string;
+  folderName: string;
+  status?: ChatStatus;
+  statusReason?: string;
+}) {
   const panelOpen = useChatStore((state) => state.panelOpen);
   const togglePanel = useChatStore((state) => state.togglePanel);
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-background px-2">
       <SidebarToggle />
-      <ToolbarDivider />
-      <h1 className="flex-1 truncate text-title font-semibold">{title}</h1>
+      <div className="flex min-w-0 flex-1 items-center gap-[7px] pl-1">
+        <span className="shrink-0 text-body text-subtle-foreground">
+          {folderName}
+        </span>
+        <span aria-hidden className="shrink-0 text-body text-edge">
+          /
+        </span>
+        <HomeChatIcon className="size-4 shrink-0 text-muted-foreground" />
+        <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
+        {status && (
+          <Tooltip>
+            <TooltipTrigger
+              render={<span className="inline-flex shrink-0" />}
+              aria-label={chatStatusLabel(status)}
+            >
+              <ChatStatusIcon status={status} />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {statusReason ?? chatStatusLabel(status)}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
       <IconButton
-        label={panelOpen ? "Скрыть карту запроса" : "Показать карту запроса"}
+        label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
         tooltipAlign="end"
         aria-pressed={panelOpen}
         onClick={togglePanel}

@@ -1,15 +1,18 @@
 "use client";
 
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Info, RotateCw } from "lucide-react";
 import { useState } from "react";
 
+import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { answerDuration, answerPlainText } from "@/features/chats/answer";
+import { answerPlainText } from "@/features/chats/answer";
 import { AnswerBody } from "@/features/chats/components/answer-body";
 import { COMPOSER_INPUT_ID } from "@/features/chats/components/composer";
 import { CopyButton } from "@/features/chats/components/copy-button";
@@ -25,13 +28,14 @@ import type {
 } from "@/features/chats/model";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { getModelOption } from "@/features/models/catalog";
-import { formatClock, formatWholeSeconds } from "@/lib/format";
+import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
+import { formatClock } from "@/lib/format";
 import { toggleInSet } from "@/lib/toggle";
-import { cn } from "@/lib/utils";
 
 /**
  * Ответ ассистента: шапка, ход ответа, текст со ссылками, источники и
- * действия. Ответ, открытый на карте запроса, отмечен полосой слева.
+ * действия. Ход ответа раскрывается в самой ленте.
  */
 export function AssistantMessageView({
   message,
@@ -40,33 +44,16 @@ export function AssistantMessageView({
   message: AssistantMessage;
   defaultInfoOpen: boolean;
 }) {
-  const onMap = useChatStore(
-    (state) =>
-      state.panelOpen &&
-      state.panelTab === "map" &&
-      state.mapMessageId === message.id
-  );
-  const setMapMessage = useChatStore((state) => state.setMapMessage);
-  const showOnMap = useChatStore((state) => state.showOnMap);
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
     <article
       aria-label="Ответ ассистента"
-      className={cn(
-        "-mr-2 -ml-3 flex flex-col gap-2 rounded-card py-1.5 pr-2 pl-3",
-        onMap && "shadow-[inset_2px_0_0_var(--color-accent)]"
-      )}
+      className="-mr-2 -ml-3 flex flex-col gap-2 rounded-card py-1.5 pr-2 pl-3"
     >
       <MessageHeader message={message} />
-      <ReasoningBlock
-        message={message}
-        onToggle={() => setMapMessage(message.id)}
-      />
-      <AnswerBody
-        message={message}
-        onCitationClick={() => showOnMap(message.id)}
-      />
+      <ReasoningBlock message={message} />
+      <AnswerBody message={message} />
       {message.edits && <AnswerEdits edits={message.edits} />}
       <SourceChips message={message} />
       {message.status === "done" && (
@@ -97,39 +84,42 @@ function AnswerEdits({ edits }: { edits: FileEdit[] }) {
 }
 
 function MessageHeader({ message }: { message: AssistantMessage }) {
+  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const presetId = useChatStore((state) => state.assistant.presetId);
+  const preset = presetOrDefault(presets, presetId);
   const model = getModelOption(message.model);
   const auto = message.modelChoice === "auto";
+  const name = preset.isDefault ? "Универсальный" : preset.name;
 
   return (
     <header className="flex items-center gap-2 text-label text-muted-foreground">
-      <span
-        aria-hidden
-        className="inline-flex size-5 items-center justify-center rounded-md bg-accent-soft"
-      >
-        <span className="size-2 rounded-full bg-accent" />
-      </span>
-      <span className="font-semibold text-foreground">Ассистент</span>
+      <EntityAvatar
+        size="2xs"
+        initial={preset.isDefault ? "У" : preset.initial}
+        color={preset.isDefault ? "var(--color-accent)" : preset.avatar.color}
+        tint={
+          preset.isDefault ? "var(--color-accent-tint)" : preset.avatar.tint
+        }
+      />
+      <span className="font-medium text-foreground">{name}</span>
       <Tooltip>
         <TooltipTrigger
-          render={<span />}
+          render={<span className="text-subtle-foreground" />}
           tabIndex={0}
-          className="rounded bg-separator px-1.5 py-px font-mono text-caption"
         >
-          {auto ? `Auto · ${model.shortName}` : model.shortName}
+          {model.shortName}
         </TooltipTrigger>
         <TooltipContent>
           {auto ? `Режим Auto выбрал ${model.name}` : `Ответила ${model.name}`}
         </TooltipContent>
       </Tooltip>
       {message.status === "streaming" ? (
-        <span className="animate-pulse-soft text-meta text-accent">
+        <span className="inline-flex items-center gap-1 text-foreground">
+          <Spinner className="size-3 text-accent" />
           печатает…
         </span>
       ) : (
-        <span className="text-meta text-subtle-foreground">
-          {formatClock(message.completedAt)} ·{" "}
-          {formatWholeSeconds(answerDuration(message))}
-        </span>
+        <span className="text-edge">· {formatClock(message.completedAt)}</span>
       )}
     </header>
   );

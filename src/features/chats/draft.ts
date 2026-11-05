@@ -3,6 +3,7 @@ import type { Route } from "next";
 import type { ChatTranscript } from "@/features/chats/model";
 import type { ModelChoice } from "@/features/models/catalog";
 import type { SourceSelection } from "@/features/sources/model";
+import { mockAssistantReply } from "@/mocks/chats/reply";
 
 /**
  * Новый чат: открыт на экране, но в дерево папок пока не попадает. Сохранение
@@ -31,12 +32,12 @@ export function draftChatHref(
 }
 
 /**
- * Переписка нового чата. Без текста она пустая; источники — вся библиотека
- * или выбор папки, если он передан.
+ * Переписка нового чата. Без текста она пустая; с текстом — вопрос и
+ * демо-ответ. Источники — вся библиотека или выбор папки, если он передан.
  */
 export function draftTranscript(
   presetId: string,
-  options?: { text?: string; sources?: SourceSelection }
+  options?: { text?: string; sources?: SourceSelection; model?: ModelChoice }
 ): ChatTranscript {
   const text = options?.text?.trim() ?? "";
   return {
@@ -44,6 +45,14 @@ export function draftTranscript(
     presetId,
     sources: options?.sources ?? LIBRARY_SOURCES,
     attachedSourceIds: [],
-    messages: text ? [{ role: "user", id: "opening", text }] : [],
+    messages: text
+      ? [
+          { role: "user", id: "opening", text },
+          mockAssistantReply(text, {
+            id: "opening-reply",
+            modelChoice: options?.model ?? "auto",
+          }),
+        ]
+      : [],
   };
 }
