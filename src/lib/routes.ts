@@ -2,6 +2,7 @@ import type { Route } from "next";
 
 /** Ссылки на экраны; шаблоны путей проверяет typedRoutes. */
 export const routes = {
+  home: "/" as const satisfies Route,
   chat: (id: string): Route<`/chats/${string}`> => `/chats/${id}`,
   document: (id: string): Route<`/documents/${string}`> => `/documents/${id}`,
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
@@ -37,6 +38,10 @@ export function parseScreen(pathname: string): ScreenRef | null {
     return null;
   }
   return { screen: SCREEN_BY_SEGMENT[segment], id: decodeURIComponent(id) };
+}
+
+export function isHomePath(pathname: string): boolean {
+  return pathname === routes.home;
 }
 
 export function isLibraryPath(pathname: string): boolean {

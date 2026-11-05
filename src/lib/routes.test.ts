@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { parseScreen } from "@/lib/routes";
+import { isHomePath, parseScreen } from "@/lib/routes";
+
+describe("isHomePath", () => {
+  it("matches only the home screen", () => {
+    expect(isHomePath("/")).toBe(true);
+    expect(isHomePath("/library")).toBe(false);
+  });
+});
 
 describe("parseScreen", () => {
   it("names the entity open at the path", () => {

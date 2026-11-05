@@ -6,6 +6,7 @@ import {
   assistantFromPreset,
 } from "@/features/chats/assistant";
 import type { ChatMessage, ChatTranscript } from "@/features/chats/model";
+import type { ModelChoice } from "@/features/models/catalog";
 import type { Preset } from "@/features/presets/model";
 import type { AssistantToolId } from "@/features/presets/tools";
 import type { SourceSelection } from "@/features/sources/model";
@@ -60,15 +61,20 @@ function joinDraft(draft: string, text: string): string {
   return /\s$/.test(draft) ? draft + text : `${draft} ${text}`;
 }
 
-export function createChatStore(transcript: ChatTranscript, preset: Preset) {
+export function createChatStore(
+  transcript: ChatTranscript,
+  preset: Preset,
+  model?: ModelChoice
+) {
   // Как в макете: карта открыта на первом ответе чата.
   const firstAnswer = transcript.messages.find(
     (message) => message.role === "assistant"
   );
+  const assistant = assistantFromPreset(preset);
 
   return createStore<ChatState>()((set) => ({
     messages: transcript.messages,
-    assistant: assistantFromPreset(preset),
+    assistant: model ? { ...assistant, model } : assistant,
     sources: transcript.sources,
     attachedSourceIds: transcript.attachedSourceIds,
     draft: "",

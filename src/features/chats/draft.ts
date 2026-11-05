@@ -1,25 +1,49 @@
 import type { Route } from "next";
 
 import type { ChatTranscript } from "@/features/chats/model";
+import type { ModelChoice } from "@/features/models/catalog";
+import type { SourceSelection } from "@/features/sources/model";
 
 /**
  * Новый чат: открыт на экране, но в дерево папок пока не попадает. Сохранение
- * в папку появится вместе с кнопкой «Новый чат» в сайдбаре.
+ * в папку появится вместе с кнопкой «Новый чат» в сайдбаре. Папка с главной
+ * только подставляет источники из настроек папки.
  */
 export const DRAFT_CHAT_ID = "new";
 
-/** Адрес нового чата с пресетом: «/chats/new?preset=writer». */
-export function draftChatHref(presetId: string): Route<`/chats/${string}`> {
-  return `/chats/${DRAFT_CHAT_ID}?${new URLSearchParams({ preset: presetId }).toString()}`;
+const LIBRARY_SOURCES: SourceSelection = {
+  mode: "library",
+  scopeIds: [],
+  tags: [],
+  sourceIds: [],
+};
+
+/** Адрес нового чата: «/chats/new?preset=writer». */
+export function draftChatHref(
+  presetId: string,
+  options?: { model?: ModelChoice; text?: string; folderId?: string }
+): Route<`/chats/${string}`> {
+  const params = new URLSearchParams({ preset: presetId });
+  if (options?.model) params.set("model", options.model);
+  if (options?.folderId) params.set("folder", options.folderId);
+  if (options?.text) params.set("text", options.text);
+  return `/chats/${DRAFT_CHAT_ID}?${params.toString()}`;
 }
 
-/** Пустая переписка: пресет из адреса, источники — вся библиотека. */
-export function draftTranscript(presetId: string): ChatTranscript {
+/**
+ * Переписка нового чата. Без текста она пустая; источники — вся библиотека
+ * или выбор папки, если он передан.
+ */
+export function draftTranscript(
+  presetId: string,
+  options?: { text?: string; sources?: SourceSelection }
+): ChatTranscript {
+  const text = options?.text?.trim() ?? "";
   return {
     chatId: DRAFT_CHAT_ID,
     presetId,
-    sources: { mode: "library", scopeIds: [], tags: [], sourceIds: [] },
+    sources: options?.sources ?? LIBRARY_SOURCES,
     attachedSourceIds: [],
-    messages: [],
+    messages: text ? [{ role: "user", id: "opening", text }] : [],
   };
 }

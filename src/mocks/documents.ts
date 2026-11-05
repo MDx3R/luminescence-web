@@ -138,6 +138,13 @@ const CHAPTER_2: FolderDocumentText = {
 /** Документы без отдельного демо: короткий текст по названию. */
 const SHORT_DOCUMENTS: FolderDocumentText[] = [
   {
+    documentId: "article-intro",
+    citations: [],
+    markdown: `# Введение
+
+Статья рассматривает, как параллельные агенты меняют запуск графа в учебной работе.`,
+  },
+  {
     documentId: "survey-summary",
     citations: [LIBRARY.studentSurvey],
     markdown: `# Сводка опроса студентов

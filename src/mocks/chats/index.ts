@@ -1,6 +1,7 @@
 import type { ChatTranscript } from "@/features/chats/model";
 import { BIBLIOGRAPHY_CHAT } from "@/mocks/chats/bibliography";
 import { FOLDER_CHATS } from "@/mocks/chats/folder-chats";
+import { HOME_CHATS } from "@/mocks/chats/home-chats";
 import { LOOSE_CHATS } from "@/mocks/chats/loose-chats";
 import { PRESETS } from "@/mocks/presets";
 
@@ -8,6 +9,7 @@ import { PRESETS } from "@/mocks/presets";
 export const CHAT_TRANSCRIPTS: ChatTranscript[] = [
   BIBLIOGRAPHY_CHAT,
   ...FOLDER_CHATS,
+  ...HOME_CHATS,
   ...LOOSE_CHATS,
 ];
 

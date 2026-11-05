@@ -4,7 +4,13 @@ import { listFolderChats } from "@/features/folders/tree";
 const STATUS_LABEL: Record<ChatStatus, string> = {
   running: "Работает",
   unread: "Новый ответ",
+  waiting: "Ждёт вас",
+  error: "Ошибка",
 };
+
+export function chatStatusLabel(status: ChatStatus): string {
+  return STATUS_LABEL[status];
+}
 
 export type StatusBadge = {
   chatId: string;
