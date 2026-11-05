@@ -2,6 +2,7 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Check, Sparkles, X } from "lucide-react";
+import Link from "next/link";
 import { Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -28,16 +29,21 @@ import {
   canCreateAgent,
   chosenUpdateCount,
   defaultUpdatePick,
-  mineAgents,
 } from "@/features/agents/catalog";
-import { AgentMark } from "@/features/agents/glyphs";
+import {
+  AgentMark,
+  type IconChoice,
+  IconPicker,
+} from "@/features/agents/glyphs";
 import {
   AGENT_CATEGORIES,
   type Agent,
-  type AgentGlyph,
+  CREATE_BASIS,
   type PublicationVisibility,
   hueOf,
 } from "@/features/agents/model";
+import { formatCount } from "@/lib/plural";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { useToastStore } from "@/stores/toast";
@@ -81,15 +87,23 @@ function CreateForm({
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [category, setCategory] = useState("Общие");
-  const [glyph, setGlyph] = useState<AgentGlyph>("pen");
-  const [hue, setHue] = useState(0);
+  const [icon, setIcon] = useState<IconChoice>({
+    glyph: "pen",
+    hue: 0,
+    mark: "glyph",
+    letters: "",
+    emoji: "",
+  });
   const [basisMode, setBasisMode] = useState<"zero" | "mine">("zero");
-  const [basisId, setBasisId] = useState<string | null>(null);
+  const [basisName, setBasisName] = useState<string | null>(null);
   const [composed, setComposed] = useState(false);
-  const mine = mineAgents(agents);
-  const basis = mine.find((agent) => agent.id === basisId) ?? null;
+  const basisRow = CREATE_BASIS.find((item) => item.name === basisName) ?? null;
+  const basis =
+    basisRow?.agentId != null
+      ? (agents.find((agent) => agent.id === basisRow.agentId) ?? null)
+      : null;
   const ready =
-    canCreateAgent(name) && (basisMode === "zero" || basis !== null);
+    canCreateAgent(name) && (basisMode === "zero" || basisRow !== null);
 
   const create = () => {
     if (!ready) return;
@@ -99,12 +113,17 @@ function CreateForm({
         name,
         role,
         category,
-        hue,
-        glyph,
+        hue: icon.hue,
+        glyph: icon.glyph,
+        mark: icon.mark,
+        letters: icon.letters,
+        emoji: icon.emoji,
         compose: composed || basis === null,
         basis: basisMode === "mine" ? basis : null,
         folderId,
-        fromLabel: basis ? `Создан на основе «${basis.name}»` : "Создан с нуля",
+        fromLabel: basisRow
+          ? `Создан на основе «${basisRow.name}»`
+          : "Создан с нуля",
       })
     );
     onClose();
@@ -120,16 +139,7 @@ function CreateForm({
       </header>
       <div className="flex flex-col gap-3 px-5 pb-4">
         <div className="flex items-end gap-3">
-          <button
-            type="button"
-            aria-label="Иконка агента"
-            onClick={() =>
-              setGlyph((current) => (current === "pen" ? "book" : "pen"))
-            }
-            className="cursor-pointer"
-          >
-            <AgentMark glyph={glyph} hue={hue} size="md" />
-          </button>
+          <IconPicker value={icon} onChange={setIcon} />
           <Field label="Имя" className="flex-1">
             <Input
               aria-label="Имя"
@@ -190,24 +200,48 @@ function CreateForm({
         </Field>
         {basisMode === "mine" && (
           <div className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
-            {mine.map((agent) => (
+            {CREATE_BASIS.map((row) => (
               <button
-                key={agent.id}
+                key={row.name}
                 type="button"
-                aria-pressed={basisId === agent.id}
+                aria-pressed={basisName === row.name}
                 onClick={() => {
-                  setBasisId(agent.id);
-                  setGlyph(agent.glyph);
-                  setHue(agent.hue);
-                  setCategory(agent.category);
+                  setBasisName(row.name);
+                  const source =
+                    row.agentId == null
+                      ? null
+                      : agents.find((agent) => agent.id === row.agentId);
+                  if (source) {
+                    setIcon({
+                      glyph: source.glyph,
+                      hue: source.hue,
+                      mark: source.mark ?? "glyph",
+                      letters: source.letters ?? "",
+                      emoji: source.emoji ?? "",
+                    });
+                    setCategory(source.category);
+                  } else {
+                    setIcon((current) => ({
+                      ...current,
+                      mark: "letter",
+                      letters: row.letter,
+                    }));
+                  }
                 }}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-label hover:bg-hover",
-                  basisId === agent.id && "bg-hover"
+                  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-hover",
+                  basisName === row.name && "bg-hover"
                 )}
               >
-                <AgentMark glyph={agent.glyph} hue={agent.hue} size="sm" />
-                {agent.name}
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-tint text-[13px] font-semibold text-accent">
+                  {row.letter}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-label">{row.name}</span>
+                  <span className="block truncate text-caption text-subtle-foreground">
+                    {row.role}
+                  </span>
+                </span>
               </button>
             ))}
           </div>
@@ -383,7 +417,7 @@ function PublishForm({
                 detail="У нового владельца память начнётся с нуля"
               />
               <StayRow
-                title="Документы папки"
+                title="Документы папки «ML-курсовая»"
                 detail="Агент получит документы той папки, куда его добавят"
               />
               <StayRow
@@ -418,6 +452,20 @@ function PublishForm({
             <p className="mt-2 text-label text-muted-foreground">
               {agent.role}
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-subtle-foreground">
+              <span>{agent.auto ? "Auto" : "Claude Sonnet 5.5"}</span>
+              <span>v{agent.version}</span>
+              <span>
+                {formatCount(agent.publication?.adds ?? 0, [
+                  "человек",
+                  "человека",
+                  "человек",
+                ])}
+              </span>
+              <Link href={routes.library} className="text-accent">
+                Открыть
+              </Link>
+            </div>
           </div>
           <p className="mt-3 text-caption leading-snug text-subtle-foreground">
             Кто добавит агента, получит свою копию. Новые версии придут к нему
@@ -517,23 +565,33 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
             <X />
           </IconButton>
         </div>
-        <p className="mt-2 text-body">{UPDATE_NOTE.text}</p>
-        <p className="text-caption text-subtle-foreground">{UPDATE_NOTE.by}</p>
+        <p className="mt-2 text-body">
+          Отметьте, что взять из новой версии. Остальное останется как у вас.
+        </p>
+        <p className="mt-3 text-label font-medium">
+          Что нового · {UPDATE_NOTE.by}
+        </p>
+        <p className="mt-1 text-body">{UPDATE_NOTE.text}</p>
       </header>
       <div className="px-5 py-3">
-        <button
-          type="button"
-          className="mb-2 cursor-pointer text-label text-accent"
-          onClick={() =>
-            setPick(
-              Object.fromEntries(
-                UPDATE_CHANGES.map((change) => [change.key, !allOn])
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="text-label font-medium">
+            Изменения · {UPDATE_CHANGES.length}
+          </h3>
+          <button
+            type="button"
+            className="cursor-pointer text-label text-accent"
+            onClick={() =>
+              setPick(
+                Object.fromEntries(
+                  UPDATE_CHANGES.map((change) => [change.key, !allOn])
+                )
               )
-            )
-          }
-        >
-          {allOn ? "Снять все" : "Выбрать все"}
-        </button>
+            }
+          >
+            {allOn ? "Снять все" : "Выбрать все"}
+          </button>
+        </div>
         <ul className="flex flex-col gap-1">
           {UPDATE_CHANGES.map((change) => {
             const on = Boolean(pick[change.key]);
@@ -614,7 +672,10 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
           })}
         </ul>
       </div>
-      <footer className="flex justify-end gap-2 border-t border-separator px-5 py-3">
+      <footer className="flex items-center justify-end gap-2 border-t border-separator px-5 py-3">
+        <p className="mr-auto text-caption text-subtle-foreground">
+          Память, папки и чаты не меняются
+        </p>
         <DialogClose render={<Button className="h-8 rounded-lg" />}>
           Отмена
         </DialogClose>

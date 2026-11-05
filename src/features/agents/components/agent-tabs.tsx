@@ -1,6 +1,5 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
   FilePlus,
@@ -11,17 +10,13 @@ import {
   Search,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +25,7 @@ import {
   knowledgeSummary,
 } from "@/features/agents/catalog";
 import {
+  AGENT_PLACEMENT_FOLDERS,
   type Agent,
   type FolderPlacement,
   HISTORY_MODES,
@@ -43,8 +39,8 @@ import {
   REASONING_DEPTHS,
   type ReasoningDepth,
   folderPlacement,
+  placementFolderName,
 } from "@/features/agents/model";
-import { folderQueries } from "@/features/folders/api";
 import { cn } from "@/lib/utils";
 import { useToastStore } from "@/stores/toast";
 
@@ -86,20 +82,7 @@ export function InstructionTab({
       </section>
       <section className="flex flex-col gap-3">
         <h2 className="text-label font-medium">Модель</h2>
-        <div className="flex items-center gap-3 rounded-xl bg-accent-soft px-3.5 py-3">
-          <Sparkles className="size-4 shrink-0 text-accent" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-body font-medium">Auto</span>
-            <span className="text-caption text-muted-foreground">
-              Модель подбирается под каждый запрос
-            </span>
-          </span>
-          <Switch
-            checked={agent.auto}
-            onCheckedChange={(auto) => onChange({ auto })}
-            aria-label="Auto"
-          />
-        </div>
+        <ModelCard agent={agent} onChange={onChange} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <span className="text-caption text-subtle-foreground">
@@ -107,8 +90,11 @@ export function InstructionTab({
             </span>
             <SegmentedControl
               label="Глубина рассуждений"
-              value={agent.depth}
-              options={REASONING_DEPTHS}
+              value={agent.auto ? "flex" : agent.depth}
+              options={REASONING_DEPTHS.map((option) => ({
+                ...option,
+                disabled: agent.auto && option.value !== "flex",
+              }))}
               onValueChange={(depth: ReasoningDepth) => onChange({ depth })}
             />
           </div>
@@ -139,39 +125,152 @@ export function InstructionTab({
           Параметры генерации
         </button>
         {paramsOpen && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-caption text-subtle-foreground">
-              Температура
-              <input
-                type="number"
-                min={0}
-                max={2}
-                step={0.1}
-                value={agent.temperature}
-                onChange={(event) =>
-                  onChange({ temperature: Number(event.target.value) })
-                }
-                className="rounded-md border border-input bg-surface px-2 py-1.5 text-body text-foreground"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-caption text-subtle-foreground">
-              Разнообразие
-              <input
-                type="number"
-                min={0}
-                max={1}
-                step={0.05}
-                value={agent.topP}
-                onChange={(event) =>
-                  onChange({ topP: Number(event.target.value) })
-                }
-                className="rounded-md border border-input bg-surface px-2 py-1.5 text-body text-foreground"
-              />
-            </label>
+          <div className="grid grid-cols-3 gap-3">
+            <ParamField
+              label="Температура"
+              value={agent.temperature}
+              onChange={(temperature) => {
+                if (temperature !== null) onChange({ temperature });
+              }}
+            />
+            <ParamField
+              label="Top-p"
+              value={agent.topP}
+              onChange={(topP) => {
+                if (topP !== null) onChange({ topP });
+              }}
+            />
+            <ParamField
+              label="Top-k"
+              value={agent.topK ?? 40}
+              onChange={(topK) => {
+                if (topK !== null) onChange({ topK });
+              }}
+            />
+            <ParamField
+              label="Макс. токенов"
+              value={agent.maxTokens ?? 4096}
+              onChange={(maxTokens) => {
+                if (maxTokens !== null) onChange({ maxTokens });
+              }}
+            />
+            <ParamField
+              label="Seed"
+              value={agent.seed ?? null}
+              onChange={(seed) => onChange({ seed })}
+            />
+            <ParamField
+              label="Штраф повторов"
+              value={agent.repeatPenalty ?? 0}
+              onChange={(repeatPenalty) => {
+                if (repeatPenalty !== null) onChange({ repeatPenalty });
+              }}
+            />
           </div>
         )}
       </section>
     </div>
+  );
+}
+
+const SELECTED_MODEL = {
+  name: "Claude Sonnet 5.5",
+  detail: "Anthropic · 1M · баланс · $$",
+};
+
+function ModelCard({
+  agent,
+  onChange,
+}: {
+  agent: Agent;
+  onChange: (patch: Partial<Agent>) => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3.5 py-3",
+        agent.auto ? "bg-accent-soft" : "border border-border-strong bg-surface"
+      )}
+    >
+      {agent.auto ? (
+        <>
+          <Sparkles className="size-4 shrink-0 text-accent" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[13.5px] font-medium text-accent">Auto</span>
+            <span className="text-xs text-subtle-foreground">
+              Модель подбирается под каждый запрос
+            </span>
+          </span>
+        </>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#FBEFE7] text-[13px] font-semibold text-[#C2410C]">
+            A
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium">
+              {SELECTED_MODEL.name}
+              <ChevronDown className="size-3 text-subtle-foreground" />
+            </span>
+            <span className="text-xs text-subtle-foreground">
+              {SELECTED_MODEL.detail}
+            </span>
+          </span>
+        </span>
+      )}
+      <Switch
+        checked={agent.auto}
+        onCheckedChange={(auto) =>
+          onChange({ auto, depth: auto ? "flex" : agent.depth })
+        }
+        aria-label="Auto"
+        title={
+          agent.auto ? "Выключить и выбрать модель" : "Включить умный выбор"
+        }
+      />
+    </div>
+  );
+}
+
+function formatParam(value: number | null): string {
+  if (value === null) return "—";
+  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 }).format(
+    value
+  );
+}
+
+function parseParam(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed === "—" || trimmed === "-") return null;
+  const parsed = Number(trimmed.replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function ParamField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label className="flex flex-col gap-1 text-caption text-subtle-foreground">
+      {label}
+      <input
+        aria-label={label}
+        value={draft ?? formatParam(value)}
+        onFocus={() => setDraft(formatParam(value))}
+        onBlur={() => setDraft(null)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onChange(parseParam(event.target.value));
+        }}
+        className="rounded-md border border-input bg-surface px-2 py-1.5 text-body text-foreground"
+      />
+    </label>
   );
 }
 
@@ -324,28 +423,29 @@ export function RightsTab({
 export function FoldersTab({
   agent,
   onChange,
+  addOpen = false,
+  onAddOpenChange,
 }: {
   agent: Agent;
   onChange: (patch: Partial<Agent>) => void;
+  addOpen?: boolean;
+  onAddOpenChange?: (open: boolean) => void;
 }) {
-  const { data: tree } = useSuspenseQuery(folderQueries.tree());
-  const missing = tree.folders.filter(
+  const showToast = useToastStore((state) => state.showToast);
+  const missing = AGENT_PLACEMENT_FOLDERS.filter(
     (folder) => !agent.placements.some((item) => item.folderId === folder.id)
   );
   return (
     <div className="flex flex-col gap-3">
       <ul className="overflow-hidden rounded-xl border border-border-strong">
         {agent.placements.map((placement) => {
-          const folder = tree.folders.find(
-            (item) => item.id === placement.folderId
-          );
-          const name = folder?.name ?? placement.folderId;
+          const name = placementFolderName(placement.folderId);
           return (
             <li
               key={placement.folderId}
-              className="flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0"
+              className="group flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0"
             >
-              <span className="inline-flex size-7 items-center justify-center rounded-md bg-accent-tint text-caption font-semibold text-accent">
+              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-tint text-caption font-semibold text-accent">
                 {name.slice(0, 1)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -354,10 +454,22 @@ export function FoldersTab({
                   {placement.role}
                 </span>
               </span>
-              <MemoryPopover placement={placement} />
+              <button
+                type="button"
+                title="Память агента в этой папке"
+                onClick={() =>
+                  showToast(`Откроется память агента в папке «${name}»`)
+                }
+                className="cursor-pointer rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-hover"
+              >
+                {placement.memories.length === 0
+                  ? "Память пуста"
+                  : `Память · ${placement.memories.length}`}
+              </button>
               <IconButton
                 size="xs"
                 label={`Убрать из папки ${name}`}
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() =>
                   onChange({
                     placements: agent.placements.filter(
@@ -369,7 +481,7 @@ export function FoldersTab({
                   })
                 }
               >
-                <Trash2 />
+                <X />
               </IconButton>
             </li>
           );
@@ -377,7 +489,7 @@ export function FoldersTab({
       </ul>
       <div className="flex flex-wrap items-center gap-3">
         {missing.length > 0 && (
-          <Menu>
+          <Menu open={addOpen} onOpenChange={onAddOpenChange}>
             <MenuTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-label">
               <Plus className="size-3.5" />
               Добавить в папку
@@ -402,6 +514,9 @@ export function FoldersTab({
                     })
                   }
                 >
+                  <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent-tint text-caption font-semibold text-accent">
+                    {folder.name.slice(0, 1)}
+                  </span>
                   {folder.name}
                 </MenuItem>
               ))}
@@ -414,34 +529,6 @@ export function FoldersTab({
         </p>
       </div>
     </div>
-  );
-}
-
-function MemoryPopover({ placement }: { placement: FolderPlacement }) {
-  return (
-    <Popover>
-      <PopoverTrigger className="cursor-pointer text-label text-muted-foreground hover:text-foreground">
-        Память · {placement.memories.length}
-      </PopoverTrigger>
-      <PopoverContent aria-label="Память папки" className="w-80 p-3">
-        {placement.memories.length === 0 ? (
-          <p className="text-label text-subtle-foreground">
-            В этой папке агент ещё ничего не запомнил.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {placement.memories.map((memory) => (
-              <li key={memory.id} className="flex flex-col gap-0.5">
-                <span className="text-label">{memory.text}</span>
-                <span className="text-caption text-subtle-foreground">
-                  {memory.source}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -523,8 +610,8 @@ export function MemoryTab({
           <li className="px-3 py-2">
             <input
               value={text}
-              aria-label="Запомнить вручную"
-              placeholder="Запомнить вручную..."
+              aria-label="Новая запись памяти"
+              placeholder="Запомнить вручную…"
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;

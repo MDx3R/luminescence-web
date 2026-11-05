@@ -13,21 +13,108 @@ export const AGENT_HUES = [
 
 export type AgentHue = (typeof AGENT_HUES)[number];
 
-/** Знаки агента: один контур, цвет берётся из палитры. */
+/** Знаки агента: один контур, цвет берётся из палитры. Порядок — сетка выбора. */
 export const AGENT_GLYPHS = {
   book: "Литература",
   shield: "Проверка",
   compass: "Метод",
+  flask: "Эксперимент",
   pen: "Текст",
   chart: "Данные",
-  target: "Цель",
-  talk: "Защита",
-  cap: "Учёба",
-  lang: "Перевод",
   globe: "Интернет",
+  code: "Код",
+  lang: "Перевод",
+  target: "Цель",
   bulb: "Идеи",
+  talk: "Защита",
+  sigma: "Математика",
+  star: "Избранное",
+  plan: "План",
+  team: "Команда",
+  leaf: "Природа",
+  music: "Музыка",
+  scale: "Право",
+  heart: "Медицина",
+  cap: "Учёба",
+  rocket: "Запуск",
+  folder: "Папка",
   sparkle: "Магия",
 } as const;
+
+export const AGENT_EMOJIS = [
+  "📚",
+  "🧪",
+  "🧠",
+  "✍️",
+  "📊",
+  "🔍",
+  "🎓",
+  "⚖️",
+  "🧭",
+  "💡",
+  "🛠️",
+  "🌍",
+  "📝",
+  "🗂️",
+  "🎯",
+  "🔬",
+  "🤖",
+  "🦉",
+  "🌱",
+  "⭐",
+  "🚀",
+  "🎨",
+  "🧩",
+  "☕",
+] as const;
+
+/** Папки, которые агент может занять. Имена — как в макете экрана агента. */
+export const AGENT_PLACEMENT_FOLDERS = [
+  { id: "ml-coursework", name: "ML-курсовая" },
+  { id: "diploma", name: "Диплом" },
+  { id: "journal-article", name: "Статьи" },
+] as const;
+
+export function placementFolderName(folderId: string): string {
+  return (
+    AGENT_PLACEMENT_FOLDERS.find((folder) => folder.id === folderId)?.name ??
+    folderId
+  );
+}
+
+/** Заготовки в диалоге «Новый агент», вкладка «Из моих агентов». */
+export const CREATE_BASIS = [
+  {
+    letter: "А",
+    name: "Аналитик литературы",
+    role: "Ищет и сравнивает статьи, ведёт обзор",
+    agentId: "analyst",
+  },
+  {
+    letter: "Н",
+    name: "Нормоконтроль",
+    role: "Проверяет оформление по ГОСТ",
+    agentId: "norm",
+  },
+  {
+    letter: "Р",
+    name: "Научный редактор",
+    role: "Правит стиль и логику текста",
+    agentId: "editor",
+  },
+  {
+    letter: "С",
+    name: "Статистик",
+    role: "Считает, проверяет гипотезы, строит графики",
+    agentId: "statistician",
+  },
+  {
+    letter: "П",
+    name: "Переводчик",
+    role: "Аннотации и статьи на английский",
+    agentId: null,
+  },
+] as const;
 
 export type AgentGlyph = keyof typeof AGENT_GLYPHS;
 
@@ -143,11 +230,17 @@ export type Publication = {
   adds: number;
 };
 
+export type AgentMarkKind = "glyph" | "letter" | "emoji";
+
 export type Agent = {
   id: string;
   name: string;
   role: string;
   glyph: AgentGlyph;
+  /** Чем нарисована плитка. Буква хранит регистр, как её ввели. */
+  mark?: AgentMarkKind;
+  letters?: string;
+  emoji?: string;
   hue: number;
   category: string;
   origin: AgentOrigin;
@@ -159,6 +252,10 @@ export type Agent = {
   history: HistoryMode;
   temperature: number;
   topP: number;
+  topK?: number | null;
+  maxTokens?: number | null;
+  seed?: number | null;
+  repeatPenalty?: number | null;
   memoryEnabled: boolean;
   knowledge: KnowledgeItem[];
   permissions: Permissions;

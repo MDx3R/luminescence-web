@@ -26,8 +26,12 @@ export const AGENTS: Agent[] = [
     auto: true,
     depth: "flex",
     history: "compress",
-    temperature: 0.7,
-    topP: 1,
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
@@ -45,18 +49,42 @@ export const AGENTS: Agent[] = [
         folderId: "ml-coursework",
         role: "Оркестратор папки",
         memories: [
-          memory("s1", "Тема курсовой — RAG в высшем образовании", "из чата «Выбор темы» · 28 окт."),
-          memory("s2", "Выводы сверять с задачами введения", "из чата «Идеи для методологии» · 30 окт."),
-          memory("s3", "Ссылки оформлять по ГОСТ", "из чата «Выбор темы» · 28 окт."),
-          memory("s4", "Не писать работу за студента", "добавлено вручную · 1 нояб."),
-          memory("s5", "Главы вести в папке «Главы»", "из чата «Литобзор по RAG в вузах» · 30 окт."),
+          memory(
+            "s1",
+            "Тема курсовой — RAG в высшем образовании",
+            "из чата «Выбор темы» · 28 окт."
+          ),
+          memory(
+            "s2",
+            "Выводы сверять с задачами введения",
+            "из чата «Идеи для методологии» · 30 окт."
+          ),
+          memory(
+            "s3",
+            "Ссылки оформлять по ГОСТ",
+            "из чата «Выбор темы» · 28 окт."
+          ),
+          memory(
+            "s4",
+            "Не писать работу за студента",
+            "добавлено вручную · 1 нояб."
+          ),
+          memory(
+            "s5",
+            "Главы вести в папке «Главы»",
+            "из чата «Литобзор по RAG в вузах» · 30 окт."
+          ),
         ],
       },
       {
         folderId: "diploma",
         role: "Звали в 2 чатах",
         memories: [
-          memory("s6", "Диплом смотреть отдельно от курсовой", "из чата «План глав» · 2 нояб."),
+          memory(
+            "s6",
+            "Диплом смотреть отдельно от курсовой",
+            "из чата «План глав» · 2 нояб."
+          ),
         ],
       },
     ],
@@ -89,8 +117,16 @@ export const AGENTS: Agent[] = [
         folderId: "diploma",
         role: "Агент папки",
         memories: [
-          memory("e1", "Канцелярит вычёркивать, термины не трогать", "из чата «Текст ВКР» · 2 нояб."),
-          memory("e2", "Правки — по одной мысли", "добавлено вручную · 3 нояб."),
+          memory(
+            "e1",
+            "Канцелярит вычёркивать, термины не трогать",
+            "из чата «Текст ВКР» · 2 нояб."
+          ),
+          memory(
+            "e2",
+            "Правки — по одной мысли",
+            "добавлено вручную · 3 нояб."
+          ),
         ],
       },
       {
@@ -118,10 +154,14 @@ export const AGENTS: Agent[] = [
     instruction:
       "Помогай выбрать статистический метод, проверь допущения и опиши результат простыми словами. Считай в Python.",
     auto: false,
-    depth: "mid",
+    depth: "flex",
     history: "compress",
-    temperature: 0.3,
+    temperature: 0.4,
     topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
@@ -149,8 +189,12 @@ export const AGENTS: Agent[] = [
     auto: true,
     depth: "flex",
     history: "compress",
-    temperature: 0.5,
-    topP: 1,
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
@@ -180,9 +224,13 @@ export const AGENTS: Agent[] = [
       "Объясняй тему по шагам: сначала суть одним абзацем, потом пример, потом вопрос для самопроверки.",
     auto: true,
     depth: "flex",
-    history: "window",
-    temperature: 0.7,
-    topP: 1,
+    history: "compress",
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [LOCKED_FOLDER_KNOWLEDGE],
     permissions: perms,
@@ -195,7 +243,11 @@ export const AGENTS: Agent[] = [
         folderId: "ml-coursework",
         role: "Оркестратор чата «Выбор темы»",
         memories: [
-          memory("t1", "Сначала суть, потом пример", "из чата «Выбор темы» · 25 окт."),
+          memory(
+            "t1",
+            "Сначала суть, потом пример",
+            "из чата «Выбор темы» · 25 окт."
+          ),
         ],
       },
     ],
@@ -215,13 +267,18 @@ export const AGENTS: Agent[] = [
     auto: true,
     depth: "flex",
     history: "compress",
-    temperature: 0.5,
+    temperature: 0.4,
     topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
       { id: "theory", label: "Теория", count: 6 },
       { id: "preprints", label: "Препринты", count: 1 },
+      { id: "preprint-tag", label: "#препринт", count: 1 },
     ],
     permissions: { ...perms, web: "ask", create: "auto" },
     version: 3,
@@ -264,10 +321,14 @@ export const AGENTS: Agent[] = [
     instruction:
       "Проверяй оформление по ГОСТ 7.32-2017 и методичке кафедры: поля, заголовки, нумерацию рисунков и таблиц, список литературы. Правки предлагай, а не вноси.",
     auto: false,
-    depth: "mid",
+    depth: "flex",
     history: "compress",
-    temperature: 0.2,
-    topP: 0.8,
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
@@ -311,8 +372,12 @@ export const AGENTS: Agent[] = [
     auto: true,
     depth: "flex",
     history: "compress",
-    temperature: 0.6,
-    topP: 1,
+    temperature: 0.4,
+    topP: 0.9,
+    topK: 40,
+    maxTokens: 4096,
+    seed: null,
+    repeatPenalty: 0,
     memoryEnabled: false,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
