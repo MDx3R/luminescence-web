@@ -2,11 +2,12 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { ChevronDown, Link2, List } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -45,27 +46,45 @@ const MARKS: { name: MarkName; label: string; glyph: ReactNode }[] = [
   {
     name: "bold",
     label: "Жирный · Ctrl+B",
-    glyph: <span className="font-semibold">B</span>,
+    glyph: <span style={{ font: "600 14px var(--font-sans)" }}>B</span>,
   },
   {
     name: "italic",
     label: "Курсив · Ctrl+I",
-    glyph: <span className="font-serif italic">I</span>,
+    glyph: <span style={{ font: "italic 400 15px Georgia, serif" }}>I</span>,
   },
   {
     name: "underline",
     label: "Подчёркнутый · Ctrl+U",
-    glyph: <span className="underline">U</span>,
+    glyph: (
+      <span
+        style={{
+          font: "400 14px var(--font-sans)",
+          textDecoration: "underline",
+        }}
+      >
+        U
+      </span>
+    ),
   },
   {
     name: "strike",
     label: "Зачёркнутый",
-    glyph: <span className="line-through">S</span>,
+    glyph: (
+      <span
+        style={{
+          font: "400 14px var(--font-sans)",
+          textDecoration: "line-through",
+        }}
+      >
+        S
+      </span>
+    ),
   },
   {
     name: "code",
     label: "Код",
-    glyph: <span className="font-mono text-[13px]">{"{}"}</span>,
+    glyph: <span style={{ font: "500 13px var(--font-mono)" }}>{"{}"}</span>,
   },
 ];
 
@@ -112,6 +131,7 @@ export function FormatToolbar({
   editor,
   citations,
   assistant,
+  menuAnchor,
   onPopupChange,
   onAction,
   style,
@@ -119,6 +139,8 @@ export function FormatToolbar({
   editor: Editor;
   citations: CitedSource[];
   assistant: { name: string; initial: string; tint: string; color: string };
+  /** Абзац выделения: искра, «+» и комментарий открываются под ним. */
+  menuAnchor: HTMLElement | null;
   /** Пока открыто окно ссылки или список источников, панель не прячется. */
   onPopupChange: (open: boolean) => void;
   onAction: (action: InlineAction) => void;
@@ -155,9 +177,18 @@ export function FormatToolbar({
         >
           <QuickActionsIcon className="size-[18px]" />
         </ToolbarButton>
-        <QuickActionsMenu assistant={assistant} onAction={onAction} />
+        <QuickActionsMenu
+          assistant={assistant}
+          onAction={onAction}
+          anchor={menuAnchor}
+        />
       </Menu>
-      <CommentButton onOpenChange={onPopupChange} />
+      <CommentButton
+        editor={editor}
+        assistantName={assistant.name}
+        anchor={menuAnchor}
+        onOpenChange={onPopupChange}
+      />
       <ToolbarSeparator />
       <Menu onOpenChange={onPopupChange}>
         <ToolbarButton
@@ -167,7 +198,7 @@ export function FormatToolbar({
         >
           <PlusIcon />
         </ToolbarButton>
-        <InsertMenu editor={editor} />
+        <InsertMenu editor={editor} anchor={menuAnchor} />
       </Menu>
       <StyleMenu
         editor={editor}
@@ -272,7 +303,7 @@ function ListMenu({
         pressed={pressed}
         className="w-auto gap-0.5 px-1.5"
       >
-        <List className="size-4" />
+        <ListIcon />
         <ChevronDown className="size-2.5 stroke-[2.6]" />
       </ToolbarButton>
       <MenuContent side="top" aria-label="Список" className="w-56">
@@ -312,6 +343,44 @@ function PlusIcon() {
   );
 }
 
+function ListIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+    </svg>
+  );
+}
+
 function CommentIcon() {
   return (
     <svg
@@ -330,20 +399,47 @@ function CommentIcon() {
   );
 }
 
-/** Заметка к выделению. @-меню чата здесь не открывается. */
+/** Заметка к выделению: поле на абзаце, без запроса к модели. */
 function CommentButton({
+  editor,
+  assistantName,
+  anchor,
   onOpenChange,
 }: {
+  editor: Editor;
+  assistantName: string;
+  anchor: HTMLElement | null;
   onOpenChange: (open: boolean) => void;
 }) {
   const showToast = useDocumentStore((state) => state.showToast);
   const [text, setText] = useState("");
+  const [mention, setMention] = useState(true);
   const [open, setOpen] = useState(false);
+  const range = useRef<{ from: number; to: number } | null>(null);
+  const sendTip = mention
+    ? "Отправить агенту · Enter"
+    : "Сохранить заметку · Enter";
 
   function changeOpen(next: boolean) {
+    if (next) {
+      const { from, to } = editor.state.selection;
+      range.current = from === to ? null : { from, to };
+    }
     setOpen(next);
     onOpenChange(next);
-    if (!next) setText("");
+    if (!next) {
+      setText("");
+      setMention(true);
+    }
+  }
+
+  function send() {
+    const trimmed = text.trim();
+    if (!trimmed && !mention) return;
+    const saved = range.current;
+    if (saved) editor.commands.addFragmentNote(saved);
+    if (!mention) showToast("Заметка добавлена · агенту не отправлена");
+    changeOpen(false);
   }
 
   return (
@@ -355,34 +451,85 @@ function CommentButton({
       >
         <CommentIcon />
       </ToolbarButton>
-      <PopoverContent side="bottom" sideOffset={2} className="w-[400px] p-2">
+      <PopoverContent
+        anchor={anchor}
+        side="bottom"
+        align="start"
+        alignOffset={-4}
+        sideOffset={-4}
+        className="w-[400px] p-0 text-body leading-[1.45] shadow-popover"
+      >
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (!text.trim()) return;
-            showToast("Заметка добавлена · агенту не отправлена");
-            changeOpen(false);
+            send();
           }}
-          className="flex items-end gap-2"
         >
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">Комментарий к фрагменту</span>
-            <textarea
-              autoFocus
-              rows={2}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Комментарий. @агент — задание агенту"
-              className="w-full resize-none bg-transparent text-body leading-[1.45] outline-none placeholder:text-subtle-foreground"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={!text.trim()}
-            className="h-7 cursor-pointer rounded-lg bg-foreground px-2.5 text-label font-medium text-background hover:bg-foreground/85 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Отправить
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5 px-3.5 pt-3 pb-1">
+            {mention && (
+              <span className="inline-flex h-6 items-center rounded-md bg-accent-tint px-2 text-body font-medium whitespace-nowrap text-link">
+                @{assistantName}
+              </span>
+            )}
+            <label className="min-w-[120px] flex-1">
+              <span className="sr-only">Текст комментария</span>
+              <input
+                autoFocus
+                value={text}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (!mention && value.startsWith("@")) {
+                    setMention(true);
+                    setText(value.slice(1));
+                    return;
+                  }
+                  setText(value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Backspace" && !text && mention) {
+                    event.preventDefault();
+                    setMention(false);
+                  }
+                }}
+                placeholder={
+                  mention
+                    ? "Что сделать с фрагментом?"
+                    : "Заметка к фрагменту · @ — позвать агента"
+                }
+                className="h-[26px] w-full bg-transparent p-0 text-body text-foreground outline-none placeholder:text-subtle-foreground"
+              />
+            </label>
+          </div>
+          <div className="flex items-center gap-2 pt-1.5 pr-2 pb-2 pl-3.5">
+            <span className="flex-1" />
+            <Tooltip>
+              <TooltipTrigger
+                type="submit"
+                aria-label={sendTip}
+                className={cn(
+                  "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 text-background",
+                  mention ? "bg-foreground" : "bg-muted-foreground"
+                )}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.95"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end">
+                {sendTip}
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </form>
       </PopoverContent>
     </Popover>
@@ -465,7 +612,7 @@ function LinkButton({
         label="Ссылка · Ctrl+K"
         pressed={pressed}
       >
-        <Link2 className="size-4" />
+        <LinkIcon />
       </ToolbarButton>
       <PopoverContent side="top" className="w-72 p-2">
         <form
@@ -515,7 +662,7 @@ function CitationButton({
     <Menu onOpenChange={onOpenChange}>
       <ToolbarButton
         render={<MenuTrigger />}
-        label="Ссылка на источник"
+        label="Ссылка на источник папки"
         disabled={citations.length === 0}
         className="font-sans text-label font-semibold disabled:cursor-not-allowed disabled:opacity-50"
       >

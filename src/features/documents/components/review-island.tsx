@@ -25,7 +25,10 @@ import {
   agentReviewKey,
   reviewFileMeta,
 } from "@/features/documents/editor/agent-review";
-import { useAgentReviewActions } from "@/features/documents/editor/use-agent-review";
+import {
+  REVIEW_TOAST_MS,
+  useAgentReviewActions,
+} from "@/features/documents/editor/use-agent-review";
 import type { OtherReviewFile } from "@/features/documents/model";
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
 import { formatCount } from "@/lib/plural";
@@ -54,8 +57,6 @@ export function ReviewIsland({
         ids: agentChangeIds(current.state.doc),
         currentId: state?.currentId ?? null,
         clean: state?.clean ?? false,
-        // Пока правки ещё не вставлены в документ, «Файл проверен» не показываем.
-        decided: Object.keys(state?.decisions ?? {}).length,
       };
     },
   });
@@ -75,7 +76,8 @@ export function ReviewIsland({
 
   function openOther(file: OtherReviewFile) {
     showToast(
-      `Откроются «${file.name}»: ${formatCount(file.pending, EDIT_FORMS)}, тот же островок`
+      `Откроются «${file.name}»: ${formatCount(file.pending, EDIT_FORMS)}, тот же островок`,
+      { ms: REVIEW_TOAST_MS }
     );
   }
 
@@ -124,7 +126,11 @@ export function ReviewIsland({
             </span>
           </MenuItem>
           {otherFiles.map((file) => (
-            <MenuItem key={file.name} onClick={() => openOther(file)}>
+            <MenuItem
+              key={file.name}
+              className="data-highlighted:bg-chrome"
+              onClick={() => openOther(file)}
+            >
               <FoldedDocumentIcon className="size-4 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{file.name}</span>
               {file.pending > 0 && (
@@ -140,9 +146,7 @@ export function ReviewIsland({
           ))}
         </MenuContent>
       </Menu>
-      {(review.ids.length > 0 || review.decided > 0) && (
-        <span aria-hidden className="mx-0.5 h-[18px] w-px bg-hover" />
-      )}
+      <span aria-hidden className="mx-0.5 h-[18px] w-px bg-hover" />
       {review.ids.length > 0 ? (
         <>
           <IconButton
@@ -197,7 +201,7 @@ export function ReviewIsland({
             Принять все
           </button>
         </>
-      ) : review.decided > 0 ? (
+      ) : (
         <>
           <span className="inline-flex items-center gap-1.5 px-2 text-success">
             <Check aria-hidden className="size-3.5 stroke-[2.25]" />
@@ -215,7 +219,7 @@ export function ReviewIsland({
             <ChevronRight aria-hidden className="size-3 stroke-[2.6]" />
           </button>
         </>
-      ) : null}
+      )}
     </Island>
   );
 }

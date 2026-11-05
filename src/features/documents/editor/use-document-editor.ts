@@ -21,6 +21,7 @@ import {
   TableEditorBridge,
   TableTitle,
 } from "@/features/documents/editor/document-table";
+import { FragmentNoteMark } from "@/features/documents/editor/fragment-note";
 import { HeadingMarker } from "@/features/documents/editor/heading-marker";
 import { InlineEdit } from "@/features/documents/editor/inline-edit";
 import { SourceNote } from "@/features/documents/editor/source-note";
@@ -90,6 +91,7 @@ export function useDocumentEditor({
     Markdown,
     Citation.configure({ sources: text.citations }),
     HeadingMarker,
+    FragmentNoteMark,
     Completion.configure({ text: text.completion }),
     InlineEdit,
     AgentChange.configure({ changes: text.agentChanges ?? [] }),

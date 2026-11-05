@@ -109,7 +109,7 @@ export function reviewFileMeta(pending: number): string {
 
 /** Подсказка янтарной точки: сколько правок этого файла ещё ждут решения. */
 export function editsWaitingLabel(count: number): string {
-  return `${count} ${pluralize(count, ["правка ждёт", "правки ждут", "правок ждут"])}`;
+  return `${count} ${pluralize(count, ["правка ждёт", "правки ждут", "правок ждут"])} решения`;
 }
 
 /**
@@ -144,22 +144,18 @@ export function nextReviewCursor(
 }
 
 /**
- * Островок правок закрывается, когда в этом файле не осталось пометок
- * и либо вердиктов не было (пометки не сняты решением), либо другие
- * файлы тоже без правок. Клик «Следующий файл» сам по себе не закрывает.
+ * Островок папки появляется, только когда правок не осталось ни в этом
+ * файле, ни в остальных. Пустая очередь этого файла не закрывает пульт,
+ * пока другой файл ещё ждёт. «Следующий файл» сам по себе не закрывает.
  */
 export function shouldCloseReview({
   pendingHere,
-  decided,
   othersPending,
 }: {
   pendingHere: number;
-  decided: number;
   othersPending: boolean;
 }): boolean {
-  if (pendingHere > 0) return false;
-  if (decided === 0) return true;
-  return !othersPending;
+  return pendingHere === 0 && !othersPending;
 }
 
 /** Сдвиг диапазона вердикта вслед за правками вокруг него, без чужого текста. */

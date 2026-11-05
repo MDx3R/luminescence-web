@@ -46,7 +46,7 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
       <span className="agent-change-bar">
         <span className="flex gap-0.5 rounded-full border border-border-strong bg-surface p-1 shadow-popover">
           <IconButton
-            label="Принять правку"
+            label="Принять"
             tooltipSide="top"
             size="md"
             className="rounded-full text-success hover:bg-hover hover:text-success"
@@ -59,7 +59,7 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
             <Check className="stroke-[1.95]" />
           </IconButton>
           <IconButton
-            label="Отклонить правку"
+            label="Отклонить"
             tooltipSide="top"
             size="md"
             className="rounded-full text-danger-foreground hover:bg-hover hover:text-danger-foreground"

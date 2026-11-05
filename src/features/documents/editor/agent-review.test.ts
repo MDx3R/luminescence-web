@@ -72,10 +72,10 @@ describe("agent review messages", () => {
   });
 
   it("names how many edits are still waiting", () => {
-    expect(editsWaitingLabel(1)).toBe("1 правка ждёт");
-    expect(editsWaitingLabel(2)).toBe("2 правки ждут");
-    expect(editsWaitingLabel(5)).toBe("5 правок ждут");
-    expect(editsWaitingLabel(21)).toBe("21 правка ждёт");
+    expect(editsWaitingLabel(1)).toBe("1 правка ждёт решения");
+    expect(editsWaitingLabel(2)).toBe("2 правки ждут решения");
+    expect(editsWaitingLabel(5)).toBe("5 правок ждут решения");
+    expect(editsWaitingLabel(21)).toBe("21 правка ждёт решения");
   });
 });
 
@@ -110,21 +110,21 @@ describe("agent review cursor", () => {
 
 describe("agent review session", () => {
   it("does not leave while this file or another file still has edits", () => {
-    expect(
-      shouldCloseReview({ pendingHere: 2, decided: 1, othersPending: true })
-    ).toBe(false);
-    expect(
-      shouldCloseReview({ pendingHere: 0, decided: 3, othersPending: true })
-    ).toBe(false);
+    expect(shouldCloseReview({ pendingHere: 2, othersPending: true })).toBe(
+      false
+    );
+    expect(shouldCloseReview({ pendingHere: 0, othersPending: true })).toBe(
+      false
+    );
+    expect(shouldCloseReview({ pendingHere: 1, othersPending: false })).toBe(
+      false
+    );
   });
 
-  it("leaves when every file is resolved, and when marks vanished without a verdict", () => {
-    expect(
-      shouldCloseReview({ pendingHere: 0, decided: 3, othersPending: false })
-    ).toBe(true);
-    expect(
-      shouldCloseReview({ pendingHere: 0, decided: 0, othersPending: true })
-    ).toBe(true);
+  it("leaves only when every file is resolved", () => {
+    expect(shouldCloseReview({ pendingHere: 0, othersPending: false })).toBe(
+      true
+    );
   });
 });
 

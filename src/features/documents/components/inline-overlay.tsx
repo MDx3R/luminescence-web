@@ -47,11 +47,16 @@ type Proposal =
   | { kind: "action"; action: InlineAction; attempt: number }
   | { kind: "custom"; request: string };
 
-type Anchor = { toolbarTop: number; panelTop: number; left: number };
+type Anchor = {
+  toolbarTop: number;
+  panelTop: number;
+  left: number;
+  block: HTMLElement;
+};
 
-/** Панель оформления стоит над строкой выделения с этим зазором. */
-const TOOLBAR_OFFSET = 40;
-/** ИИ-панель чуть заходит на нижний край абзаца, как в макете. */
+/** Островок стоит на 50px выше абзаца, как в макете. */
+const TOOLBAR_OFFSET = 50;
+/** ИИ-панель и комментарий заходят на нижний край абзаца на 4px. */
 const PANEL_OVERLAP = 4;
 
 function useInlineState(editor: Editor) {
@@ -95,10 +100,10 @@ function useAnchor(
       if (!(block instanceof HTMLElement)) return;
       const blockBox = block.getBoundingClientRect();
       setAnchor({
-        toolbarTop:
-          editor.view.coordsAtPos(from).top - box.top - TOOLBAR_OFFSET,
+        toolbarTop: blockBox.top - box.top - TOOLBAR_OFFSET,
         panelTop: blockBox.bottom - box.top - PANEL_OVERLAP,
         left: blockBox.left - box.left,
+        block,
       });
     }
     measure();
@@ -213,12 +218,13 @@ export function InlineOverlay({
           editor={editor}
           citations={text.citations}
           assistant={config.assistant}
+          menuAnchor={anchor.block}
           onPopupChange={setPopupOpen}
           onAction={(action) => {
             if (!editor.commands.openInlineEdit()) return;
             propose({ kind: "action", action, attempt: 0 });
           }}
-          style={{ top: anchor.toolbarTop, left: anchor.left }}
+          style={{ top: anchor.toolbarTop, left: anchor.left - 4 }}
         />
       )}
       {stage === "ask" && (

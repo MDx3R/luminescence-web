@@ -192,7 +192,7 @@ function IslandToast() {
   return (
     <div
       role="status"
-      className="absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-foreground px-2.5 py-[7px] text-label whitespace-nowrap text-background shadow-dark"
+      className="absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-label whitespace-nowrap text-background shadow-dark"
     >
       <Check aria-hidden className="size-3.5 stroke-[2.2] text-toast-check" />
       {toast.text}

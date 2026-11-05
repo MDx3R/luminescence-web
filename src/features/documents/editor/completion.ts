@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
-import type { EditorView } from "@tiptap/pm/view";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 type CompletionState = { enabled: boolean; accepted: boolean };
 
@@ -34,57 +34,18 @@ function suggestionVisible(state: EditorState, text: string | undefined) {
   );
 }
 
-/**
- * Подсказка висит поверх каретки и не входит в поток текста:
- * ширина редактора, отступы и полоса прокрутки от неё не меняются.
- */
-function suggestionView(editorView: EditorView, text: string | undefined) {
-  let ghost: HTMLSpanElement | null = null;
-  let current = editorView;
-
-  function hide() {
-    ghost?.remove();
-    ghost = null;
-  }
-
-  function place() {
-    const hidden = current.dom.offsetParent === null;
-    if (!text || hidden || !suggestionVisible(current.state, text)) {
-      hide();
-      return;
-    }
-    if (!ghost) {
-      ghost = document.createElement("span");
-      ghost.className = "completion";
-      ghost.setAttribute("aria-hidden", "true");
-      const caret = document.createElement("span");
-      caret.className = "caret-thin";
-      const hint = document.createElement("kbd");
-      hint.textContent = "Tab";
-      ghost.append(caret, document.createTextNode(text), hint);
-      current.dom.append(ghost);
-    }
-    const coords = current.coordsAtPos(current.state.selection.head);
-    ghost.style.left = `${coords.left}px`;
-    ghost.style.top = `${coords.top}px`;
-    ghost.style.lineHeight = `${coords.bottom - coords.top}px`;
-  }
-
-  window.addEventListener("scroll", place, true);
-  window.addEventListener("resize", place);
-  place();
-
-  return {
-    update(view: EditorView) {
-      current = view;
-      place();
-    },
-    destroy() {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-      hide();
-    },
-  };
+/** Серое продолжение внутри абзаца: переносится вместе со строкой. */
+function completionWidget(text: string): HTMLSpanElement {
+  const ghost = document.createElement("span");
+  ghost.className = "completion";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.contentEditable = "false";
+  const caret = document.createElement("span");
+  caret.className = "caret-thin";
+  const hint = document.createElement("kbd");
+  hint.textContent = "Tab";
+  ghost.append(caret, document.createTextNode(text), hint);
+  return ghost;
 }
 
 /**
@@ -139,7 +100,22 @@ export const Completion = Extension.create<{ text: string | undefined }>({
             return patch ? { ...value, ...patch } : value;
           },
         },
-        view: (editorView) => suggestionView(editorView, text),
+        props: {
+          decorations(state) {
+            if (!text || !suggestionVisible(state, text)) return null;
+            return DecorationSet.create(state.doc, [
+              Decoration.widget(
+                state.selection.head,
+                () => completionWidget(text),
+                {
+                  side: 1,
+                  ignoreSelection: true,
+                  key: "completion",
+                }
+              ),
+            ]);
+          },
+        },
       }),
     ];
   },

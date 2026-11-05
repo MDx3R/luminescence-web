@@ -32,14 +32,14 @@ export const HeadingMarker = Extension.create({
                     const button = document.createElement("button");
                     button.type = "button";
                     button.className = here
-                      ? "heading-level is-current"
-                      : "heading-level";
+                      ? "heading-level is-current tip"
+                      : "heading-level tip";
                     button.textContent = `H${level}`;
                     button.setAttribute(
                       "aria-label",
                       `Уровень заголовка: ${level}`
                     );
-                    button.title = `Заголовок ${level} · сменить уровень`;
+                    button.dataset.tip = `Заголовок ${level} · сменить уровень`;
                     button.addEventListener("mousedown", (event) => {
                       event.preventDefault();
                       const at = getPos();

@@ -13,7 +13,7 @@ import {
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
 
 /** Сколько уведомление о правке держится: в макете дольше обычного тоста. */
-const REVIEW_TOAST_MS = 6000;
+export const REVIEW_TOAST_MS = 6000;
 
 function messageAfter(editor: Editor, verdict: ReviewVerdict): string {
   if (agentChangeIds(editor.state.doc).length) {

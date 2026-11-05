@@ -3,8 +3,7 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Check } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FoldedDocumentIcon } from "@/components/icons";
 import { RemovedScreen } from "@/components/removed-screen";
@@ -25,7 +24,6 @@ import { SideChatPanel } from "@/features/documents/components/side-chat/side-ch
 import { useInlineConfig } from "@/features/documents/components/side-chat/use-side-chat";
 import {
   agentChangeIds,
-  agentReviewKey,
   editsWaitingLabel,
   shouldCloseReview,
 } from "@/features/documents/editor/agent-review";
@@ -92,8 +90,10 @@ function FolderDocumentLayout({
   documentPath: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const otherFiles = text.otherReviewFiles ?? [];
   const [reviewOpen, setReviewOpen] = useState(
-    (text.agentChanges?.length ?? 0) > 0
+    (text.agentChanges?.length ?? 0) > 0 ||
+      otherFiles.some((file) => file.pending > 0)
   );
   const autocomplete = useDocumentStore((state) => state.autocomplete);
   const config = useFolderChatConfig(folder);
@@ -109,8 +109,6 @@ function FolderDocumentLayout({
     autocomplete,
     onEdit: () => undefined,
   });
-  const otherFiles = text.otherReviewFiles ?? [];
-
   return (
     <DocumentLayout panel={<SideChatPanel label="Чат папки" config={config} />}>
       <main
@@ -134,21 +132,18 @@ function FolderDocumentLayout({
           inline={inline}
           scrollRef={scrollRef}
         />
+        {editor && (
+          <ReviewGate
+            editor={editor}
+            otherFiles={otherFiles}
+            onOpen={setReviewOpen}
+          />
+        )}
         {editor && reviewOpen ? (
-          <ReviewSession
+          <ReviewIsland
             editor={editor}
             fileName={fileName}
             otherFiles={otherFiles}
-            onClose={setReviewOpen}
-            folder={
-              <FolderIsland
-                folderId={folder.id}
-                folderName={folder.name}
-                folderDocumentCount={listFolderDocuments(folder).length}
-                documentPath={documentPath}
-                fileName={fileName}
-              />
-            }
           />
         ) : (
           <FolderIsland
@@ -201,8 +196,13 @@ function WaitingDot({ count }: { count: number }) {
         render={<span />}
         tabIndex={0}
         aria-label={label}
-        className="ml-1.5 inline-flex size-1.5 shrink-0 rounded-full bg-warning"
-      />
+        className="ml-0.5 inline-flex size-[22px] shrink-0 items-center justify-center"
+      >
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full bg-warning"
+        />
+      </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
@@ -217,7 +217,19 @@ function SavedCheck() {
         aria-label="Сохранено"
         className="ml-1.5 inline-flex shrink-0 text-success"
       >
-        <Check aria-hidden className="size-4" />
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="m5 12 4.5 4.5L19 7" />
+        </svg>
       </TooltipTrigger>
       <TooltipContent>Сохранено</TooltipContent>
     </Tooltip>
@@ -225,51 +237,30 @@ function SavedCheck() {
 }
 
 /**
- * Островок правок держится, пока в этом файле есть пометки или вердикты,
- * а в других файлах ещё ждут правки. Пустой пульт без вердиктов не остаётся.
+ * Пульт правок остаётся, пока не решены и этот файл, и остальные.
+ * «Отменить» возвращает правку и снова показывает пульт.
  */
-function ReviewSession({
+function ReviewGate({
   editor,
-  fileName,
   otherFiles,
-  onClose,
-  folder,
+  onOpen,
 }: {
   editor: Editor;
-  fileName: string;
   otherFiles: FolderDocumentText["otherReviewFiles"];
-  onClose: (open: boolean) => void;
-  folder: ReactNode;
+  onOpen: (open: boolean) => void;
 }) {
-  const stats = useEditorState({
+  const pending = useEditorState({
     editor,
-    selector: ({ editor: current }) => {
-      const state = agentReviewKey.getState(current.state);
-      return {
-        pending: agentChangeIds(current.state.doc).length,
-        decided: Object.keys(state?.decisions ?? {}).length,
-      };
-    },
+    selector: ({ editor: current }) => agentChangeIds(current.state.doc).length,
   });
   const othersPending = (otherFiles ?? []).some((file) => file.pending > 0);
-  const close = shouldCloseReview({
-    pendingHere: stats.pending,
-    decided: stats.decided,
-    othersPending,
-  });
+  const close = shouldCloseReview({ pendingHere: pending, othersPending });
 
   useEffect(() => {
-    if (close) onClose(false);
-  }, [close, onClose]);
+    onOpen(!close);
+  }, [close, onOpen]);
 
-  if (close) return folder;
-  return (
-    <ReviewIsland
-      editor={editor}
-      fileName={fileName}
-      otherFiles={otherFiles ?? []}
-    />
-  );
+  return null;
 }
 
 /** Путь внутри папки, имя документа выделено. */

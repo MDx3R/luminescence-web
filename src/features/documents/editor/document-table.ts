@@ -8,7 +8,6 @@ import {
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 
 const editors = new WeakMap<EditorView, Editor>();
@@ -81,28 +80,6 @@ export const TableEditorBridge = Extension.create({
               editors.delete(view);
             },
           };
-        },
-        props: {
-          decorations(state) {
-            if ("$anchorCell" in state.selection) return null;
-            const { $from } = state.selection;
-            for (let depth = $from.depth; depth > 0; depth -= 1) {
-              const node = $from.node(depth);
-              if (
-                node.type.name !== "tableCell" &&
-                node.type.name !== "tableHeader"
-              ) {
-                continue;
-              }
-              const from = $from.before(depth);
-              return DecorationSet.create(state.doc, [
-                Decoration.node(from, from + node.nodeSize, {
-                  class: "is-active-cell",
-                }),
-              ]);
-            }
-            return null;
-          },
         },
       }),
     ];

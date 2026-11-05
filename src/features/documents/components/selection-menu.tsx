@@ -87,14 +87,20 @@ function ActionGlyph({ id }: { id: InlineActionId }) {
 export function QuickActionsMenu({
   assistant,
   onAction,
+  anchor,
 }: {
   assistant: { name: string; initial: string; tint: string; color: string };
   onAction: (action: InlineAction) => void;
+  /** Абзац выделения: меню открывается под ним, а не под кнопкой. */
+  anchor: HTMLElement | null;
 }) {
   return (
     <MenuContent
+      anchor={anchor}
       side="bottom"
-      sideOffset={2}
+      align="start"
+      alignOffset={-4}
+      sideOffset={-2}
       aria-label="Быстрые действия ИИ"
       className="w-[260px]"
     >
@@ -234,11 +240,20 @@ function insertAfterBlock(
 }
 
 /** Меню «+»: таблица и остальные блоки макета. */
-export function InsertMenu({ editor }: { editor: Editor }) {
+export function InsertMenu({
+  editor,
+  anchor,
+}: {
+  editor: Editor;
+  anchor: HTMLElement | null;
+}) {
   return (
     <MenuContent
+      anchor={anchor}
       side="bottom"
-      sideOffset={2}
+      align="start"
+      alignOffset={70}
+      sideOffset={-2}
       aria-label="Вставить блок"
       className="w-[260px]"
     >
