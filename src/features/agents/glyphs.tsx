@@ -17,6 +17,11 @@ const GLYPH_PATHS: Record<AgentGlyph, string> = {
   bulb: "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z",
   sparkle:
     "M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z M18.5 16v4 M16.5 18h4",
+  code: "M8 8l-4 4 4 4 M16 8l4 4-4 4 M13.5 5l-3 14",
+  law: "M12 4v16 M8 20h8 M5 8h14 M5 8l-2.5 6a2.5 2.5 0 0 0 5 0z M19 8l-2.5 6a2.5 2.5 0 0 0 5 0z",
+  star: "M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z",
+  rocket:
+    "M14.5 4.5c2.5-1 5-1 5-1s0 2.5-1 5L13 14l-3-3z M10 11l-3.5.5L4 14l3.5.5 M13 14l-.5 3.5L10 20l-.5-3.5 M15.5 8.5h.01",
 };
 
 export function GlyphIcon({
@@ -79,6 +84,6 @@ export function AgentMark({
   );
 }
 
-export const GLYPH_OPTIONS = (Object.keys(AGENT_GLYPHS) as AgentGlyph[]).map(
-  (glyph) => ({ glyph, label: AGENT_GLYPHS[glyph] })
-);
+export const GLYPH_OPTIONS = (
+  Object.keys(AGENT_GLYPHS) as (keyof typeof AGENT_GLYPHS)[]
+).map((glyph) => ({ glyph, label: AGENT_GLYPHS[glyph] }));

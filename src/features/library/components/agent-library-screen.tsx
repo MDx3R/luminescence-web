@@ -3,21 +3,18 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  ArrowUpRight,
-  BadgeCheck,
   Bookmark,
   Check,
   ChevronDown,
+  ChevronRight,
   Copy,
   FileText,
   Link2,
-  MessageCircle,
   Plus,
   Scale,
   Search,
-  Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { AgentsIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -166,125 +163,127 @@ export function AgentLibraryScreen() {
     LIBRARY_SORTS.find((item) => item.value === sort)?.label ?? "Популярные";
 
   return (
-    <main className="h-full overflow-y-auto bg-background px-12 pt-9 pb-10">
-      <header className="flex items-center gap-3">
-        <h1 className="text-[22px] leading-8 font-semibold">
-          Библиотека агентов
-        </h1>
-        <div className="flex-1" />
-        <Button
-          variant="primary"
-          className="h-[30px] rounded-lg px-3"
-          onClick={() => openCreate({ scope: "mine" })}
-        >
-          <Plus className="size-3.5" />
-          Новый агент
-        </Button>
-      </header>
-      <div className="mt-5 flex items-center gap-3">
-        <label className="flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border border-input bg-surface px-3">
-          <Search className="size-4 text-subtle-foreground" />
-          <input
-            aria-label="Поиск в библиотеке"
-            value={query}
-            placeholder="Название, задача или автор"
-            onChange={(event) => setQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-subtle-foreground"
-          />
-        </label>
-        <div
-          role="tablist"
-          aria-label="Раздел библиотеки"
-          className="flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg bg-separator p-0.5"
-        >
-          {SECTIONS.map((item) => (
-            <SectionTab
-              key={item.value}
-              label={item.label}
-              count={cardsInSection(LIBRARY_CARDS, item.value).length}
-              selected={section === item.value}
-              onClick={() => {
-                setSection(item.value);
-                setCategory(null);
-                setMoreOpen(false);
-              }}
+    <main className="h-full overflow-y-auto bg-background px-12 pt-9 pb-16">
+      <div className="mx-auto w-full max-w-[1120px]">
+        <header className="flex items-center gap-3">
+          <h1 className="text-[22px] leading-8 font-semibold">
+            Библиотека агентов
+          </h1>
+          <div className="flex-1" />
+          <Button
+            variant="primary"
+            className="h-[30px] rounded-lg px-3"
+            onClick={() => openCreate({ scope: "mine" })}
+          >
+            <Plus className="size-3.5" />
+            Новый агент
+          </Button>
+        </header>
+        <div className="mt-5 flex items-center gap-3">
+          <label className="flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border border-input bg-surface px-3">
+            <Search className="size-4 text-subtle-foreground" />
+            <input
+              aria-label="Поиск в библиотеке"
+              value={query}
+              placeholder="Название, задача или автор"
+              onChange={(event) => setQuery(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-subtle-foreground"
             />
-          ))}
-        </div>
-        <div className="flex-1" />
-        <Menu>
-          <MenuTrigger className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg px-2 text-ui">
-            {sortLabel}
-            <ChevronDown className="size-3.5 text-subtle-foreground" />
-          </MenuTrigger>
-          <MenuContent aria-label="Сортировка">
-            {LIBRARY_SORTS.map((item) => (
-              <MenuItem key={item.value} onClick={() => setSort(item.value)}>
-                {item.label}
-              </MenuItem>
-            ))}
-          </MenuContent>
-        </Menu>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Chip
-          label={`Все ${pool.length}`}
-          selected={category === null}
-          onClick={() => setCategory(null)}
-        />
-        {visibleCounts.map((item) => (
-          <Chip
-            key={item.category}
-            label={`${item.category} ${item.count}`}
-            selected={category === item.category}
-            onClick={() => setCategory(item.category)}
-          />
-        ))}
-        {hidden > 0 && (
-          <div className="relative" ref={moreRef}>
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              onClick={() => {
-                setMoreOpen((open) => !open);
-                setCategoryQuery("");
-              }}
-              className={cn(
-                "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-3 text-ui",
-                hiddenActive
-                  ? "bg-foreground text-background"
-                  : "bg-separator text-muted-foreground hover:bg-hover"
-              )}
-            >
-              Ещё {hidden}
-              <ChevronDown className="size-3.5" />
-            </button>
-            {moreOpen && (
-              <CategoryMenu
-                cards={pool}
-                query={categoryQuery}
-                selected={category}
-                onQuery={setCategoryQuery}
-                onPick={(value) => {
-                  setCategory(value);
+          </label>
+          <div
+            role="tablist"
+            aria-label="Раздел библиотеки"
+            className="flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg bg-separator p-0.5"
+          >
+            {SECTIONS.map((item) => (
+              <SectionTab
+                key={item.value}
+                label={item.label}
+                count={cardsInSection(LIBRARY_CARDS, item.value).length}
+                selected={section === item.value}
+                onClick={() => {
+                  setSection(item.value);
+                  setCategory(null);
                   setMoreOpen(false);
                 }}
               />
-            )}
+            ))}
           </div>
-        )}
-      </div>
-      <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
-        {cards.map((card) => (
-          <li key={card.id}>
-            <CardButton
-              card={card}
-              place={places[card.id] ?? null}
-              onOpen={() => setOpenedId(card.id)}
+          <div className="flex-1" />
+          <Menu>
+            <MenuTrigger className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg px-2 text-ui">
+              {sortLabel}
+              <ChevronDown className="size-3.5 text-subtle-foreground" />
+            </MenuTrigger>
+            <MenuContent aria-label="Сортировка">
+              {LIBRARY_SORTS.map((item) => (
+                <MenuItem key={item.value} onClick={() => setSort(item.value)}>
+                  {item.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Chip
+            label={`Все ${pool.length}`}
+            selected={category === null}
+            onClick={() => setCategory(null)}
+          />
+          {visibleCounts.map((item) => (
+            <Chip
+              key={item.category}
+              label={`${item.category} ${item.count}`}
+              selected={category === item.category}
+              onClick={() => setCategory(item.category)}
             />
-          </li>
-        ))}
-      </ul>
+          ))}
+          {hidden > 0 && (
+            <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                onClick={() => {
+                  setMoreOpen((open) => !open);
+                  setCategoryQuery("");
+                }}
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-3 text-ui",
+                  hiddenActive
+                    ? "bg-foreground text-background"
+                    : "bg-separator text-muted-foreground hover:bg-hover"
+                )}
+              >
+                Ещё {hidden}
+                <ChevronDown className="size-3.5" />
+              </button>
+              {moreOpen && (
+                <CategoryMenu
+                  cards={pool}
+                  query={categoryQuery}
+                  selected={category}
+                  onQuery={setCategoryQuery}
+                  onPick={(value) => {
+                    setCategory(value);
+                    setMoreOpen(false);
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        <ul className="mt-6 grid grid-cols-3 gap-4">
+          {cards.map((card) => (
+            <li key={card.id}>
+              <CardButton
+                card={card}
+                place={places[card.id] ?? null}
+                onOpen={() => setOpenedId(card.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
     </main>
   );
 }
@@ -414,15 +413,127 @@ function CategoryMenu({
   );
 }
 
-function HaveBadge({ label, tip }: { label: string; tip?: string }) {
+function HaveBadge({
+  label,
+  tip,
+  icon,
+}: {
+  label: string;
+  tip?: string;
+  icon: "check" | "globe";
+}) {
   return (
     <span
       title={tip}
       className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-[#e7f6ec] px-[7px] text-[11px] text-[#15803d]"
     >
-      <Check className="size-2.5 stroke-[3]" />
+      {icon === "globe" ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-2.5"
+          aria-hidden
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.5 12h17" />
+          <path d="M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z" />
+        </svg>
+      ) : (
+        <Check className="size-2.5 stroke-[3]" />
+      )}
       {label}
     </span>
+  );
+}
+
+function OfficialMark() {
+  return (
+    <span
+      title="Шаблон Luminescence"
+      className="inline-flex size-3.5 items-center justify-center rounded-full bg-[#5B5BD6] text-white"
+    >
+      <Check className="size-2.5 stroke-[3]" aria-hidden />
+    </span>
+  );
+}
+
+function AutoSpark({ size }: { size: number }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <radialGradient id={id}>
+          <stop offset="0" stopColor="#8F8FEA" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="11" fill={`url(#${id})`} />
+      <path
+        d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11.0 9.6 14.2 2.7Z"
+        fill="#5B5BD6"
+        stroke="#5B5BD6"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12.3" cy="11.8" r="3.2" fill="#5B5BD6" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-3"
+      aria-hidden
+    >
+      <path d="M14.5 5.5a4.5 4.5 0 0 0 4.9 6l-7.9 7.9a2.1 2.1 0 0 1-3-3l7.9-7.9a4.5 4.5 0 0 0-1.9-3z" />
+    </svg>
+  );
+}
+
+function TryChatIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.95"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20 14.5a3 3 0 0 1-3 3H9.3l-4.5 3.2a.5.5 0 0 1-.8-.4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z" />
+      <path d="M12 7.8v6.4M8.8 11h6.4" />
+    </svg>
+  );
+}
+
+function UpdateArrow() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#4A4ACF"
+      strokeWidth="1.95"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+      <path d="M20 4.5v4h-4" />
+    </svg>
   );
 }
 
@@ -436,20 +547,25 @@ function CardButton({
   onOpen: () => void;
 }) {
   const palette = hueOf(card.hue);
-  const tip = place?.kind === "folder" ? `В папке «${place.name}»` : undefined;
+  const tip =
+    place?.kind === "folder"
+      ? `В папке «${place.name}»`
+      : place?.kind === "mine"
+        ? "В Моих агентах"
+        : undefined;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-surface p-4 text-left hover:border-border-hover"
+      className="group relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-surface p-4 text-left hover:border-border-hover"
     >
       <span className="flex items-start gap-2.5">
         <span
           aria-hidden
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px]"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[11px]"
           style={{ backgroundColor: palette.tint, color: palette.color }}
         >
-          <GlyphIcon glyph={card.glyph} size={18} />
+          <GlyphIcon glyph={card.glyph} size={22} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-semibold">
@@ -457,47 +573,48 @@ function CardButton({
           </span>
           <span className="flex items-center gap-1 text-caption text-subtle-foreground">
             {card.author}
-            <BadgeCheck className="size-3.5 text-accent" aria-hidden />
+            {card.author === "Luminescence" && <OfficialMark />}
           </span>
         </span>
         {card.yours ? (
-          <HaveBadge label="ваш" tip={tip} />
+          <HaveBadge label="ваш" icon="globe" />
         ) : place ? (
-          <HaveBadge label="у вас" tip={tip} />
+          <HaveBadge label="у вас" icon="check" tip={tip} />
         ) : null}
       </span>
       <span className="line-clamp-2 text-[13px] leading-5 text-body-foreground">
         {card.role}
       </span>
       <span className="mt-auto flex items-center gap-2 text-caption text-subtle-foreground">
-        <Sparkles className="size-3.5 text-accent" />
-        <span
-          className={
-            card.model === "Auto" ? "text-link" : "text-muted-foreground"
-          }
-        >
-          {card.model}
-        </span>
+        {card.model === "Auto" ? (
+          <span className="inline-flex items-center gap-[5px] text-[#4A4ACF]">
+            <AutoSpark size={14} />
+            {card.model}
+          </span>
+        ) : (
+          <span className="text-[#66645E]">{card.model}</span>
+        )}
         <span
           className="inline-flex items-center gap-1"
           title={card.tools.join(", ")}
         >
-          <Scale className="size-3" />
+          <WrenchIcon />
           {card.score}
         </span>
         <span className="inline-flex items-center gap-1">
           <Copy className="size-3" />
           {card.copiesLabel}
         </span>
+        <span className="flex-1" />
         {card.updateOnCard && (
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent">
+          <span className="inline-flex h-5 items-center rounded-full bg-accent-soft px-[7px] text-[11px] text-link group-hover:invisible">
             новая версия
           </span>
         )}
-        <span className="ml-auto inline-flex items-center gap-1 font-medium text-link">
-          Открыть
-          <ArrowUpRight className="size-3" />
-        </span>
+      </span>
+      <span className="absolute right-4 bottom-4 inline-flex items-center gap-1 text-caption font-medium text-link opacity-0 transition-opacity group-hover:opacity-100">
+        Открыть
+        <ChevronRight className="size-3" />
       </span>
     </button>
   );
@@ -556,7 +673,11 @@ function LibraryDetail({
         instruction: card.instruction,
       });
     }
-    if (next.kind === "folder") showToast(`В папке «${next.name}»`);
+    showToast(
+      next.kind === "folder"
+        ? `«${card.name}» добавлен в «${next.name}» · раздел «Агенты»`
+        : `«${card.name}» в «Моих агентах» · доступен во всех папках`
+    );
   };
 
   const startChat = () => {
@@ -565,8 +686,8 @@ function LibraryDetail({
   };
 
   return (
-    <main className="h-full overflow-y-auto bg-background">
-      <div className="flex w-full max-w-[880px] flex-col gap-5 px-12 pt-5 pb-16">
+    <main className="h-full overflow-y-auto bg-background px-12 pt-5 pb-16">
+      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -597,7 +718,7 @@ function LibraryDetail({
                 )
               }
             >
-              <MessageCircle />
+              <TryChatIcon />
             </IconButton>
           )}
           <AddMenu place={place} onPick={take} />
@@ -623,11 +744,11 @@ function LibraryDetail({
             <GlyphIcon glyph={card.glyph} size={26} />
           </span>
           <div>
-            <h1 className="text-[22px] leading-7 font-semibold">{card.name}</h1>
+            <h1 className="text-[20px] leading-7 font-semibold">{card.name}</h1>
             <p className="mt-1 text-body text-muted-foreground">{card.role}</p>
             <p className="mt-2 flex flex-wrap items-center gap-1 text-caption text-subtle-foreground">
               {card.author}
-              <BadgeCheck className="size-3.5 text-accent" />
+              {card.author === "Luminescence" && <OfficialMark />}
               <span>· {card.category}</span>
               <span>· {copiesPhrase(card.copies, card.copiesLabel)}</span>
               <span>
@@ -637,10 +758,13 @@ function LibraryDetail({
           </div>
         </header>
         {place && card.updateBanner && !bannerHidden && (
-          <div className="flex flex-col items-start gap-3 rounded-xl bg-accent-soft px-4 py-3.5">
-            <div>
+          <div className="flex flex-col items-start gap-2.5 rounded-xl border border-[#dcdcf7] bg-[#f6f6fe] px-4 py-3.5">
+            <div className="flex items-center gap-2">
+              <UpdateArrow />
               <div className="text-label font-medium">Вышла новая версия</div>
-              <p className="mt-1 text-label text-muted-foreground">
+            </div>
+            <div>
+              <p className="text-label text-muted-foreground">
                 Выводы теперь сверяются с задачами из введения. Агент может
                 создавать документы, но сначала спросит. Приложены требования к
                 ВКР.
@@ -706,22 +830,21 @@ function AddMenu({
   return (
     <Menu>
       <MenuTrigger
+        title={place ? "Добавить ещё куда-то" : undefined}
         className={cn(
-          "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg px-3 text-label",
-          folder
-            ? "bg-[#256d47] text-white"
-            : place?.kind === "mine"
-              ? "border border-border-strong bg-surface text-foreground"
-              : "bg-foreground text-background"
+          "inline-flex cursor-pointer items-center",
+          place
+            ? "h-7 gap-1.5 rounded-full border border-[#E3E1D8] bg-transparent px-2 text-ui text-[#256D47]"
+            : "h-[30px] gap-1.5 rounded-lg bg-foreground px-3 text-label text-background"
         )}
       >
-        {place?.kind === "mine" ? (
-          <Bookmark className="size-3.5" />
-        ) : folder ? null : (
+        {place ? (
+          <Check className="size-3.5" strokeWidth={2.25} />
+        ) : (
           <Plus className="size-3.5" />
         )}
         {label}
-        <ChevronDown className="size-3.5" />
+        <ChevronDown className={place ? "size-3" : "size-3.5"} />
       </MenuTrigger>
       <MenuContent aria-label="Куда добавить" align="end" className="w-[322px]">
         <div className="px-2 py-1 text-caption text-subtle-foreground">
@@ -882,7 +1005,7 @@ function Overview({
                 {stat.label}
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-[22px] font-semibold">{stat.value}</span>
+                <span className="text-[19px] font-semibold">{stat.value}</span>
                 <span className="text-meta text-subtle-foreground">
                   {stat.delta}
                 </span>
@@ -890,7 +1013,7 @@ function Overview({
             </div>
           ))}
         </div>
-        <UsageChart usage={usage} />
+        <UsageChart usage={usage} hue={card.hue} />
         <ModelBreakdown usage={usage} />
       </section>
     </div>
@@ -922,7 +1045,41 @@ function PeriodTab({
   );
 }
 
-function UsageChart({ usage }: { usage: LibraryUsage }) {
+const AUTO_SPLIT = [
+  { name: "Sonnet", share: 62, color: "#5B5BD6" },
+  { name: "Haiku", share: 24, color: "#ADADEB" },
+  { name: "Opus", share: 8, color: "#2F2FA8" },
+  { name: "Другие", share: 6, color: "#C9C6BB" },
+] as const;
+
+function amountOf(value: string): number {
+  const normalized = value.replace(/\s/g, "").replace(",", ".");
+  const match = normalized.match(/[\d.]+/);
+  if (!match) return 0;
+  const amount = Number(match[0]);
+  if (normalized.includes("млрд")) return amount * 1_000_000_000;
+  if (normalized.includes("млн")) return amount * 1_000_000;
+  if (normalized.includes("тыс")) return amount * 1_000;
+  return amount;
+}
+
+function callsOf(value: string): number {
+  const match = value.replace(/\s/g, "").match(/\d+/);
+  return match ? Number(match[0]) : 0;
+}
+
+function shareWidth(amount: number, top: number): string {
+  if (top <= 0) return "0%";
+  return `${Math.round((amount / top) * 100)}%`;
+}
+
+function chartLine(area: string): string {
+  const close = area.search(/ L[\d.]+ 120 L[\d.]+ 120 Z$/);
+  return close === -1 ? area : area.slice(0, close);
+}
+
+function UsageChart({ usage, hue }: { usage: LibraryUsage; hue: number }) {
+  const palette = hueOf(hue);
   const [zero, mid, top, ...dates] = usage.axis;
   return (
     <div className="rounded-xl border border-border-strong px-3 py-3">
@@ -935,13 +1092,28 @@ function UsageChart({ usage }: { usage: LibraryUsage }) {
           <span>{mid}</span>
           <span>{zero}</span>
         </div>
-        <svg
-          viewBox="0 0 1000 120"
-          className="h-[120px] min-w-0 flex-1"
-          aria-hidden
-        >
-          <path d={usage.chart} fill="#4a4acf" fillOpacity="0.16" />
-        </svg>
+        <div className="relative h-[120px] min-w-0 flex-1">
+          <div className="absolute inset-x-0 top-0 h-px bg-[#F0EEE7]" />
+          <div className="absolute inset-x-0 top-1/2 h-px bg-[#F0EEE7]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-[#DAD8CE]" />
+          <svg
+            viewBox="0 0 1000 120"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-[120px] w-full"
+            aria-hidden
+          >
+            <path d={usage.chart} fill={palette.tint} opacity="0.7" />
+            <path
+              d={chartLine(usage.chart)}
+              fill="none"
+              stroke={palette.color}
+              strokeWidth="2"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        </div>
       </div>
       <div
         className="mt-1 flex justify-between pl-12 text-micro text-subtle-foreground"
@@ -956,36 +1128,82 @@ function UsageChart({ usage }: { usage: LibraryUsage }) {
 }
 
 function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
+  const amounts = usage.models.map((model) => amountOf(model.value));
+  const top = amounts[0] || 1;
+  const calls = usage.tools.map((tool) => callsOf(tool.calls));
+  const callMax = Math.max(...calls, 1);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-3">
       <section className="rounded-xl border border-border-strong px-3.5 py-3">
         <h3 className="mb-2 text-label font-medium">По моделям</h3>
-        <ul className="flex flex-col gap-2">
-          {usage.models.map((model) => (
-            <li key={model.name}>
-              <div className="flex items-baseline justify-between gap-3 text-label">
-                <span>{model.name}</span>
-                <span className="text-muted-foreground">{model.value}</span>
-              </div>
-              {model.note && (
-                <div className="text-caption text-subtle-foreground">
-                  {model.note}
+        <ul className="flex flex-col gap-3">
+          {usage.models.map((model, index) => {
+            const width = shareWidth(amounts[index] ?? 0, top);
+            const auto = model.name === "Auto";
+            return (
+              <li key={model.name}>
+                <div className="flex items-center gap-1.5 text-ui">
+                  {auto && <AutoSpark size={14} />}
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate",
+                      auto ? "text-[#4A4ACF]" : "text-[#1F1E1D]"
+                    )}
+                  >
+                    {model.name}
+                  </span>
+                  <span className="text-subtle-foreground tabular-nums">
+                    {model.value}
+                  </span>
                 </div>
-              )}
-            </li>
-          ))}
+                {auto ? (
+                  <div className="mt-[5px] flex h-1 gap-0.5" style={{ width }}>
+                    {AUTO_SPLIT.map((part) => (
+                      <span
+                        key={part.name}
+                        className="h-1 min-w-0.5 rounded-sm"
+                        style={{
+                          flex: `${part.share} 1 0`,
+                          backgroundColor: part.color,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-[5px] h-1 rounded-sm bg-[#F0EEE7]">
+                    <span
+                      className="block h-1 rounded-sm bg-[#8282DE]"
+                      style={{ width }}
+                    />
+                  </div>
+                )}
+                {model.note && (
+                  <div className="mt-[5px] text-meta text-subtle-foreground">
+                    {model.note}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
       <section className="rounded-xl border border-border-strong px-3.5 py-3">
         <h3 className="mb-2 text-label font-medium">Вызовы инструментов</h3>
-        <ul className="flex flex-col gap-2">
-          {usage.tools.map((tool) => (
-            <li
-              key={tool.name}
-              className="flex items-baseline justify-between gap-3 text-label"
-            >
-              <span>{tool.name}</span>
-              <span className="text-muted-foreground">{tool.calls}</span>
+        <ul className="flex flex-col gap-3">
+          {usage.tools.map((tool, index) => (
+            <li key={tool.name}>
+              <div className="flex items-baseline justify-between gap-3 text-ui">
+                <span className="min-w-0 truncate">{tool.name}</span>
+                <span className="text-subtle-foreground tabular-nums">
+                  {tool.calls}
+                </span>
+              </div>
+              <div className="mt-[5px] h-1 rounded-sm bg-[#F0EEE7]">
+                <span
+                  className="block h-1 rounded-sm bg-[#8282DE]"
+                  style={{ width: shareWidth(calls[index] ?? 0, callMax) }}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -1005,7 +1223,7 @@ function Instruction({ card }: { card: LibraryCard }) {
         <h2 className="border-b border-separator px-3.5 py-2.5 text-label font-medium">
           Модель
         </h2>
-        <SpecRow label="Модель" value={card.model} />
+        <SpecRow label="Модель" value={<ModelName name={card.model} />} />
         <SpecRow label="Глубина рассуждений" value={card.depth} />
         <SpecRow label="Длинная история" value={card.history} />
       </section>
@@ -1031,7 +1249,19 @@ function Instruction({ card }: { card: LibraryCard }) {
   );
 }
 
-function SpecRow({ label, value }: { label: string; value: string }) {
+function ModelName({ name }: { name: string }) {
+  if (name === "Auto") {
+    return (
+      <span className="inline-flex items-center gap-1.5 font-medium text-[#4A4ACF]">
+        <AutoSpark size={16} />
+        Auto
+      </span>
+    );
+  }
+  return <span className="text-[#1F1E1D]">{name}</span>;
+}
+
+function SpecRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-separator px-3.5 py-2.5 last:border-b-0">
       <span className="text-label text-muted-foreground">{label}</span>

@@ -77,4 +77,83 @@ describe("agent library cards", () => {
       "+6%",
     ]);
   });
+
+  it("takes glyph and hue from the running archive", () => {
+    const face = (name: string, author: string) =>
+      LIBRARY_CARDS.find(
+        (card) => card.name === name && card.author === author
+      );
+    expect(face("Помощник по общим вопросам", "Luminescence")).toMatchObject({
+      glyph: "sparkle",
+      hue: 7,
+    });
+    expect(face("Исследователь литературы", "Luminescence")).toMatchObject({
+      glyph: "book",
+      hue: 0,
+    });
+    expect(face("Научный руководитель", "Luminescence")).toMatchObject({
+      glyph: "cap",
+      hue: 1,
+    });
+    expect(face("Аннотатор", "Luminescence")).toMatchObject({
+      glyph: "pen",
+      hue: 3,
+    });
+    expect(face("Переводчик научных текстов", "Luminescence")).toMatchObject({
+      glyph: "lang",
+      hue: 2,
+    });
+    expect(face("Консультант по статистике", "Luminescence")).toMatchObject({
+      glyph: "chart",
+      hue: 2,
+    });
+    expect(face("Рецензент ВАК", "Ирина Соколова")).toMatchObject({
+      glyph: "target",
+      hue: 4,
+    });
+    expect(face("Редактор научного стиля", "Мария Петрова")).toMatchObject({
+      glyph: "pen",
+      hue: 5,
+    });
+    expect(face("Тренер по защите", "Алексей Ким")).toMatchObject({
+      glyph: "talk",
+      hue: 6,
+    });
+    expect(face("Помощник по pandas", "Data Club ВШЭ")).toMatchObject({
+      glyph: "code",
+      hue: 1,
+    });
+    expect(face("Антиплагиат-консультант", "Ирина Соколова")).toMatchObject({
+      glyph: "shield",
+      hue: 7,
+    });
+    expect(face("Научный руководитель", "Вы")).toMatchObject({
+      glyph: "cap",
+      hue: 1,
+    });
+    expect(face("Корректор по ГОСТ", "Вы")).toMatchObject({
+      glyph: "shield",
+      hue: 6,
+    });
+    expect(face("Юрист по договорам", "Юрклиника МГУ")).toMatchObject({
+      glyph: "law",
+      hue: 4,
+    });
+    expect(face("Экономист-аналитик", "Пётр Орлов")).toMatchObject({
+      glyph: "chart",
+      hue: 3,
+    });
+    expect(face("Мастер презентаций", "Анна Белова")).toMatchObject({
+      glyph: "star",
+      hue: 5,
+    });
+    expect(face("Код-ревьюер", "Data Club ВШЭ")).toMatchObject({
+      glyph: "code",
+      hue: 1,
+    });
+    expect(face("Карьерный консультант", "Центр карьеры")).toMatchObject({
+      glyph: "rocket",
+      hue: 7,
+    });
+  });
 });

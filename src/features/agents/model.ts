@@ -29,7 +29,16 @@ export const AGENT_GLYPHS = {
   sparkle: "Магия",
 } as const;
 
-export type AgentGlyph = keyof typeof AGENT_GLYPHS;
+/** Знаки каталога библиотеки. В выборе иконки при создании агента их нет. */
+export const LIBRARY_GLYPHS = {
+  code: "Код",
+  law: "Право",
+  star: "Избранное",
+  rocket: "Запуск",
+} as const;
+
+export type AgentGlyph =
+  keyof typeof AGENT_GLYPHS | keyof typeof LIBRARY_GLYPHS;
 
 export const CATEGORY_GROUPS = [
   {
