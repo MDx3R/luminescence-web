@@ -847,9 +847,9 @@ function CommandPalette({
       <div
         role="dialog"
         aria-label="Поиск"
-        className="fixed top-24 left-1/2 z-[41] w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 overflow-hidden rounded-xl bg-surface shadow-[0_0_0_1px_rgba(31,30,29,0.06),0_24px_60px_rgba(31,30,29,0.20)]"
+        className="fixed top-24 left-1/2 z-[41] flex max-h-[calc(100dvh-6rem-1.5rem)] w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden rounded-xl bg-surface shadow-[0_0_0_1px_rgba(31,30,29,0.06),0_24px_60px_rgba(31,30,29,0.20)]"
       >
-        <div className="flex h-14 items-center gap-2.5 border-b border-separator pr-3.5 pl-[18px]">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-separator pr-3.5 pl-[18px]">
           <Search
             aria-hidden
             className="size-[18px] shrink-0 text-subtle-foreground"
@@ -945,7 +945,7 @@ function CommandPalette({
             </TooltipContent>
           </Tooltip>
         </div>
-        <div className="max-h-[440px] overflow-y-auto px-2 pt-1.5 pb-2">
+        <div className="min-h-0 overflow-y-auto px-2 pt-1.5 pb-2">
           {groups.length === 0 ? (
             <p className="px-3 py-[18px] text-[14px] text-subtle-foreground">
               {scoped ? SEARCH_EMPTY_IN_FOLDER : SEARCH_EMPTY}
@@ -1001,7 +1001,7 @@ function CommandPalette({
             ))
           )}
         </div>
-        <div className="flex h-[34px] items-center justify-center gap-[18px] text-label text-edge">
+        <div className="flex h-[34px] shrink-0 items-center justify-center gap-[18px] text-label text-edge">
           <span>
             <b className="font-semibold text-muted-foreground">↑↓</b> навигация
           </span>
