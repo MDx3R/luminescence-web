@@ -78,7 +78,7 @@ export function FollowUps({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Ассистент соберёт ответ в Markdown и добавит его в источники
+                  Агент соберёт ответ в Markdown и добавит его в источники
                 </TooltipContent>
               </Tooltip>
             ) : (
