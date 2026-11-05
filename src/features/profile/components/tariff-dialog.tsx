@@ -208,13 +208,14 @@ export function TariffDialog() {
                         <Button
                           variant="outline"
                           className="h-8 w-full rounded-lg border-border-strong py-0 font-medium hover:bg-chrome"
-                          onClick={() =>
+                          onClick={() => {
+                            chooseTariff(card.id);
                             showToast(
                               "Заявку на Teams записали",
                               undefined,
                               "bottom"
-                            )
-                          }
+                            );
+                          }}
                         >
                           {card.cta}
                         </Button>

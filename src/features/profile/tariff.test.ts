@@ -168,28 +168,36 @@ describe("окно тарифов", () => {
           ""
         )
       );
-    expect(price("plus")).toBe(790);
-    expect(price("pro")).toBe(1590);
+    expect(price("plus")).toBe(792);
+    expect(price("pro")).toBe(1592);
     expect(year.find((card) => card.id === "teams")?.price).toBe("");
     expect(price("plus")).toBeLessThan(price("pro"));
 
     const stayed = chooseTariff(opened, "teams");
     expect(stayed.step).toBe("plans");
     expect(stayed.payFor).toBeNull();
+    expect(stayed.open).toBe(true);
+    expect(stayed.plan).toBe("teams");
+    expect(
+      planCards(stayed.plan, stayed.billing).find((card) => card.id === "teams")
+    ).toMatchObject({ action: "current", price: "", cta: "" });
 
     const paying = chooseTariff(yearly, "pro");
     expect(paying.step).toBe("pay");
     expect(paying.open).toBe(true);
+    expect(paying.plan).toBe("free");
     const plusYear = paymentQuote(planById("plus"), "year");
     expect(plain(plusYear.line)).toBe("Plus · год");
     expect(plain(plusYear.price)).toBe("11 880 ₽");
-    expect(plain(plusYear.save ?? "")).toBe("−2 400 ₽");
-    expect(plain(plusYear.total)).toBe("9 480 ₽");
+    expect(plain(plusYear.save ?? "")).toBe("−2 376 ₽");
+    expect(plain(plusYear.total)).toBe("9 504 ₽");
     const quote = paymentQuote(planById("pro"), paying.billing);
     expect(plain(quote.line)).toBe("Pro · год");
     expect(plain(quote.price)).toBe("23 880 ₽");
-    expect(plain(quote.save ?? "")).toBe("−4 800 ₽");
-    expect(plain(quote.total)).toBe("19 080 ₽");
+    expect(plain(quote.save ?? "")).toBe("−4 776 ₽");
+    expect(plain(quote.total)).toBe("19 104 ₽");
+    expect(plain(quote.price)).not.toBe("11 880 ₽");
+    expect(plain(quote.total)).not.toBe("9 504 ₽");
 
     const confirmed = confirmTariff(paying);
     expect(confirmed.plan).toBe("pro");

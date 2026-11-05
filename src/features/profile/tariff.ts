@@ -94,9 +94,9 @@ export function planById(id: PlanId): Plan {
   return plan;
 }
 
-/** Годовая цена за месяц: −20% и округление до 10 ₽. */
+/** Годовая цена за месяц: ровно −20% от месячной, без округления до десятка. */
 export function yearlyMonthlyPrice(monthly: number): number {
-  return Math.round((monthly * 0.8) / 10) * 10;
+  return (monthly * 4) / 5;
 }
 
 /** Цена на карточке: за месяц, со скидкой если выбран год. Пусто, если цены нет. */
@@ -324,7 +324,7 @@ export type PaymentQuote = {
   line: string;
   /** Цена без скидки: месяц или двенадцать месяцев. */
   price: string;
-  /** «−2 400 ₽» только у годовой оплаты. */
+  /** Ровно 20% от двенадцати месяцев. У помесячной оплаты пусто. */
   save: string | null;
   total: string;
 };
@@ -337,7 +337,8 @@ export function paymentQuote(plan: Plan, billing: Billing): PaymentQuote {
   const monthly = plan.monthly;
   const year = billing === "year";
   const list = year ? monthly * 12 : monthly;
-  const due = year ? yearlyMonthlyPrice(monthly) * 12 : monthly;
+  const discount = year ? list / 5 : 0;
+  const due = list - discount;
   const period = year ? "год" : "месяц";
   return {
     line: `${plan.name} · ${period}`,
@@ -363,9 +364,14 @@ export function switchBilling(
   return { ...state, billing };
 }
 
-/** «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы. Teams без цены туда не ведёт. */
+/**
+ * «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы.
+ * «Обсудить» у Teams цены не имеет и оплату не открывает, но выбирает этот план.
+ */
 export function chooseTariff(state: TariffState, plan: PlanId): TariffState {
-  if (planById(plan).monthly === null) return state;
+  if (planById(plan).monthly === null) {
+    return { ...state, plan, step: "plans", payFor: null };
+  }
   return { ...state, open: true, step: "pay", payFor: plan };
 }
 
