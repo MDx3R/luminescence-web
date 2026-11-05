@@ -7,15 +7,12 @@ import { UserMessageBubble } from "@/features/chats/components/user-message";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 
 /**
- * Лента сообщений. У последнего готового ответа сведения о генерации
- * раскрыты сразу; новое сообщение прокручивает ленту вниз.
+ * Лента сообщений. Сведения о генерации свёрнуты, пока пользователь их не
+ * откроет; новое сообщение прокручивает ленту вниз.
  */
 export function MessageFeed() {
   const messages = useChatStore((state) => state.messages);
   const endRef = useRef<HTMLDivElement>(null);
-  const lastFinishedId = messages.findLast(
-    (message) => message.role === "assistant" && message.status === "done"
-  )?.id;
 
   // Новое сообщение всегда прокручивает ленту вниз, даже если пользователь
   // читал выше: в демо сообщения появляются только после его же действия.
@@ -31,16 +28,12 @@ export function MessageFeed() {
           как искал ответ.
         </p>
       ) : (
-        <div className="mx-auto flex max-w-[720px] flex-col gap-[22px] px-6 pt-6 pb-4">
+        <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-6 pt-4 pb-6">
           {messages.map((message) =>
             message.role === "user" ? (
               <UserMessageBubble key={message.id} message={message} />
             ) : (
-              <AssistantMessageView
-                key={message.id}
-                message={message}
-                defaultInfoOpen={message.id === lastFinishedId}
-              />
+              <AssistantMessageView key={message.id} message={message} />
             )
           )}
           <div ref={endRef} />

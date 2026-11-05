@@ -1,10 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
-import type { RefObject } from "react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { type RefObject, useState } from "react";
 
-import { NodePropertiesIcon } from "@/components/icons";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
   Menu,
@@ -13,14 +12,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { assistantChanges } from "@/features/chats/assistant";
+import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
 
-/** Пресет ассистента в поле ввода; точка — ассистент изменён в чате. */
+/** Оркестратор в поле ввода; точка — его настройки изменены в этом чате. */
 export function PresetMenu({
   anchor,
 }: {
@@ -30,15 +29,21 @@ export function PresetMenu({
   const assistant = useChatStore((state) => state.assistant);
   const openPanel = useChatStore((state) => state.openPanel);
   const preset = presetOrDefault(presets, assistant.presetId);
+  const name = orchestratorName(preset);
   const modified = assistantChanges(assistant, preset).length > 0;
+  const [query, setQuery] = useState("");
 
   return (
-    <Menu>
+    <Menu
+      onOpenChange={(open) => {
+        if (!open) setQuery("");
+      }}
+    >
       <ComposerChip
         render={<MenuTrigger />}
-        aria-label={`Пресет ассистента: ${preset.name}`}
-        tooltip="Пресет ассистента"
-        className="max-w-[220px] gap-1.5 pl-[5px] text-foreground"
+        aria-label={`Оркестратор: ${name}`}
+        tooltip="Оркестратор"
+        className="max-w-[220px] gap-1.5 rounded-full pr-2 pl-[5px] text-foreground"
       >
         <EntityAvatar
           size="2xs"
@@ -46,30 +51,47 @@ export function PresetMenu({
           color={preset.avatar.color}
           tint={preset.avatar.tint}
         />
-        <span className="truncate">{preset.name}</span>
+        <span className="truncate">{name}</span>
         {modified && (
           <span
             aria-hidden
             className="size-1.5 shrink-0 rounded-full bg-warning"
           />
         )}
-        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+        <ChevronDown aria-hidden className="size-3 text-subtle-foreground" />
       </ComposerChip>
       <MenuContent
         anchor={anchor}
         side="top"
         align="end"
-        aria-label="Пресет ассистента"
-        className="w-80"
+        aria-label="Оркестратор"
+        className="w-80 p-0"
       >
-        <PresetOptions />
-        <MenuSeparator />
-        <MenuItem onClick={() => openPanel("assistant")}>
-          <span className="inline-flex w-[22px] justify-center text-muted-foreground">
-            <NodePropertiesIcon className="size-[15px]" />
-          </span>
-          Настроить ассистента этого чата
-        </MenuItem>
+        <label className="flex h-10 shrink-0 items-center gap-2 border-b border-separator px-3 text-subtle-foreground">
+          <Search aria-hidden className="size-4 shrink-0 stroke-[1.95]" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") event.stopPropagation();
+            }}
+            placeholder="Найти агента"
+            aria-label="Поиск агента"
+            className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+          />
+        </label>
+        <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
+          <PresetOptions grouped query={query} />
+        </div>
+        <div className="px-1.5 pb-1.5">
+          <MenuSeparator />
+          <MenuItem onClick={() => openPanel("assistant")}>
+            <span className="inline-flex w-6 justify-center text-muted-foreground">
+              <SlidersHorizontal className="size-4 stroke-[1.95]" />
+            </span>
+            Настройки чата
+          </MenuItem>
+        </div>
       </MenuContent>
     </Menu>
   );

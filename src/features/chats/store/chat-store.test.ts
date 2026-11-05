@@ -9,10 +9,10 @@ const universal = PRESETS.find((preset) => preset.id === transcript.presetId)!;
 const methodologist = PRESETS.find((preset) => preset.id === "methodologist")!;
 
 describe("chat store", () => {
-  it("opens the map on the first answer", () => {
-    expect(createChatStore(transcript, universal).getState().mapMessageId).toBe(
-      "a1"
-    );
+  it("keeps settings closed and remembers the first answer", () => {
+    const state = createChatStore(transcript, universal).getState();
+    expect(state.panelOpen).toBe(false);
+    expect(state.mapMessageId).toBe("a1");
   });
 
   it("sends a trimmed draft and ignores an empty one", () => {
@@ -23,9 +23,12 @@ describe("chat store", () => {
 
     store.getState().setDraft("  Нужен ли DOI?  ");
     store.getState().send();
-    expect(store.getState().messages.at(-1)).toMatchObject({
-      role: "user",
-      text: "Нужен ли DOI?",
+    const added = store.getState().messages.slice(count);
+    expect(added[0]).toMatchObject({ role: "user", text: "Нужен ли DOI?" });
+    expect(added[1]).toMatchObject({
+      role: "assistant",
+      status: "done",
+      modelChoice: "auto",
     });
     expect(store.getState().draft).toBe("");
   });

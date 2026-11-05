@@ -1,18 +1,20 @@
 "use client";
 
-import { Globe } from "lucide-react";
-
-import { LibraryDocumentIcon } from "@/components/icons";
 import { MoreToggle, useCollapsedList } from "@/components/ui/more-toggle";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { citedHits } from "@/features/chats/answer";
 import { CitationNumber } from "@/features/chats/components/citation";
-import type { AssistantMessage } from "@/features/chats/model";
+import type { AssistantMessage, CitedSource } from "@/features/chats/model";
 import { cn } from "@/lib/utils";
 
 /** Сколько источников видно в свёрнутом ряду под ответом. */
 const VISIBLE_SOURCES = 2;
 
-/** Процитированные источники одной строкой; остальные — под «+ ещё N». */
+/** Процитированные источники одной строкой тихих pill; остальные — под «+ ещё N». */
 export function SourceChips({
   message,
   visible = VISIBLE_SOURCES,
@@ -28,37 +30,44 @@ export function SourceChips({
   if (shown.length === 0) return null;
 
   return (
-    <div className={cn("flex min-w-0 gap-1.5", open && "flex-wrap")}>
+    <div
+      className={cn("flex min-w-0 gap-1.5", open ? "flex-wrap" : "flex-nowrap")}
+    >
       {shown.map(({ source, citation }) => (
-        <span
-          key={source.id}
-          className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-surface py-[3px] pr-2 pl-1 text-meta"
-        >
-          <CitationNumber citation={citation} />
-          <span
-            role="img"
-            aria-label={source.origin === "web" ? "веб" : "ваш источник"}
-            className="inline-flex shrink-0"
-          >
-            {source.origin === "web" ? (
-              <Globe aria-hidden className="size-[13px] text-tool" />
-            ) : (
-              <LibraryDocumentIcon className="size-[13px] text-source" />
-            )}
-          </span>
-          <span className="truncate">{source.name}</span>
-          {/* Место в источнике сжимается раньше названия. */}
-          <span className="shrink-[3] truncate text-subtle-foreground">
-            {source.location}
-          </span>
-        </span>
+        <SourcePill key={source.id} source={source} citation={citation} />
       ))}
       <MoreToggle
         hidden={hidden}
         open={open}
         onToggle={toggle}
-        className="rounded-md px-2 py-[3px]"
+        className="h-7 rounded-full border-solid border-border bg-surface px-2.5 py-0 text-label text-muted-foreground hover:bg-chrome"
       />
     </div>
+  );
+}
+
+function SourcePill({
+  source,
+  citation,
+}: {
+  source: CitedSource;
+  citation: number;
+}) {
+  const kind = source.origin === "web" ? "Веб-источник" : "Ваш источник";
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border bg-surface pr-2.5 pl-[5px] text-label text-foreground hover:bg-chrome" />
+        }
+      >
+        <CitationNumber citation={citation} />
+        <span className="truncate">{source.name}</span>
+        <span className="shrink-0 whitespace-nowrap text-edge">
+          {source.location}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{kind}</TooltipContent>
+    </Tooltip>
   );
 }

@@ -9,7 +9,13 @@ import { IconButton } from "@/components/ui/icon-button";
 const COPIED_MS = 1500;
 
 /** Копирует ответ и коротко показывает, получилось ли. */
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({
+  text,
+  size = "action",
+}: {
+  text: string;
+  size?: "action" | "sm";
+}) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
 
   useEffect(() => {
@@ -29,7 +35,7 @@ export function CopyButton({ text }: { text: string }) {
 
   return (
     <IconButton
-      size="action"
+      size={size}
       label={
         result === "copied"
           ? "Скопировано"

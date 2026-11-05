@@ -16,6 +16,7 @@ import {
   toggleSelectionItem,
 } from "@/features/sources/selection";
 import { toggleValue } from "@/lib/toggle";
+import { mockAssistantReply } from "@/mocks/chats/reply";
 
 export type ChatPanelTab = "map" | "assistant";
 
@@ -66,7 +67,7 @@ export function createChatStore(
   preset: Preset,
   model?: ModelChoice
 ) {
-  // Как в макете: карта открыта на первом ответе чата.
+  // Настройки чата скрыты, пока их не откроют. Карта помнит первый ответ.
   const firstAnswer = transcript.messages.find(
     (message) => message.role === "assistant"
   );
@@ -78,8 +79,8 @@ export function createChatStore(
     sources: transcript.sources,
     attachedSourceIds: transcript.attachedSourceIds,
     draft: "",
-    panelOpen: true,
-    panelTab: "map",
+    panelOpen: false,
+    panelTab: "assistant",
     mapMessageId: firstAnswer?.id ?? null,
 
     setDraft: (draft) => set({ draft }),
@@ -94,6 +95,10 @@ export function createChatStore(
           messages: [
             ...state.messages,
             { role: "user", id: crypto.randomUUID(), text },
+            mockAssistantReply(text, {
+              id: crypto.randomUUID(),
+              modelChoice: state.assistant.model,
+            }),
           ],
         };
       }),

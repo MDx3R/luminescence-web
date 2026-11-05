@@ -3,7 +3,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { EntityAvatar } from "@/components/ui/entity-avatar";
-import { MenuRadioGroup, MenuRadioItem } from "@/components/ui/menu";
+import {
+  MenuGroup,
+  MenuGroupLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+} from "@/components/ui/menu";
 import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import type { Preset } from "@/features/presets/model";
@@ -12,11 +17,28 @@ import type { Preset } from "@/features/presets/model";
 export function PresetRadioItems({
   value,
   onSelect,
+  nameOf = (preset) => preset.name,
+  groups,
 }: {
   value: string;
   onSelect: (preset: Preset) => void;
+  /** Подпись в меню. На экране чата у пресета по умолчанию короткое имя. */
+  nameOf?: (preset: Preset) => string;
+  /**
+   * Группы меню оркестратора чата. Без них список плоский: главная,
+   * папка и панель настроек чата его не группируют.
+   */
+  groups?: { title: string; presets: Preset[] }[];
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
+
+  if (groups && groups.length === 0) {
+    return (
+      <p className="px-2.5 py-3.5 text-ui text-subtle-foreground">
+        Ничего не нашлось
+      </p>
+    );
+  }
 
   return (
     <MenuRadioGroup
@@ -26,22 +48,47 @@ export function PresetRadioItems({
         if (preset) onSelect(preset);
       }}
     >
-      {presets.map((preset) => (
-        <MenuRadioItem key={preset.id} value={preset.id}>
-          <EntityAvatar
-            size="sm"
-            initial={preset.initial}
-            color={preset.avatar.color}
-            tint={preset.avatar.tint}
-          />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-medium">{preset.name}</span>
-            <span className="text-caption text-subtle-foreground">
-              {preset.role} · {getModelOption(preset.model).shortName}
-            </span>
-          </span>
-        </MenuRadioItem>
-      ))}
+      {groups
+        ? groups.map((group) => (
+            <MenuGroup key={group.title}>
+              <MenuGroupLabel className="px-2 pt-2.5 pb-1 text-meta font-normal tracking-normal text-edge">
+                {group.title}
+              </MenuGroupLabel>
+              {group.presets.map((preset) => (
+                <PresetRadioRow
+                  key={preset.id}
+                  preset={preset}
+                  name={nameOf(preset)}
+                />
+              ))}
+            </MenuGroup>
+          ))
+        : presets.map((preset) => (
+            <PresetRadioRow
+              key={preset.id}
+              preset={preset}
+              name={nameOf(preset)}
+            />
+          ))}
     </MenuRadioGroup>
+  );
+}
+
+function PresetRadioRow({ preset, name }: { preset: Preset; name: string }) {
+  return (
+    <MenuRadioItem value={preset.id}>
+      <EntityAvatar
+        size="sm"
+        initial={preset.initial}
+        color={preset.avatar.color}
+        tint={preset.avatar.tint}
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-medium">{name}</span>
+        <span className="text-caption text-subtle-foreground">
+          {preset.role} · {getModelOption(preset.model).shortName}
+        </span>
+      </span>
+    </MenuRadioItem>
   );
 }

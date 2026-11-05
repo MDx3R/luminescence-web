@@ -22,6 +22,14 @@ export type ChatAssistantPatch = Partial<
   Pick<ChatAssistant, "name" | "role" | "model" | "reasoning" | "context">
 >;
 
+/** Имя оркестратора на экране чата: у пресета по умолчанию короткое. */
+export function orchestratorName(preset: {
+  isDefault?: boolean;
+  name: string;
+}): string {
+  return preset.isDefault ? "Универсальный" : preset.name;
+}
+
 export function assistantFromPreset(preset: Preset): ChatAssistant {
   return {
     presetId: preset.id,

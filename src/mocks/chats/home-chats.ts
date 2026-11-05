@@ -1,5 +1,6 @@
 import type { ChatTranscript } from "@/features/chats/model";
 import type { SourceSelection } from "@/features/sources/model";
+import { mockAssistantReply, mockStreamingReply } from "@/mocks/chats/reply";
 
 const LIBRARY: SourceSelection = {
   mode: "library",
@@ -21,6 +22,7 @@ export const HOME_CHATS: ChatTranscript[] = [
         id: "coursework-live-ask",
         text: "Продолжи курсовую по текущему плану.",
       },
+      mockStreamingReply("coursework-live-reply"),
     ],
   },
   {
@@ -47,6 +49,9 @@ export const HOME_CHATS: ChatTranscript[] = [
         id: "metrics-ask",
         text: "Какие метрики качества ответов взять в курсовую?",
       },
+      mockAssistantReply("Какие метрики качества ответов взять в курсовую?", {
+        id: "metrics-reply",
+      }),
     ],
   },
   {

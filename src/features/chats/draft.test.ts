@@ -28,19 +28,34 @@ describe("draft chat", () => {
     });
   });
 
-  it("opens with the trimmed message and the folder sources", () => {
+  it("opens with the trimmed message, a demo reply and the folder sources", () => {
     const sources = {
       mode: "custom" as const,
       scopeIds: ["theory"],
       tags: [],
       sourceIds: [],
     };
-    expect(draftTranscript("writer", { text: "  Привет  ", sources })).toEqual({
+    const transcript = draftTranscript("writer", {
+      text: "  Привет  ",
+      sources,
+      model: "haiku-5.5",
+    });
+    expect(transcript).toMatchObject({
       chatId: "new",
       presetId: "writer",
       sources,
       attachedSourceIds: [],
-      messages: [{ role: "user", id: "opening", text: "Привет" }],
+    });
+    expect(transcript.messages[0]).toEqual({
+      role: "user",
+      id: "opening",
+      text: "Привет",
+    });
+    expect(transcript.messages[1]).toMatchObject({
+      role: "assistant",
+      id: "opening-reply",
+      status: "done",
+      modelChoice: "haiku-5.5",
     });
   });
 });

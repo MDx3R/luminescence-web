@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { ChatView } from "@/features/chats/components/chat-screen";
 import { draftTranscript } from "@/features/chats/draft";
 import { folderQueries } from "@/features/folders/api";
+import { NO_FOLDER_NAME } from "@/features/home/model";
 import { isModelChoice, type ModelChoice } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
@@ -47,16 +48,18 @@ function DraftChat({
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
   const preset = presetOrDefault(presets, requested);
-  const known = tree.folders.some((folder) => folder.id === folderId);
+  const folder = tree.folders.find((candidate) => candidate.id === folderId);
+  const folderName = folder?.name ?? NO_FOLDER_NAME;
   const viewKey = `${requested ?? ""}:${model ?? ""}:${folderId ?? ""}:${text ?? ""}`;
 
-  if (folderId && known) {
+  if (folder) {
     return (
       <DraftInFolder
         presetId={preset.id}
         text={text}
         model={model}
-        folderId={folderId}
+        folderId={folder.id}
+        folderName={folderName}
         viewKey={viewKey}
       />
     );
@@ -67,6 +70,7 @@ function DraftChat({
       presetId={preset.id}
       text={text}
       model={model}
+      folderName={folderName}
       viewKey={viewKey}
     />
   );
@@ -78,12 +82,14 @@ function DraftInFolder({
   text,
   model,
   folderId,
+  folderName,
   viewKey,
 }: {
   presetId: string;
   text: string | undefined;
   model: ModelChoice | undefined;
   folderId: string;
+  folderName: string;
   viewKey: string;
 }) {
   const { data: settings } = useSuspenseQuery(folderQueries.settings(folderId));
@@ -93,6 +99,7 @@ function DraftInFolder({
       text={text}
       model={model}
       sources={settings.sources}
+      folderName={folderName}
       viewKey={viewKey}
     />
   );
@@ -103,21 +110,24 @@ function DraftChatView({
   text,
   model,
   sources,
+  folderName,
   viewKey,
 }: {
   presetId: string;
   text: string | undefined;
   model: ModelChoice | undefined;
   sources?: SourceSelection;
+  folderName: string;
   viewKey: string;
 }) {
   // Другой адрес — новый чат; удаление пресета чат не сбрасывает.
   return (
     <ChatView
       key={viewKey}
-      transcript={draftTranscript(presetId, { text, sources })}
+      transcript={draftTranscript(presetId, { text, sources, model })}
       title="Новый чат"
       model={model}
+      folderName={folderName}
     />
   );
 }
