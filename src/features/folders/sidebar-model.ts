@@ -41,36 +41,74 @@ export const DOCUMENTS_EMPTY = "Пока нет документов";
 
 export const AGENTS_EMPTY = "Пока нет агентов";
 
-/**
- * Чаты, которые хост чата открывает в основной панели и не красит.
- * Ключ — исходное имя из дерева, не подпись после переименования.
- */
-const CHAT_HOST_OPENS = new Set([
-  "Применение RAG в высшем образовании",
-  "Идеи для методологии",
-  "Выбор темы",
-  "Литобзор по RAG в вузах",
-  "Нейросети в прогнозировании спроса",
-  "Метрики качества ответов",
-  "План эксперимента",
-  "Сравнение эмбеддингов",
-  "Вопросы к защите",
-  "Оформление графиков",
-  "Подбор датасета",
-]);
+export type CurrentKind = "agent" | "chat" | "document";
+
+/** Одна залитая строка. Агент, чат и документ вместе не бывают текущими. */
+export type CurrentRow = {
+  kind: CurrentKind;
+  id: string;
+};
+
+/** Клик, который действует, только пока адрес не сменился. */
+export type RowPick = {
+  path: string;
+  row: CurrentRow;
+};
 
 /**
- * Клик красит строку, если хост не перехватывает чат.
- * В чате перехвачены чаты панели, в документе — два чата рядом с текстом.
+ * Открытая по адресу сущность. Главная и источник строку не красят.
+ * Хост больше не стартует с пустого выбора: строка есть с первого кадра.
  */
-export function chatClickPaints(onDocument: boolean, key: string): boolean {
-  if (onDocument) {
-    return key !== "Идеи для методологии" && key !== "Выбор темы";
-  }
-  return !CHAT_HOST_OPENS.has(key);
+export function openedRow(pathname: string): CurrentRow | null {
+  const screen = parseScreen(pathname);
+  if (!screen || screen.screen === "source") return null;
+  return { kind: screen.screen, id: screen.id };
 }
 
-/** Подпись строки. Новое имя лежит отдельно от ключа, по которому решается подсветка. */
+/** Клик записывает одну строку на текущем адресе и этим снимает остальные. */
+export function pickRow(
+  pathname: string,
+  kind: CurrentKind,
+  id: string
+): RowPick {
+  return { path: pathname, row: { kind, id } };
+}
+
+/**
+ * Выбор с другого адреса не хранится. Иначе возврат на прежнюю страницу
+ * снова красил бы строку, которую уже сменили.
+ */
+export function settleRowPick(
+  pathname: string,
+  pick: RowPick | null
+): RowPick | null {
+  if (pick && pick.path !== pathname) return null;
+  return pick;
+}
+
+/**
+ * Текущая строка этого кадра. Клик на том же адресе важнее открытой сущности.
+ * Сменившийся адрес сразу показывает открытую сущность, без пустого кадра.
+ */
+export function resolveCurrentRow(
+  pathname: string,
+  pick: RowPick | null
+): CurrentRow | null {
+  const settled = settleRowPick(pathname, pick);
+  if (settled) return settled.row;
+  return openedRow(pathname);
+}
+
+/** Залита ровно эта строка. */
+export function rowIsCurrent(
+  current: CurrentRow | null,
+  kind: CurrentKind,
+  id: string
+): boolean {
+  return current?.kind === kind && current.id === id;
+}
+
+/** Подпись строки. Переименование меняет текст и не трогает текущую строку. */
 export function sidebarTitle(
   titles: Readonly<Record<string, string>>,
   id: string,

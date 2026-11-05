@@ -75,15 +75,20 @@ import {
   FOLDER_SEARCH_EMPTY,
   FOLDER_SEARCH_PLACEHOLDER,
   folderTile,
-  chatClickPaints,
   groupChats,
   INITIAL_PINNED_FOLDERS,
   LOOSE_FOLDER_ID,
   LOOSE_FOLDER_NAME,
   nextFolderChatName,
   otherFoldersNeedAttention,
-  sidebarTitle,
   paletteGroups,
+  pickRow,
+  type CurrentRow,
+  type RowPick,
+  resolveCurrentRow,
+  rowIsCurrent,
+  settleRowPick,
+  sidebarTitle,
   type PaletteCommandId,
   type PaletteItem,
   previewChats,
@@ -107,7 +112,7 @@ import {
 import { presetQueries } from "@/features/presets/api";
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { getNow } from "@/lib/clock";
-import { parseScreen, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
 import { renameTarget, useRenameStore } from "@/stores/rename";
@@ -121,17 +126,6 @@ const rowClassName =
 function menuBackdropSaves(reason: string, event: Event): boolean {
   if (reason !== "outside-press") return false;
   return !("button" in event && event.button === 2);
-}
-
-const LITERATURE_CHAPTER = "Глава 1. Обзор литературы";
-
-function literatureDocumentId(folder: Folder | undefined): string | null {
-  if (!folder) return null;
-  return (
-    listFolderDocuments(folder).find(
-      (document) => document.name === LITERATURE_CHAPTER
-    )?.id ?? null
-  );
 }
 
 type FolderAgent = {
@@ -199,7 +193,6 @@ export function FoldersPanel() {
     folder ? { folderId: folder.id } : undefined
   );
 
-  const screen = parseScreen(pathname);
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
   const showToast = useToastStore((state) => state.showToast);
   const [pinnedIds, setPinnedIds] = useState<ReadonlySet<string>>(
@@ -230,13 +223,19 @@ export function FoldersPanel() {
   const [extraChats, setExtraChats] = useState<
     Readonly<Record<string, ChatEntry[]>>
   >({});
-  // Новое имя отдельно от исходного ключа: подсветка смотрит на имя из дерева.
+  // Имя строки отдельно от id: переименование не снимает заливку и не ставит её заново.
   const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
   const [agents, setAgents] =
     useState<Readonly<Record<string, FolderAgent[]>>>(SEED_AGENTS);
-  const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
-  // Оба хоста макета стартуют с open: null, поэтому маршрут документа строку не красит.
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  // Клик пишет одну строку. Чужой адрес отбрасывается до отрисовки, поэтому
+  // открытая сущность красится в том же кадре, без эффекта маршрута.
+  const [rowPick, setRowPick] = useState<RowPick | null>(null);
+  const settledPick = settleRowPick(pathname, rowPick);
+  if (settledPick !== rowPick) setRowPick(settledPick);
+  const currentRow = resolveCurrentRow(pathname, settledPick);
+  const choose = (kind: CurrentRow["kind"], id: string) => {
+    setRowPick(pickRow(pathname, kind, id));
+  };
   const [autoComplete, setAutoComplete] = useState<
     Readonly<Record<string, boolean>>
   >({});
@@ -294,8 +293,9 @@ export function FoldersPanel() {
         : nextFolder
           ? listFolderChats(nextFolder)
           : [];
-    setHighlightId(nextChats[0]?.id ?? null);
-    setSelectedAgent(null);
+    const first = nextChats[0];
+    if (first) choose("chat", first.id);
+    else setRowPick(null);
   };
   const runCommand = (id: PaletteCommandId) => {
     closePalette();
@@ -322,13 +322,11 @@ export function FoldersPanel() {
       );
       if (owner) setOverrideId(owner.id);
       else setOverrideId(LOOSE_FOLDER_ID);
-      setHighlightId(item.id);
-      setSelectedAgent(null);
+      choose("chat", item.id);
       router.push(routes.chat(item.id));
       return;
     }
-    setHighlightId(item.id);
-    setSelectedAgent(null);
+    choose("document", item.id);
     router.push(routes.document(item.id));
   };
   const togglePinned = (id: string) =>
@@ -367,7 +365,7 @@ export function FoldersPanel() {
       ...current,
       [folderId]: [chat, ...(current[folderId] ?? [])],
     }));
-    setHighlightId(chat.id);
+    choose("chat", chat.id);
     setClosedSections((current) => {
       const key = `${folderId}:chats`;
       if (!current.has(key)) return current;
@@ -413,8 +411,7 @@ export function FoldersPanel() {
       next.delete(`${folderId}:agents`);
       return next;
     });
-    setSelectedAgent(agent.id);
-    setHighlightId(null);
+    choose("agent", agent.id);
     setCreateAgentOpen(false);
     showToast(`Агент «${agent.name}» создан`);
   };
@@ -570,11 +567,8 @@ export function FoldersPanel() {
                 <AgentRow
                   key={agent.id}
                   agent={agent}
-                  selected={selectedAgent === agent.id}
-                  onPick={() => {
-                    setSelectedAgent(agent.id);
-                    setHighlightId(null);
-                  }}
+                  selected={rowIsCurrent(currentRow, "agent", agent.id)}
+                  onPick={() => choose("agent", agent.id)}
                   onRename={(next) =>
                     setAgents((current) => ({
                       ...current,
@@ -595,8 +589,7 @@ export function FoldersPanel() {
                         item.id === agent.id ? [item, copy] : [item]
                       ),
                     }));
-                    setSelectedAgent(copy.id);
-                    setHighlightId(null);
+                    choose("agent", copy.id);
                     showToast("Создана копия · память не копируется");
                   }}
                   onDelete={() => {
@@ -610,9 +603,8 @@ export function FoldersPanel() {
                         (item) => item.id !== removed.id
                       ),
                     }));
-                    if (selectedAgent === removed.id) {
-                      setSelectedAgent(null);
-                      setHighlightId(literatureDocumentId(folder));
+                    if (rowIsCurrent(currentRow, "agent", removed.id)) {
+                      setRowPick(null);
                     }
                     showToast(`Агент «${removed.name}» удалён`, {
                       label: "Отменить",
@@ -635,8 +627,7 @@ export function FoldersPanel() {
                     });
                   }}
                   onChat={() => {
-                    setSelectedAgent(null);
-                    setHighlightId(literatureDocumentId(folder));
+                    setRowPick(null);
                     router.push(newChatHref);
                   }}
                   onSave={() =>
@@ -664,16 +655,9 @@ export function FoldersPanel() {
                 <ChatRow
                   key={chat.id}
                   chat={titled(chat)}
-                  current={highlightId === chat.id}
+                  current={rowIsCurrent(currentRow, "chat", chat.id)}
                   pinned={chatPins.has(chat.id)}
-                  onSelect={() => {
-                    setSelectedAgent(null);
-                    if (
-                      chatClickPaints(screen?.screen === "document", chat.name)
-                    ) {
-                      setHighlightId(chat.id);
-                    }
-                  }}
+                  onSelect={() => choose("chat", chat.id)}
                   onPin={() =>
                     setChatPins(
                       (current) => toggleMember(current, chat.id, pathname).ids
@@ -736,14 +720,13 @@ export function FoldersPanel() {
                     key={row.document.id}
                     document={titled(row.document)}
                     nested={row.nested}
-                    current={highlightId === row.document.id}
-                    onSelect={() => {
-                      setHighlightId(row.document.id);
-                      setSelectedAgent(null);
-                    }}
-                    onOpenWithChat={() => {
-                      setHighlightId(row.document.id);
-                    }}
+                    current={rowIsCurrent(
+                      currentRow,
+                      "document",
+                      row.document.id
+                    )}
+                    onSelect={() => choose("document", row.document.id)}
+                    onOpenWithChat={() => choose("document", row.document.id)}
                     onRename={rememberTitle}
                   />
                 )

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { ChatEntry } from "@/features/folders/model";
 import {
   activeFolderId,
-  chatClickPaints,
   chatWhen,
   DOCUMENTS_EMPTY,
   documentRows,
@@ -13,9 +12,13 @@ import {
   LOOSE_FOLDER_ID,
   nextFolderChatName,
   paletteGroups,
+  pickRow,
   previewChats,
+  resolveCurrentRow,
+  rowIsCurrent,
   SEARCH_EMPTY,
   SEARCH_EMPTY_IN_FOLDER,
+  settleRowPick,
   sidebarTitle,
   switcherGroups,
   toggleMember,
@@ -243,24 +246,76 @@ describe("activeFolderId", () => {
   });
 });
 
-describe("chatClickPaints", () => {
-  it("keeps a host chat unpainted after the visible title changes", () => {
-    const key = "Идеи для методологии";
-    expect(sidebarTitle({ ideas: "Черновик" }, "ideas", key)).toBe("Черновик");
-    expect(chatClickPaints(false, key)).toBe(false);
-    expect(chatClickPaints(true, key)).toBe(false);
-    expect(chatClickPaints(false, "Черновик")).toBe(true);
+describe("current row", () => {
+  it("paints the opened chat on the first frame, including a chat a host used to claim", () => {
+    expect(resolveCurrentRow("/chats/methodology-ideas", null)).toEqual({
+      kind: "chat",
+      id: "methodology-ideas",
+    });
+    expect(resolveCurrentRow("/chats/topic-choice", null)).toEqual({
+      kind: "chat",
+      id: "topic-choice",
+    });
+    expect(resolveCurrentRow("/chats/rag-higher-ed", null)).toEqual({
+      kind: "chat",
+      id: "rag-higher-ed",
+    });
+    expect(resolveCurrentRow("/documents/chapter-1", null)).toEqual({
+      kind: "document",
+      id: "chapter-1",
+    });
+    expect(resolveCurrentRow("/", null)).toBeNull();
   });
 
-  it("paints the rest of the panel chats on the document host", () => {
-    expect(chatClickPaints(true, "Выбор темы")).toBe(false);
-    expect(chatClickPaints(false, "Применение RAG в высшем образовании")).toBe(
-      false
-    );
-    expect(chatClickPaints(true, "Применение RAG в высшем образовании")).toBe(
+  it("paints the clicked chat and clears the agent before the address changes", () => {
+    const page = "/documents/chapter-1";
+    const agent = pickRow(page, "agent", "an");
+    expect(rowIsCurrent(resolveCurrentRow(page, agent), "agent", "an")).toBe(
       true
     );
-    expect(chatClickPaints(false, "Новый чат")).toBe(true);
+    const chat = pickRow(page, "chat", "methodology-ideas");
+    const samePage = resolveCurrentRow(page, chat);
+    expect(samePage).toEqual({ kind: "chat", id: "methodology-ideas" });
+    expect(rowIsCurrent(samePage, "agent", "an")).toBe(false);
+    expect(rowIsCurrent(samePage, "document", "chapter-1")).toBe(false);
+    expect(resolveCurrentRow("/chats/methodology-ideas", chat)).toEqual({
+      kind: "chat",
+      id: "methodology-ideas",
+    });
+  });
+
+  it("paints the clicked agent and the clicked document as the only row", () => {
+    const page = "/chats/topic-choice";
+    const agent = resolveCurrentRow(page, pickRow(page, "agent", "an"));
+    expect(rowIsCurrent(agent, "agent", "an")).toBe(true);
+    expect(rowIsCurrent(agent, "chat", "topic-choice")).toBe(false);
+    expect(rowIsCurrent(agent, "document", "chapter-1")).toBe(false);
+    const document = resolveCurrentRow(
+      page,
+      pickRow(page, "document", "chapter-1")
+    );
+    expect(document).toEqual({ kind: "document", id: "chapter-1" });
+    expect(rowIsCurrent(document, "agent", "an")).toBe(false);
+    expect(rowIsCurrent(document, "chat", "topic-choice")).toBe(false);
+  });
+
+  it("keeps the same row painted when the visible title changes", () => {
+    const id = "methodology-ideas";
+    const current = resolveCurrentRow(`/chats/${id}`, null);
+    expect(sidebarTitle({ [id]: "Черновик" }, id, "Идеи для методологии")).toBe(
+      "Черновик"
+    );
+    expect(current).toEqual({ kind: "chat", id });
+    expect(rowIsCurrent(current, "chat", id)).toBe(true);
+  });
+
+  it("drops a pick from another address and paints the opened chat at once", () => {
+    const pick = pickRow("/documents/chapter-1", "agent", "an");
+    expect(settleRowPick("/chats/rag-higher-ed", pick)).toBeNull();
+    expect(resolveCurrentRow("/chats/rag-higher-ed", pick)).toEqual({
+      kind: "chat",
+      id: "rag-higher-ed",
+    });
   });
 });
 
