@@ -39,10 +39,8 @@ import { toggleInSet } from "@/lib/toggle";
  */
 export function AssistantMessageView({
   message,
-  defaultInfoOpen,
 }: {
   message: AssistantMessage;
-  defaultInfoOpen: boolean;
 }) {
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
@@ -56,7 +54,6 @@ export function AssistantMessageView({
       {message.status === "done" && (
         <FinishedAnswerFooter
           message={message}
-          defaultInfoOpen={defaultInfoOpen}
           onAsk={(question) => {
             appendToDraft(question);
             document.getElementById(COMPOSER_INPUT_ID)?.focus();
@@ -122,14 +119,14 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
 
 function FinishedAnswerFooter({
   message,
-  defaultInfoOpen,
   onAsk,
 }: {
   message: FinishedAnswer;
-  defaultInfoOpen: boolean;
   onAsk: (question: string) => void;
 }) {
-  const [infoOpen, setInfoOpen] = useState(defaultInfoOpen);
+  // Футер появляется только у готового ответа, в том числе сразу после стрима.
+  // Сведения остаются закрытыми, пока пользователь сам не нажмёт кнопку.
+  const [infoOpen, setInfoOpen] = useState(false);
 
   return (
     <>
