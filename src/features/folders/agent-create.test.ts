@@ -6,6 +6,7 @@ import {
   DEFAULT_AGENT_ICON,
   fieldsFromPreset,
   filterCreatePresets,
+  iconLetters,
   iconModes,
 } from "@/features/folders/agent-create";
 
@@ -87,5 +88,13 @@ describe("CREATE_PRESETS", () => {
       "Нормоконтроль",
     ]);
     expect(filterCreatePresets("нет такого")).toEqual([]);
+  });
+});
+
+describe("iconLetters", () => {
+  it("keeps typed letters, including lowercase, and uppercases only the name fallback", () => {
+    expect(iconLetters("аб", "Методолог")).toBe("аб");
+    expect(iconLetters("a", "Текст")).toBe("a");
+    expect(iconLetters("", "Методолог")).toBe("М");
   });
 });

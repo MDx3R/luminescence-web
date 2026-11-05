@@ -17,7 +17,7 @@ export function RenameField({
   className,
 }: {
   name: string;
-  /** «Новое название чата». */
+  /** «Новое название». */
   label: string;
   onRename: (name: string) => void;
   onDone: () => void;

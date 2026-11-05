@@ -132,12 +132,24 @@ const CHAT_HOST_OPENS = new Set([
 /**
  * Клик красит строку, если хост не перехватывает чат.
  * В чате перехвачены чаты панели, в документе — два чата рядом с текстом.
+ * Подсветку агента клик снимает в любом случае, ещё до этой развилки.
  */
 function chatClickPaints(onDocument: boolean, name: string): boolean {
   if (onDocument) {
     return name !== "Идеи для методологии" && name !== "Выбор темы";
   }
   return !CHAT_HOST_OPENS.has(name);
+}
+
+const LITERATURE_CHAPTER = "Глава 1. Обзор литературы";
+
+function literatureDocumentId(folder: Folder | undefined): string | null {
+  if (!folder) return null;
+  return (
+    listFolderDocuments(folder).find(
+      (document) => document.name === LITERATURE_CHAPTER
+    )?.id ?? null
+  );
 }
 
 type FolderAgent = {
@@ -554,7 +566,10 @@ export function FoldersPanel() {
                         (item) => item.id !== removed.id
                       ),
                     }));
-                    if (selectedAgent === removed.id) setSelectedAgent(null);
+                    if (selectedAgent === removed.id) {
+                      setSelectedAgent(null);
+                      setHighlightId(literatureDocumentId(folder));
+                    }
                     showToast(`Агент «${removed.name}» удалён`, {
                       label: "Отменить",
                       onSelect: () =>
@@ -575,7 +590,11 @@ export function FoldersPanel() {
                         }),
                     });
                   }}
-                  onChat={() => router.push(newChatHref)}
+                  onChat={() => {
+                    setSelectedAgent(null);
+                    setHighlightId(literatureDocumentId(folder));
+                    router.push(newChatHref);
+                  }}
                   onSave={() =>
                     showToast(`«${agent.name}» сохранён в Мои агенты`)
                   }
@@ -604,11 +623,11 @@ export function FoldersPanel() {
                   current={highlightId === chat.id}
                   pinned={chatPins.has(chat.id)}
                   onSelect={() => {
+                    setSelectedAgent(null);
                     if (
                       chatClickPaints(screen?.screen === "document", chat.name)
                     ) {
                       setHighlightId(chat.id);
-                      setSelectedAgent(null);
                     }
                   }}
                   onPin={() =>
@@ -673,7 +692,6 @@ export function FoldersPanel() {
                     }}
                     onOpenWithChat={() => {
                       setHighlightId(row.document.id);
-                      setSelectedAgent(null);
                     }}
                   />
                 )
@@ -1231,7 +1249,7 @@ function ChatRow({
 }) {
   const href = routes.chat(chat.id);
   const entries = useEntryMenu(chat, { pinned, onPin, onMove });
-  const renameField = useRenameSlot(chat, "Новое название чата");
+  const renameField = useRenameSlot(chat, "Новое название");
   const Icon = chat.startedFromGraph ? HomeRunIcon : HomeChatIcon;
   const icon = (
     <Icon
@@ -1297,7 +1315,7 @@ function DocumentRow({
 }) {
   const href = routes.document(document.id);
   const entries = useEntryMenu(document, { onOpenWithChat });
-  const renameField = useRenameSlot(document, "Новое название документа");
+  const renameField = useRenameSlot(document, "Новое название");
   const icon = (
     <HomeDocumentIcon
       strokeWidth={1.95}
@@ -1339,7 +1357,7 @@ function SubfolderRow({
   onToggle: () => void;
 }) {
   const entries = useEntryMenu(folder);
-  const renameField = useRenameSlot(folder, "Новое название папки");
+  const renameField = useRenameSlot(folder, "Новое название");
   if (renameField) {
     return (
       <div className={rowClassName}>
@@ -1353,7 +1371,7 @@ function SubfolderRow({
     );
   }
   return (
-    <RowShell name={folder.name} entries={entries}>
+    <RowShell name={folder.name} entries={entries} menuPaints={false}>
       <button
         type="button"
         aria-expanded={open}
@@ -1389,7 +1407,10 @@ function RowShell({
   name: string;
   entries: ContextMenuEntry[];
   selected?: boolean;
-  /** Меню агента не красит невыбранную строку. */
+  /**
+   * Меню не красит строку целиком. У агента подложка только от выбора,
+   * у подпапки строка остаётся прозрачной, а «…» красится отдельно.
+   */
   menuPaints?: boolean;
   children: ReactElement<{ className?: string; "data-menu"?: "true" }>;
 }) {
@@ -1416,6 +1437,8 @@ function RowShell({
                 aria-label={`Действия: ${name}`}
                 className={cn(
                   "absolute top-1 right-1 z-10 inline-flex size-[22px] cursor-pointer items-center justify-center rounded-[5px] text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100",
+                  // st.open строки или открытое меню. Выбор агента сюда не входит:
+                  // у агента open пустой, поэтому закрытое меню остаётся цветом наведения.
                   selected || menuOpen ? "bg-active" : "bg-hover"
                 )}
               >
@@ -2191,33 +2214,42 @@ function AgentIconPicker({
               const [label, path] = AGENT_GLYPHS[glyph];
               const on = icon.glyph === glyph;
               return (
-                <button
-                  key={glyph}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={label}
-                  onClick={() => onChange({ ...icon, kind: "glyph", glyph })}
-                  className={cn(
-                    "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
-                    on
-                      ? "bg-active text-foreground hover:bg-active"
-                      : "hover:bg-separator hover:text-foreground"
-                  )}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.75}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                    className="size-[18px]"
-                  >
-                    <path d={path} />
-                  </svg>
-                </button>
+                <Tooltip key={glyph}>
+                  <TooltipTrigger
+                    delay={0}
+                    render={
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={label}
+                        onClick={() =>
+                          onChange({ ...icon, kind: "glyph", glyph })
+                        }
+                        className={cn(
+                          "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
+                          on
+                            ? "bg-active text-foreground hover:bg-active"
+                            : "hover:bg-separator hover:text-foreground"
+                        )}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={1.75}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                          className="size-[18px]"
+                        >
+                          <path d={path} />
+                        </svg>
+                      </button>
+                    }
+                  />
+                  <TooltipContent side="top">{label}</TooltipContent>
+                </Tooltip>
               );
             })}
           </div>
@@ -2504,7 +2536,10 @@ function AgentCreateDialog({
                     className="absolute bottom-[34px] left-0 z-[90] w-[260px] overflow-hidden rounded-xl border border-border-strong bg-surface shadow-popover"
                   >
                     <label className="flex h-[38px] items-center gap-2 border-b border-separator px-2.5">
-                      <Search aria-hidden className="size-3.5 text-edge" />
+                      <Search
+                        aria-hidden
+                        className="size-3.5 stroke-[2.25] text-edge"
+                      />
                       <input
                         autoFocus
                         value={categoryQuery}
@@ -2587,7 +2622,10 @@ function AgentCreateDialog({
           {mode === "preset" && (
             <div className="-mt-1.5 overflow-hidden rounded-xl border border-border">
               <label className="flex h-[38px] items-center gap-2 border-b border-separator px-3">
-                <Search aria-hidden className="size-3.5 text-edge" />
+                <Search
+                  aria-hidden
+                  className="size-3.5 stroke-[2.25] text-edge"
+                />
                 <input
                   value={presetQuery}
                   aria-label="Поиск агента"

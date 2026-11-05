@@ -245,9 +245,10 @@ export function agentInitial(name: string): string {
   return raw.toUpperCase().slice(0, 1);
 }
 
+/** Свои буквы остаются как набраны: заглавные только у поля, через text-transform. */
 export function iconLetters(letters: string, name: string): string {
   const custom = letters.trim();
-  if (custom) return custom.slice(0, 2).toUpperCase();
+  if (custom) return custom.slice(0, 2);
   return agentInitial(name || "Агент");
 }
 
