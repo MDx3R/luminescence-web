@@ -132,6 +132,13 @@ export function folderTile(folder: { id: string; name: string }): {
     diploma: "bg-hover text-muted-foreground",
     // В макете нет токена на эту пару: заливка #FDE8E4, буква #B4432C.
     "english-b2": "bg-[#FDE8E4] text-[#B4432C]",
+    internship: "bg-[#FDE8E4] text-[#B4432C]",
+    itnou: "bg-info-tint text-info",
+    "admissions-bot": "bg-info-tint text-info",
+    "research-seminar": "bg-success-soft text-success",
+    "practice-report": "bg-warning-soft text-warning-foreground",
+    // В макете нет токена на эту пару: заливка #F3E8FD, буква #7E3AC2.
+    "department-guides": "bg-[#F3E8FD] text-[#7E3AC2]",
   };
   const initial = folder.name.trim().charAt(0).toLocaleUpperCase("ru") || "·";
   return {

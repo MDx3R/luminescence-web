@@ -144,7 +144,18 @@ describe("switcherGroups", () => {
       "Статья в журнал",
       "Английский B2",
     ]);
-    expect(groups[3]?.count).toBe(String(FOLDER_TREE.folders.length));
+    expect(groups[3]?.count).toBe("13");
+    expect(groups[3]?.items.map((item) => item.name)).toEqual([
+      "Диплом бакалавра (архив)",
+      "Конференция ИТНОУ",
+      "Курс по статистике",
+      "Методички кафедры",
+      "Научный семинар",
+      "Отчёт по практике",
+      "Проект: чат-бот приёмной комиссии",
+      "Рецензии",
+      "Стажировка",
+    ]);
   });
 
   it("searches folder names and reports the artifact empty copy", () => {

@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import { type RenameTarget, useRenameStore } from "@/stores/rename";
 
 /**
- * Поле на месте названия в строке сайдбара. Enter и уход с поля сохраняют,
- * Escape отменяет; пустое имя не сохраняется.
+ * Поле на месте названия в строке сайдбара. Enter сохраняет, Escape
+ * отменяет. Уход с поля имя не сохраняет; пустое имя тоже не сохраняется.
  */
 export function RenameField({
   name,
@@ -53,13 +53,12 @@ export function RenameField({
       aria-label={label}
       value={value}
       onChange={(event) => setValue(event.target.value)}
-      onBlur={() => finish(true)}
       onKeyDown={(event) => {
         if (event.key === "Enter") finish(true);
         if (event.key === "Escape") finish(false);
       }}
       className={cn(
-        "min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1.5 py-px text-ui text-foreground outline-none",
+        "-mx-1 h-[22px] min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1 py-0 text-ui text-foreground outline-none",
         className
       )}
     />

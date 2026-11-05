@@ -48,11 +48,6 @@ export function useEntryMenu(
     icon: "trash",
     shortcut: "Delete",
     danger: true,
-    hint:
-      entry.kind === "chat" && entry.status === "running"
-        ? "работает"
-        : undefined,
-    disabled: entry.kind === "chat" && entry.status === "running",
     onSelect: () =>
       removeWithUndo({
         remove: () => removeEntry(entry.id),

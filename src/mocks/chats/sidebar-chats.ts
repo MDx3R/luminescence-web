@@ -75,4 +75,24 @@ export const SIDEBAR_CHATS: ChatTranscript[] = [
     "dataset-choice",
     "Какой открытый датасет подойдёт, чтобы проверить поиск по методичкам?"
   ),
+  quiet("vkr-plan", "Собери план ВКР и остановись, где нужно моё решение."),
+  quiet(
+    "vkr-originality",
+    "Проверь оригинальность введения и скажи, что переписать."
+  ),
+  quiet("vkr-analogs", "Какие аналоги системы стоит разобрать в первой главе?"),
+  quiet("article-translation", "Переведи аннотацию статьи на английский."),
+  quiet("journal-choice", "В какой журнал лучше отправить статью про RAG?"),
+  ...[
+    "new-chat-english-b2",
+    "new-chat-itnou",
+    "new-chat-stats",
+    "new-chat-guides",
+    "new-chat-seminar",
+    "new-chat-practice",
+    "new-chat-bot",
+    "new-chat-reviews",
+    "new-chat-diploma",
+    "new-chat-internship",
+  ].map((id) => quiet(id, "Новый чат")),
 ];

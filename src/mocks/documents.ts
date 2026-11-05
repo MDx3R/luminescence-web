@@ -177,6 +177,20 @@ const SHORT_DOCUMENTS: FolderDocumentText[] = [
 - Нужен размеченный набор вопросов, около 50`,
   },
   {
+    documentId: "vkr-intro",
+    citations: [],
+    markdown: `# Введение
+
+Введение выпускной работы: предметная область, цель и структура глав.`,
+  },
+  {
+    documentId: "vkr-domain",
+    citations: [],
+    markdown: `# Глава 1. Анализ предметной области
+
+Обзор аналогов и границы задачи, которую решает выпускная работа.`,
+  },
+  {
     documentId: "thesis-text",
     citations: [],
     markdown: `# Текст ВКР
