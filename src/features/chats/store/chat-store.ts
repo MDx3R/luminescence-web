@@ -1,11 +1,23 @@
 import { createStore } from "zustand";
 
 import {
+  type AskState,
+  initialAskState,
+  mockedQuestionFollowUp,
+  questionAsks,
+  questionsSettled,
+  reopenQuestion,
+} from "@/features/chats/asks";
+import {
   type ChatAssistant,
   type ChatAssistantPatch,
   assistantFromPreset,
 } from "@/features/chats/assistant";
-import type { ChatMessage, ChatTranscript } from "@/features/chats/model";
+import type {
+  ChatMessage,
+  ChatTranscript,
+  PresentedAgent,
+} from "@/features/chats/model";
 import type { ModelChoice } from "@/features/models/catalog";
 import type { Preset } from "@/features/presets/model";
 import type { AssistantToolId } from "@/features/presets/tools";
@@ -16,7 +28,7 @@ import {
   toggleSelectionItem,
 } from "@/features/sources/selection";
 import { toggleValue } from "@/lib/toggle";
-import { mockAssistantReply } from "@/mocks/chats/reply";
+import { mockAssistantReply, mockFollowUp } from "@/mocks/chats/reply";
 
 export type ChatPanelTab = "map" | "assistant";
 
@@ -50,6 +62,13 @@ export type ChatState = {
   setPanelTab: (tab: ChatPanelTab) => void;
   /** Карта переключается на ответ, если она открыта. */
   setMapMessage: (messageId: string) => void;
+  /** Подпись мок-ответа после вопроса агента. */
+  answerFace?: PresentedAgent;
+  /** Подтверждение и вопрос агента. Карточка занимает место поля ввода. */
+  asks: AskState;
+  setAsks: (asks: AskState) => void;
+  /** Снова открывает вопрос на месте поля и убирает прежний ответ из ленты. */
+  editQuestion: (index: number) => void;
   /** Открывает карту запроса на ответе. */
   showOnMap: (messageId: string) => void;
 };
@@ -82,6 +101,8 @@ export function createChatStore(
     panelOpen: false,
     panelTab: "assistant",
     mapMessageId: firstAnswer?.id ?? null,
+    answerFace: answerFaceOf(transcript),
+    asks: initialAskState(transcript),
 
     setDraft: (draft) => set({ draft }),
     appendToDraft: (text) =>
@@ -124,5 +145,66 @@ export function createChatStore(
     setMapMessage: (messageId) => set({ mapMessageId: messageId }),
     showOnMap: (messageId) =>
       set({ mapMessageId: messageId, panelOpen: true, panelTab: "map" }),
+    setAsks: (asks) => set((state) => applyAsks(state, asks)),
+    editQuestion: (index) =>
+      set((state) => {
+        const asks = reopenQuestion(state.asks, index);
+        if (asks === state.asks) return state;
+        return { asks, messages: dropPostedAsk(state.messages) };
+      }),
   }));
+}
+
+function answerFaceOf(transcript: ChatTranscript): PresentedAgent | undefined {
+  for (const message of transcript.messages) {
+    if (message.role === "assistant" && message.presentedAs) {
+      return message.presentedAs;
+    }
+  }
+  return undefined;
+}
+
+/** Закрытый вопрос пишет ответ человека и мок-реплику. Модель не вызывается. */
+function applyAsks(
+  state: ChatState,
+  asks: AskState
+): Pick<ChatState, "asks" | "messages"> {
+  if (!(state.asks.asking && questionsSettled(asks))) {
+    return { asks, messages: state.messages };
+  }
+  const posted = questionAsks(asks);
+  return {
+    asks,
+    messages: [
+      ...state.messages,
+      {
+        role: "user",
+        id: crypto.randomUUID(),
+        text: posted
+          .map((item) => (item.skipped ? "Пропущено" : item.text))
+          .join("\n"),
+        asks: posted,
+      },
+      mockFollowUp(
+        mockedQuestionFollowUp(asks.answers, asks.edited),
+        crypto.randomUUID(),
+        state.answerFace
+      ),
+    ],
+  };
+}
+
+function dropPostedAsk(messages: ChatMessage[]): ChatMessage[] {
+  let index = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role === "user" && message.asks) {
+      index = i;
+      break;
+    }
+  }
+  if (index < 0) return messages;
+  const next = messages[index + 1];
+  const end = next?.role === "assistant" ? index + 2 : index + 1;
+  return [...messages.slice(0, index), ...messages.slice(end)];
 }

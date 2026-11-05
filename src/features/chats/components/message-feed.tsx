@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { AssistantMessageView } from "@/features/chats/components/assistant-message";
+import { ConfirmationDecisions } from "@/features/chats/components/confirmation-card";
 import { UserMessageBubble } from "@/features/chats/components/user-message";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 
@@ -12,6 +13,8 @@ import { useChatStore } from "@/features/chats/store/chat-store-context";
  */
 export function MessageFeed() {
   const messages = useChatStore((state) => state.messages);
+  const decisions = useChatStore((state) => state.asks.decisions);
+  const editQuestion = useChatStore((state) => state.editQuestion);
   const endRef = useRef<HTMLDivElement>(null);
 
   // Новое сообщение всегда прокручивает ленту вниз, даже если пользователь
@@ -29,11 +32,20 @@ export function MessageFeed() {
         </p>
       ) : (
         <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-6 pt-4 pb-6">
-          {messages.map((message) =>
+          {messages.map((message, index) =>
             message.role === "user" ? (
-              <UserMessageBubble key={message.id} message={message} />
+              <UserMessageBubble
+                key={message.id}
+                message={message}
+                onEditAsk={message.asks ? editQuestion : undefined}
+              />
             ) : (
-              <AssistantMessageView key={message.id} message={message} />
+              <div key={message.id} className="flex flex-col gap-3">
+                <AssistantMessageView message={message} />
+                {index === messages.length - 1 && decisions.length > 0 && (
+                  <ConfirmationDecisions decisions={decisions} />
+                )}
+              </div>
             )
           )}
           <div ref={endRef} />

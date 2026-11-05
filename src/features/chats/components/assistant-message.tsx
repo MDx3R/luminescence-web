@@ -83,19 +83,23 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
   const preset = presetOrDefault(presets, presetId);
   const model = getModelOption(message.model);
   const auto = message.modelChoice === "auto";
+  const face = message.presentedAs ?? {
+    name: orchestratorName(preset),
+    initial: preset.initial,
+    color: preset.avatar.color,
+    tint: preset.avatar.tint,
+  };
 
   return (
     <header className="flex items-center gap-2 text-ui text-subtle-foreground">
       <EntityAvatar
         size="xs"
         className="rounded-[6px] text-micro"
-        initial={preset.initial}
-        color={preset.avatar.color}
-        tint={preset.avatar.tint}
+        initial={face.initial}
+        color={face.color}
+        tint={face.tint}
       />
-      <span className="font-semibold text-foreground">
-        {orchestratorName(preset)}
-      </span>
+      <span className="font-semibold text-foreground">{face.name}</span>
       <Tooltip>
         <TooltipTrigger
           render={<span className="text-subtle-foreground" />}

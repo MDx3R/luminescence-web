@@ -101,6 +101,14 @@ export type FileEdit = {
   hiddenLines?: number;
 };
 
+/** Как агент подписан в ленте, если это не пресет чата. */
+export type PresentedAgent = {
+  name: string;
+  initial: string;
+  color: string;
+  tint: string;
+};
+
 type AssistantMessageBase = {
   role: "assistant";
   id: string;
@@ -113,6 +121,8 @@ type AssistantMessageBase = {
   hits: SourceHit[];
   /** Файлы, которые ассистент изменил, отвечая. */
   edits?: FileEdit[];
+  /** Имя и плитка в шапке ответа, если агент не совпадает с пресетом. */
+  presentedAs?: PresentedAgent;
 };
 
 export type AssistantMessage = AssistantMessageBase &
@@ -139,11 +149,68 @@ export type FinishedAnswer = Extract<AssistantMessage, { status: "done" }>;
 /** Фрагмент документа, отправленный в чат вместе с вопросом. */
 export type QuotedFragment = { path: string; text: string };
 
+/** Один ответ на вопрос агента: вопрос остаётся тихой строкой над текстом. */
+export type UserAsk = {
+  prompt: string;
+  text: string;
+  skipped: boolean;
+};
+
 export type UserMessage = {
   role: "user";
   id: string;
   text: string;
   quote?: QuotedFragment;
+  /** Ответы на вопросы агента. Без них пузырь — обычный текст. */
+  asks?: UserAsk[];
+};
+
+/** Файл, который агент просит удалить. */
+export type ConfirmationFile = { name: string; meta: string };
+
+export type ConfirmationIcon = "web" | "delete";
+
+/** Запрос разрешения: карточка встаёт на место поля ввода. */
+export type ActionConfirmation = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** Подпись главной кнопки: «Разрешить» или «Удалить». */
+  allowLabel: string;
+  /** Безопасное действие можно разрешить на весь чат. */
+  allowAlways: boolean;
+  danger: boolean;
+  icon: ConfirmationIcon;
+  /** Как решение называется в ленте: «Поиск в интернете». */
+  label: string;
+  files?: ConfirmationFile[];
+  note?: string;
+};
+
+export type ConfirmationKind = "allow" | "always" | "reject" | "words";
+
+/** Решение человека по одному запросу. Остаётся в ленте. */
+export type ConfirmationDecision = {
+  confirmationId: string;
+  kind: ConfirmationKind;
+  line: string;
+  words?: string;
+};
+
+export type AgentQuestionOption = {
+  label: string;
+  subtitle?: string;
+  recommended?: boolean;
+};
+
+/** Вопрос агента с вариантами. Несколько вопросов идут по одному. */
+export type AgentQuestion = {
+  id: string;
+  prompt: string;
+  multi: boolean;
+  options: AgentQuestionOption[];
+  /** Уже отмеченные варианты, если выбрать можно несколько. */
+  initialPicks?: number[];
 };
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -155,4 +222,8 @@ export type ChatTranscript = {
   /** Источники библиотеки, прикреплённые ко всему чату. */
   attachedSourceIds: string[];
   messages: ChatMessage[];
+  /** Запросы разрешения по очереди. Пока они есть, поля ввода нет. */
+  confirmations?: ActionConfirmation[];
+  /** Вопросы агента на месте поля ввода. */
+  questions?: AgentQuestion[];
 };
