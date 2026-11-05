@@ -678,6 +678,25 @@ export const GRAPH_RUN_STATS: Record<string, GraphRunStats> = {
 /** Чаты, начатые с графов, от свежих к старым. */
 export const GRAPH_CHATS: GraphChat[] = [
   {
+    chatId: "coursework-standard-live",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 2,
+    progress: 60,
+    stepLabel: "шаг 3 из 5",
+    tokens: 120_000,
+    costRub: 9,
+    outcome: "Граф идёт",
+  },
+  {
+    chatId: "coursework-plan-wait",
+    graphId: COURSEWORK_GRAPH_ID,
+    version: 2,
+    progress: 20,
+    tokens: 40_000,
+    costRub: 3,
+    outcome: "Ждёт подтверждения плана",
+  },
+  {
     chatId: "rag-in-higher-education",
     graphId: "coursework-parallel",
     version: 2,

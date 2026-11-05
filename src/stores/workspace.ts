@@ -17,7 +17,7 @@ type WorkspaceState = {
 
 export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   sidebarSection: "palette",
-  sidebarOpen: true,
+  sidebarOpen: false,
   lastWorkspacePath: "/",
   openSection: (section) => set({ sidebarSection: section, sidebarOpen: true }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),

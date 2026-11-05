@@ -47,6 +47,10 @@
 
   --color-accent: #5b5bd6;
   --color-accent-soft: #eeeefb;
+  /* Пары плиток из design-system: тон и насыщенный. */
+  --color-accent-tint: #e8e8fb;
+  --color-info-tint: #e5eefc;
+  --color-success-ink: #256d47;
   --color-accent-ring: #dcdaf6;
   /* Рамка выбранного тега и флажка «через другой пункт». */
   --color-accent-border: #b9b9ee;

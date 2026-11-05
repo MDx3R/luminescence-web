@@ -2,6 +2,7 @@ import type { Route } from "next";
 
 /** Ссылки на экраны; шаблоны путей проверяет typedRoutes. */
 export const routes = {
+  home: "/" as const satisfies Route,
   graph: (id: string): Route<`/graphs/${string}`> => `/graphs/${id}`,
   chat: (id: string): Route<`/chats/${string}`> => `/chats/${id}`,
   document: (id: string): Route<`/documents/${string}`> => `/documents/${id}`,
@@ -43,6 +44,10 @@ export function parseScreen(pathname: string): ScreenRef | null {
 
 export function isGraphEditorPath(pathname: string): boolean {
   return pathname.startsWith("/graphs/");
+}
+
+export function isHomePath(pathname: string): boolean {
+  return pathname === routes.home;
 }
 
 export function isLibraryPath(pathname: string): boolean {

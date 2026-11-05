@@ -15,6 +15,7 @@ import {
   useChatStore,
 } from "@/features/chats/store/chat-store-context";
 import { useChatName } from "@/features/folders/hooks";
+import type { ModelChoice } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
 
@@ -35,15 +36,17 @@ export function ChatScreen({
 export function ChatView({
   transcript,
   title,
+  model,
 }: {
   transcript: ChatTranscript;
   title: string;
+  model?: ModelChoice;
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const preset = presetOrDefault(presets, transcript.presetId);
 
   return (
-    <ChatStoreProvider transcript={transcript} preset={preset}>
+    <ChatStoreProvider transcript={transcript} preset={preset} model={model}>
       <ChatLayout title={title} />
     </ChatStoreProvider>
   );

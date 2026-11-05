@@ -44,6 +44,13 @@ describe("chat store", () => {
     expect(store.getState().draft).toBe("Вопрос: какой ГОСТ?");
   });
 
+  it("starts from the model chosen on the home screen", () => {
+    expect(
+      createChatStore(transcript, universal, "haiku-5.5").getState().assistant
+        .model
+    ).toBe("haiku-5.5");
+  });
+
   it("resets the model and tools when a preset is applied", () => {
     const store = createChatStore(transcript, universal);
     store.getState().updateAssistant({ model: "haiku-5.5", name: "Мой" });

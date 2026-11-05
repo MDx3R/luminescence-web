@@ -168,6 +168,8 @@ export type GraphChat = {
   version: number;
   /** Доля пройденного графа, 0–100. */
   progress: number;
+  /** Ход запуска словами, если известен шаг: «шаг 3 из 5». */
+  stepLabel?: string;
   tokens: number;
   costRub: number;
   /** Итог для чата без статуса: «Граф пройден · Курсовая работа.docx». */

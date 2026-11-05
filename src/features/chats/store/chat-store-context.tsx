@@ -9,6 +9,7 @@ import {
   type ChatStore,
   createChatStore,
 } from "@/features/chats/store/chat-store";
+import type { ModelChoice } from "@/features/models/catalog";
 import type { Preset } from "@/features/presets/model";
 
 const ChatStoreContext = createContext<ChatStore | null>(null);
@@ -17,13 +18,16 @@ const ChatStoreContext = createContext<ChatStore | null>(null);
 export function ChatStoreProvider({
   transcript,
   preset,
+  model,
   children,
 }: {
   transcript: ChatTranscript;
   preset: Preset;
+  /** Модель с главной; без неё берётся модель пресета. */
+  model?: ModelChoice;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createChatStore(transcript, preset));
+  const [store] = useState(() => createChatStore(transcript, preset, model));
   return (
     <ChatStoreContext.Provider value={store}>
       {children}

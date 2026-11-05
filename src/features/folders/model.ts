@@ -23,6 +23,8 @@ export type DocumentEntry = {
   kind: "document";
   id: string;
   name: string;
+  /** Когда документ меняли, ISO 8601. Без даты он не попадает в «Недавнее». */
+  updatedAt?: string;
 };
 
 export type Folder = {
