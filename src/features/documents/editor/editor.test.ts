@@ -1,4 +1,5 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { MarkdownManager } from "@tiptap/markdown";
 import { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -21,6 +22,17 @@ function citationsIn(content: JSONContent): number[] {
 function parse(source: string): ProseMirrorNode {
   return ProseMirrorNode.fromJSON(schema, markdown.parse(source));
 }
+
+describe("checklist markdown", () => {
+  const checklist = new MarkdownManager({
+    extensions: [StarterKit, TaskList, TaskItem],
+  });
+
+  it("round-trips a task list", () => {
+    const source = "- [ ] Черновик\n- [x] Готово";
+    expect(checklist.serialize(checklist.parse(source))).toBe(source);
+  });
+});
 
 describe("citation markdown", () => {
   it("parses [n] as a citation, even before a colon", () => {

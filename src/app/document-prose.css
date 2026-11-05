@@ -34,6 +34,7 @@
     position: relative;
     margin: 24px 0 8px;
     font-size: 18px;
+    line-height: 1.35;
     font-weight: 600;
   }
 
@@ -61,6 +62,31 @@
 
   & li > p {
     margin: 0;
+  }
+
+  & ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 2px;
+  }
+
+  & li[data-type="taskItem"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  & li[data-type="taskItem"] > label {
+    flex: none;
+    margin-top: 0.35em;
+  }
+
+  & li[data-type="taskItem"] > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  & li[data-type="taskItem"] input[type="checkbox"] {
+    accent-color: var(--color-accent);
   }
 
   /* Пример оформления и цитаты: подложка, как в макете источника. */
@@ -92,24 +118,47 @@
     text-underline-offset: 2px;
   }
 
-  /* «##» слева от каждого заголовка по центру строки; ярче там, где курсор. */
-  & [data-marker]::before {
-    content: attr(data-marker);
+  /*
+   * H1–H3 слева от заголовка: скрыты, пока курсор не в строке
+   * и на заголовок не навели.
+   */
+  & .heading-level {
     position: absolute;
-    top: 0;
     right: 100%;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    padding-right: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--text-body);
-    font-weight: 400;
-    color: color-mix(in srgb, var(--color-edge-connection) 55%, transparent);
+    margin-right: 8px;
+    height: 20px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-edge);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s;
   }
 
-  & [data-marker].is-current::before {
-    color: var(--color-edge-connection);
+  & h1 .heading-level {
+    top: 7px;
+  }
+
+  & h2 .heading-level,
+  & h3 .heading-level {
+    top: 3px;
+  }
+
+  & :is(h1, h2, h3):hover .heading-level,
+  & .heading-level.is-current,
+  & .heading-level:focus-visible {
+    opacity: 1;
+  }
+
+  & .heading-level:hover {
+    background: var(--color-separator);
+    color: var(--color-foreground);
   }
 
   & .inline-edit-target {

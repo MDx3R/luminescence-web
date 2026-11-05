@@ -2,8 +2,9 @@
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
+import { FoldedDocumentIcon } from "@/components/icons";
 import { RemovedScreen } from "@/components/removed-screen";
 import {
   Tooltip,
@@ -82,6 +83,7 @@ function FolderDocumentLayout({
   documentPath: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [saved, setSaved] = useState(true);
   const autocomplete = useDocumentStore((state) => state.autocomplete);
   const config = useFolderChatConfig(folder);
   const inline = useInlineConfig(config, {
@@ -89,12 +91,12 @@ function FolderDocumentLayout({
     defaultQuestion:
       "Проверь этот фрагмент: подкреплён ли он источниками папки?",
   });
-  // Документ папки сохраняется сам: отмечать правки не нужно.
+  // Текст живёт в редакторе. Отметку «сохранено» держим локально, без сервера.
   const editor = useDocumentEditor({
     text,
     label: fileName,
     autocomplete,
-    onEdit: () => {},
+    onEdit: () => setSaved(true),
   });
 
   return (
@@ -108,7 +110,11 @@ function FolderDocumentLayout({
           panelName="чат папки"
           scrollRef={scrollRef}
         >
-          <Breadcrumb folderName={folder.name} path={documentPath} />
+          <Breadcrumb
+            folderName={folder.name}
+            path={documentPath}
+            saved={saved}
+          />
         </DocumentHeader>
         <DocumentSurface
           editor={editor}
@@ -132,9 +138,11 @@ function FolderDocumentLayout({
 function Breadcrumb({
   folderName,
   path,
+  saved,
 }: {
   folderName: string;
   path: string;
+  saved: boolean;
 }) {
   const parts = path.split("/");
   const name = parts.pop();
@@ -145,7 +153,7 @@ function Breadcrumb({
         <TooltipTrigger
           render={<span />}
           tabIndex={0}
-          className="min-w-0 truncate text-title whitespace-nowrap"
+          className="ml-1 inline-flex min-w-0 items-center truncate text-body whitespace-nowrap"
         >
           {parts.map((part, index) => (
             <span
@@ -153,26 +161,29 @@ function Breadcrumb({
               className="contents"
             >
               <span className="text-subtle-foreground">{part}</span>
-              <span aria-hidden className="mx-[7px] text-edge-connection">
+              <span aria-hidden className="mx-[7px] text-edge">
                 /
               </span>
             </span>
           ))}
-          <span className="font-semibold">{name}</span>
+          <FoldedDocumentIcon className="mr-[7px] size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate font-medium">{name}</span>
         </TooltipTrigger>
         <TooltipContent>Путь внутри папки «{folderName}»</TooltipContent>
       </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={<span />}
-          tabIndex={0}
-          aria-label="Сохранено"
-          className="ml-1.5 inline-flex shrink-0 text-success"
-        >
-          <Check aria-hidden className="size-3.5 stroke-2" />
-        </TooltipTrigger>
-        <TooltipContent>Сохранено</TooltipContent>
-      </Tooltip>
+      {saved && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span />}
+            tabIndex={0}
+            aria-label="Сохранено"
+            className="ml-1.5 inline-flex shrink-0 text-success"
+          >
+            <Check aria-hidden className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent>Сохранено</TooltipContent>
+        </Tooltip>
+      )}
     </>
   );
 }

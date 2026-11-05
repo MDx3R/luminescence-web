@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Markdown } from "@tiptap/markdown";
 import { type EditorState, TextSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
@@ -60,6 +61,14 @@ export function useDocumentEditor({
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
       link: { openOnClick: false },
+    }),
+    TaskList,
+    TaskItem.configure({
+      nested: true,
+      a11y: {
+        checkboxLabel: (node) =>
+          node.textContent ? `Пункт: ${node.textContent}` : "Пункт чек-листа",
+      },
     }),
     Markdown,
     Citation.configure({ sources: text.citations }),

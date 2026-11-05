@@ -2,9 +2,11 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
+import { nextHeadingLevel } from "@/features/documents/editor/heading-level";
+
 /**
- * Уровень каждого заголовка виден слева от него как «##»: бледно у всех
- * и ярче у заголовка, где стоит курсор. Остальной текст выглядит как документ.
+ * Слева от заголовка кнопка H1–H3. Видна у заголовка под курсором
+ * и при наведении; клик переключает уровень.
  */
 export const HeadingMarker = Extension.create({
   name: "headingMarker",
@@ -21,11 +23,47 @@ export const HeadingMarker = Extension.create({
             const markers: Decoration[] = [];
             state.doc.forEach((node, pos) => {
               if (node.type.name !== "heading") return;
+              const level = Number(node.attrs.level);
+              const here = pos === current;
               markers.push(
-                Decoration.node(pos, pos + node.nodeSize, {
-                  "data-marker": "#".repeat(Number(node.attrs.level)),
-                  class: pos === current ? "is-current" : "",
-                })
+                Decoration.widget(
+                  pos + 1,
+                  (view, getPos) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = here
+                      ? "heading-level is-current"
+                      : "heading-level";
+                    button.textContent = `H${level}`;
+                    button.setAttribute(
+                      "aria-label",
+                      `Уровень заголовка: ${level}`
+                    );
+                    button.title = `Заголовок ${level} · сменить уровень`;
+                    button.addEventListener("mousedown", (event) => {
+                      event.preventDefault();
+                      const at = getPos();
+                      if (at == null) return;
+                      const $pos = view.state.doc.resolve(at);
+                      if ($pos.parent.type.name !== "heading") return;
+                      view.dispatch(
+                        view.state.tr.setNodeMarkup($pos.before(), undefined, {
+                          ...$pos.parent.attrs,
+                          level: nextHeadingLevel(
+                            Number($pos.parent.attrs.level)
+                          ),
+                        })
+                      );
+                    });
+                    return button;
+                  },
+                  {
+                    side: -1,
+                    ignoreSelection: true,
+                    stopEvent: () => true,
+                    key: `heading-level-${pos}-${level}-${here ? "on" : "off"}`,
+                  }
+                )
               );
             });
             return DecorationSet.create(state.doc, markers);
