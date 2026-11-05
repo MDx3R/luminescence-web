@@ -3,15 +3,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  Bookmark,
   Check,
   ChevronDown,
   ChevronRight,
   Copy,
-  FileText,
   Link2,
   Plus,
-  Scale,
   Search,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -518,6 +515,72 @@ function TryChatIcon() {
   );
 }
 
+function ChatBubbleIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20 14.5a3 3 0 0 1-3 3H9.3l-4.5 3.2a.5.5 0 0 1-.8-.4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z" />
+    </svg>
+  );
+}
+
+function CopyBenefitIcon({
+  kind,
+}: {
+  kind: "doc" | "sliders" | "book" | "brain";
+}) {
+  return (
+    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-chrome text-muted-foreground">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        {kind === "doc" && (
+          <>
+            <path d="M7 3.5h7.5L19 8v12.5H7z" />
+            <path d="M14 3.5V8h5M10 12h6M10 15.5h6" />
+          </>
+        )}
+        {kind === "sliders" && (
+          <>
+            <path d="M5 7h9M18 7h1M5 17h3M12 17h7" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </>
+        )}
+        {kind === "book" && (
+          <>
+            <path d="M12 6.5C10.5 5 8.5 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.5 0-5.5.5-7 2z" />
+            <path d="M12 6.5v14" />
+          </>
+        )}
+        {kind === "brain" && (
+          <>
+            <path d="M12 4.5a4 4 0 0 0-4 4c-1.9.3-3.5 2-3.5 4a4 4 0 0 0 2.5 3.7A3.5 3.5 0 0 0 12 19.5a3.5 3.5 0 0 0 5-3.3 4 4 0 0 0 2.5-3.7c0-2-1.6-3.7-3.5-4a4 4 0 0 0-4-4z" />
+            <path d="M12 4.5v15" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 function UpdateArrow() {
   return (
     <svg
@@ -557,7 +620,7 @@ function CardButton({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-surface p-4 text-left hover:border-border-hover"
+      className="group relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-surface p-4 text-left hover:border-[#D6D3C9] hover:shadow-[0_2px_8px_rgba(31,30,29,0.06)]"
     >
       <span className="flex items-start gap-2.5">
         <span
@@ -565,7 +628,7 @@ function CardButton({
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-[11px]"
           style={{ backgroundColor: palette.tint, color: palette.color }}
         >
-          <GlyphIcon glyph={card.glyph} size={22} />
+          <GlyphIcon glyph={card.glyph} size={22} strokeWidth={1.9} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-semibold">
@@ -728,6 +791,7 @@ function LibraryDetail({
               className="h-[30px] rounded-lg px-3"
               onClick={startChat}
             >
+              <ChatBubbleIcon />
               Начать чат
             </Button>
           )}
@@ -741,7 +805,7 @@ function LibraryDetail({
               color: hueOf(card.hue).color,
             }}
           >
-            <GlyphIcon glyph={card.glyph} size={26} />
+            <GlyphIcon glyph={card.glyph} size={28} strokeWidth={1.75} />
           </span>
           <div>
             <h1 className="text-[20px] leading-7 font-semibold">{card.name}</h1>
@@ -761,10 +825,12 @@ function LibraryDetail({
           <div className="flex flex-col items-start gap-2.5 rounded-xl border border-[#dcdcf7] bg-[#f6f6fe] px-4 py-3.5">
             <div className="flex items-center gap-2">
               <UpdateArrow />
-              <div className="text-label font-medium">Вышла новая версия</div>
+              <div className="text-[13px] leading-[1.45] font-semibold">
+                Вышла новая версия
+              </div>
             </div>
             <div>
-              <p className="text-label text-muted-foreground">
+              <p className="text-[13px] leading-[1.45] text-body-foreground">
                 Выводы теперь сверяются с задачами из введения. Агент может
                 создавать документы, но сначала спросит. Приложены требования к
                 ВКР.
@@ -791,7 +857,7 @@ function LibraryDetail({
         <div
           role="tablist"
           aria-label="Карточка агента"
-          className="flex gap-4 border-b border-border"
+          className="flex gap-[22px] border-b border-border"
         >
           <DetailTab
             label="Обзор"
@@ -844,7 +910,7 @@ function AddMenu({
           <Plus className="size-3.5" />
         )}
         {label}
-        <ChevronDown className={place ? "size-3" : "size-3.5"} />
+        <ChevronDown className={place ? "size-3" : "size-3 stroke-[2.6]"} />
       </MenuTrigger>
       <MenuContent aria-label="Куда добавить" align="end" className="w-[322px]">
         <div className="px-2 py-1 text-caption text-subtle-foreground">
@@ -909,10 +975,10 @@ function DetailTab({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "-mb-px cursor-pointer border-b-[1.5px] px-1 py-2 text-label",
+        "-mb-px flex h-[38px] cursor-pointer items-center border-b-2 px-px text-[13px] leading-[1.45]",
         selected
-          ? "border-foreground font-medium text-foreground"
-          : "border-transparent text-muted-foreground"
+          ? "border-[#5B5BD6] font-medium text-foreground"
+          : "border-transparent text-subtle-foreground"
       )}
     >
       {label}
@@ -929,20 +995,24 @@ function Overview({
   period: "month" | "year";
   onPeriod: (period: "month" | "year") => void;
 }) {
-  const rows = [
+  const rows: {
+    kind: "doc" | "sliders" | "book" | "brain";
+    title: string;
+    text: string;
+  }[] = [
     {
-      icon: FileText,
+      kind: "doc",
       title: "Инструкция",
       text: "Открыта — сможете поменять у себя",
     },
     {
-      icon: Scale,
+      kind: "sliders",
       title: "Модель и права",
       text: "Как у автора, по умолчанию. Поиск — сам, правка документов — спросит; поменяете у себя",
     },
-    { icon: Copy, title: "Знания", text: card.knowledge },
+    { kind: "book", title: "Знания", text: card.knowledge },
     {
-      icon: Bookmark,
+      kind: "brain",
       title: "Память",
       text: "Начнётся с нуля и будет своей в каждой папке",
     },
@@ -957,17 +1027,21 @@ function Overview({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h2 className="text-label font-medium">Что получит ваша копия</h2>
-        <ul className="overflow-hidden rounded-xl border border-border-strong">
+        <h2 className="text-[13px] leading-[1.45] font-semibold">
+          Что получит ваша копия
+        </h2>
+        <ul className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
           {rows.map((row) => (
             <li
               key={row.title}
-              className="flex items-start gap-3 border-b border-separator px-3.5 py-3 last:border-b-0"
+              className="flex items-start gap-3 border-b border-separator px-3.5 py-2 last:border-b-0"
             >
-              <row.icon className="mt-0.5 size-4 text-muted-foreground" />
+              <CopyBenefitIcon kind={row.kind} />
               <span>
-                <span className="block text-body font-medium">{row.title}</span>
-                <span className="block text-label text-muted-foreground">
+                <span className="block text-[13px] leading-[1.45]">
+                  {row.title}
+                </span>
+                <span className="block text-[12px] leading-[1.45] text-subtle-foreground">
                   {row.text}
                 </span>
               </span>
@@ -977,7 +1051,9 @@ function Overview({
       </section>
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="flex-1 text-label font-medium">Использование</h2>
+          <h2 className="flex-1 text-[13px] leading-[1.45] font-semibold">
+            Использование
+          </h2>
           <div
             role="tablist"
             aria-label="Период"
@@ -999,9 +1075,9 @@ function Overview({
           {stats.map((stat) => (
             <div
               key={stat.label}
-              className="rounded-xl border border-border-strong px-3 py-2.5"
+              className="rounded-xl border border-[#E8E6DF] bg-surface px-3 py-2.5"
             >
-              <div className="text-caption text-subtle-foreground">
+              <div className="text-[12px] leading-[1.45] text-subtle-foreground">
                 {stat.label}
               </div>
               <div className="flex items-baseline gap-1.5">
@@ -1082,7 +1158,7 @@ function UsageChart({ usage, hue }: { usage: LibraryUsage; hue: number }) {
   const palette = hueOf(hue);
   const [zero, mid, top, ...dates] = usage.axis;
   return (
-    <div className="rounded-xl border border-border-strong px-3 py-3">
+    <div className="rounded-xl border border-[#E8E6DF] bg-surface px-3 py-3">
       <div className="mb-2 text-caption text-subtle-foreground">
         Токены · {usage.tokens}
       </div>
@@ -1134,8 +1210,10 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
   const callMax = Math.max(...calls, 1);
   return (
     <div className="grid grid-cols-2 gap-3">
-      <section className="rounded-xl border border-border-strong px-3.5 py-3">
-        <h3 className="mb-2 text-label font-medium">По моделям</h3>
+      <section className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 py-3">
+        <h3 className="mb-2 text-[13px] leading-[1.45] font-semibold">
+          По моделям
+        </h3>
         <ul className="flex flex-col gap-3">
           {usage.models.map((model, index) => {
             const width = shareWidth(amounts[index] ?? 0, top);
@@ -1187,8 +1265,10 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
           })}
         </ul>
       </section>
-      <section className="rounded-xl border border-border-strong px-3.5 py-3">
-        <h3 className="mb-2 text-label font-medium">Вызовы инструментов</h3>
+      <section className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 py-3">
+        <h3 className="mb-2 text-[13px] leading-[1.45] font-semibold">
+          Вызовы инструментов
+        </h3>
         <ul className="flex flex-col gap-3">
           {usage.tools.map((tool, index) => (
             <li key={tool.name}>
@@ -1216,25 +1296,25 @@ function Instruction({ card }: { card: LibraryCard }) {
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-2">
-        <h2 className="text-label font-medium">Инструкция</h2>
+        <h2 className="text-[13px] leading-[1.45] font-semibold">Инструкция</h2>
         <InstructionBody text={card.instruction} />
       </section>
-      <section className="overflow-hidden rounded-xl border border-border-strong">
-        <h2 className="border-b border-separator px-3.5 py-2.5 text-label font-medium">
-          Модель
-        </h2>
-        <SpecRow label="Модель" value={<ModelName name={card.model} />} />
-        <SpecRow label="Глубина рассуждений" value={card.depth} />
-        <SpecRow label="Длинная история" value={card.history} />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-[13px] leading-[1.45] font-semibold">Модель</h2>
+        <div className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+          <SpecRow label="Модель" value={<ModelName name={card.model} />} />
+          <SpecRow label="Глубина рассуждений" value={card.depth} />
+          <SpecRow label="Длинная история" value={card.history} />
+        </div>
       </section>
-      <section className="overflow-hidden rounded-xl border border-border-strong">
-        <h2 className="flex items-center justify-between border-b border-separator px-3.5 py-2.5 text-label font-medium">
+      <section className="flex flex-col gap-2">
+        <h2 className="flex items-center justify-between text-[13px] leading-[1.45] font-semibold">
           Инструменты
-          <span className="font-normal text-muted-foreground">
+          <span className="text-[12px] leading-[1.45] font-normal text-[#A8A59B]">
             {card.tools.length} из {card.toolTotal}
           </span>
         </h2>
-        <ul>
+        <ul className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
           {card.tools.map((tool) => (
             <li
               key={tool}
@@ -1258,35 +1338,24 @@ function ModelName({ name }: { name: string }) {
       </span>
     );
   }
-  return <span className="text-[#1F1E1D]">{name}</span>;
+  return <span className="font-medium text-[#1F1E1D]">{name}</span>;
 }
 
 function SpecRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-separator px-3.5 py-2.5 last:border-b-0">
-      <span className="text-label text-muted-foreground">{label}</span>
-      <span className="text-label">{value}</span>
+    <div className="flex h-11 items-center justify-between gap-3 border-b border-separator px-3.5 last:border-b-0">
+      <span className="text-[13px] leading-[1.45] text-subtle-foreground">
+        {label}
+      </span>
+      <span className="text-[13px] leading-[1.45] font-normal">{value}</span>
     </div>
   );
 }
 
 function InstructionBody({ text }: { text: string }) {
-  const parts = text.split(/\n\n/);
   return (
-    <div className="flex flex-col gap-3 text-body leading-relaxed">
-      {parts.map((part) => {
-        const lines = part.split("\n");
-        if (lines.every((line) => /^\d+\.\s/.test(line))) {
-          return (
-            <ol key={part} className="list-decimal space-y-1 pl-5">
-              {lines.map((line) => (
-                <li key={line}>{line.replace(/^\d+\.\s/, "")}</li>
-              ))}
-            </ol>
-          );
-        }
-        return <p key={part}>{part}</p>;
-      })}
+    <div className="rounded-xl border border-[#E8E6DF] bg-surface px-4 py-[14px] text-[13.5px] leading-[1.65] whitespace-pre-wrap text-body-foreground">
+      {text}
     </div>
   );
 }

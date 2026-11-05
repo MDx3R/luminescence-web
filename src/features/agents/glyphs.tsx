@@ -8,7 +8,7 @@ const GLYPH_PATHS: Record<AgentGlyph, string> = {
   pen: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4",
   chart: "M4 20h16 M7 16v-5 M12 16V7 M17 16v-8",
   target:
-    "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
+    "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 11.6v.8",
   talk: "M12 4c4.7 0 8 2.7 8 6s-3.3 6-8 6c-.9 0-1.8-.1-2.6-.3L5 18l1-3.4C4.7 13.5 4 11.8 4 10c0-3.3 3.3-6 8-6z M9 10h6",
   cap: "M2.5 9.5 12 5l9.5 4.5L12 14z M6.5 11.5v4c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4 M21.5 9.5v5",
   lang: "M4 5h9 M8.5 3v2 M6 5c.6 3 2.5 5.5 5 7 M11 5c-.6 3-2.6 5.6-6 7.5 M13 21l4-9 4 9 M14.5 18h5",
@@ -27,9 +27,11 @@ const GLYPH_PATHS: Record<AgentGlyph, string> = {
 export function GlyphIcon({
   glyph,
   size = 16,
+  strokeWidth = 1.7,
 }: {
   glyph: AgentGlyph;
   size?: number;
+  strokeWidth?: number;
 }) {
   return (
     <svg
@@ -38,7 +40,7 @@ export function GlyphIcon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
