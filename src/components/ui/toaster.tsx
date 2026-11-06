@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
+import { cn } from "@/lib/utils";
 import { type Toast, useToastStore } from "@/stores/toast";
 
 const TOAST_MS = 2800;
@@ -32,7 +33,10 @@ function ToastCard({ toast }: { toast: Toast }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="fixed top-14 left-1/2 z-toast flex max-w-[640px] -translate-x-1/2 items-center gap-2.5 rounded-card bg-foreground py-2 pr-2 pl-3 text-ui text-background shadow-dark"
+      className={cn(
+        "fixed top-14 left-1/2 z-toast flex max-w-[640px] -translate-x-1/2 items-center gap-2.5 rounded-card bg-foreground py-2 pr-2 pl-3 text-ui text-background shadow-dark",
+        toast.className
+      )}
     >
       <Check
         aria-hidden

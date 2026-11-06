@@ -6,7 +6,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Copy,
   Link2,
   Plus,
   Search,
@@ -86,6 +85,10 @@ type FolderId = (typeof FOLDERS)[number]["id"];
 type Place = { kind: "mine" } | { kind: "folder"; id: FolderId; name: string };
 
 const VISIBLE_CHIPS = 5;
+
+/** Вспышка библиотеки внизу экрана. Общий тостер на других экранах остаётся сверху. */
+const LIBRARY_TOAST =
+  "top-auto bottom-7 h-[38px] gap-3 py-0 pl-3.5 whitespace-nowrap shadow-[0_8px_24px_rgba(31,30,29,0.2)]! [&_svg]:hidden";
 
 function initialPlaces(): Record<string, Place> {
   const places: Record<string, Place> = {};
@@ -169,10 +172,10 @@ export function AgentLibraryScreen() {
           <div className="flex-1" />
           <Button
             variant="primary"
-            className="h-[30px] rounded-lg px-3"
+            className="h-[30px] rounded-lg px-3 font-medium"
             onClick={() => openCreate({ scope: "mine" })}
           >
-            <Plus className="size-3.5" />
+            <Plus className="size-3.5 stroke-[2.25]" />
             Новый агент
           </Button>
         </header>
@@ -481,6 +484,25 @@ function AutoSpark({ size }: { size: number }) {
   );
 }
 
+function CopiesIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5" />
+      <path d="M15.5 8.5V6.5A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2" />
+    </svg>
+  );
+}
+
 function WrenchIcon() {
   return (
     <svg
@@ -665,7 +687,7 @@ function CardButton({
           {card.score}
         </span>
         <span className="inline-flex items-center gap-1">
-          <Copy className="size-3" />
+          <CopiesIcon />
           {card.copiesLabel}
         </span>
         <span className="flex-1" />
@@ -677,7 +699,7 @@ function CardButton({
       </span>
       <span className="absolute right-4 bottom-4 inline-flex items-center gap-1 text-caption font-medium text-link opacity-0 transition-opacity group-hover:opacity-100">
         Открыть
-        <ChevronRight className="size-3" />
+        <ChevronRight className="size-3 stroke-[2.6]" />
       </span>
     </button>
   );
@@ -707,6 +729,7 @@ function LibraryDetail({
   const commands = useAgentCommands();
   const openUpdate = useAgentUiStore((state) => state.openUpdate);
   const showToast = useToastStore((state) => state.showToast);
+  const flash = (text: string) => showToast(text, undefined, LIBRARY_TOAST);
   const [tab, setTab] = useState<"overview" | "instruction">("overview");
   const [period, setPeriod] = useState<"month" | "year">("month");
 
@@ -736,7 +759,7 @@ function LibraryDetail({
         instruction: card.instruction,
       });
     }
-    showToast(
+    flash(
       next.kind === "folder"
         ? `«${card.name}» добавлен в «${next.name}» · раздел «Агенты»`
         : `«${card.name}» в «Моих агентах» · доступен во всех папках`
@@ -745,7 +768,7 @@ function LibraryDetail({
 
   const startChat = () => {
     if (owned) commands.newChat(owned);
-    else showToast(`Новый чат с «${card.name}» — он будет оркестратором`);
+    else flash(`Новый чат с «${card.name}» — он будет оркестратором`);
   };
 
   return (
@@ -755,9 +778,9 @@ function LibraryDetail({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1 text-label text-muted-foreground"
+            className="inline-flex cursor-pointer items-center gap-1 text-ui text-muted-foreground"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-3.5 stroke-[2.25]" />
             Библиотека
           </button>
           <div className="flex-1" />
@@ -767,18 +790,16 @@ function LibraryDetail({
               void navigator.clipboard?.writeText(
                 `https://luminescence.app/a/${card.id}`
               );
-              showToast("Ссылка скопирована");
+              flash("Ссылка скопирована");
             }}
           >
-            <Link2 />
+            <Link2 className="stroke-[1.95]" />
           </IconButton>
           {!place && (
             <IconButton
               label="Попробовать в чате без папки"
               onClick={() =>
-                showToast(
-                  `Чат с «${card.name}» без папки — он будет оркестратором`
-                )
+                flash(`Чат с «${card.name}» без папки — он будет оркестратором`)
               }
             >
               <TryChatIcon />
@@ -788,7 +809,7 @@ function LibraryDetail({
           {place && (
             <Button
               variant="primary"
-              className="h-[30px] rounded-lg px-3"
+              className="h-[30px] rounded-lg px-3 font-medium"
               onClick={startChat}
             >
               <ChatBubbleIcon />
@@ -830,7 +851,7 @@ function LibraryDetail({
               </div>
             </div>
             <div>
-              <p className="text-[13px] leading-[1.45] text-body-foreground">
+              <p className="text-[13px] leading-[1.6] text-body-foreground">
                 Выводы теперь сверяются с задачами из введения. Агент может
                 создавать документы, но сначала спросит. Приложены требования к
                 ВКР.
@@ -839,7 +860,7 @@ function LibraryDetail({
             <div className="flex items-center gap-3">
               <Button
                 variant="primary"
-                className="h-[30px] rounded-lg px-3"
+                className="h-[30px] rounded-lg px-3 font-medium"
                 onClick={() => owned && openUpdate(owned.id)}
               >
                 Обновить
@@ -847,7 +868,7 @@ function LibraryDetail({
               <button
                 type="button"
                 onClick={onHideBanner}
-                className="cursor-pointer text-label text-muted-foreground hover:text-foreground"
+                className="cursor-pointer text-ui text-muted-foreground hover:text-foreground"
               >
                 Не сейчас
               </button>
@@ -901,16 +922,16 @@ function AddMenu({
           "inline-flex cursor-pointer items-center",
           place
             ? "h-7 gap-1.5 rounded-full border border-[#E3E1D8] bg-transparent px-2 text-ui text-[#256D47]"
-            : "h-[30px] gap-1.5 rounded-lg bg-foreground px-3 text-label text-background"
+            : "h-[30px] gap-1.5 rounded-lg bg-foreground px-3 text-ui font-medium text-background"
         )}
       >
         {place ? (
-          <Check className="size-3.5" strokeWidth={2.25} />
+          <Check className="size-3.5 stroke-[2.25]" />
         ) : (
-          <Plus className="size-3.5" />
+          <Plus className="size-3.5 stroke-[2.25]" />
         )}
         {label}
-        <ChevronDown className={place ? "size-3" : "size-3 stroke-[2.6]"} />
+        <ChevronDown className="size-3 stroke-[2.6]" />
       </MenuTrigger>
       <MenuContent aria-label="Куда добавить" align="end" className="w-[322px]">
         <div className="px-2 py-1 text-caption text-subtle-foreground">
@@ -1159,8 +1180,13 @@ function UsageChart({ usage, hue }: { usage: LibraryUsage; hue: number }) {
   const [zero, mid, top, ...dates] = usage.axis;
   return (
     <div className="rounded-xl border border-[#E8E6DF] bg-surface px-3 py-3">
-      <div className="mb-2 text-caption text-subtle-foreground">
-        Токены · {usage.tokens}
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-[13px] font-semibold text-foreground">
+          Токены
+        </span>
+        <span className="text-[12px] text-subtle-foreground">
+          {usage.tokens}
+        </span>
       </div>
       <div className="flex gap-2">
         <div className="flex h-[120px] flex-col justify-between text-right text-micro text-subtle-foreground">
@@ -1318,7 +1344,7 @@ function Instruction({ card }: { card: LibraryCard }) {
           {card.tools.map((tool) => (
             <li
               key={tool}
-              className="border-b border-separator px-3.5 py-2.5 text-body last:border-b-0"
+              className="box-content flex h-11 items-center border-t border-separator px-3.5 py-0 text-body first:border-t-0"
             >
               {tool}
             </li>
@@ -1343,7 +1369,7 @@ function ModelName({ name }: { name: string }) {
 
 function SpecRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex h-11 items-center justify-between gap-3 border-b border-separator px-3.5 last:border-b-0">
+    <div className="box-content flex h-11 items-center justify-between gap-3 border-t border-separator px-3.5 py-0 first:border-t-0">
       <span className="text-[13px] leading-[1.45] text-subtle-foreground">
         {label}
       </span>
