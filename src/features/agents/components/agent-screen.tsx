@@ -38,6 +38,7 @@ import { agentQueries, useAgentCommands } from "@/features/agents/api";
 import {
   contentSignature,
   hasLibraryUpdate,
+  hasUnpublishedEdits,
   mineAgents,
   withSavedVersion,
 } from "@/features/agents/catalog";
@@ -249,7 +250,6 @@ function AgentEditor({
           {place === "mine" && (
             <IslandStatus
               agent={agent}
-              dirty={dirty}
               onPublish={() => openPublish(agent.id)}
               onUnpublish={() => {
                 commands.replace({ ...agent, publication: null });
@@ -477,12 +477,10 @@ function UpdateBanner({
 
 function IslandStatus({
   agent,
-  dirty,
   onPublish,
   onUnpublish,
 }: {
   agent: Agent;
-  dirty: boolean;
   onPublish: () => void;
   onUnpublish: () => void;
 }) {
@@ -500,37 +498,34 @@ function IslandStatus({
     );
   }
   const published = Boolean(agent.publication);
+  const behind = hasUnpublishedEdits(agent);
   const adds = agent.publication?.adds ?? 0;
-  const clean = published && !dirty;
-  const title = clean
-    ? "Публикация в библиотеке"
-    : published
-      ? undefined
-      : "Опубликовать в библиотеке агентов";
+  const title = !published
+    ? "Опубликовать в библиотеке агентов"
+    : behind
+      ? "Опубликован · есть неопубликованные правки"
+      : "Публикация в библиотеке";
   return (
     <Menu>
       <MenuTrigger
         title={title}
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover"
       >
-        {clean && (
-          <Globe
-            className="size-3.5 text-success"
-            strokeWidth={2.25}
-            aria-hidden
-          />
-        )}
-        {!published && (
-          <Globe
-            className="size-3.5 text-muted-foreground"
-            strokeWidth={2.25}
-            aria-hidden
-          />
-        )}
-        {published && dirty && (
+        <Globe
+          className={cn(
+            "size-3.5",
+            published ? "text-success" : "text-muted-foreground"
+          )}
+          strokeWidth={2.25}
+          aria-hidden
+        />
+        {published ? "Опубликован" : "Опубликовать"}
+        {behind && (
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}
-        {published ? "Опубликован" : "Опубликовать"}
+        {published && (
+          <ChevronDown className="size-3 text-subtle-foreground" aria-hidden />
+        )}
       </MenuTrigger>
       <MenuContent aria-label="Публикация" side="top">
         {published && (

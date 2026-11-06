@@ -321,6 +321,7 @@ function PublishForm({
         category,
         shareKnowledge,
         adds: agent.publication?.adds ?? 0,
+        version: agent.publication?.version ?? agent.version,
       },
     });
     showToast(

@@ -140,6 +140,7 @@ export const AGENTS: Agent[] = [
       category: "Письмо",
       shareKnowledge: false,
       adds: 27,
+      version: 4,
     },
   },
   {
@@ -356,6 +357,7 @@ export const AGENTS: Agent[] = [
       category: "Проверка",
       shareKnowledge: false,
       adds: 12,
+      version: 1,
     },
   },
   {
@@ -396,6 +398,7 @@ export const AGENTS: Agent[] = [
       category: "Математика",
       shareKnowledge: false,
       adds: 3,
+      version: 1,
     },
   },
 ];

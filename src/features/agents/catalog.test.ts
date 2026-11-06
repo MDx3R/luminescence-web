@@ -9,6 +9,7 @@ import {
   filterMineAgents,
   groupByCategory,
   hasLibraryUpdate,
+  hasUnpublishedEdits,
   instructionFromRole,
 } from "@/features/agents/catalog";
 import { AGENTS } from "@/mocks/agents";
@@ -80,6 +81,20 @@ describe("library update", () => {
     expect(next.version).toBe(3);
     expect(next.permissions.create).toBe("ask");
     expect(hasLibraryUpdate(next)).toBe(false);
+  });
+});
+
+describe("hasUnpublishedEdits", () => {
+  const byId = Object.fromEntries(AGENTS.map((agent) => [agent.id, agent]));
+
+  it("marks a saved version that is newer than the published snapshot", () => {
+    expect(hasUnpublishedEdits(byId.methodologist!)).toBe(true);
+    expect(byId.methodologist?.version).toBe(2);
+    expect(byId.methodologist?.publication?.version).toBe(1);
+    expect(hasUnpublishedEdits(byId.editor!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.norm!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.statistician!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.analyst!)).toBe(false);
   });
 });
 

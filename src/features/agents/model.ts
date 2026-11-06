@@ -228,6 +228,8 @@ export type Publication = {
   category: string;
   shareKnowledge: boolean;
   adds: number;
+  /** Номер сохранённой версии, которая ушла в библиотеку. */
+  version: number;
 };
 
 export type AgentMarkKind = "glyph" | "letter" | "emoji";

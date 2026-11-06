@@ -292,6 +292,13 @@ export function buildAgent(input: NewAgentInput): Agent {
   };
 }
 
+/** Сохранённая версия новее снимка, который уже лежит в библиотеке. */
+export function hasUnpublishedEdits(agent: Agent): boolean {
+  const published = agent.publication?.version;
+  if (published === undefined) return false;
+  return agent.version > published;
+}
+
 /** Сравнение без версии: кнопка «Сохранить» смотрит только на правки. */
 export function contentSignature(agent: Agent): string {
   const { version, updateDismissed, ...content } = agent;
