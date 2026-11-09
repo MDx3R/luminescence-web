@@ -111,7 +111,11 @@ export function TariffDialog() {
       <DialogContent
         aria-label="Тарифы"
         backdropClassName="bg-foreground/18"
-        className="w-max border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!"
+        className={cn(
+          "w-max border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!",
+          // 366px — измеренная высота окна со списком. Плюс 15%, карточки забирают прибавку.
+          tariff.step === "plans" && "h-[calc(366px*1.15)]"
+        )}
       >
         <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2 pl-5">
           {tariff.step === "pay" && (
@@ -150,8 +154,8 @@ export function TariffDialog() {
           </IconButton>
         </header>
         {tariff.step === "plans" ? (
-          <div className="overflow-x-auto px-5 pt-1 pb-5">
-            <div className="flex w-max flex-nowrap items-stretch gap-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-x-auto px-5 pt-1 pb-5">
+            <div className="flex min-h-0 w-max flex-1 flex-nowrap items-stretch gap-3">
               {cards.map((card) => (
                 <article
                   key={card.id}
@@ -164,12 +168,17 @@ export function TariffDialog() {
                   <div className="flex min-h-[72px] flex-col">
                     <h3 className="text-[14px] font-semibold">{card.name}</h3>
                     {card.price ? (
-                      <p className="mt-1.5 text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums">
-                        {card.price}
+                      <p className="mt-1.5 flex items-baseline gap-1.5 text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums">
+                        {card.listPrice ? (
+                          <s className="text-[15px] font-medium text-subtle-foreground">
+                            {card.listPrice}
+                          </s>
+                        ) : null}
+                        <span>{card.price}</span>
                       </p>
                     ) : (
                       <p className="mt-1.5 text-[20px] leading-[1.38] font-semibold tracking-[-0.015em]">
-                        Для команды
+                        Для организаций
                       </p>
                     )}
                     <p className="mt-auto min-h-4 text-label text-subtle-foreground">

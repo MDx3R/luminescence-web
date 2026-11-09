@@ -108,6 +108,14 @@ export function planPrice(plan: Plan, billing: Billing): string {
   return formatWholeRubles(amount);
 }
 
+/** Месячная цена до скидки. На годовой карточке её зачёркивают рядом со скидкой. */
+function listPrice(plan: Plan, billing: Billing): string {
+  if (billing !== "year" || plan.monthly === null || plan.monthly === 0) {
+    return "";
+  }
+  return formatWholeRubles(plan.monthly);
+}
+
 export type PlanCardAction =
   "current" | "primary" | "link" | "discuss" | "none";
 
@@ -128,6 +136,8 @@ export type PlanCard = {
   id: PlanId;
   name: string;
   price: string;
+  /** Зачёркнутая цена до скидки. Пусто, пока скидки на карточке нет. */
+  listPrice: string;
   period: string;
   /** «Уже есть» у текущего плана, «Что изменится» у остальных. */
   linesLabel: string;
@@ -300,6 +310,7 @@ export function planCards(current: PlanId, billing: Billing): PlanCard[] {
       id: plan.id,
       name: plan.name,
       price: planPrice(plan, billing),
+      listPrice: listPrice(plan, billing),
       period:
         plan.monthly === null
           ? ""

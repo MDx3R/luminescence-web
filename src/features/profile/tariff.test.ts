@@ -47,12 +47,14 @@ describe("окно тарифов", () => {
     });
     expect(byId.plus).toMatchObject({
       price: "990 ₽",
+      listPrice: "",
       period: "в месяц",
       action: "link",
       cta: "Перейти на Plus",
     });
     expect(byId.pro).toMatchObject({
       price: "1 990 ₽",
+      listPrice: "",
       period: "в месяц",
       highlighted: true,
       action: "primary",
@@ -60,6 +62,7 @@ describe("окно тарифов", () => {
     });
     expect(byId.teams).toMatchObject({
       price: "",
+      listPrice: "",
       period: "",
       action: "discuss",
       cta: "Обсудить",
@@ -170,7 +173,23 @@ describe("окно тарифов", () => {
       );
     expect(price("plus")).toBe(792);
     expect(price("pro")).toBe(1592);
-    expect(year.find((card) => card.id === "teams")?.price).toBe("");
+    expect(plain(year.find((card) => card.id === "plus")?.price ?? "")).toBe(
+      "792 ₽"
+    );
+    expect(
+      plain(year.find((card) => card.id === "plus")?.listPrice ?? "")
+    ).toBe("990 ₽");
+    expect(plain(year.find((card) => card.id === "pro")?.price ?? "")).toBe(
+      "1 592 ₽"
+    );
+    expect(plain(year.find((card) => card.id === "pro")?.listPrice ?? "")).toBe(
+      "1 990 ₽"
+    );
+    expect(year.find((card) => card.id === "teams")).toMatchObject({
+      price: "",
+      listPrice: "",
+    });
+    expect(year.find((card) => card.id === "free")?.listPrice).toBe("");
     expect(price("plus")).toBeLessThan(price("pro"));
 
     const stayed = chooseTariff(opened, "teams");
