@@ -10,6 +10,7 @@ import {
   groupChats,
   INITIAL_PINNED_FOLDERS,
   LOOSE_FOLDER_ID,
+  nextDocumentName,
   nextFolderChatName,
   paletteGroups,
   pickRow,
@@ -324,6 +325,16 @@ describe("nextFolderChatName", () => {
     expect(nextFolderChatName(0)).toBe("Новый чат");
     expect(nextFolderChatName(1)).toBe("Новый чат 2");
     expect(nextFolderChatName(2)).toBe("Новый чат 3");
+  });
+});
+
+describe("nextDocumentName", () => {
+  it("keeps the first name and numbers the next ones", () => {
+    expect(nextDocumentName([])).toBe("Новый документ");
+    expect(nextDocumentName(["Новый документ"])).toBe("Новый документ 2");
+    expect(nextDocumentName(["Новый документ", "Новый документ 2"])).toBe(
+      "Новый документ 3"
+    );
   });
 });
 

@@ -1,6 +1,10 @@
 "use client";
 
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Plus, Search, Star, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,12 +37,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { draftChatHref } from "@/features/chats/draft";
+import { groupOrchestratorPresets } from "@/features/chats/preset-groups";
 import {
   AGENT_EMOJI,
   AGENT_GLYPHS,
@@ -57,8 +63,14 @@ import {
   folderQueries,
   useRemoveEntry,
   useRenameEntry,
+  useUpdateFolderSettings,
 } from "@/features/folders/api";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
+import {
+  duplicateLocalDocument,
+  insertLocalDocument,
+  insertLocalFolder,
+} from "@/features/folders/local-entries";
 import type {
   ChatEntry,
   DocumentEntry,
@@ -77,6 +89,7 @@ import {
   folderTile,
   groupChats,
   INITIAL_PINNED_FOLDERS,
+  isLocalDocument,
   LOOSE_FOLDER_ID,
   LOOSE_FOLDER_NAME,
   nextFolderChatName,
@@ -101,7 +114,12 @@ import {
   toggleMember,
 } from "@/features/folders/sidebar-model";
 import { sidebarStatusLabel } from "@/features/folders/status";
-import { listFolderChats, listFolderDocuments } from "@/features/folders/tree";
+import {
+  findFolder,
+  listAncestors,
+  listFolderChats,
+  listFolderDocuments,
+} from "@/features/folders/tree";
 import { useEntryMenu } from "@/features/folders/use-entry-menu";
 import {
   HomeChatIcon,
@@ -109,11 +127,33 @@ import {
   HomeRunIcon,
   HomeSparkIcon,
 } from "@/features/home/components/home-icons";
-import { presetQueries } from "@/features/presets/api";
+import {
+  presetQueries,
+  useAddPreset,
+  useUpdatePreset,
+} from "@/features/presets/api";
+import { PresetRadioItems } from "@/features/presets/components/preset-radio-items";
+import {
+  DEFAULT_ASSISTANT_CONFIG,
+  PRESET_CATEGORIES,
+  type PresetCategory,
+  presetOrDefault,
+} from "@/features/presets/model";
+import {
+  SourcePickerPopup,
+  useSelectionSummary,
+} from "@/features/sources/components/source-picker";
+import type { SourceSelection } from "@/features/sources/model";
+import {
+  clearSelection,
+  toggleSelectionItem,
+} from "@/features/sources/selection";
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { getNow } from "@/lib/clock";
+import { formatCount } from "@/lib/plural";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { DOCUMENT_FORMS } from "@/lib/word-forms";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
 import { renameTarget, useRenameStore } from "@/stores/rename";
 import { useToastStore } from "@/stores/toast";
@@ -195,6 +235,10 @@ export function FoldersPanel() {
 
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
   const showToast = useToastStore((state) => state.showToast);
+  const queryClient = useQueryClient();
+  const addPreset = useAddPreset();
+  const updatePreset = useUpdatePreset();
+  const [editFolderName, setEditFolderName] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<ReadonlySet<string>>(
     () => new Set(INITIAL_PINNED_FOLDERS)
   );
@@ -239,8 +283,12 @@ export function FoldersPanel() {
   const [autoComplete, setAutoComplete] = useState<
     Readonly<Record<string, boolean>>
   >({});
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    setEditFolderName(false);
+  };
   // У «Без папки» нет настроек: окно закрывается, кнопка не рисуется.
-  if (loose && settingsOpen) setSettingsOpen(false);
+  if (loose && settingsOpen) closeSettings();
 
   const closePalette = () => {
     setPaletteOpen(false);
@@ -250,7 +298,7 @@ export function FoldersPanel() {
   };
   const openPalette = () => {
     setSwitcherOpen(false);
-    setSettingsOpen(false);
+    closeSettings();
     setPaletteOpen(true);
     setPaletteIndex(0);
   };
@@ -261,7 +309,7 @@ export function FoldersPanel() {
       if ((event.metaKey || event.ctrlKey) && key === "k") {
         event.preventDefault();
         setSwitcherOpen(false);
-        setSettingsOpen(false);
+        closeSettings();
         setPaletteOpen(true);
         setPaletteIndex(0);
         return;
@@ -297,14 +345,24 @@ export function FoldersPanel() {
     if (first) choose("chat", first.id);
     else setRowPick(null);
   };
+  const createFolder = () => {
+    const created = insertLocalFolder(queryClient);
+    closePalette();
+    setSwitcherOpen(false);
+    if (!created) return;
+    setOverrideId(created.id);
+    setRowPick(null);
+    setSettingsOpen(true);
+    setEditFolderName(true);
+    showToast("Новая папка создана · переименуйте её");
+  };
   const runCommand = (id: PaletteCommandId) => {
     closePalette();
     if (id === "new-chat") addFolderChatRef.current();
     else if (id === "switch-folder") setSwitcherOpen(true);
     else if (id === "folder-settings" && folder) setSettingsOpen(true);
     else if (id === "collapse") toggleSidebar();
-    else if (id === "new-folder")
-      showToast("Новая папка создана · переименуйте её");
+    else if (id === "new-folder") createFolder();
   };
   const openPaletteItem = (item: PaletteItem) => {
     if (item.kind === "command") {
@@ -352,6 +410,75 @@ export function FoldersPanel() {
   };
   const rememberTitle = (id: string, next: string) =>
     setTitles((current) => ({ ...current, [id]: next }));
+  const revealDocuments = (parentId: string) => {
+    setClosedSections((current) => {
+      const key = `${folderId}:docs`;
+      if (!current.has(key)) return current;
+      const next = new Set(current);
+      next.delete(key);
+      return next;
+    });
+    if (parentId === folderId) return;
+    setOpenSubs((current) => {
+      if (current.has(parentId)) return current;
+      const next = new Set(current);
+      next.add(parentId);
+      return next;
+    });
+  };
+  const addDocument = (parentId: string, parentName: string) => {
+    const currentTree = queryClient.getQueryData(folderQueries.tree().queryKey);
+    const parent = currentTree && findFolder(currentTree, parentId);
+    if (!parent) return;
+    const names = parent.entries.flatMap((item) =>
+      item.kind === "document" ? [sidebarTitle(titles, item.id, item.name)] : []
+    );
+    const document = insertLocalDocument(queryClient, parentId, names);
+    if (!document) return;
+    revealDocuments(parentId);
+    choose("document", document.id);
+    showToast(`Новый документ в «${parentName}»`);
+  };
+  const duplicateDocument = (document: DocumentEntry) => {
+    void duplicateLocalDocument(queryClient, document).then((copy) => {
+      if (!copy) return;
+      const currentTree = queryClient.getQueryData(
+        folderQueries.tree().queryKey
+      );
+      const parentId = currentTree
+        ? listAncestors(currentTree, copy.id).at(-1)?.id
+        : undefined;
+      if (parentId) revealDocuments(parentId);
+      choose("document", copy.id);
+      showToast(`Создана копия «${document.name}»`);
+    });
+  };
+  const saveAgentToMine = (agent: FolderAgent) => {
+    const id = `saved-agent:${agent.id}`;
+    const saved = {
+      id,
+      name: agent.name,
+      role: "Агент папки",
+      initial: agent.name.trim().charAt(0).toUpperCase() || "А",
+      avatar: { color: agent.hue, tint: agent.tint },
+      category: presetCategory(agent.category),
+      model: "auto" as const,
+      config: DEFAULT_ASSISTANT_CONFIG,
+      isNew: true,
+    };
+    const presets = queryClient.getQueryData(presetQueries.list().queryKey);
+    if (presets?.some((item) => item.id === id)) {
+      updatePreset(id, (current) => ({
+        ...current,
+        name: saved.name,
+        initial: saved.initial,
+        avatar: saved.avatar,
+      }));
+    } else {
+      addPreset(saved);
+    }
+    showToast(`«${agent.name}» сохранён в Мои агенты`);
+  };
   const addFolderChat = () => {
     const count = folderChatCounts.current[folderId] ?? 0;
     folderChatCounts.current[folderId] = count + 1;
@@ -424,7 +551,7 @@ export function FoldersPanel() {
           open={switcherOpen}
           label={`Папка ${name}, сменить`}
           onClick={() => {
-            setSettingsOpen(false);
+            closeSettings();
             closePalette();
             setSwitcherOpen((open) => !open);
           }}
@@ -518,7 +645,7 @@ export function FoldersPanel() {
           className="absolute inset-0 z-20"
           onClick={() => {
             setSwitcherOpen(false);
-            setSettingsOpen(false);
+            closeSettings();
           }}
         />
       )}
@@ -531,7 +658,7 @@ export function FoldersPanel() {
           pinnedIds={pinnedIds}
           onPick={pickFolder}
           onTogglePin={togglePinned}
-          onNewFolder={() => showToast("Новая папка создана · переименуйте её")}
+          onNewFolder={createFolder}
           onClose={() => setSwitcherOpen(false)}
         />
       )}
@@ -541,10 +668,11 @@ export function FoldersPanel() {
             anchorRef={panelRef}
             folder={folder}
             autoComplete={autoComplete[folder.id] !== false}
+            autoFocusName={editFolderName}
             onAutoComplete={(on) =>
               setAutoComplete((current) => ({ ...current, [folder.id]: on }))
             }
-            onClose={() => setSettingsOpen(false)}
+            onClose={() => closeSettings()}
           />
         </Suspense>
       )}
@@ -630,9 +758,7 @@ export function FoldersPanel() {
                     setRowPick(null);
                     router.push(newChatHref);
                   }}
-                  onSave={() =>
-                    showToast(`«${agent.name}» сохранён в Мои агенты`)
-                  }
+                  onSave={() => saveAgentToMine(agent)}
                 />
               ))
             )}
@@ -658,13 +784,15 @@ export function FoldersPanel() {
                   current={rowIsCurrent(currentRow, "chat", chat.id)}
                   pinned={chatPins.has(chat.id)}
                   onSelect={() => choose("chat", chat.id)}
+                  folderId={loose ? LOOSE_FOLDER_ID : folderId}
+                  folderName={name}
                   onPin={() =>
                     setChatPins(
                       (current) => toggleMember(current, chat.id, pathname).ids
                     )
                   }
                   onMove={() => {
-                    setSettingsOpen(false);
+                    closeSettings();
                     setSwitcherOpen(true);
                   }}
                   onRename={rememberTitle}
@@ -697,7 +825,7 @@ export function FoldersPanel() {
             open={!closedSections.has(`${folderId}:docs`)}
             addLabel="Новый документ"
             className="mt-2.5"
-            onAdd={() => showToast(`Новый документ в «${folder.name}»`)}
+            onAdd={() => addDocument(folder.id, name)}
             onToggle={() => toggleSection(`${folderId}:docs`)}
           >
             {docs.length === 0 ? (
@@ -714,6 +842,12 @@ export function FoldersPanel() {
                     count={row.count}
                     onToggle={() => toggleSub(row.folder.id)}
                     onRename={rememberTitle}
+                    onNewDocument={() =>
+                      addDocument(
+                        row.folder.id,
+                        sidebarTitle(titles, row.folder.id, row.folder.name)
+                      )
+                    }
                   />
                 ) : (
                   <DocumentRow
@@ -728,6 +862,9 @@ export function FoldersPanel() {
                     onSelect={() => choose("document", row.document.id)}
                     onOpenWithChat={() => choose("document", row.document.id)}
                     onRename={rememberTitle}
+                    onDuplicate={() => duplicateDocument(titled(row.document))}
+                    folderId={folder.id}
+                    folderName={name}
                   />
                 )
               )
@@ -1291,6 +1428,8 @@ function ChatRow({
   onMove,
   onRename,
   onRemove,
+  folderId,
+  folderName,
 }: {
   chat: ChatEntry;
   current?: boolean;
@@ -1300,9 +1439,18 @@ function ChatRow({
   onMove?: () => void;
   onRename: (id: string, name: string) => void;
   onRemove?: () => (() => void) | null;
+  folderId?: string;
+  folderName?: string;
 }) {
   const href = routes.chat(chat.id);
-  const entries = useEntryMenu(chat, { pinned, onPin, onMove, onRemove });
+  const entries = useEntryMenu(chat, {
+    pinned,
+    onPin,
+    onMove,
+    onRemove,
+    folderId,
+    folderName,
+  });
   const renameField = useRenameSlot(chat, "Новое название", onRename);
   const Icon = chat.startedFromGraph ? HomeRunIcon : HomeChatIcon;
   const statusLabel = chat.status ? sidebarStatusLabel(chat.status) : null;
@@ -1358,6 +1506,9 @@ function DocumentRow({
   onSelect,
   onOpenWithChat,
   onRename,
+  onDuplicate,
+  folderId,
+  folderName,
 }: {
   document: DocumentEntry;
   nested?: boolean;
@@ -1365,32 +1516,61 @@ function DocumentRow({
   onSelect?: () => void;
   onOpenWithChat?: () => void;
   onRename: (id: string, name: string) => void;
+  onDuplicate?: () => void;
+  folderId?: string;
+  folderName?: string;
 }) {
   const href = routes.document(document.id);
-  const entries = useEntryMenu(document, { onOpenWithChat });
+  const entries = useEntryMenu(document, {
+    onOpenWithChat,
+    onDuplicate,
+    folderId,
+    folderName,
+  });
   const renameField = useRenameSlot(document, "Новое название", onRename);
+  const local = isLocalDocument(document.id);
+  const className = cn(rowClassName, nested && "pl-[30px]");
+  const body = (
+    <>
+      <HomeDocumentIcon
+        strokeWidth={1.95}
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+      {renameField ?? (
+        <span className="min-w-0 flex-1 truncate">{document.name}</span>
+      )}
+    </>
+  );
   return (
     <RowShell name={document.name} entries={entries} selected={current}>
-      <Link
-        href={href}
-        aria-current={current ? "page" : undefined}
-        onClick={(event) => {
-          if (renameField) {
-            event.preventDefault();
-            return;
-          }
-          onSelect?.();
-        }}
-        className={cn(rowClassName, nested && "pl-[30px]")}
-      >
-        <HomeDocumentIcon
-          strokeWidth={1.95}
-          className="size-4 shrink-0 text-muted-foreground"
-        />
-        {renameField ?? (
-          <span className="min-w-0 flex-1 truncate">{document.name}</span>
-        )}
-      </Link>
+      {local ? (
+        <button
+          type="button"
+          aria-current={current ? "page" : undefined}
+          onClick={() => {
+            if (renameField) return;
+            onSelect?.();
+          }}
+          className={className}
+        >
+          {body}
+        </button>
+      ) : (
+        <Link
+          href={href}
+          aria-current={current ? "page" : undefined}
+          onClick={(event) => {
+            if (renameField) {
+              event.preventDefault();
+              return;
+            }
+            onSelect?.();
+          }}
+          className={className}
+        >
+          {body}
+        </Link>
+      )}
     </RowShell>
   );
 }
@@ -1401,14 +1581,16 @@ function SubfolderRow({
   count,
   onToggle,
   onRename,
+  onNewDocument,
 }: {
   folder: Folder;
   open: boolean;
   count: number;
   onToggle: () => void;
   onRename: (id: string, name: string) => void;
+  onNewDocument?: () => void;
 }) {
-  const entries = useEntryMenu(folder);
+  const entries = useEntryMenu(folder, { onNewDocument });
   const renameField = useRenameSlot(folder, "Новое название", onRename);
   return (
     <RowShell name={folder.name} entries={entries} menuPaints={false}>
@@ -1855,16 +2037,145 @@ function SwitcherRow({
   );
 }
 
+const settingsRowClass =
+  "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui text-foreground hover:bg-chrome";
+
+function presetCategory(value: string | undefined): PresetCategory {
+  return PRESET_CATEGORIES.find((category) => category === value) ?? "Общие";
+}
+
+function FolderSourcesButton({
+  folderId,
+  selection,
+  documentCount,
+}: {
+  folderId: string;
+  selection: SourceSelection;
+  documentCount: number;
+}) {
+  const update = useUpdateFolderSettings(folderId);
+  const summary = useSelectionSummary(selection);
+  const setSources = (sources: SourceSelection) =>
+    update((current) => ({ ...current, sources }));
+  return (
+    <Popover>
+      <PopoverTrigger className={settingsRowClass}>
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-label-blue-soft text-label-blue">
+          <FolderBookIcon />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span>Источники</span>
+          <span className="truncate text-meta text-subtle-foreground">
+            {summary.library ? "Все источники" : summary.label}
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
+      </PopoverTrigger>
+      <SourcePickerPopup
+        side="bottom"
+        align="start"
+        title="Источники папки"
+        subtitle="для всех чатов папки"
+        libraryModeLabel="Все источники"
+        clearLabel="Сбросить"
+        notice={
+          <p className="border-b border-separator px-3 py-2 text-meta text-muted-foreground">
+            Документы самой папки ассистенты видят всегда:{" "}
+            {formatCount(documentCount, DOCUMENT_FORMS)}
+          </p>
+        }
+        selection={selection}
+        onModeChange={(mode) => setSources({ ...selection, mode })}
+        onToggle={(item) => setSources(toggleSelectionItem(selection, item))}
+        onClear={() => setSources(clearSelection(selection))}
+      />
+    </Popover>
+  );
+}
+
+function FolderOrchestratorButton({
+  folderId,
+  presetId,
+}: {
+  folderId: string;
+  presetId: string;
+}) {
+  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const preset = presetOrDefault(presets, presetId);
+  const update = useUpdateFolderSettings(folderId);
+  const showToast = useToastStore((state) => state.showToast);
+  const [query, setQuery] = useState("");
+  const groups = groupOrchestratorPresets(presets, preset.id, query);
+  return (
+    <Menu
+      onOpenChange={(open) => {
+        if (!open) setQuery("");
+      }}
+    >
+      <MenuTrigger className={settingsRowClass}>
+        <span
+          aria-hidden
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-semibold"
+          style={{ background: preset.avatar.tint, color: preset.avatar.color }}
+        >
+          {preset.initial}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span>Оркестратор</span>
+          <span className="truncate text-meta text-subtle-foreground">
+            {preset.name}
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
+      </MenuTrigger>
+      <MenuContent
+        side="bottom"
+        align="start"
+        aria-label="Оркестратор папки"
+        className="w-80 p-0"
+      >
+        <label className="flex h-10 shrink-0 items-center gap-2 border-b border-separator px-3 text-subtle-foreground">
+          <Search aria-hidden className="size-4 shrink-0 stroke-[1.95]" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") event.stopPropagation();
+            }}
+            placeholder="Найти агента"
+            aria-label="Поиск агента"
+            className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+          />
+        </label>
+        <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
+          <PresetRadioItems
+            value={preset.id}
+            groups={groups}
+            onSelect={(next) => {
+              update((current) => ({ ...current, presetId: next.id }));
+              showToast(
+                `Оркестратор папки — «${next.name}» · в чатах без своего оркестратора`
+              );
+            }}
+          />
+        </div>
+      </MenuContent>
+    </Menu>
+  );
+}
+
 function FolderSettingsDialog({
   anchorRef,
   folder,
   autoComplete,
+  autoFocusName,
   onAutoComplete,
   onClose,
 }: {
   anchorRef: RefObject<HTMLElement | null>;
   folder: Folder;
   autoComplete: boolean;
+  autoFocusName: boolean;
   onAutoComplete: (on: boolean) => void;
   onClose: () => void;
 }) {
@@ -1872,8 +2183,7 @@ function FolderSettingsDialog({
     folderQueries.settings(folder.id)
   );
   const { data: presets } = useSuspenseQuery(presetQueries.list());
-  const showToast = useToastStore((state) => state.showToast);
-  const preset = presets.find((item) => item.id === settings.presetId);
+  const preset = presetOrDefault(presets, settings.presetId);
   const renameEntry = useRenameEntry();
   const removeEntry = useRemoveEntry();
   const removeWithUndo = useRemoveWithUndo();
@@ -1881,6 +2191,7 @@ function FolderSettingsDialog({
   const [draft, setDraft] = useState(folder.name);
   const [seenName, setSeenName] = useState(folder.name);
   const popupRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   if (folder.name !== seenName) {
     setSeenName(folder.name);
     setDraft(folder.name);
@@ -1891,6 +2202,12 @@ function FolderSettingsDialog({
     if (next && next !== folder.name) renameEntry(folder.id, next);
     else setDraft(folder.name);
   };
+
+  useEffect(() => {
+    if (!autoFocusName) return;
+    nameRef.current?.focus();
+    nameRef.current?.select();
+  }, [autoFocusName]);
 
   useLayoutEffect(() => {
     const popup = popupRef.current;
@@ -1937,6 +2254,7 @@ function FolderSettingsDialog({
           {tile.initial}
         </span>
         <input
+          ref={nameRef}
           aria-label="Название папки"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -1951,50 +2269,12 @@ function FolderSettingsDialog({
         <div className="px-2 py-1 text-meta text-edge">
           Для всех чатов папки
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            showToast("Откроется общий выбор источников — тот же, что в чате")
-          }
-          className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-chrome"
-        >
-          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-label-blue-soft text-label-blue">
-            <FolderBookIcon />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span>Источники</span>
-            <span className="truncate text-meta text-subtle-foreground">
-              Теория, #вуз/методички, #препринт
-            </span>
-          </span>
-          <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            showToast("Откроется общий выбор агента — тот же, что в чате")
-          }
-          className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-chrome"
-        >
-          <span
-            aria-hidden
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-semibold"
-            style={
-              preset
-                ? { background: preset.avatar.tint, color: preset.avatar.color }
-                : undefined
-            }
-          >
-            {preset?.initial ?? "А"}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span>Оркестратор</span>
-            <span className="truncate text-meta text-subtle-foreground">
-              {preset?.name ?? "Не выбран"}
-            </span>
-          </span>
-          <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
-        </button>
+        <FolderSourcesButton
+          folderId={folder.id}
+          selection={settings.sources}
+          documentCount={listFolderDocuments(folder).length}
+        />
+        <FolderOrchestratorButton folderId={folder.id} presetId={preset.id} />
         <button
           type="button"
           role="switch"

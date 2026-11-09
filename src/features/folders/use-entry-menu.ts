@@ -3,13 +3,30 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { ContextMenuEntry } from "@/components/ui/context-menu";
+import { chatQueries } from "@/features/chats/api";
 import { documentQueries } from "@/features/documents/api";
-import { useRemoveEntry, useUpdateChat } from "@/features/folders/api";
+import {
+  useRemoveEntry,
+  useUpdateChat,
+  folderQueries,
+} from "@/features/folders/api";
+import {
+  chatMarkdown,
+  localMarkdownOf,
+} from "@/features/folders/local-entries";
 import type { Folder, FolderEntry } from "@/features/folders/model";
-import { listChats, listDocuments } from "@/features/folders/tree";
+import { LOOSE_FOLDER_ID } from "@/features/folders/sidebar-model";
+import {
+  findTopFolder,
+  listChats,
+  listDocuments,
+} from "@/features/folders/tree";
+import { useAddSource } from "@/features/sources/api";
+import type { Source } from "@/features/sources/model";
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { downloadFile } from "@/lib/download";
 import { routes } from "@/lib/routes";
+import { FOLDER_SETTINGS } from "@/mocks/folders";
 import { renameTarget, useRenameStore } from "@/stores/rename";
 import { useToastStore } from "@/stores/toast";
 
@@ -20,6 +37,13 @@ type EntryMenuHandlers = {
   onOpenWithChat?: () => void;
   /** Свой путь удаления: чат, которого ещё нет в дереве. Возвращает восстановление. */
   onRemove?: () => (() => void) | null;
+  /** Новый документ внутри подпапки: строка, выбор и раскрытие живут в панели. */
+  onNewDocument?: () => void;
+  /** Копия документа: строка вставляется в панели, меню только открывает действие. */
+  onDuplicate?: () => void;
+  /** Папка строки, если её нет в дереве: чат, вставленный «+». */
+  folderId?: string;
+  folderName?: string;
 };
 
 const separator = (id: string) =>
@@ -36,6 +60,47 @@ export function useEntryMenu(
   const startRename = useRenameStore((state) => state.startRename);
   const updateChat = useUpdateChat(entry.id);
   const showToast = useToastStore((state) => state.showToast);
+  const addSource = useAddSource();
+
+  const saveEntryAsSource = (
+    saved: Extract<FolderEntry, { kind: "chat" | "document" }>,
+    message: string
+  ) => {
+    const tree = queryClient.getQueryData(folderQueries.tree().queryKey);
+    const owner = tree && findTopFolder(tree, saved.id);
+    const folderId = owner?.id ?? handlers.folderId;
+    const folderName = owner?.name ?? handlers.folderName;
+    const linked =
+      folderId !== undefined && folderId !== LOOSE_FOLDER_ID ? folderId : null;
+    const source: Source = {
+      id: `saved:${saved.kind}:${saved.id}`,
+      name: `${saved.name}.md`,
+      kind: saved.kind === "chat" ? "chat" : "folder-document",
+      origin: folderName,
+      version: 1,
+      tags: [],
+      folderIds: linked ? [linked] : [],
+    };
+    addSource(source);
+    if (linked) {
+      queryClient.setQueryData(
+        folderQueries.settings(linked).queryKey,
+        (current) => {
+          const base =
+            current ?? FOLDER_SETTINGS.find((item) => item.folderId === linked);
+          if (!base || base.sources.sourceIds.includes(source.id)) return base;
+          return {
+            ...base,
+            sources: {
+              ...base.sources,
+              sourceIds: [...base.sources.sourceIds, source.id],
+            },
+          };
+        }
+      );
+    }
+    showToast(message);
+  };
 
   const rename: ContextMenuEntry = {
     kind: "action",
@@ -61,7 +126,10 @@ export function useEntryMenu(
     kind: "action",
     label: "Сохранить как источник",
     icon: "source",
-    onSelect: () => showToast(message),
+    onSelect: () => {
+      if (entry.kind === "folder") return;
+      saveEntryAsSource(entry, message);
+    },
   });
   const exportMd = (onSelect: () => void): ContextMenuEntry => ({
     kind: "action",
@@ -77,7 +145,7 @@ export function useEntryMenu(
           kind: "action",
           label: "Новый документ",
           icon: "plus",
-          onSelect: () => showToast(`Новый документ в «${entry.name}»`),
+          onSelect: () => handlers.onNewDocument?.(),
         },
         rename,
         separator("danger"),
@@ -111,7 +179,19 @@ export function useEntryMenu(
             ]
           : []),
         saveSource("Чат сохранён в источники"),
-        exportMd(() => showToast(`Файл «${entry.name}.md» скачан`)),
+        exportMd(() => {
+          queryClient
+            .fetchQuery(chatQueries.transcript(entry.id))
+            .then((transcript) => {
+              downloadFile(
+                `${entry.name}.md`,
+                chatMarkdown(entry.name, transcript),
+                "text/markdown"
+              );
+              showToast(`Файл «${entry.name}.md» скачан`);
+            })
+            .catch(() => showToast("Не удалось скачать документ"));
+        }),
         separator("danger"),
         remove(`Чат «${entry.name}» удалён`, [href]),
       ];
@@ -130,15 +210,22 @@ export function useEntryMenu(
           kind: "action",
           label: "Дублировать",
           icon: "dup",
-          onSelect: () => showToast(`Создана копия «${entry.name}»`),
+          onSelect: () => handlers.onDuplicate?.(),
         },
         saveSource(`«${entry.name}» сохранён в источники`),
         exportMd(() => {
+          const stored = localMarkdownOf(entry.id);
+          if (stored !== undefined) {
+            downloadFile(`${entry.name}.md`, stored, "text/markdown");
+            showToast(`Файл «${entry.name}.md» скачан`);
+            return;
+          }
           queryClient
             .fetchQuery(documentQueries.folderDocument(entry.id))
-            .then((text) =>
-              downloadFile(`${entry.name}.md`, text.markdown, "text/markdown")
-            )
+            .then((text) => {
+              downloadFile(`${entry.name}.md`, text.markdown, "text/markdown");
+              showToast(`Файл «${entry.name}.md» скачан`);
+            })
             .catch(() => showToast("Не удалось скачать документ"));
         }),
         separator("danger"),

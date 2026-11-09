@@ -122,6 +122,26 @@ export function nextFolderChatName(existing: number): string {
   return existing ? `Новый чат ${existing + 1}` : "Новый чат";
 }
 
+/** Документ, которого нет в статическом дереве: строка живёт только в панели. */
+export const LOCAL_DOCUMENT_PREFIX = "local-doc:";
+
+export function isLocalDocument(id: string): boolean {
+  return id.startsWith(LOCAL_DOCUMENT_PREFIX);
+}
+
+export function localDocumentId(): string {
+  return `${LOCAL_DOCUMENT_PREFIX}${crypto.randomUUID()}`;
+}
+
+/** Имя нового документа среди уже занятых в этой папке. */
+export function nextDocumentName(names: readonly string[]): string {
+  const taken = new Set(names);
+  if (!taken.has("Новый документ")) return "Новый документ";
+  let index = 2;
+  while (taken.has(`Новый документ ${index}`)) index += 1;
+  return `Новый документ ${index}`;
+}
+
 /** Ранг «Недавних» в переключателе, как `recent` в макете. Закреплённые сюда не попадают. */
 const RECENT_FOLDER_RANK: Record<string, number> = {
   "ml-coursework": 1,
