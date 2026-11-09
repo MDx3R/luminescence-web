@@ -34,7 +34,7 @@ declare module "@tiptap/core" {
       /** Заменяет фрагмент предложенным текстом. */
       acceptInlineEdit: () => ReturnType;
       closeInlineEdit: () => ReturnType;
-      /** Сразу подставляет мок в выделение. Заметку и тред не открывает. */
+      /** Сразу подставляет мок в выделение и закрывает инлайн-редактор. Заметку не открывает. */
       applySelectionMock: (text: string) => ReturnType;
     };
   }
@@ -54,6 +54,55 @@ export function inlineNodes(schema: Schema, text: string): ProseMirrorNode[] {
         : schema.text(part);
     });
 }
+
+/** Поле инлайн-редактора: без предложения фрагмент просто выделен. */
+export const inlineEditPlugin = new Plugin<InlineEditState>({
+  key: inlineEditKey,
+  state: {
+    init: () => null,
+    apply: (tr, value) => {
+      const change = tr.getMeta(inlineEditKey) as InlineEditMeta | undefined;
+      if (change?.type === "open") {
+        return { from: change.from, to: change.to, proposal: null };
+      }
+      if (change?.type === "close") return null;
+      if (!value) return null;
+      const next =
+        change?.type === "propose"
+          ? { ...value, proposal: change.proposal }
+          : value;
+      if (!tr.docChanged) return next;
+      const from = tr.mapping.map(next.from, 1);
+      const to = tr.mapping.map(next.to, -1);
+      // Фрагмент удалили другой правкой: предлагать нечего.
+      return from < to ? { ...next, from, to } : null;
+    },
+  },
+  props: {
+    decorations(state) {
+      const current = inlineEditKey.getState(state);
+      if (!current) return null;
+      const { from, to, proposal } = current;
+      if (!proposal) return null;
+      return DecorationSet.create(state.doc, [
+        Decoration.inline(from, to, { class: "inline-edit-removed" }),
+        Decoration.widget(
+          to,
+          () => {
+            const holder = document.createElement("span");
+            const added = document.createElement("span");
+            added.className = "inline-edit-added";
+            added.textContent = proposal.text;
+            // Пробел между фразами, как в макете: он сам без подложки.
+            holder.append(document.createTextNode(" "), added);
+            return holder;
+          },
+          { side: 1, key: proposal.text }
+        ),
+      ]);
+    },
+  },
+});
 
 /** Инлайн-правка выделенного фрагмента с помощью ИИ. */
 export const InlineEdit = Extension.create({
@@ -100,7 +149,11 @@ export const InlineEdit = Extension.create({
           dispatch?.(tr.setMeta(inlineEditKey, meta({ type: "close" })));
           return true;
         },
-      /** Подставляет мок-результат в выделение и закрывает жест. Тред не создаёт. */
+      /**
+       * Подставляет мок в выделение. Диапазон правки после замены
+       * ещё не пустой, поэтому поле закрывается тем же шагом, а не
+       * остаётся над уже подставленным текстом.
+       */
       applySelectionMock:
         (text: string) =>
         ({ state, tr, dispatch }) => {
@@ -109,6 +162,7 @@ export const InlineEdit = Extension.create({
           tr.replaceWith(from, to, inlineNodes(state.schema, text));
           const end = tr.mapping.map(to);
           tr.setSelection(TextSelection.create(tr.doc, end));
+          tr.setMeta(inlineEditKey, meta({ type: "close" }));
           dispatch?.(tr);
           return true;
         },
@@ -120,55 +174,6 @@ export const InlineEdit = Extension.create({
   },
 
   addProseMirrorPlugins() {
-    return [
-      new Plugin<InlineEditState>({
-        key: inlineEditKey,
-        state: {
-          init: () => null,
-          apply: (tr, value) => {
-            const change = tr.getMeta(inlineEditKey) as
-              InlineEditMeta | undefined;
-            if (change?.type === "open") {
-              return { from: change.from, to: change.to, proposal: null };
-            }
-            if (change?.type === "close") return null;
-            if (!value) return null;
-            const next =
-              change?.type === "propose"
-                ? { ...value, proposal: change.proposal }
-                : value;
-            if (!tr.docChanged) return next;
-            const from = tr.mapping.map(next.from, 1);
-            const to = tr.mapping.map(next.to, -1);
-            // Фрагмент удалили другой правкой: предлагать нечего.
-            return from < to ? { ...next, from, to } : null;
-          },
-        },
-        props: {
-          decorations(state) {
-            const current = inlineEditKey.getState(state);
-            if (!current) return null;
-            const { from, to, proposal } = current;
-            if (!proposal) return null;
-            return DecorationSet.create(state.doc, [
-              Decoration.inline(from, to, { class: "inline-edit-removed" }),
-              Decoration.widget(
-                to,
-                () => {
-                  const holder = document.createElement("span");
-                  const added = document.createElement("span");
-                  added.className = "inline-edit-added";
-                  added.textContent = proposal.text;
-                  // Пробел между фразами, как в макете: он сам без подложки.
-                  holder.append(document.createTextNode(" "), added);
-                  return holder;
-                },
-                { side: 1, key: proposal.text }
-              ),
-            ]);
-          },
-        },
-      }),
-    ];
+    return [inlineEditPlugin];
   },
 });

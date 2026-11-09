@@ -1,6 +1,8 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 
+import { inlineEditKey } from "@/features/documents/editor/inline-edit";
+
 /** Агент, которого позвали в заметку через @. Чип не обязателен. */
 export type NoteAgent = {
   id: string;
@@ -270,6 +272,8 @@ export const FragmentNoteMark = Extension.create({
       openFragmentThread:
         (id) =>
         ({ tr, dispatch }) => {
+          // Открытая заметка сменяет инлайн-редактор: поле над фрагментом закрывается.
+          if (id) tr.setMeta(inlineEditKey, { type: "close" });
           dispatch?.(
             tr
               .setMeta(fragmentNoteKey, {
@@ -315,6 +319,7 @@ export const FragmentNoteMark = Extension.create({
                   type: "open",
                   id: thread.id,
                 } satisfies FragmentNoteMeta)
+                .setMeta(inlineEditKey, { type: "close" })
                 .setMeta("addToHistory", false)
             );
             return false;

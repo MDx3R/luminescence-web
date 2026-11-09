@@ -237,10 +237,16 @@ export function InlineOverlay({
       editor.commands.openFragmentThread(null);
       return;
     }
-    const { from, to } = editor.state.selection;
+    const inline = inlineEditKey.getState(editor.state);
+    const selection = editor.state.selection;
+    const from = inline?.from ?? selection.from;
+    const to = inline?.to ?? selection.to;
     if (from === to) return;
     setActionsOpen(false);
     setComposing({ from, to });
+    // «Написать заметку…» открывает свой композитор. Поле правки закрывается,
+    // а заливка фрагмента остаётся на том же диапазоне.
+    editor.chain().setTextSelection({ from, to }).closeInlineEdit().run();
   }
 
   const actionRange = state.textSelected
