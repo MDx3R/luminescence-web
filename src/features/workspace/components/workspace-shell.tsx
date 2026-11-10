@@ -64,7 +64,11 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
   }, [pathname, closeFolderAgent]);
 
   return (
-    <Group orientation="horizontal" className="min-w-0 flex-1">
+    <Group
+      orientation="horizontal"
+      className="min-w-0 flex-1"
+      data-sidebar={section ?? "closed"}
+    >
       {section && (
         <Panel
           id="sidebar"

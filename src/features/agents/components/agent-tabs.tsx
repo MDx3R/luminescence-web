@@ -1,17 +1,5 @@
 "use client";
 
-import {
-  ChevronDown,
-  FilePlus,
-  Globe,
-  Lock,
-  Pencil,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +12,21 @@ import {
   improveInstruction,
   knowledgeSummary,
 } from "@/features/agents/catalog";
+import { GlyphIcon } from "@/features/agents/glyphs";
+import {
+  BookSaveIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  KnowledgeLockIcon,
+  PlusSmallIcon,
+  RightsFileIcon,
+  RightsGlobeIcon,
+  RightsPenIcon,
+  RightsSearchIcon,
+  RightsTrashIcon,
+  SparkleIcon,
+} from "@/features/agents/icons";
 import {
   AGENT_PLACEMENT_FOLDERS,
   type Agent,
@@ -67,7 +70,7 @@ export function InstructionTab({
             }
             className="inline-flex cursor-pointer items-center gap-1 text-label text-accent"
           >
-            <Sparkles className="size-3.5" />
+            <SparkleIcon className="text-accent" />
             Улучшить
           </button>
         </div>
@@ -116,11 +119,8 @@ export function InstructionTab({
           onClick={() => setParamsOpen((open) => !open)}
           className="flex cursor-pointer items-center gap-1.5 text-left text-label text-muted-foreground"
         >
-          <ChevronDown
-            className={cn(
-              "size-3.5 transition-transform",
-              paramsOpen && "rotate-180"
-            )}
+          <ChevronRightIcon
+            className={cn("transition-transform", paramsOpen && "rotate-90")}
           />
           Параметры генерации
         </button>
@@ -188,13 +188,15 @@ function ModelCard({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-xl px-3.5 py-3",
-        agent.auto ? "bg-accent-soft" : "border border-border-strong bg-surface"
+        "flex items-center gap-3 rounded-xl p-3",
+        agent.auto
+          ? "border border-[#dcdcf7] bg-[#f7f7fe]"
+          : "border border-border-strong bg-surface"
       )}
     >
       {agent.auto ? (
         <>
-          <Sparkles className="size-4 shrink-0 text-accent" />
+          <SparkleIcon className="shrink-0 text-accent" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[13.5px] font-medium text-accent">Auto</span>
             <span className="text-xs text-subtle-foreground">
@@ -210,7 +212,7 @@ function ModelCard({
           <span className="flex min-w-0 flex-col">
             <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium">
               {SELECTED_MODEL.name}
-              <ChevronDown className="size-3 text-subtle-foreground" />
+              <ChevronDownIcon className="text-subtle-foreground" />
             </span>
             <span className="text-xs text-subtle-foreground">
               {SELECTED_MODEL.detail}
@@ -306,9 +308,20 @@ export function KnowledgeTab({
             className="group flex items-center gap-2.5 border-b border-separator px-3 py-2.5 last:border-b-0"
           >
             {item.locked ? (
-              <Lock className="size-3.5 text-subtle-foreground" />
+              <span className="inline-flex items-center gap-1 text-subtle-foreground">
+                <GlyphIcon glyph="folder" size={14} strokeWidth={2.25} />
+                <KnowledgeLockIcon />
+              </span>
+            ) : item.label.startsWith("#") ? (
+              <span className="inline-flex w-3.5 justify-center text-caption font-medium text-subtle-foreground">
+                #
+              </span>
             ) : (
-              <span className="size-3.5 rounded-sm border border-accent-border bg-accent-soft" />
+              <BookSaveIcon
+                size={14}
+                strokeWidth={2.25}
+                className="text-subtle-foreground"
+              />
             )}
             <span className="min-w-0 flex-1 truncate text-body">
               {item.label}
@@ -326,7 +339,7 @@ export function KnowledgeTab({
                 className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() => remove(item.id)}
               >
-                <X />
+                <CloseIcon />
               </IconButton>
             )}
           </li>
@@ -335,7 +348,7 @@ export function KnowledgeTab({
       {available.length > 0 && (
         <Menu>
           <MenuTrigger className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-label text-muted-foreground hover:bg-hover">
-            <Plus className="size-3.5" />
+            <PlusSmallIcon />
             Добавить области, теги или документы
           </MenuTrigger>
           <MenuContent aria-label="Знания" className="w-56">
@@ -355,11 +368,11 @@ export function KnowledgeTab({
 }
 
 const PERMISSION_ICON = {
-  search: Search,
-  web: Globe,
-  edit: Pencil,
-  create: FilePlus,
-  del: Trash2,
+  search: RightsSearchIcon,
+  web: RightsGlobeIcon,
+  edit: RightsPenIcon,
+  create: RightsFileIcon,
+  del: RightsTrashIcon,
 } as const;
 
 export function RightsTab({
@@ -481,7 +494,7 @@ export function FoldersTab({
                   })
                 }
               >
-                <X />
+                <CloseIcon />
               </IconButton>
             </li>
           );
@@ -491,7 +504,7 @@ export function FoldersTab({
         {missing.length > 0 && (
           <Menu open={addOpen} onOpenChange={onAddOpenChange}>
             <MenuTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-label">
-              <Plus className="size-3.5" />
+              <PlusSmallIcon />
               Добавить в папку
             </MenuTrigger>
             <MenuContent aria-label="Папки">
@@ -604,7 +617,7 @@ export function MemoryTab({
                   })
                 }
               >
-                <X />
+                <CloseIcon />
               </IconButton>
             </li>
           ))}

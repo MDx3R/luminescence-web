@@ -1,22 +1,8 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  Bookmark,
-  Check,
-  ChevronDown,
-  Copy,
-  Globe,
-  Library,
-  MessageSquarePlus,
-  MoreHorizontal,
-  PanelLeft,
-  Pencil,
-  Search,
-  Trash2,
-} from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -51,9 +37,29 @@ import {
 } from "@/features/agents/components/agent-tabs";
 import {
   AgentMark,
+  HUE_REST,
+  HUE_RING,
   type IconChoice,
   IconPicker,
+  LibraryOriginIcon,
 } from "@/features/agents/glyphs";
+import {
+  ChatPlusIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  CopyMenuIcon,
+  DotsIcon,
+  PanelIcon,
+  PencilIcon,
+  PersonSaveIcon,
+  RefreshIcon,
+  SaveIcon,
+  SearchIcon,
+  StatusGlobeIcon,
+  TagIcon,
+  TrashMenuIcon,
+} from "@/features/agents/icons";
 import {
   AGENT_HUES,
   type Agent,
@@ -158,33 +164,40 @@ function AgentEditor({
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-separator px-2.5 text-body">
+    <div className="relative flex h-full min-h-0 flex-col bg-surface">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-[#faf9f5] px-2.5 text-body">
         <IconButton
           label="Скрыть панель · Ctrl + \\"
           aria-pressed
+          className="[&_svg]:size-[18px]"
           onClick={toggleSidebar}
         >
-          <PanelLeft />
+          <PanelIcon />
         </IconButton>
-        <span className="ml-0.5 text-subtle-foreground">
-          {place === "mine" ? "Мои агенты" : "Агенты"}
+        <span className="ml-0.5 flex min-w-0 items-center gap-[7px] text-subtle-foreground">
+          <span>{place === "mine" ? "Мои агенты" : "Агенты"}</span>
+          <span className="text-edge" aria-hidden>
+            /
+          </span>
+          <AgentMark
+            glyph={draft.glyph}
+            hue={draft.hue}
+            mark={draft.mark}
+            letters={draft.letters}
+            emoji={draft.emoji}
+            size="sm"
+          />
+          <span className="truncate font-medium text-foreground">
+            {draft.name}
+          </span>
         </span>
-        <span className="text-edge" aria-hidden>
-          /
-        </span>
-        <AgentMark
-          glyph={draft.glyph}
-          hue={draft.hue}
-          mark={draft.mark}
-          letters={draft.letters}
-          emoji={draft.emoji}
-          size="sm"
-        />
-        <span className="truncate font-medium">{draft.name}</span>
         {!dirty && (
-          <span title={`Сохранено · v${draft.version}`}>
-            <Check className="size-3.5 text-success" aria-label="Сохранено" />
+          <span
+            title={`Сохранено · v${draft.version}`}
+            aria-label="Сохранено"
+            className="ml-1.5 inline-flex text-success"
+          >
+            <CheckIcon />
           </span>
         )}
         <span className="flex-1" />
@@ -194,12 +207,12 @@ function AgentEditor({
             aria-pressed={agent.inMine}
             onClick={() => commands.saveToMine(agent)}
           >
-            <Bookmark className={cn(agent.inMine && "fill-current")} />
+            <PersonSaveIcon className={cn(agent.inMine && "fill-current")} />
           </IconButton>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-2 pb-28">
+        <div className="mx-auto flex w-full max-w-[710px] flex-col px-6 pt-7 pb-24">
           <AgentHeading agent={draft} onChange={patch} />
           {place === "mine" && hasLibraryUpdate(agent) && (
             <UpdateBanner
@@ -210,10 +223,17 @@ function AgentEditor({
               onUpdate={() => openUpdate(agent.id)}
             />
           )}
-          <Tabs value={tab} onValueChange={setTab}>
-            <TabsList aria-label="Настройки агента" className="px-0">
+          <Tabs value={tab} onValueChange={setTab} className="mt-[22px]">
+            <TabsList
+              aria-label="Настройки агента"
+              className="gap-[22px] border-hover px-0"
+            >
               {tabs.map((item) => (
-                <TabsTab key={item.value} value={item.value}>
+                <TabsTab
+                  key={item.value}
+                  value={item.value}
+                  className="h-[38px] border-b-2! px-px! py-0! text-[13px]! aria-selected:border-accent!"
+                >
                   {item.label}
                 </TabsTab>
               ))}
@@ -245,8 +265,8 @@ function AgentEditor({
           </Tabs>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border-strong bg-surface px-1.5 py-1 shadow-popover">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[18px] flex justify-center">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 shadow-popover">
           {place === "mine" && (
             <IslandStatus
               agent={agent}
@@ -257,14 +277,20 @@ function AgentEditor({
               }}
             />
           )}
+          {place === "mine" && <IslandRule />}
           <VersionButton version={draft.version} />
+          <IslandRule />
           <Button
-            variant="primary"
-            className="h-8 rounded-full px-3.5"
+            variant={dirty ? "primary" : "ghost"}
+            className={cn(
+              "h-[30px] gap-1.5 rounded-full px-2.5 text-ui",
+              !dirty && "text-edge disabled:opacity-100"
+            )}
             disabled={!dirty}
             title={dirty ? undefined : "Нет несохранённых правок"}
             onClick={save}
           >
+            <SaveIcon />
             Сохранить
           </Button>
           <AgentMoreMenu
@@ -301,7 +327,7 @@ function AgentHeading({
 }) {
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex flex-col items-start gap-4 text-left">
+    <div className="flex flex-col items-start text-left">
       <div className="flex w-full items-start gap-4">
         <IconPicker
           value={iconChoice(agent)}
@@ -329,9 +355,10 @@ function AgentHeading({
               <IconButton
                 label="Изменить имя и роль"
                 size="sm"
+                className="[&_svg]:size-[14px]"
                 onClick={() => setEditing(true)}
               >
-                <Pencil />
+                <PencilIcon />
               </IconButton>
             </h1>
             <p className="text-[13.5px] leading-snug text-body-foreground">
@@ -341,8 +368,8 @@ function AgentHeading({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label="Цвет" className="flex gap-1.5">
+      <div className="mt-[18px] flex flex-wrap items-center gap-[18px]">
+        <div role="radiogroup" aria-label="Цвет" className="flex gap-2">
           {AGENT_HUES.map((hue, index) => (
             <button
               key={hue.label}
@@ -352,16 +379,10 @@ function AgentHeading({
               aria-checked={agent.hue === index}
               onClick={() => onChange({ hue: index })}
               className={cn(
-                "size-[18px] cursor-pointer rounded-full",
-                agent.hue === index &&
-                  "shadow-[0_0_0_2px_var(--color-background),0_0_0_3.5px_var(--swatch)]"
+                "size-5 cursor-pointer rounded-full",
+                agent.hue === index ? HUE_RING : HUE_REST
               )}
-              style={
-                {
-                  backgroundColor: hue.color,
-                  "--swatch": hue.color,
-                } as CSSProperties
-              }
+              style={{ backgroundColor: hue.color }}
             />
           ))}
         </div>
@@ -391,8 +412,9 @@ function CategoryMenu({
   return (
     <Menu>
       <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 text-label">
+        <TagIcon />
         {category}
-        <ChevronDown className="size-3.5 text-subtle-foreground" />
+        <ChevronDownIcon />
       </MenuTrigger>
       <MenuContent
         aria-label="Категория"
@@ -400,7 +422,11 @@ function CategoryMenu({
       >
         <div className="px-1.5 py-1">
           <label className="flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2">
-            <Search className="size-3.5 text-subtle-foreground" />
+            <SearchIcon
+              size={14}
+              strokeWidth={1.95}
+              className="text-subtle-foreground"
+            />
             <input
               aria-label="Найти категорию"
               placeholder="Найти категорию"
@@ -427,7 +453,7 @@ function CategoryMenu({
                   <MenuItem key={item} onClick={() => onChange(item)}>
                     <span className="flex-1">{item}</span>
                     {category === item && (
-                      <Check className="size-3.5 text-muted-foreground" />
+                      <CheckIcon className="text-muted-foreground" />
                     )}
                     {count !== undefined && (
                       <span className="text-caption text-subtle-foreground">
@@ -455,8 +481,8 @@ function UpdateBanner({
   onUpdate: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-accent-soft px-3.5 py-3 text-left">
-      <span className="mt-0.5 size-4 shrink-0 rounded-full border-2 border-accent" />
+    <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#dcdcf7] bg-[#f6f6fe] px-3.5 py-3 text-left">
+      <RefreshIcon className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
         <span className="block text-body font-medium">Вышла новая версия</span>
         <span className="block text-label text-muted-foreground">{note}</span>
@@ -475,6 +501,10 @@ function UpdateBanner({
   );
 }
 
+function IslandRule() {
+  return <span aria-hidden className="h-[18px] w-px shrink-0 bg-hover" />;
+}
+
 function IslandStatus({
   agent,
   onPublish,
@@ -490,9 +520,9 @@ function IslandStatus({
       <Link
         href={routes.library}
         title={`Агент ${author} · открыть в библиотеке`}
-        className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover"
+        className="inline-flex h-[30px] items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
       >
-        <Library className="size-3.5" />
+        <LibraryOriginIcon size={14} strokeWidth={2.25} />
         Из библиотеки
       </Link>
     );
@@ -509,22 +539,23 @@ function IslandStatus({
     <Menu>
       <MenuTrigger
         title={title}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-label hover:bg-hover"
+        className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
       >
-        <Globe
-          className={cn(
-            "size-3.5",
-            published ? "text-success" : "text-muted-foreground"
-          )}
+        <StatusGlobeIcon
+          size={14}
           strokeWidth={2.25}
-          aria-hidden
+          className={published ? "text-success" : "text-muted-foreground"}
         />
         {published ? "Опубликован" : "Опубликовать"}
         {behind && (
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}
         {published && (
-          <ChevronDown className="size-3 text-subtle-foreground" aria-hidden />
+          <ChevronDownIcon
+            size={12}
+            strokeWidth={2.6}
+            className="text-subtle-foreground"
+          />
         )}
       </MenuTrigger>
       <MenuContent aria-label="Публикация" side="top">
@@ -560,9 +591,9 @@ function VersionButton({ version }: { version: number }) {
     <Popover>
       <PopoverTrigger
         title="История версий"
-        className="cursor-pointer rounded-full px-2 py-1 text-label hover:bg-hover"
+        className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
       >
-        v{version}
+        <ClockIcon />v{version}
       </PopoverTrigger>
       <PopoverContent aria-label="История версий" side="top" className="w-56">
         <p className="text-label font-medium">История версий</p>
@@ -592,23 +623,26 @@ function AgentMoreMenu({
         aria-label="Ещё"
         className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-hover"
       >
-        <MoreHorizontal className="size-4" />
+        <DotsIcon />
       </MenuTrigger>
       <MenuContent aria-label="Действия агента" side="top" align="end">
         <MenuItem onClick={() => commands.newChat(agent, place)}>
-          <MessageSquarePlus className="size-4 text-muted-foreground" />
+          <ChatPlusIcon className="text-muted-foreground" />
           Новый чат с агентом
         </MenuItem>
         {place === "mine" && (
-          <MenuItem onClick={onOpenFolders}>Добавить в папку</MenuItem>
+          <MenuItem onClick={onOpenFolders}>
+            <PersonSaveIcon className="text-muted-foreground" />
+            Добавить в папку
+          </MenuItem>
         )}
         <MenuItem onClick={() => commands.duplicate(agent, folderId)}>
-          <Copy className="size-4 text-muted-foreground" />
+          <CopyMenuIcon className="text-muted-foreground" />
           Дублировать
         </MenuItem>
         {place === "folder" && (
           <MenuItem onClick={() => commands.saveToMine(agent)}>
-            <Bookmark className="size-4 text-muted-foreground" />
+            <PersonSaveIcon className="text-muted-foreground" />
             Сохранить в Мои агенты
           </MenuItem>
         )}
@@ -618,7 +652,7 @@ function AgentMoreMenu({
             className="text-danger"
             onClick={() => commands.removeFromMine(agent)}
           >
-            <Trash2 className="size-4" />
+            <TrashMenuIcon />
             Убрать из Моих агентов
           </MenuItem>
         ) : (
@@ -627,7 +661,7 @@ function AgentMoreMenu({
               className="text-danger"
               onClick={() => commands.deleteFromFolder(agent, folderId)}
             >
-              <Trash2 className="size-4" />
+              <TrashMenuIcon />
               Удалить агента
             </MenuItem>
           )
@@ -656,6 +690,8 @@ export function MineAgentsScreen() {
 
   useEffect(() => {
     openSection("agents");
+    const probe = window as Window & { __sb?: string };
+    probe.__sb = JSON.stringify(useWorkspaceStore.getState());
   }, [openSection]);
 
   useEffect(() => {

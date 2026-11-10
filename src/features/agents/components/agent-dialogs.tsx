@@ -1,7 +1,6 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Copy, Sparkles, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -35,6 +34,18 @@ import {
   type IconChoice,
   IconPicker,
 } from "@/features/agents/glyphs";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CopyMenuIcon,
+  SparkleIcon,
+  StayLockIcon,
+  TagIcon,
+  WrenchIcon,
+} from "@/features/agents/icons";
 import {
   AGENT_CATEGORIES,
   type Agent,
@@ -135,7 +146,7 @@ function CreateForm({
       <header className="flex items-center px-5 pt-4 pb-2">
         <DialogTitle className="flex-1 text-heading">Новый агент</DialogTitle>
         <IconButton label="Закрыть" render={<DialogClose />}>
-          <X />
+          <CloseIcon />
         </IconButton>
       </header>
       <div className="flex flex-col gap-3 px-5 pb-4">
@@ -168,15 +179,17 @@ function CreateForm({
           onClick={() => setComposed(true)}
           className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-label text-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Sparkles className="size-3.5" />
+          <SparkleIcon className="text-accent" />
           {composed
             ? "Инструкция составится при создании"
             : "Составить инструкцию по описанию"}
         </button>
         <Field label="Категория">
           <Menu>
-            <MenuTrigger className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border-strong px-2.5 text-label">
+            <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong px-2.5 text-label">
+              <TagIcon />
               {category}
+              <ChevronDownIcon />
             </MenuTrigger>
             <MenuContent className="max-h-64 w-52 overflow-y-auto">
               {AGENT_CATEGORIES.map((item) => (
@@ -341,7 +354,7 @@ function PublishForm({
           {published ? "Что видят в библиотеке" : "Публикация агента"}
         </DialogTitle>
         <IconButton label="Закрыть" render={<DialogClose />}>
-          <X />
+          <CloseIcon />
         </IconButton>
       </header>
       <div className="grid gap-6 px-5 py-4 md:grid-cols-[1fr_240px]">
@@ -365,8 +378,9 @@ function PublishForm({
           </Field>
           <Field label="Категория">
             <Menu>
-              <MenuTrigger className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border-strong px-2.5 text-label">
+              <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong px-2.5 text-label">
                 {category}
+                <ChevronDownIcon />
               </MenuTrigger>
               <MenuContent className="max-h-56 overflow-y-auto">
                 {AGENT_CATEGORIES.map((item) => (
@@ -461,18 +475,18 @@ function PublishForm({
                   agent.auto && "text-link"
                 )}
               >
-                {agent.auto && <Sparkles className="size-3.5" aria-hidden />}
+                {agent.auto && <SparkleIcon aria-hidden />}
                 {agent.auto ? "Auto" : "Claude Sonnet 5.5"}
               </span>
               <span
                 title={enabledToolNames(agent)}
                 className="inline-flex items-center gap-1"
               >
-                <Wrench className="size-3" aria-hidden />
+                <WrenchIcon aria-hidden />
                 {enabledToolCount(agent)}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Copy className="size-3" aria-hidden />
+                <CopyMenuIcon size={12} strokeWidth={2.6} aria-hidden />
                 {agent.publication?.adds ?? 0}
               </span>
               <Link
@@ -480,7 +494,7 @@ function PublishForm({
                 className="inline-flex items-center gap-0.5 font-medium text-link"
               >
                 Открыть
-                <ChevronRight className="size-3" aria-hidden />
+                <ChevronRightIcon aria-hidden />
               </Link>
             </div>
           </div>
@@ -515,7 +529,7 @@ function PublishRow({ title, detail }: { title: string; detail: string }) {
           {detail}
         </span>
       </span>
-      <Check className="size-4 text-success" />
+      <CheckIcon size={16} strokeWidth={1.95} className="text-success" />
     </li>
   );
 }
@@ -546,11 +560,14 @@ function enabledToolCount(agent: Agent): number {
 
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
-    <li className="border-b border-separator px-3 py-2.5 last:border-b-0">
-      <span className="block">{title}</span>
-      <span className="block text-caption text-subtle-foreground">
-        {detail}
+    <li className="flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0">
+      <span className="min-w-0 flex-1">
+        <span className="block">{title}</span>
+        <span className="block text-caption text-subtle-foreground">
+          {detail}
+        </span>
       </span>
+      <StayLockIcon className="text-subtle-foreground" />
     </li>
   );
 }
@@ -603,7 +620,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
             Обновить «{agent.name}»
           </DialogTitle>
           <IconButton label="Закрыть" render={<DialogClose />}>
-            <X />
+            <CloseIcon />
           </IconButton>
         </div>
         <p className="mt-2 text-body">
@@ -664,8 +681,10 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                       </span>
                     )}
                     {change.from && (
-                      <span className="block text-caption text-subtle-foreground">
-                        {change.from} → {change.to}
+                      <span className="inline-flex items-center gap-1 text-caption text-subtle-foreground">
+                        {change.from}
+                        <ArrowRightIcon />
+                        {change.to}
                       </span>
                     )}
                     {change.conflict && on && agent.instructionEdited && (
@@ -716,7 +735,8 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
         </ul>
       </div>
       <footer className="flex items-center justify-end gap-2 border-t border-separator px-5 py-3">
-        <p className="mr-auto text-caption text-subtle-foreground">
+        <p className="mr-auto inline-flex items-center gap-1.5 text-caption text-subtle-foreground">
+          <StayLockIcon size={12} strokeWidth={2.6} />
           Память, папки и чаты не меняются
         </p>
         <DialogClose render={<Button className="h-8 rounded-lg" />}>

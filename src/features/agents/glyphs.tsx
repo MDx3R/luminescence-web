@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 
 import {
   Popover,
@@ -56,9 +56,11 @@ const GLYPH_PATHS: Record<AgentGlyph, string> = {
 export function GlyphIcon({
   glyph,
   size = 16,
+  strokeWidth = 1.7,
 }: {
   glyph: AgentGlyph;
   size?: number;
+  strokeWidth?: number;
 }) {
   return (
     <svg
@@ -67,7 +69,7 @@ export function GlyphIcon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -84,6 +86,12 @@ const MARK_SIZE = {
 } as const;
 
 const ICON_SIZE = { sm: 12, md: 14, lg: 26 } as const;
+const MARK_STROKE = { sm: 2.4, md: 1.7, lg: 1.6 } as const;
+
+/** Кольцо выбранного цвета: белый зазор 2px и тёмная обводка 4px. */
+export const HUE_RING =
+  "shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-foreground)]";
+export const HUE_REST = "shadow-[inset_0_0_0_1px_rgb(31_30_29/0.08)]";
 
 export type AgentMarkProps = {
   glyph: AgentGlyph;
@@ -122,7 +130,11 @@ export function AgentMark({
       ) : mark === "emoji" && emoji ? (
         <span className="leading-none">{emoji}</span>
       ) : (
-        <GlyphIcon glyph={glyph} size={ICON_SIZE[size]} />
+        <GlyphIcon
+          glyph={glyph}
+          size={ICON_SIZE[size]}
+          strokeWidth={MARK_STROKE[size]}
+        />
       )}
     </span>
   );
@@ -173,18 +185,25 @@ export function IconPicker({
       >
         <AgentMark {...value} size={size} />
       </PopoverTrigger>
-      <PopoverContent aria-label="Иконка" className="w-[296px] p-2">
-        <div className="mb-2 grid grid-cols-3 gap-1 rounded-md bg-separator p-0.5">
+      <PopoverContent
+        aria-label="Иконка"
+        className="w-[296px] rounded-xl p-2 shadow-popover!"
+      >
+        <div
+          role="tablist"
+          className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+        >
           {PICKER_TABS.map((item) => (
             <button
               key={item.id}
               type="button"
-              aria-pressed={tab === item.id}
+              role="tab"
+              aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               className={cn(
-                "cursor-pointer rounded-[5px] px-2 py-1 text-label",
+                "h-[26px] flex-1 cursor-pointer rounded-md px-1.5 text-label",
                 tab === item.id
-                  ? "bg-surface font-medium text-foreground shadow-node"
+                  ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgb(31_30_29/0.1)]"
                   : "text-muted-foreground"
               )}
             >
@@ -204,46 +223,56 @@ export function IconPicker({
                 letters: event.target.value.slice(0, 2),
               })
             }
-            className="mb-2 h-9 w-full rounded-md border border-border-strong bg-surface px-2 text-center text-body outline-none"
+            className="mt-2 h-9 w-full rounded-md border border-border-strong bg-surface px-2 text-center text-body outline-none"
           />
         )}
         {tab === "glyph" && (
-          <div className="mb-2 grid grid-cols-8 gap-1">
+          <div
+            role="radiogroup"
+            aria-label="Знак"
+            className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
+          >
             {GLYPH_OPTIONS.map((option) => (
               <button
                 key={option.glyph}
                 type="button"
+                role="radio"
                 aria-label={option.label}
                 title={option.label}
-                aria-pressed={
+                aria-checked={
                   value.mark === "glyph" && option.glyph === value.glyph
                 }
                 onClick={() =>
                   onChange({ ...value, mark: "glyph", glyph: option.glyph })
                 }
                 className={cn(
-                  "flex size-[30px] cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-hover",
+                  "flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-hover",
                   value.mark === "glyph" &&
                     option.glyph === value.glyph &&
                     "bg-active text-foreground"
                 )}
               >
-                <GlyphIcon glyph={option.glyph} size={16} />
+                <GlyphIcon glyph={option.glyph} size={18} strokeWidth={1.75} />
               </button>
             ))}
           </div>
         )}
         {tab === "emoji" && (
-          <div className="mb-2 grid grid-cols-8 gap-1">
+          <div
+            role="radiogroup"
+            aria-label="Эмодзи"
+            className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
+          >
             {AGENT_EMOJIS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
+                role="radio"
                 aria-label={emoji}
-                aria-pressed={value.mark === "emoji" && value.emoji === emoji}
+                aria-checked={value.mark === "emoji" && value.emoji === emoji}
                 onClick={() => onChange({ ...value, mark: "emoji", emoji })}
                 className={cn(
-                  "flex size-[30px] cursor-pointer items-center justify-center rounded-md text-[16px] hover:bg-hover",
+                  "flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-[16px] hover:bg-hover",
                   value.mark === "emoji" && value.emoji === emoji && "bg-active"
                 )}
               >
@@ -252,10 +281,11 @@ export function IconPicker({
             ))}
           </div>
         )}
+        <div aria-hidden className="my-2 h-px w-full shrink-0 bg-hover" />
         <div
           role="radiogroup"
           aria-label="Цвет"
-          className="flex items-center gap-1.5 px-0.5 pt-1"
+          className="flex items-center justify-between px-1 py-0.5"
         >
           {AGENT_HUES.map((hue, index) => (
             <button
@@ -267,15 +297,9 @@ export function IconPicker({
               onClick={() => onChange({ ...value, hue: index })}
               className={cn(
                 "size-[18px] cursor-pointer rounded-full",
-                value.hue === index &&
-                  "shadow-[0_0_0_2px_var(--color-background),0_0_0_3.5px_var(--swatch)]"
+                value.hue === index ? HUE_RING : HUE_REST
               )}
-              style={
-                {
-                  backgroundColor: hue.color,
-                  "--swatch": hue.color,
-                } as CSSProperties
-              }
+              style={{ backgroundColor: hue.color }}
             />
           ))}
         </div>
@@ -285,13 +309,23 @@ export function IconPicker({
 }
 
 /** Четыре квадрата и плюс: агент пришёл из библиотеки. */
-export function LibraryOriginIcon({ className }: { className?: string }) {
+export function LibraryOriginIcon({
+  className,
+  size,
+  strokeWidth = 2.6,
+}: {
+  className?: string;
+  size?: number;
+  strokeWidth?: number;
+}) {
   return (
     <svg
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.6"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
