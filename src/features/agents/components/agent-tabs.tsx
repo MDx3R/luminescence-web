@@ -18,6 +18,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
+  FilledSparkleIcon,
   KnowledgeLockIcon,
   PlusSmallIcon,
   RightsFileIcon,
@@ -25,7 +26,6 @@ import {
   RightsPenIcon,
   RightsSearchIcon,
   RightsTrashIcon,
-  SparkleIcon,
 } from "@/features/agents/icons";
 import {
   AGENT_PLACEMENT_FOLDERS,
@@ -70,7 +70,7 @@ export function InstructionTab({
             }
             className="inline-flex cursor-pointer items-center gap-1 text-label text-accent"
           >
-            <SparkleIcon className="text-accent" />
+            <FilledSparkleIcon />
             Улучшить
           </button>
         </div>
@@ -196,7 +196,9 @@ function ModelCard({
     >
       {agent.auto ? (
         <>
-          <SparkleIcon className="shrink-0 text-accent" />
+          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] bg-[rgb(238,238,252)]">
+            <FilledSparkleIcon />
+          </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[13.5px] font-medium text-accent">Auto</span>
             <span className="text-xs text-subtle-foreground">

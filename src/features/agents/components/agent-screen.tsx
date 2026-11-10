@@ -640,7 +640,7 @@ function AgentMoreMenu({
         <MenuSeparator />
         {place === "mine" ? (
           <MenuItem
-            className="text-danger"
+            className="text-[#c2410c]"
             onClick={() => commands.removeFromMine(agent)}
           >
             <TrashMenuIcon />
@@ -649,7 +649,7 @@ function AgentMoreMenu({
         ) : (
           folderId && (
             <MenuItem
-              className="text-danger"
+              className="text-[#c2410c]"
               onClick={() => commands.deleteFromFolder(agent, folderId)}
             >
               <TrashMenuIcon />

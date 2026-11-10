@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from "react";
+import { useId, type ReactNode, type SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   size?: number;
@@ -180,6 +180,59 @@ export function SparkleIcon(props: IconProps) {
         strokeWidth={1.6}
       />
       <circle cx="12.3" cy="11.8" r="3.2" />
+    </Stroke>
+  );
+}
+
+/** Залитая искра «Улучшить» и Auto: градиент круга, звезда и точка `#5B5BD6`. */
+export function FilledSparkleIcon(props: IconProps) {
+  const gradientId = useId().replace(/:/g, "");
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="none"
+      aria-hidden
+      {...props}
+    >
+      <defs>
+        <radialGradient id={gradientId}>
+          <stop offset="0" stopColor="#8F8FEA" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="11" fill={`url(#${gradientId})`} />
+      <path
+        d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11.0 9.6 14.2 2.7Z"
+        fill="#5B5BD6"
+        stroke="#5B5BD6"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12.3" cy="11.8" r="3.2" fill="#5B5BD6" />
+    </svg>
+  );
+}
+
+/** Документ слева у строки «Инструкция» в окне публикации. */
+export function PublishDocIcon(props: IconProps) {
+  return (
+    <Stroke size={16} strokeWidth={1.95} {...props}>
+      <path d="M7 3.5h7.5L19 8v12.5H7z" />
+      <path d="M14 3.5V8h5M10 12h6M10 15.5h6" />
+    </Stroke>
+  );
+}
+
+/** Ползунки слева у строки «Модель и права» в окне публикации. */
+export function PublishSlidersIcon(props: IconProps) {
+  return (
+    <Stroke size={16} strokeWidth={1.95} {...props}>
+      <path d="M5 7h9M18 7h1M5 17h3M12 17h7" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
     </Stroke>
   );
 }

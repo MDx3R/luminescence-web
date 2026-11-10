@@ -31,7 +31,6 @@ import { AgentMark, LibraryOriginIcon } from "@/features/agents/glyphs";
 import {
   ArrowLeftIcon,
   BookSaveIcon,
-  ChatPlusIcon,
   ChevronDownTightIcon,
   CopyRowIcon,
   FilterAllIcon,
@@ -223,7 +222,7 @@ function AddMenu({
       </IconButton>
       <MenuContent aria-label="Добавить агента" align="end">
         <MenuItem onClick={onCreate}>
-          <PlusSmallIcon className="text-muted-foreground" />
+          <PlusSmallIcon className="size-4 stroke-[1.95] text-muted-foreground" />
           Новый агент
         </MenuItem>
         <MenuLinkItem href={routes.library}>
@@ -428,10 +427,6 @@ function FolderAgentRow({
           <RowDotsIcon />
         </MenuTrigger>
         <MenuContent aria-label={`Действия: ${agent.name}`} align="end">
-          <MenuItem onClick={() => commands.newChat(agent, "folder")}>
-            <ChatPlusIcon className="text-muted-foreground" />
-            Новый чат с агентом
-          </MenuItem>
           <MenuItem onClick={() => startRename(agent.id)}>
             <RenameIcon className="text-muted-foreground" />
             <span className="flex-1">Переименовать</span>
@@ -447,12 +442,12 @@ function FolderAgentRow({
           </MenuItem>
           <MenuSeparator />
           <MenuItem
-            className="text-danger"
+            className="text-[#c2410c]"
             onClick={() => commands.deleteFromFolder(agent, folderId)}
           >
             <TrashRowIcon />
             <span className="flex-1">Удалить агента</span>
-            <span className="text-caption text-danger/70">Delete</span>
+            <span className="text-caption text-muted-foreground">Delete</span>
           </MenuItem>
         </MenuContent>
       </Menu>

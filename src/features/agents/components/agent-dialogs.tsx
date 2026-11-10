@@ -2,7 +2,7 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,16 +31,20 @@ import {
 } from "@/features/agents/catalog";
 import {
   AgentMark,
+  GlyphIcon,
   type IconChoice,
   IconPicker,
 } from "@/features/agents/glyphs";
 import {
   ArrowRightIcon,
+  BookSaveIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
   CopyMenuIcon,
+  PublishDocIcon,
+  PublishSlidersIcon,
   SparkleIcon,
   StayLockIcon,
   TagIcon,
@@ -397,18 +401,37 @@ function PublishForm({
             </h3>
             <ul className="overflow-hidden rounded-xl border border-border-strong">
               <PublishRow
+                icon={
+                  <span
+                    className="inline-flex shrink-0"
+                    style={{ color: hue.color }}
+                  >
+                    <GlyphIcon
+                      glyph={agent.glyph}
+                      size={16}
+                      strokeWidth={2.1}
+                    />
+                  </span>
+                }
                 title="Имя, иконка, описание"
                 detail="Как на странице агента"
               />
               <PublishRow
+                icon={
+                  <PublishDocIcon className="shrink-0 text-muted-foreground" />
+                }
                 title="Инструкция"
                 detail="Открыта: видна в библиотеке, в копии её можно поправить"
               />
               <PublishRow
+                icon={
+                  <PublishSlidersIcon className="shrink-0 text-muted-foreground" />
+                }
                 title="Модель и права"
                 detail="Как настройки по умолчанию — у каждого свои"
               />
               <li className="flex items-center gap-3 px-3 py-2.5">
+                <BookSaveIcon className="shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-body">Свои знания</span>
                   <span className="block text-caption text-subtle-foreground">
@@ -520,9 +543,18 @@ function PublishForm({
   );
 }
 
-function PublishRow({ title, detail }: { title: string; detail: string }) {
+function PublishRow({
+  icon,
+  title,
+  detail,
+}: {
+  icon: ReactNode;
+  title: string;
+  detail: string;
+}) {
   return (
     <li className="flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0">
+      {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-body">{title}</span>
         <span className="block text-caption text-subtle-foreground">
@@ -561,13 +593,13 @@ function enabledToolCount(agent: Agent): number {
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
     <li className="flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0">
+      <StayLockIcon className="shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         <span className="block">{title}</span>
         <span className="block text-caption text-subtle-foreground">
           {detail}
         </span>
       </span>
-      <StayLockIcon className="text-subtle-foreground" />
     </li>
   );
 }
