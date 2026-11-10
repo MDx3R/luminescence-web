@@ -43,9 +43,9 @@ import {
   ChevronRightIcon,
   CloseIcon,
   CopyMenuIcon,
+  FilledSparkleIcon,
   PublishDocIcon,
   PublishSlidersIcon,
-  SparkleIcon,
   StayLockIcon,
   TagIcon,
   WrenchIcon,
@@ -183,7 +183,7 @@ function CreateForm({
           onClick={() => setComposed(true)}
           className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-label text-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <SparkleIcon className="text-accent" />
+          <FilledSparkleIcon />
           {composed
             ? "Инструкция составится при создании"
             : "Составить инструкцию по описанию"}
@@ -498,7 +498,9 @@ function PublishForm({
                   agent.auto && "text-link"
                 )}
               >
-                {agent.auto && <SparkleIcon aria-hidden />}
+                {agent.auto && (
+                  <FilledSparkleIcon width={14} height={14} aria-hidden />
+                )}
                 {agent.auto ? "Auto" : "Claude Sonnet 5.5"}
               </span>
               <span
