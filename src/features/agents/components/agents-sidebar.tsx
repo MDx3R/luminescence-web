@@ -30,19 +30,19 @@ import {
 import { AgentMark, LibraryOriginIcon } from "@/features/agents/glyphs";
 import {
   ArrowLeftIcon,
+  BookSaveIcon,
   ChatPlusIcon,
   ChevronDownTightIcon,
-  CopyMenuIcon,
+  CopyRowIcon,
   FilterAllIcon,
   FilterOwnIcon,
-  PencilIcon,
-  PersonSaveIcon,
   PlusIcon,
   PlusSmallIcon,
+  RenameIcon,
   RowDotsIcon,
   SearchIcon,
   StatusGlobeIcon,
-  TrashMenuIcon,
+  TrashRowIcon,
 } from "@/features/agents/icons";
 import {
   AGENT_FILTERS,
@@ -433,16 +433,16 @@ function FolderAgentRow({
             Новый чат с агентом
           </MenuItem>
           <MenuItem onClick={() => startRename(agent.id)}>
-            <PencilIcon className="text-muted-foreground" />
+            <RenameIcon className="text-muted-foreground" />
             <span className="flex-1">Переименовать</span>
             <span className="text-caption text-subtle-foreground">F2</span>
           </MenuItem>
           <MenuItem onClick={() => commands.duplicate(agent, folderId)}>
-            <CopyMenuIcon className="text-muted-foreground" />
+            <CopyRowIcon className="text-muted-foreground" />
             Дублировать
           </MenuItem>
           <MenuItem onClick={() => commands.saveToMine(agent)}>
-            <PersonSaveIcon className="text-muted-foreground" />
+            <BookSaveIcon className="text-muted-foreground" />
             Сохранить в Мои агенты
           </MenuItem>
           <MenuSeparator />
@@ -450,7 +450,7 @@ function FolderAgentRow({
             className="text-danger"
             onClick={() => commands.deleteFromFolder(agent, folderId)}
           >
-            <TrashMenuIcon />
+            <TrashRowIcon />
             <span className="flex-1">Удалить агента</span>
             <span className="text-caption text-danger/70">Delete</span>
           </MenuItem>

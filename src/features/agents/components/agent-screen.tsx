@@ -201,15 +201,6 @@ function AgentEditor({
           </span>
         )}
         <span className="flex-1" />
-        {place === "folder" && (
-          <IconButton
-            label="Сохранить в Мои агенты"
-            aria-pressed={agent.inMine}
-            onClick={() => commands.saveToMine(agent)}
-          >
-            <PersonSaveIcon className={cn(agent.inMine && "fill-current")} />
-          </IconButton>
-        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[710px] flex-col px-6 pt-7 pb-24">
