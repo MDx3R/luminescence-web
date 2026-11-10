@@ -2,7 +2,7 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, Suspense, useState } from "react";
+import { type CSSProperties, type ReactNode, Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -402,36 +402,41 @@ function PublishForm({
             <ul className="overflow-hidden rounded-xl border border-border-strong">
               <PublishRow
                 icon={
-                  <span
-                    className="inline-flex shrink-0"
-                    style={{ color: hue.color }}
+                  <PublishIconTile
+                    style={{ backgroundColor: hue.tint, color: hue.color }}
                   >
                     <GlyphIcon
                       glyph={agent.glyph}
                       size={16}
-                      strokeWidth={2.1}
+                      className="stroke-[2.1]"
                     />
-                  </span>
+                  </PublishIconTile>
                 }
                 title="Имя, иконка, описание"
                 detail="Как на странице агента"
               />
               <PublishRow
                 icon={
-                  <PublishDocIcon className="shrink-0 text-muted-foreground" />
+                  <PublishIconTile className="bg-chrome text-muted-foreground">
+                    <PublishDocIcon className="stroke-[1.95]" />
+                  </PublishIconTile>
                 }
                 title="Инструкция"
                 detail="Открыта: видна в библиотеке, в копии её можно поправить"
               />
               <PublishRow
                 icon={
-                  <PublishSlidersIcon className="shrink-0 text-muted-foreground" />
+                  <PublishIconTile className="bg-chrome text-muted-foreground">
+                    <PublishSlidersIcon className="stroke-[1.95]" />
+                  </PublishIconTile>
                 }
                 title="Модель и права"
                 detail="Как настройки по умолчанию — у каждого свои"
               />
               <li className="flex items-center gap-3 px-3 py-2.5">
-                <BookSaveIcon className="shrink-0 text-muted-foreground" />
+                <PublishIconTile className="bg-chrome text-muted-foreground">
+                  <BookSaveIcon className="stroke-[1.95]" />
+                </PublishIconTile>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body">Свои знания</span>
                   <span className="block text-caption text-subtle-foreground">
@@ -545,6 +550,28 @@ function PublishForm({
   );
 }
 
+function PublishIconTile({
+  className,
+  style,
+  children,
+}: {
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex size-[28px] shrink-0 items-center justify-center rounded-[8px]",
+        className
+      )}
+      style={style}
+    >
+      {children}
+    </span>
+  );
+}
+
 function PublishRow({
   icon,
   title,
@@ -595,7 +622,9 @@ function enabledToolCount(agent: Agent): number {
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
     <li className="flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0">
-      <StayLockIcon className="shrink-0 text-muted-foreground" />
+      <PublishIconTile className="bg-chrome text-muted-foreground">
+        <StayLockIcon className="stroke-[1.95]" />
+      </PublishIconTile>
       <span className="min-w-0 flex-1">
         <span className="block">{title}</span>
         <span className="block text-caption text-subtle-foreground">

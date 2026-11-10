@@ -57,10 +57,12 @@ export function GlyphIcon({
   glyph,
   size = 16,
   strokeWidth = 1.7,
+  className,
 }: {
   glyph: AgentGlyph;
   size?: number;
   strokeWidth?: number;
+  className?: string;
 }) {
   return (
     <svg
@@ -72,6 +74,7 @@ export function GlyphIcon({
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
+      className={className}
       aria-hidden
     >
       <path d={GLYPH_PATHS[glyph]} />
