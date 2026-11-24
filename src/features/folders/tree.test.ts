@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { FolderTree } from "@/features/folders/model";
 import {
+  findFolder,
   findLatestChat,
   findTopFolder,
+  insertEntry,
   listChats,
   listAncestors,
   listDocuments,
@@ -132,6 +134,31 @@ describe("folder tree edits", () => {
 
   it("returns null for a missing entry", () => {
     expect(removeEntry(tree, "missing")).toBeNull();
+  });
+
+  it("inserts a top folder and a document into a nested folder", () => {
+    const created = insertEntry(
+      tree,
+      null,
+      { kind: "folder", id: "fresh", name: "Новая папка", entries: [] },
+      99
+    );
+    expect(created.folders.map((folder) => folder.id)).toEqual([
+      "root",
+      "fresh",
+    ]);
+    const withDoc = insertEntry(
+      tree,
+      "nested",
+      { kind: "document", id: "doc-2", name: "Новый документ" },
+      0
+    );
+    expect(
+      findFolder(withDoc, "nested")?.entries.map((entry) => entry.id)
+    ).toEqual(["doc-2", "doc-1"]);
+    expect(
+      insertEntry(tree, "missing", { kind: "document", id: "x", name: "X" })
+    ).toEqual(tree);
   });
 
   it("renames an entry anywhere in the tree", () => {

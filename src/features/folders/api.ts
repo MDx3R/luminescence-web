@@ -3,10 +3,12 @@ import { useCallback } from "react";
 
 import type {
   ChatEntry,
+  FolderEntry,
   FolderSettings,
   FolderTree,
 } from "@/features/folders/model";
 import {
+  insertEntry,
   removeEntry,
   renameEntry,
   restoreEntry,
@@ -70,6 +72,19 @@ export function useUpdateChat(chatId: string) {
         (current) => current && updateChat(current, chatId, patch)
       ),
     [queryClient, chatId]
+  );
+}
+
+/** Вставляет папку, чат или документ в кэш дерева. */
+export function useInsertEntry() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (parentId: string | null, entry: FolderEntry, index = 0) =>
+      queryClient.setQueryData(
+        folderQueries.tree().queryKey,
+        (current) => current && insertEntry(current, parentId, entry, index)
+      ),
+    [queryClient]
   );
 }
 

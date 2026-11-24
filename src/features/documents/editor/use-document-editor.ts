@@ -1,11 +1,14 @@
 "use client";
 
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import { type EditorState, TextSelection } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 
+import { AgentChange } from "@/features/documents/editor/agent-change";
 import {
   ChatEdit,
   type ChatEditStatus,
@@ -13,6 +16,12 @@ import {
 } from "@/features/documents/editor/chat-edit";
 import { Citation } from "@/features/documents/editor/citation";
 import { Completion } from "@/features/documents/editor/completion";
+import {
+  DocumentTableView,
+  TableEditorBridge,
+  TableTitle,
+} from "@/features/documents/editor/document-table";
+import { FragmentNoteMark } from "@/features/documents/editor/fragment-note";
 import { HeadingMarker } from "@/features/documents/editor/heading-marker";
 import { InlineEdit } from "@/features/documents/editor/inline-edit";
 import { SourceNote } from "@/features/documents/editor/source-note";
@@ -61,11 +70,30 @@ export function useDocumentEditor({
       heading: { levels: [1, 2, 3] },
       link: { openOnClick: false },
     }),
+    TableKit.configure({
+      table: {
+        resizable: false,
+        cellMinWidth: 60,
+        View: DocumentTableView,
+      },
+    }),
+    TableTitle,
+    TableEditorBridge,
+    TaskList,
+    TaskItem.configure({
+      nested: true,
+      a11y: {
+        checkboxLabel: (node) =>
+          node.textContent ? `Пункт: ${node.textContent}` : "Пункт чек-листа",
+      },
+    }),
     Markdown,
     Citation.configure({ sources: text.citations }),
     HeadingMarker,
+    FragmentNoteMark,
     Completion.configure({ text: text.completion }),
     InlineEdit,
+    AgentChange.configure({ changes: text.agentChanges ?? [] }),
     ChatEdit.configure({ edit: pendingEdit }),
     SourceNote.configure({ text: note }),
   ]);
@@ -85,6 +113,7 @@ export function useDocumentEditor({
           previous.reconfigure({ plugins: mounted.state.plugins })
         );
       } else {
+        mounted.commands.seedAgentChanges();
         mounted.commands.setTextSelection(
           TextSelection.atEnd(mounted.state.doc).from
         );

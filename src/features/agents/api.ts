@@ -81,7 +81,11 @@ export function useAgentCommands() {
         if (index === -1) return [...list, copy];
         return [...list.slice(0, index + 1), copy, ...list.slice(index + 1)];
       });
-      showToast(`Создана копия «${name}»`);
+      showToast(
+        agent.origin === "library"
+          ? "Создана копия · теперь её можно публиковать"
+          : "Создана копия · память не копируется"
+      );
       if (folderId) openFolderAgent(folderId, id);
       else {
         selectMine(id);
@@ -191,7 +195,7 @@ export function useAgentCommands() {
       const item = {
         id: newId(),
         text: trimmed,
-        source: "добавлено вручную · только что",
+        source: "добавлено вручную · сегодня",
       };
       commit((agents) =>
         agents.map((candidate) =>
@@ -246,8 +250,12 @@ export function useAgentCommands() {
   );
 
   const newChat = useCallback(
-    (agent: Agent) => {
-      showToast(`Новый чат с «${agent.name}» — он будет оркестратором`);
+    (agent: Agent, place: "mine" | "folder" = "mine") => {
+      showToast(
+        place === "folder"
+          ? `Новый чат с «${agent.name}»`
+          : `Новый чат с «${agent.name}» · без папки`
+      );
     },
     [showToast]
   );

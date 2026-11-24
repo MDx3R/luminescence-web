@@ -11,6 +11,12 @@ import { toggleInSet } from "@/lib/toggle";
 
 export type DocumentView = "visual" | "markdown";
 
+/** Кнопка в уведомлении островка: «Отменить» после решения по правке. */
+export type DocumentToastAction = {
+  label: string;
+  run: () => void;
+};
+
 /** Чат, начатый в панели: попадает в список после первого сообщения. */
 export type LocalChat = { id: string; title: string };
 
@@ -25,7 +31,12 @@ export type DocumentScreenState = {
   view: DocumentView;
   panelOpen: boolean;
   autocomplete: boolean;
-  toast: { id: number; text: string } | null;
+  toast: {
+    id: number;
+    text: string;
+    action?: DocumentToastAction;
+    ms?: number;
+  } | null;
   /** Чат в панели; null — новый чат, ещё без сообщений. */
   chatId: string | null;
   localChats: LocalChat[];
@@ -40,7 +51,10 @@ export type DocumentScreenState = {
   setView: (view: DocumentView) => void;
   togglePanel: () => void;
   toggleAutocomplete: () => void;
-  showToast: (text: string) => void;
+  showToast: (
+    text: string,
+    options?: { action?: DocumentToastAction; ms?: number }
+  ) => void;
   dismissToast: (id: number) => void;
   /** null открывает новый чат. */
   selectChat: (chatId: string | null) => void;
@@ -124,7 +138,15 @@ export function createDocumentStore(init: DocumentStoreInit) {
       togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
       toggleAutocomplete: () =>
         set((state) => ({ autocomplete: !state.autocomplete })),
-      showToast: (text) => set({ toast: { id: ++toastId, text } }),
+      showToast: (text, options) =>
+        set({
+          toast: {
+            id: ++toastId,
+            text,
+            action: options?.action,
+            ms: options?.ms,
+          },
+        }),
       dismissToast: (id) =>
         set((state) => (state.toast?.id === id ? { toast: null } : state)),
       selectChat: (chatId) => set({ chatId, draft: DEFAULT_SETTINGS }),

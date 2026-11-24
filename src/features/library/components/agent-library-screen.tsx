@@ -729,7 +729,8 @@ function LibraryDetail({
   const commands = useAgentCommands();
   const openUpdate = useAgentUiStore((state) => state.openUpdate);
   const showToast = useToastStore((state) => state.showToast);
-  const flash = (text: string) => showToast(text, undefined, LIBRARY_TOAST);
+  const flash = (text: string) =>
+    showToast(text, undefined, "top", LIBRARY_TOAST);
   const [tab, setTab] = useState<"overview" | "instruction">("overview");
   const [period, setPeriod] = useState<"month" | "year">("month");
 

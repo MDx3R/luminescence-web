@@ -179,7 +179,7 @@ export function knowledgeSummary(items: readonly KnowledgeItem[]): string {
   const extra = items
     .filter((item) => !item.locked)
     .reduce((sum, item) => sum + item.count, 0);
-  return extra > 0 ? `папка + ${extra} док.` : "папка";
+  return `папка + ${extra} док.`;
 }
 
 export function defaultUpdatePick(edited: boolean): Record<string, boolean> {
@@ -237,6 +237,9 @@ export type NewAgentInput = {
   category: string;
   hue: number;
   glyph: Agent["glyph"];
+  mark?: Agent["mark"];
+  letters?: string;
+  emoji?: string;
   compose: boolean;
   basis: Agent | null;
   folderId: string | null;
@@ -259,6 +262,9 @@ export function buildAgent(input: NewAgentInput): Agent {
     role,
     glyph: input.glyph,
     hue: input.hue,
+    mark: input.mark,
+    letters: input.letters,
+    emoji: input.emoji,
     category: input.category,
     origin: "own",
     from: input.fromLabel,
@@ -266,8 +272,12 @@ export function buildAgent(input: NewAgentInput): Agent {
     auto: basis?.auto ?? true,
     depth: basis?.depth ?? "flex",
     history: basis?.history ?? "compress",
-    temperature: basis?.temperature ?? 0.7,
-    topP: basis?.topP ?? 1,
+    temperature: basis?.temperature ?? 0.4,
+    topP: basis?.topP ?? 0.9,
+    topK: basis?.topK ?? 40,
+    maxTokens: basis?.maxTokens ?? 4096,
+    seed: basis?.seed ?? null,
+    repeatPenalty: basis?.repeatPenalty ?? 0,
     memoryEnabled: true,
     knowledge: [
       LOCKED_FOLDER_KNOWLEDGE,
@@ -280,6 +290,13 @@ export function buildAgent(input: NewAgentInput): Agent {
     placements: placement,
     publication: null,
   };
+}
+
+/** Сохранённая версия новее снимка, который уже лежит в библиотеке. */
+export function hasUnpublishedEdits(agent: Agent): boolean {
+  const published = agent.publication?.version;
+  if (published === undefined) return false;
+  return agent.version > published;
 }
 
 /** Сравнение без версии: кнопка «Сохранить» смотрит только на правки. */

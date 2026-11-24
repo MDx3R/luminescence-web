@@ -8,6 +8,7 @@ export const routes = {
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
   library: "/library" as const satisfies Route,
   agents: "/agents" as const satisfies Route,
+  profile: "/profile" as const satisfies Route,
 };
 
 /** Адрес экрана сущности: чата, документа или источника. */

@@ -4,6 +4,7 @@ import { BIBLIOGRAPHY_CHAT } from "@/mocks/chats/bibliography";
 import { FOLDER_CHATS } from "@/mocks/chats/folder-chats";
 import { HOME_CHATS } from "@/mocks/chats/home-chats";
 import { LOOSE_CHATS } from "@/mocks/chats/loose-chats";
+import { SIDEBAR_CHATS } from "@/mocks/chats/sidebar-chats";
 import { PRESETS } from "@/mocks/presets";
 
 /** Переписка демо-чатов. */
@@ -13,6 +14,7 @@ export const CHAT_TRANSCRIPTS: ChatTranscript[] = [
   ...HOME_CHATS,
   ...LOOSE_CHATS,
   ...ASK_CHATS,
+  ...SIDEBAR_CHATS,
 ];
 
 /** Переписка чата; новый чат — пресет по умолчанию, вся библиотека, пусто. */

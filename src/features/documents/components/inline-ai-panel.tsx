@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, RotateCw } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 
 import { AssistantSparkIcon, SendToChatIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -12,10 +12,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const panelClassName =
-  "absolute z-20 w-[430px] rounded-xl border border-border-strong bg-surface text-body leading-[1.45] shadow-dialog";
+  "w-[430px] rounded-xl border border-border-strong bg-surface text-body leading-[1.45] shadow-dialog";
 
 /**
- * ИИ-панель под выделением: свой запрос, отправка фрагмента в чат
+ * ИИ-панель над выделенным фрагментом: свой запрос, отправка в чат
  * и готовые действия.
  */
 export function InlineAskPanel({
@@ -24,7 +24,6 @@ export function InlineAskPanel({
   onAsk,
   onSendToChat,
   onAction,
-  style,
 }: {
   /** Откуда «Подобрать источник» берёт ссылку. */
   citeHint: string;
@@ -32,18 +31,12 @@ export function InlineAskPanel({
   onAsk: (request: string) => void;
   onSendToChat: (request: string) => void;
   onAction: (action: InlineAction) => void;
-  style: ComponentProps<"div">["style"];
 }) {
   const [request, setRequest] = useState("");
   const trimmed = request.trim();
 
   return (
-    <div
-      role="dialog"
-      aria-label="Изменить фрагмент"
-      style={style}
-      className={cn(panelClassName, "overflow-hidden")}
-    >
+    <div className={cn(panelClassName, "overflow-hidden")}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -131,7 +124,6 @@ export function InlineDiffPanel({
   onReject,
   onRetry,
   onRefine,
-  style,
 }: {
   label: string;
   assistantName: string;
@@ -140,15 +132,9 @@ export function InlineDiffPanel({
   /** Без него вариант один: свой запрос не перебирается. */
   onRetry?: () => void;
   onRefine: () => void;
-  style: ComponentProps<"div">["style"];
 }) {
   return (
-    <div
-      role="dialog"
-      aria-label="Предложенная правка"
-      style={style}
-      className={panelClassName}
-    >
+    <div className={panelClassName}>
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
         <AssistantSparkIcon className="size-3.5 text-accent" />
         <span className="flex-1 text-ui font-medium">{label}</span>

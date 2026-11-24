@@ -20,6 +20,8 @@ type SegmentedOption<Value extends string> = {
   icon?: ComponentType<{ className?: string }>;
   /** Счётчик после названия: сколько карточек за вариантом. */
   count?: number;
+  /** Вариант виден, но его нельзя выбрать. */
+  disabled?: boolean;
 };
 
 type SegmentedControlProps<Value extends string> = {
@@ -30,6 +32,8 @@ type SegmentedControlProps<Value extends string> = {
   /** md — переключатель на экране или в шапке окна, а не в панели настроек. */
   size?: "sm" | "md";
   className?: string;
+  /** Классы пункта поверх размера. Нужны, когда макет рисует только эти сегменты. */
+  itemClassName?: string;
 };
 
 const segmentClassName =
@@ -43,6 +47,7 @@ function SegmentedControl<Value extends string>({
   onValueChange,
   size = "sm",
   className,
+  itemClassName,
 }: SegmentedControlProps<Value>) {
   const iconOnly = options.every((option) => option.icon);
 
@@ -52,7 +57,9 @@ function SegmentedControl<Value extends string>({
       value={[value]}
       onValueChange={([next]) => {
         // Повторный клик снимает выбор в ToggleGroup; здесь вариант остаётся.
-        if (next !== undefined) onValueChange(next);
+        if (next === undefined) return;
+        if (options.find((option) => option.value === next)?.disabled) return;
+        onValueChange(next);
       }}
       className={cn(
         "gap-0.5 rounded-md bg-separator p-0.5",
@@ -69,14 +76,18 @@ function SegmentedControl<Value extends string>({
           <Toggle<Value>
             key={option.value}
             value={option.value}
+            disabled={option.disabled}
+            aria-disabled={option.disabled || undefined}
             className={cn(
               segmentClassName,
               "truncate",
+              option.disabled && "pointer-events-none opacity-40",
               option.description
                 ? "flex flex-col items-start px-2.5 py-1.5 text-left text-foreground"
                 : size === "md"
                   ? "px-2.5 py-1 text-ui"
-                  : "p-1 text-meta"
+                  : "p-1 text-meta",
+              itemClassName
             )}
           >
             {option.description ? (

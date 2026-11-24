@@ -39,17 +39,21 @@ function SectionSidebar({
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
   const { title, Panel } = SECTIONS[section];
 
+  const titled = section !== "folders";
+
   return (
     <aside
       aria-label={title}
       className="flex h-full min-w-0 flex-col bg-background"
     >
-      <header className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-3.5">
-        <h2 className="flex-1 truncate text-body font-semibold">{title}</h2>
-        <IconButton label="Скрыть панель" onClick={toggleSidebar}>
-          <ChevronLeft />
-        </IconButton>
-      </header>
+      {titled && (
+        <header className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-3.5">
+          <h2 className="flex-1 truncate text-body font-semibold">{title}</h2>
+          <IconButton label="Скрыть панель" onClick={toggleSidebar}>
+            <ChevronLeft />
+          </IconButton>
+        </header>
+      )}
       <Suspense>
         <Panel />
       </Suspense>

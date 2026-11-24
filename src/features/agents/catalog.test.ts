@@ -9,6 +9,7 @@ import {
   filterMineAgents,
   groupByCategory,
   hasLibraryUpdate,
+  hasUnpublishedEdits,
   instructionFromRole,
 } from "@/features/agents/catalog";
 import { AGENTS } from "@/mocks/agents";
@@ -17,10 +18,25 @@ describe("filterMineAgents", () => {
   it("keeps the personal collection and the origin filter", () => {
     expect(
       filterMineAgents(AGENTS, "all", "").map((agent) => agent.id)
-    ).toEqual(["supervisor", "editor", "statistician", "reviewer", "tutor"]);
+    ).toEqual([
+      "supervisor",
+      "editor",
+      "statistician",
+      "reviewer",
+      "tutor",
+      "analyst",
+      "norm",
+      "methodologist",
+    ]);
     expect(
       filterMineAgents(AGENTS, "own", "").map((agent) => agent.name)
-    ).toEqual(["Научный редактор", "Статистик"]);
+    ).toEqual([
+      "Научный редактор",
+      "Статистик",
+      "Аналитик литературы",
+      "Нормоконтролёр",
+      "Методолог",
+    ]);
     expect(
       filterMineAgents(AGENTS, "library", "реп").map((agent) => agent.id)
     ).toEqual(["tutor"]);
@@ -33,12 +49,14 @@ describe("groupByCategory", () => {
     expect(groups.map((group) => group.category)).toEqual([
       "Исследование",
       "Учёба",
+      "Проверка",
       "Математика",
       "Письмо",
     ]);
     expect(groups[0]?.agents.map((agent) => agent.name)).toEqual([
       "Научный руководитель",
       "Рецензент ВАК",
+      "Аналитик литературы",
     ]);
   });
 });
@@ -63,6 +81,20 @@ describe("library update", () => {
     expect(next.version).toBe(3);
     expect(next.permissions.create).toBe("ask");
     expect(hasLibraryUpdate(next)).toBe(false);
+  });
+});
+
+describe("hasUnpublishedEdits", () => {
+  const byId = Object.fromEntries(AGENTS.map((agent) => [agent.id, agent]));
+
+  it("marks a saved version that is newer than the published snapshot", () => {
+    expect(hasUnpublishedEdits(byId.methodologist!)).toBe(true);
+    expect(byId.methodologist?.version).toBe(2);
+    expect(byId.methodologist?.publication?.version).toBe(1);
+    expect(hasUnpublishedEdits(byId.editor!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.norm!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.statistician!)).toBe(false);
+    expect(hasUnpublishedEdits(byId.analyst!)).toBe(false);
   });
 });
 
