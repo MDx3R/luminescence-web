@@ -2,7 +2,7 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Check } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -83,10 +83,15 @@ function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
 function MenuRadioItem({
   className,
   indicatorClassName,
+  indicator,
   closeOnClick = true,
   children,
   ...props
-}: MenuPrimitive.RadioItem.Props & { indicatorClassName?: string }) {
+}: MenuPrimitive.RadioItem.Props & {
+  indicatorClassName?: string;
+  /** Своя галочка экрана. Без неё остаётся общая галочка меню. */
+  indicator?: ReactNode;
+}) {
   return (
     <MenuPrimitive.RadioItem
       closeOnClick={closeOnClick}
@@ -97,7 +102,7 @@ function MenuRadioItem({
       <MenuPrimitive.RadioItemIndicator
         className={cn("ml-auto inline-flex text-accent", indicatorClassName)}
       >
-        <Check className="size-[15px] stroke-[2.2]" />
+        {indicator ?? <Check className="size-[15px] stroke-[2.2]" />}
       </MenuPrimitive.RadioItemIndicator>
     </MenuPrimitive.RadioItem>
   );
