@@ -2,7 +2,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Link2 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -10,8 +10,15 @@ import {
   useState,
 } from "react";
 
-import { AssistantSparkIcon } from "@/components/icons";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { QuickActionsIcon } from "@/components/icons";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "@/components/ui/menu";
 import {
   Popover,
   PopoverContent,
@@ -24,50 +31,117 @@ import {
 } from "@/components/ui/tooltip";
 import { CitationNumber } from "@/features/chats/components/citation";
 import type { CitedSource } from "@/features/chats/model";
+import { InsertMenu } from "@/features/documents/components/selection-menu";
 import { cn } from "@/lib/utils";
 
-type MarkName = "bold" | "italic" | "strike" | "code";
+type MarkName = "bold" | "italic" | "underline" | "strike" | "code";
 
 const MARKS: { name: MarkName; label: string; glyph: ReactNode }[] = [
   {
     name: "bold",
     label: "Жирный · Ctrl+B",
-    glyph: <span className="font-semibold">B</span>,
+    glyph: <span style={{ font: "600 14px var(--font-sans)" }}>B</span>,
   },
   {
     name: "italic",
     label: "Курсив · Ctrl+I",
-    glyph: <span className="font-serif italic">I</span>,
+    glyph: <span style={{ font: "italic 400 15px Georgia, serif" }}>I</span>,
+  },
+  {
+    name: "underline",
+    label: "Подчёркнутый · Ctrl+U",
+    glyph: (
+      <span
+        style={{
+          font: "400 14px var(--font-sans)",
+          textDecoration: "underline",
+        }}
+      >
+        U
+      </span>
+    ),
   },
   {
     name: "strike",
     label: "Зачёркнутый",
-    glyph: <span className="line-through">S</span>,
+    glyph: (
+      <span
+        style={{
+          font: "400 14px var(--font-sans)",
+          textDecoration: "line-through",
+        }}
+      >
+        S
+      </span>
+    ),
   },
   {
     name: "code",
     label: "Код",
-    glyph: <span className="font-mono text-meta">{"</>"}</span>,
+    glyph: <span style={{ font: "500 13px var(--font-mono)" }}>{"{}"}</span>,
   },
 ];
 
+const BLOCK_STYLES = [
+  { value: "paragraph", label: "Обычный текст" },
+  { value: "1", label: "Заголовок 1" },
+  { value: "2", label: "Заголовок 2" },
+  { value: "3", label: "Заголовок 3" },
+] as const;
+
+type BlockStyle = (typeof BLOCK_STYLES)[number]["value"];
+
+function blockStyle(editor: Editor): BlockStyle {
+  if (editor.isActive("heading", { level: 1 })) return "1";
+  if (editor.isActive("heading", { level: 2 })) return "2";
+  if (editor.isActive("heading", { level: 3 })) return "3";
+  return "paragraph";
+}
+
+const LISTS = [
+  {
+    name: "bulletList",
+    label: "Маркированный список",
+    toggle: (editor: Editor) => editor.chain().focus().toggleBulletList().run(),
+  },
+  {
+    name: "orderedList",
+    label: "Нумерованный список",
+    toggle: (editor: Editor) =>
+      editor.chain().focus().toggleOrderedList().run(),
+  },
+  {
+    name: "taskList",
+    label: "Чек-лист",
+    toggle: (editor: Editor) => editor.chain().focus().toggleTaskList().run(),
+  },
+] as const;
+
 /**
- * Тёмная панель над выделением: оформление, ссылка, ссылка на источник
- * и вызов ассистента. Кнопки не забирают фокус у текста, чтобы выделение
- * оставалось видимым.
+ * Белый островок над выделением: стиль, метки, списки, ссылка
+ * и ссылка на источник. Кнопки не забирают фокус у текста.
  */
 export function FormatToolbar({
   editor,
   citations,
+  menuAnchor,
+  actionsOpen,
+  noteOpen,
   onPopupChange,
-  onAsk,
+  onActionsToggle,
+  onComment,
   style,
 }: {
   editor: Editor;
   citations: CitedSource[];
+  /** Абзац выделения: «+» открывается под ним, а не под кнопкой. */
+  menuAnchor: HTMLElement | null;
+  actionsOpen: boolean;
+  noteOpen: boolean;
   /** Пока открыто окно ссылки или список источников, панель не прячется. */
   onPopupChange: (open: boolean) => void;
-  onAsk: () => void;
+  onActionsToggle: () => void;
+  onComment: () => void;
   style: ComponentProps<"div">["style"];
 }) {
   const active = useEditorState({
@@ -75,19 +149,58 @@ export function FormatToolbar({
     selector: ({ editor: current }) => ({
       bold: current.isActive("bold"),
       italic: current.isActive("italic"),
+      underline: current.isActive("underline"),
       strike: current.isActive("strike"),
       code: current.isActive("code"),
       link: current.isActive("link"),
+      style: blockStyle(current),
+      bulletList: current.isActive("bulletList"),
+      orderedList: current.isActive("orderedList"),
+      taskList: current.isActive("taskList"),
     }),
   });
 
   return (
     <div
       role="toolbar"
-      aria-label="Форматирование"
+      aria-label="Островок редактирования"
+      data-editor-chrome=""
       style={style}
-      className="absolute z-20 flex items-center gap-px rounded-lg bg-foreground p-[3px] shadow-dark"
+      className="absolute z-20 flex items-center gap-0.5 rounded-[12px] border border-border-strong bg-surface p-1 shadow-popover"
     >
+      <ToolbarButton
+        label="Быстрые действия ИИ"
+        pressed={actionsOpen}
+        className="size-8 rounded-lg"
+        onClick={onActionsToggle}
+      >
+        <QuickActionsIcon className="size-[18px]" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Заметка к фрагменту"
+        pressed={noteOpen}
+        className="size-8 rounded-lg"
+        onClick={onComment}
+      >
+        <CommentIcon />
+      </ToolbarButton>
+      <ToolbarSeparator />
+      <Menu onOpenChange={onPopupChange}>
+        <ToolbarButton
+          render={<MenuTrigger />}
+          label="Вставить: таблица, список, код…"
+          className="size-8 rounded-lg"
+        >
+          <PlusIcon />
+        </ToolbarButton>
+        <InsertMenu editor={editor} anchor={menuAnchor} />
+      </Menu>
+      <StyleMenu
+        editor={editor}
+        value={active.style}
+        onOpenChange={onPopupChange}
+      />
+      <ToolbarSeparator />
       {MARKS.map((mark) => (
         <ToolbarButton
           key={mark.name}
@@ -99,6 +212,13 @@ export function FormatToolbar({
         </ToolbarButton>
       ))}
       <ToolbarSeparator />
+      <ListMenu
+        editor={editor}
+        pressed={active.bulletList || active.orderedList || active.taskList}
+        active={LISTS.find((list) => active[list.name])?.name ?? null}
+        onOpenChange={onPopupChange}
+      />
+      <ToolbarSeparator />
       <LinkButton
         editor={editor}
         pressed={active.link}
@@ -109,29 +229,168 @@ export function FormatToolbar({
         citations={citations}
         onOpenChange={onPopupChange}
       />
-      <ToolbarButton
-        label="Комментарии к тексту появятся позже"
-        aria-disabled
-        className="cursor-not-allowed opacity-50 hover:bg-transparent"
-      >
-        “ ”
-      </ToolbarButton>
-      <ToolbarSeparator />
-      <ToolbarButton
-        label="Спросить ассистента · Ctrl+J"
-        onClick={onAsk}
-        className="gap-[5px] bg-toolbar-raised px-2 text-label text-toolbar-accent"
-      >
-        <AssistantSparkIcon className="size-[13px]" />
-        ИИ
-      </ToolbarButton>
     </div>
   );
 }
 
-function ToolbarSeparator() {
+function StyleMenu({
+  editor,
+  value,
+  onOpenChange,
+}: {
+  editor: Editor;
+  value: BlockStyle;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
-    <span aria-hidden className="mx-[3px] h-4 w-px bg-toolbar-separator" />
+    <Menu onOpenChange={onOpenChange}>
+      <ToolbarButton
+        render={<MenuTrigger />}
+        label="Стиль текста: обычный, заголовки"
+        className="w-auto gap-0.5 px-1.5"
+      >
+        <span aria-hidden className="text-body font-medium tracking-[-0.02em]">
+          <span className="text-[11px]">т</span>Т
+        </span>
+        <ChevronDown className="size-2.5 stroke-[2.6]" />
+      </ToolbarButton>
+      <MenuContent side="top" aria-label="Стиль текста" className="w-48">
+        <MenuRadioGroup
+          value={value}
+          onValueChange={(next) => {
+            const style = BLOCK_STYLES.find((item) => item.value === next);
+            if (!style) return;
+            const chain = editor.chain().focus();
+            if (style.value === "paragraph") chain.setParagraph().run();
+            else
+              chain
+                .setHeading({ level: Number(style.value) as 1 | 2 | 3 })
+                .run();
+          }}
+        >
+          {BLOCK_STYLES.map((style) => (
+            <MenuRadioItem key={style.value} value={style.value}>
+              {style.label}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+function ListMenu({
+  editor,
+  pressed,
+  active,
+  onOpenChange,
+}: {
+  editor: Editor;
+  pressed: boolean;
+  active: (typeof LISTS)[number]["name"] | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Menu onOpenChange={onOpenChange}>
+      <ToolbarButton
+        render={<MenuTrigger />}
+        label="Список: маркированный, нумерованный, чек-лист"
+        pressed={pressed}
+        className="w-auto gap-0.5 px-1.5"
+      >
+        <ListIcon />
+        <ChevronDown className="size-2.5 stroke-[2.6]" />
+      </ToolbarButton>
+      <MenuContent side="top" aria-label="Список" className="w-56">
+        {LISTS.map((list) => (
+          <MenuItem
+            key={list.name}
+            onClick={() => list.toggle(editor)}
+            className={active === list.name ? "bg-chrome" : undefined}
+          >
+            {list.label}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
+  );
+}
+
+function ToolbarSeparator() {
+  return <span aria-hidden className="mx-[3px] h-[18px] w-px bg-hover" />;
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
+    </svg>
   );
 }
 
@@ -159,7 +418,7 @@ function ToolbarButton({
         // Фокус остаётся в тексте: иначе выделение пропадёт.
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
-          "inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-[5px] px-1.5 text-title text-chrome hover:bg-toolbar-hover aria-pressed:bg-toolbar-pressed",
+          "inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground",
           className
         )}
         {...props}
@@ -211,7 +470,7 @@ function LinkButton({
         label="Ссылка · Ctrl+K"
         pressed={pressed}
       >
-        <Link2 className="size-3.5" />
+        <LinkIcon />
       </ToolbarButton>
       <PopoverContent side="top" className="w-72 p-2">
         <form
@@ -261,9 +520,9 @@ function CitationButton({
     <Menu onOpenChange={onOpenChange}>
       <ToolbarButton
         render={<MenuTrigger />}
-        label="Ссылка на источник"
+        label="Ссылка на источник папки"
         disabled={citations.length === 0}
-        className="font-mono text-meta disabled:cursor-not-allowed disabled:opacity-50"
+        className="font-sans text-label font-semibold disabled:cursor-not-allowed disabled:opacity-50"
       >
         [1]
       </ToolbarButton>

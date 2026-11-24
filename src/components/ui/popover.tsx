@@ -15,7 +15,7 @@ function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
 type PopoverContentProps = PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
-    "anchor" | "side" | "align" | "sideOffset"
+    "anchor" | "side" | "align" | "sideOffset" | "alignOffset"
   >;
 
 function PopoverContent({
@@ -24,6 +24,7 @@ function PopoverContent({
   side = "bottom",
   align = "start",
   sideOffset = 8,
+  alignOffset = 0,
   ...props
 }: PopoverContentProps) {
   return (
@@ -33,6 +34,7 @@ function PopoverContent({
         side={side}
         align={align}
         sideOffset={sideOffset}
+        alignOffset={alignOffset}
         className="z-popover"
       >
         <PopoverPrimitive.Popup

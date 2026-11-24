@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 /**
  * Иконки из макета, которых нет в lucide в нужном начертании.
@@ -115,6 +115,16 @@ export function FileIcon(props: IconProps) {
   );
 }
 
+/** Лист документа в шапке: загнутый угол, без строк. */
+export function FoldedDocumentIcon(props: IconProps) {
+  return (
+    <Icon strokeWidth={1.95} {...props}>
+      <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" />
+      <path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19" />
+    </Icon>
+  );
+}
+
 /** Источник, сохранённый из ответа в чате. */
 export function SavedChatIcon(props: IconProps) {
   return (
@@ -220,7 +230,7 @@ export function LibraryDocumentIcon(props: IconProps) {
 export function VisualModeIcon(props: IconProps) {
   return (
     <Icon strokeWidth={1.8} {...props}>
-      <path d="M5 6h14M5 11h10M5 16h14M5 21h8" />
+      <path d="M5 6h14M5 11h10M5 16h14" />
     </Icon>
   );
 }
@@ -232,6 +242,33 @@ export function MarkdownIcon(props: IconProps) {
       <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
       <path d="M6 15V9l2.5 3L11 9v6M15.5 9v6M13.5 13l2 2 2-2" />
     </Icon>
+  );
+}
+
+/** Клякса быстрых действий на островке редактора. */
+export function QuickActionsIcon({
+  className,
+  ...props
+}: SVGProps<SVGSVGElement>) {
+  const id = `qa-${useId().replaceAll(":", "")}`;
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...props}>
+      <defs>
+        <radialGradient id={id} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="11" fill={`url(#${id})`} />
+      <path
+        d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11 9.6 14.2 2.7Z"
+        fill="var(--color-accent)"
+        stroke="var(--color-accent)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="12.3" cy="11.8" r="3.2" fill="var(--color-accent)" />
+    </svg>
   );
 }
 

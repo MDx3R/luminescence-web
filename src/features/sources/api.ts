@@ -70,6 +70,20 @@ export function useRenameSource() {
   );
 }
 
+/** Кладёт источник в библиотеку. Повторный id список не удваивает. */
+export function useAddSource() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (source: Source) =>
+      queryClient.setQueryData(sourceQueries.list().queryKey, (sources) => {
+        const list = sources ?? SOURCES;
+        if (list.some((item) => item.id === source.id)) return list;
+        return [...list, source];
+      }),
+    [queryClient]
+  );
+}
+
 /** Убирает источник; возвращает функцию, которая вернёт его на место. */
 export function useRemoveSource() {
   const queryClient = useQueryClient();

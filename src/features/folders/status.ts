@@ -12,6 +12,12 @@ export function chatStatusLabel(status: ChatStatus): string {
   return STATUS_LABEL[status];
 }
 
+/** Подпись значка в строке сайдбара: «Новое», без причины ожидания. */
+export function sidebarStatusLabel(status: ChatStatus): string {
+  if (status === "unread") return "Новое";
+  return STATUS_LABEL[status];
+}
+
 export type StatusBadge = {
   chatId: string;
   status: ChatStatus;
