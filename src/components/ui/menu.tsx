@@ -17,7 +17,7 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
 type MenuContentProps = MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "anchor" | "side" | "align" | "sideOffset"
+    "anchor" | "side" | "align" | "sideOffset" | "alignOffset"
   >;
 
 function MenuContent({
@@ -26,6 +26,7 @@ function MenuContent({
   side = "bottom",
   align = "start",
   sideOffset = 8,
+  alignOffset = 0,
   ...props
 }: MenuContentProps) {
   return (
@@ -35,6 +36,7 @@ function MenuContent({
         side={side}
         align={align}
         sideOffset={sideOffset}
+        alignOffset={alignOffset}
         className="z-popover"
       >
         <MenuPrimitive.Popup

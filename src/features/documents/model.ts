@@ -23,6 +23,19 @@ export type InlineEditDemo = {
   citeFrom: string;
 };
 
+/** Правка агента внутри абзаца: старый фрагмент и предложенная замена. */
+export type AgentChange = {
+  id: string;
+  deleted: string;
+  inserted: string;
+};
+
+/** Другой файл с правками: на экране главы только пункт островка. */
+export type OtherReviewFile = {
+  name: string;
+  pending: number;
+};
+
 /** Текст, открытый в редакторе: документ папки или источник. */
 export type DocumentText = {
   markdown: string;
@@ -31,6 +44,10 @@ export type DocumentText = {
   inlineDemo?: InlineEditDemo;
   /** Серый текст автодополнения в конце последнего абзаца. */
   completion?: string;
+  /** Правки агента, которые ждут решения прямо в тексте. */
+  agentChanges?: AgentChange[];
+  /** Файлы с правками, кроме открытого: список в островке. */
+  otherReviewFiles?: OtherReviewFile[];
 };
 
 /** Документ папки: сохраняется сам, версий нет. */

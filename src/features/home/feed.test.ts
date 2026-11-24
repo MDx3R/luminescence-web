@@ -197,16 +197,16 @@ describe("home feed", () => {
       }))
     ).toEqual([
       {
-        id: "coursework-plan-wait",
-        title: "Курсовая работа (стандарт) · запуск",
-        detail: "Аналитик ждёт подтверждения плана обзора",
+        id: "vkr-plan",
+        title: "План ВКР",
+        detail: "Ждёт вас",
         cta: "Ответить",
       },
       {
-        id: "gost-check",
-        title: "Проверка оформления по ГОСТ",
-        detail: "Не удалось прочитать scan_2019_vak.pdf",
-        cta: "Открыть",
+        id: "rag-lit-review",
+        title: "Литобзор по RAG в вузах",
+        detail: "Ждёт вас",
+        cta: "Ответить",
       },
     ]);
     expect(
@@ -221,16 +221,9 @@ describe("home feed", () => {
       )
     ).toEqual([
       {
-        id: "coursework-standard-live",
-        title: "Курсовая работа (стандарт)",
-        when: "сейчас",
-        mark: "running",
-        markTip: "Работает · шаг 3 из 5",
-      },
-      {
-        id: "answer-metrics",
-        title: "Метрики качества ответов",
-        when: "14:09",
+        id: "article-translation",
+        title: "Перевод аннотации",
+        when: "14:08",
         mark: "unread",
         markTip: "Новый ответ",
       },
@@ -242,11 +235,18 @@ describe("home feed", () => {
         markTip: null,
       },
       {
-        id: "article-intro",
-        title: "Введение.md",
-        when: "14:05",
-        mark: null,
-        markTip: null,
+        id: "methodology-ideas",
+        title: "Идеи для методологии",
+        when: "13:00",
+        mark: "running",
+        markTip: "Работает",
+      },
+      {
+        id: "rag-higher-ed",
+        title: "Применение RAG в высшем образовании",
+        when: "12:00",
+        mark: "running",
+        markTip: "Работает",
       },
     ]);
   });

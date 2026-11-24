@@ -8,6 +8,7 @@ import {
   type InlineConfig,
   InlineOverlay,
 } from "@/features/documents/components/inline-overlay";
+import { LineMarks } from "@/features/documents/components/line-marks";
 import type { DocumentText } from "@/features/documents/model";
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
 import { cn } from "@/lib/utils";
@@ -40,17 +41,25 @@ export function DocumentSurface({
       <article
         ref={articleRef}
         className={cn(
-          "relative mx-auto max-w-[660px] px-10 pt-10 pb-40",
+          "relative isolate mx-auto max-w-[660px] px-10 pt-10 pb-40",
           view !== "visual" && "hidden"
         )}
       >
         <EditorContent editor={editor} />
+        {view === "visual" && (
+          <LineMarks
+            editor={editor}
+            article={articleRef}
+            scrollRef={scrollRef}
+          />
+        )}
         {view === "visual" && (
           <InlineOverlay
             editor={editor}
             text={text}
             config={inline}
             article={articleRef}
+            scrollRef={scrollRef}
           />
         )}
       </article>

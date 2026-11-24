@@ -20,6 +20,7 @@ function Switch({
       {...props}
     >
       <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
         className={cn(
           "size-3 rounded-full bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform data-checked:translate-x-3",
           thumbClassName

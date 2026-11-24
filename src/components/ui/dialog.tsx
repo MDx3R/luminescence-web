@@ -11,16 +11,16 @@ function Dialog(props: DialogPrimitive.Root.Props) {
 /** Окно поверх экрана с затемнением; ширину и раскладку задаёт className. */
 function DialogContent({
   className,
-  backdropClassName,
+  backdropClassName = "bg-foreground/30",
   ...props
-}: DialogPrimitive.Popup.Props & { backdropClassName?: string }) {
+}: DialogPrimitive.Popup.Props & {
+  /** Затемнение только этого окна. У остальных остаётся общий слой. */
+  backdropClassName?: string;
+}) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
-        className={cn(
-          "fixed inset-0 z-dialog bg-foreground/30",
-          backdropClassName
-        )}
+        className={cn("fixed inset-0 z-dialog", backdropClassName)}
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"

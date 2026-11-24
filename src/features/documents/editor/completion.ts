@@ -34,6 +34,20 @@ function suggestionVisible(state: EditorState, text: string | undefined) {
   );
 }
 
+/** Серое продолжение внутри абзаца: переносится вместе со строкой. */
+function completionWidget(text: string): HTMLSpanElement {
+  const ghost = document.createElement("span");
+  ghost.className = "completion";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.contentEditable = "false";
+  const caret = document.createElement("span");
+  caret.className = "caret-thin";
+  const hint = document.createElement("kbd");
+  hint.textContent = "Tab";
+  ghost.append(caret, document.createTextNode(text), hint);
+  return ghost;
+}
+
 /**
  * Автодополнение: серый текст продолжения в конце документа, Tab принимает.
  * В демо продолжение одно, после принятия больше не предлагается.
@@ -92,17 +106,12 @@ export const Completion = Extension.create<{ text: string | undefined }>({
             return DecorationSet.create(state.doc, [
               Decoration.widget(
                 state.selection.head,
-                () => {
-                  const ghost = document.createElement("span");
-                  ghost.className = "completion";
-                  ghost.setAttribute("aria-hidden", "true");
-                  ghost.textContent = text;
-                  const hint = document.createElement("kbd");
-                  hint.textContent = "Tab";
-                  ghost.append(hint);
-                  return ghost;
-                },
-                { side: 1 }
+                () => completionWidget(text),
+                {
+                  side: 1,
+                  ignoreSelection: true,
+                  key: "completion",
+                }
               ),
             ]);
           },

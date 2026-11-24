@@ -204,6 +204,62 @@ export function restoreEntry(
   };
 }
 
+/** Папка по id на любом уровне; нет, если id не папка. */
+export function findFolder(
+  tree: FolderTree,
+  folderId: string
+): Folder | undefined {
+  function walk(folders: readonly Folder[]): Folder | undefined {
+    for (const folder of folders) {
+      if (folder.id === folderId) return folder;
+      const nested = folder.entries.filter(
+        (entry): entry is Folder => entry.kind === "folder"
+      );
+      const found = walk(nested);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  return walk(tree.folders);
+}
+
+/**
+ * Вставляет запись. parentId null — папка на верхний уровень или чат без папки.
+ * Индекс зажимается в границы списка. Чужой parentId дерево не меняет.
+ */
+export function insertEntry(
+  tree: FolderTree,
+  parentId: string | null,
+  entry: FolderEntry,
+  index = 0
+): FolderTree {
+  if (parentId === null) {
+    if (entry.kind === "folder") {
+      const at = clampIndex(index, tree.folders.length);
+      return { ...tree, folders: tree.folders.toSpliced(at, 0, entry) };
+    }
+    if (entry.kind === "chat") {
+      const at = clampIndex(index, tree.looseChats.length);
+      return { ...tree, looseChats: tree.looseChats.toSpliced(at, 0, entry) };
+    }
+    return tree;
+  }
+  let inserted = false;
+  const folders = tree.folders.map((top) =>
+    mapFolder(top, (folder) => {
+      if (folder.id !== parentId || inserted) return folder;
+      inserted = true;
+      const at = clampIndex(index, folder.entries.length);
+      return { ...folder, entries: folder.entries.toSpliced(at, 0, entry) };
+    })
+  );
+  return inserted ? { ...tree, folders } : tree;
+}
+
+function clampIndex(index: number, length: number): number {
+  return Math.min(Math.max(index, 0), length);
+}
+
 /** Дерево с переименованной папкой, чатом или документом. */
 export function renameEntry(
   tree: FolderTree,

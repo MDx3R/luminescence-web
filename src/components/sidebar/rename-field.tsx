@@ -1,13 +1,20 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "@/lib/utils";
 import { type RenameTarget, useRenameStore } from "@/stores/rename";
 
 /**
- * Поле на месте названия в строке сайдбара. Enter и уход с поля сохраняют,
- * Escape отменяет; пустое имя не сохраняется.
+ * Поле на месте названия в строке сайдбара. Enter сохраняет, Escape
+ * отменяет. Уход с поля имя не сохраняет; пустое имя тоже не сохраняется.
+ * Макет не ставит фокус и не выделяет текст: первая буква не затирает имя.
  */
 export function RenameField({
   name,
@@ -17,49 +24,55 @@ export function RenameField({
   className,
 }: {
   name: string;
-  /** «Новое название чата». */
+  /** «Новое название». */
   label: string;
   onRename: (name: string) => void;
   onDone: () => void;
   className?: string;
 }) {
   const [value, setValue] = useState(name);
-  const input = useRef<HTMLInputElement>(null);
-  // Поле исчезает после Enter или Escape, и уход с него не должен
-  // сохранить ещё раз или отменённое имя.
+  const setCommit = useRenameStore((state) => state.setCommit);
+  // Поле исчезает после Enter, Escape или записи с подложки меню,
+  // и повторный вызов не должен сохранить ещё раз или отменённое имя.
   const finished = useRef(false);
 
-  // Поле появляется по пункту контекстного меню. Закрываясь, меню возвращает
-  // фокус туда, где он был, поэтому поле забирает его кадром позже.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.select();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  const finish = useCallback(
+    (save: boolean) => {
+      if (finished.current) return;
+      finished.current = true;
+      const trimmed = value.trim();
+      if (save && trimmed && trimmed !== name) onRename(trimmed);
+      onDone();
+    },
+    [name, onDone, onRename, value]
+  );
 
-  const finish = (save: boolean) => {
-    if (finished.current) return;
-    finished.current = true;
-    const trimmed = value.trim();
-    if (save && trimmed && trimmed !== name) onRename(trimmed);
-    onDone();
-  };
+  useEffect(() => {
+    setCommit(() => finish(true));
+    return () => setCommit(() => {});
+  }, [finish, setCommit]);
 
   return (
     <input
-      ref={input}
       aria-label={label}
       value={value}
       onChange={(event) => setValue(event.target.value)}
-      onBlur={() => finish(true)}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onKeyDown={(event) => {
-        if (event.key === "Enter") finish(true);
-        if (event.key === "Escape") finish(false);
+        if (event.key === "Enter") {
+          event.preventDefault();
+          finish(true);
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finish(false);
+        }
       }}
       className={cn(
-        "min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1.5 py-px text-ui text-foreground outline-none",
+        "-mx-1 h-[22px] min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1 py-0 text-ui text-foreground outline-none",
         className
       )}
     />

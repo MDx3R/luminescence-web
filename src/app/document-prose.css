@@ -7,6 +7,7 @@
   font-size: 15px;
   line-height: 1.7;
   color: var(--color-foreground);
+  caret-color: var(--color-foreground);
   outline: none;
 
   & h1 {
@@ -34,6 +35,7 @@
     position: relative;
     margin: 24px 0 8px;
     font-size: 18px;
+    line-height: 1.35;
     font-weight: 600;
   }
 
@@ -61,6 +63,31 @@
 
   & li > p {
     margin: 0;
+  }
+
+  & ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 2px;
+  }
+
+  & li[data-type="taskItem"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  & li[data-type="taskItem"] > label {
+    flex: none;
+    margin-top: 0.35em;
+  }
+
+  & li[data-type="taskItem"] > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  & li[data-type="taskItem"] input[type="checkbox"] {
+    accent-color: var(--color-accent);
   }
 
   /* Пример оформления и цитаты: подложка, как в макете источника. */
@@ -92,30 +119,76 @@
     text-underline-offset: 2px;
   }
 
-  /* «##» слева от каждого заголовка по центру строки; ярче там, где курсор. */
-  & [data-marker]::before {
-    content: attr(data-marker);
+  /*
+   * H1–H3 слева от заголовка: скрыты, пока курсор не в строке
+   * и на заголовок не навели.
+   */
+  & .heading-level {
     position: absolute;
-    top: 0;
     right: 100%;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    padding-right: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--text-body);
-    font-weight: 400;
-    color: color-mix(in srgb, var(--color-edge-connection) 55%, transparent);
+    margin-right: 8px;
+    height: 20px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    user-select: none;
+    color: var(--color-edge);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s;
   }
 
-  & [data-marker].is-current::before {
-    color: var(--color-edge-connection);
+  & h1 .heading-level {
+    top: 7px;
   }
 
-  & .inline-edit-target {
-    border-radius: 2px;
-    background: var(--color-selection);
-    box-shadow: 0 0 0 1px var(--color-selection);
+  & h2 .heading-level,
+  & h3 .heading-level {
+    top: 3px;
+  }
+
+  & :is(h1, h2, h3):hover .heading-level,
+  & .heading-level.is-current,
+  & .heading-level:focus-visible {
+    opacity: 1;
+  }
+
+  & .heading-level:hover {
+    background: var(--color-separator);
+    color: var(--color-foreground);
+  }
+
+  /* Тёмная подсказка макета, не системный title. */
+  & .heading-level.tip:hover::after,
+  & .heading-level.tip:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 60;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--color-foreground);
+    color: var(--color-background);
+    font: 500 11.5px/1.3 var(--font-sans);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /*
+   * Заливка строки рисуется отдельно и остаётся, даже если строка
+   * пересекает правку агента. Нативное выделение прозрачное, чтобы
+   * не сложить второй слой с этой заливкой и не обвести правку ещё раз:
+   * у выбранной правки один контур, box-shadow #A5A5EC.
+   */
+  & ::selection {
+    background: transparent;
   }
 
   & .inline-edit-removed {
@@ -130,23 +203,268 @@
   }
 
   & .inline-edit-added {
-    margin-left: 0.25em;
     background: var(--color-success-soft);
     color: var(--color-inline-added-foreground);
   }
 
+  /* Правка агента: одна обводка, только пока фрагмент выбран. */
+  & .agent-change {
+    position: relative;
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /*
+   * Клик выбирает узел и может сфокусировать оболочку. Этот слой
+   * не рисуем: ни focus, ни selectednode, ни тень нажатия.
+   */
+  & .node-agentChange:focus,
+  & .node-agentChange:focus-visible,
+  & .node-agentChange.ProseMirror-selectednode,
+  & .agent-change:focus,
+  & .agent-change:focus-visible,
+  & .agent-change.ProseMirror-selectednode {
+    outline: none;
+    box-shadow: none;
+  }
+
+  & .agent-change.is-current:not(.is-clean),
+  & .agent-change.is-current:not(.is-clean):focus,
+  & .agent-change.is-current:not(.is-clean):focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-review);
+  }
+
+  & .agent-change del,
+  & .agent-change ins {
+    outline: none;
+    box-shadow: none;
+  }
+
+  & .agent-change del {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: var(--color-inline-removed);
+    color: var(--color-danger-foreground);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--color-danger-foreground) 50%,
+      transparent
+    );
+  }
+
+  & .agent-change ins {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: var(--color-success-soft);
+    color: var(--color-inline-added-foreground);
+    text-decoration: none;
+  }
+
+  & .agent-change.is-clean del {
+    display: none;
+  }
+
+  & .agent-change.is-clean ins {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  & .agent-change-bar {
+    position: absolute;
+    bottom: 100%;
+    left: -4px;
+    z-index: 25;
+    display: none;
+    padding-bottom: 6px;
+    line-height: 1;
+  }
+
+  & .agent-change:hover .agent-change-bar,
+  & .agent-change.is-current .agent-change-bar {
+    display: block;
+  }
+
+  & .agent-change.is-clean.is-current .agent-change-bar {
+    display: none;
+  }
+
+  & .agent-change.is-clean:hover .agent-change-bar {
+    display: block;
+  }
+
+  /* Полоса на поле абзаца, где правка ещё не решена. */
+  & .agent-change-block {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: -22px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--color-review);
+      pointer-events: none;
+    }
+  }
+
+  & li.agent-change-block::before {
+    left: -40px;
+  }
+
+  /*
+   * Таблица макета: шапка, рамка ячеек и кнопки строки/столбца.
+   * Выделение ячейки — та же заливка, что у выделенной фразы.
+   */
+  & .tbl {
+    position: relative;
+    margin: 0 -14px 16px;
+    padding: 12px 14px;
+  }
+
+  & .tbl-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  & .tbl table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  & .tbl th,
+  & .tbl td {
+    position: relative;
+    height: 34px;
+    box-sizing: border-box;
+    min-width: 60px;
+    padding: 7px 10px;
+    border: 1px solid var(--color-border-strong);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & .tbl th {
+    background: var(--color-inset);
+    font-weight: 600;
+  }
+
+  /* Абзац документа не раздвигает ячейку: текст сидит в th/td. */
+  & .tbl :is(th, td) > p {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  & .tbl .selectedCell {
+    background: var(--color-selection);
+  }
+
+  & .tbl th.selectedCell {
+    background: color-mix(
+      in srgb,
+      var(--color-selection) 72%,
+      var(--color-inset)
+    );
+  }
+
+  & .tbl-mid {
+    position: absolute;
+    z-index: 6;
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-input);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-muted-foreground);
+    cursor: pointer;
+    box-shadow: var(--shadow-hairline);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.4);
+    transition:
+      opacity 0.12s,
+      transform 0.12s,
+      background 0.12s,
+      color 0.12s;
+  }
+
+  & .tbl-mid svg {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  & .tbl:hover .tbl-mid,
+  & .tbl .tbl-mid:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  & .tbl-mid:hover,
+  & .tbl-mid:focus-visible {
+    transform: scale(1);
+    border-color: var(--color-foreground);
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  & .tbl-mid:hover svg,
+  & .tbl-mid:focus-visible svg {
+    opacity: 1;
+  }
+
+  & p[data-table-title] {
+    margin: 0 0 -6px;
+    color: var(--color-edge);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
   & .completion {
     color: var(--color-edge);
+    white-space: normal;
+    pointer-events: none;
+
+    & .caret-thin {
+      display: inline-block;
+      width: 1.5px;
+      height: 18px;
+      margin: 0 1px;
+      background: var(--color-foreground);
+      vertical-align: -3px;
+      animation: var(--animate-blink);
+    }
 
     & kbd {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
       margin-left: 6px;
-      padding: 0 5px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: 4px;
-      background: var(--color-background);
-      color: var(--color-subtle-foreground);
-      font-family: var(--font-mono);
-      font-size: var(--text-micro);
+      padding: 0 7px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--color-hover);
+      color: var(--color-muted-foreground);
+      font-family: var(--font-sans);
+      font-size: var(--text-caption);
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
       vertical-align: 2px;
     }
   }
@@ -230,5 +548,19 @@
       stroke-width: 1.8;
       stroke-linejoin: round;
     }
+  }
+}
+
+/*
+ * Заливка выделения #D9E2FB живёт вне колонки, на строках диапазона.
+ * Ореол есть у обычной строки и пропадает, когда прямоугольник целиком
+ * лежит на правке, чтобы не рисовать второй контур поверх #A5A5EC.
+ */
+.selection-line {
+  border-radius: 2px;
+  background: var(--color-selection);
+
+  &[data-halo="true"] {
+    box-shadow: 0 0 0 1px var(--color-selection);
   }
 }
