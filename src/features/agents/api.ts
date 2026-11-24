@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 import { copyName } from "@/features/agents/catalog";
@@ -11,7 +11,7 @@ import {
   folderPlacement,
 } from "@/features/agents/model";
 import { agentQueries } from "@/features/agents/queries";
-import { routes } from "@/lib/routes";
+import { isLibraryPath, routes } from "@/lib/routes";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { useToastStore } from "@/stores/toast";
 
@@ -29,6 +29,7 @@ export function useAgentCommands() {
   const openFolderAgent = useAgentUiStore((state) => state.openFolderAgent);
   const closeFolderAgent = useAgentUiStore((state) => state.closeFolderAgent);
   const router = useRouter();
+  const pathname = usePathname();
   const key = agentQueries.list().queryKey;
 
   const commit = useCallback(
@@ -238,13 +239,14 @@ export function useAgentCommands() {
     (agent: Agent) => {
       commit((agents) => [...agents, agent]);
       showToast(`Агент «${agent.name}» создан`);
+      if (isLibraryPath(pathname)) return;
       if (agent.folderIds[0]) openFolderAgent(agent.folderIds[0], agent.id);
       else {
         selectMine(agent.id);
         router.push(routes.agents);
       }
     },
-    [commit, openFolderAgent, router, selectMine, showToast]
+    [commit, openFolderAgent, pathname, router, selectMine, showToast]
   );
 
   const newChat = useCallback(

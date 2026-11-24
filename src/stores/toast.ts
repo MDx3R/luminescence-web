@@ -11,6 +11,8 @@ export type Toast = {
   text: string;
   action?: ToastAction;
   placement: ToastPlacement;
+  /** Класс одного уведомления. Остальные экраны его не задают. */
+  className?: string;
 };
 
 const TOP_TOAST_MS = 2800;
@@ -29,7 +31,8 @@ type ToastState = {
   showToast: (
     text: string,
     action?: ToastAction,
-    placement?: ToastPlacement
+    placement?: ToastPlacement,
+    className?: string
   ) => void;
   dismissToast: (id: number) => void;
 };
@@ -39,8 +42,8 @@ let sequence = 0;
 /** Уведомление о действии над экраном: «Пресет создан», «Чат удалён». */
 export const useToastStore = create<ToastState>()((set) => ({
   toast: null,
-  showToast: (text, action, placement = "top") =>
-    set({ toast: { id: ++sequence, text, action, placement } }),
+  showToast: (text, action, placement = "top", className) =>
+    set({ toast: { id: ++sequence, text, action, placement, className } }),
   dismissToast: (id) =>
     set((state) => (state.toast?.id === id ? { toast: null } : state)),
 }));

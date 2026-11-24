@@ -40,7 +40,8 @@ function ToastCard({ toast }: { toast: Toast }) {
         "fixed z-toast flex -translate-x-1/2 items-center bg-foreground text-ui text-background",
         profile
           ? "bottom-7 left-[calc(50%+24px)] h-[38px] gap-3 rounded-[10px] pr-2 pl-3.5 shadow-[0_8px_24px_rgb(31_30_29/0.2)]"
-          : "top-14 left-1/2 max-w-[640px] gap-2.5 rounded-card py-2 pr-2 pl-3 shadow-dark"
+          : "top-14 left-1/2 max-w-[640px] gap-2.5 rounded-card py-2 pr-2 pl-3 shadow-dark",
+        toast.className
       )}
     >
       {profile ? null : (

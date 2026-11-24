@@ -57,7 +57,8 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
   const folderAgent = useAgentUiStore((state) => state.folderAgent);
   const closeFolderAgent = useAgentUiStore((state) => state.closeFolderAgent);
   const onAgents = isAgentsPath(pathname);
-  const showFolderAgent = Boolean(folderAgent) && !onAgents;
+  const showFolderAgent =
+    Boolean(folderAgent) && !onAgents && !isLibraryPath(pathname);
   const showPreset = Boolean(presetId) && !onAgents && !showFolderAgent;
   useRememberWorkspacePath();
 

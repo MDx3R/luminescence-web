@@ -51,6 +51,7 @@ const GLYPH_PATHS: Record<AgentGlyph, string> = {
     "M3.5 7.5A2.5 2.5 0 0 1 6 5h3.2a2 2 0 0 1 1.5.7l1.3 1.5h6A2.5 2.5 0 0 1 20.5 9.7v7.8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z",
   sparkle:
     "M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z M18.5 16v4 M16.5 18h4",
+  law: "M12 4v16 M8 20h8 M5 8h14 M5 8l-2.5 6a2.5 2.5 0 0 0 5 0z M19 8l-2.5 6a2.5 2.5 0 0 0 5 0z",
 };
 
 export function GlyphIcon({
@@ -143,9 +144,9 @@ export function AgentMark({
   );
 }
 
-export const GLYPH_OPTIONS = (Object.keys(AGENT_GLYPHS) as AgentGlyph[]).map(
-  (glyph) => ({ glyph, label: AGENT_GLYPHS[glyph] })
-);
+export const GLYPH_OPTIONS = (
+  Object.keys(AGENT_GLYPHS) as (keyof typeof AGENT_GLYPHS)[]
+).map((glyph) => ({ glyph, label: AGENT_GLYPHS[glyph] }));
 
 const PICKER_TABS = [
   { id: "letter", label: "Буква" },
