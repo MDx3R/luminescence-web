@@ -2,7 +2,7 @@ import type { Route } from "next";
 import { create } from "zustand";
 
 /** Разделы левого сайдбара. Библиотека — отдельный экран, а не раздел. */
-export type SidebarSection = "folders" | "presets" | "sources";
+export type SidebarSection = "folders" | "agents" | "sources";
 
 type WorkspaceState = {
   sidebarSection: SidebarSection;

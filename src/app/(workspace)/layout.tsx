@@ -4,6 +4,7 @@ import {
   dehydrate,
 } from "@tanstack/react-query";
 
+import { agentQueries } from "@/features/agents/queries";
 import { folderQueries } from "@/features/folders/api";
 import { presetQueries } from "@/features/presets/api";
 import { sourceQueries } from "@/features/sources/api";
@@ -19,6 +20,7 @@ async function prefetchSidebar(): Promise<DehydratedState> {
   const queryClient = makeQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(folderQueries.tree()),
+    queryClient.prefetchQuery(agentQueries.list()),
     queryClient.prefetchQuery(presetQueries.list()),
     queryClient.prefetchQuery(sourceQueries.list()),
     queryClient.prefetchQuery(sourceQueries.scopes()),

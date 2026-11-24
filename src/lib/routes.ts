@@ -7,6 +7,7 @@ export const routes = {
   document: (id: string): Route<`/documents/${string}`> => `/documents/${id}`,
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
   library: "/library" as const satisfies Route,
+  agents: "/agents" as const satisfies Route,
   profile: "/profile" as const satisfies Route,
 };
 
@@ -47,4 +48,8 @@ export function isHomePath(pathname: string): boolean {
 
 export function isLibraryPath(pathname: string): boolean {
   return pathname === routes.library;
+}
+
+export function isAgentsPath(pathname: string): boolean {
+  return pathname === routes.agents;
 }

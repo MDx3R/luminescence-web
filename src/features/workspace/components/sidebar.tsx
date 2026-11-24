@@ -4,8 +4,8 @@ import { ChevronLeft } from "lucide-react";
 import { type ComponentType, Suspense } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
+import { AgentsSidebar } from "@/features/agents/components/agents-sidebar";
 import { FoldersPanel } from "@/features/folders/components/folders-panel";
-import { PresetsPanel } from "@/features/presets/components/presets-panel";
 import { SourcesPanel } from "@/features/sources/components/sources-panel";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
@@ -14,14 +14,28 @@ type SectionConfig = {
   Panel: ComponentType;
 };
 
-const SECTIONS: Record<SidebarSection, SectionConfig> = {
+const SECTIONS: Record<Exclude<SidebarSection, "agents">, SectionConfig> = {
   folders: { title: "Папки и чаты", Panel: FoldersPanel },
-  presets: { title: "Пресеты ассистентов", Panel: PresetsPanel },
   sources: { title: "Источники", Panel: SourcesPanel },
 };
 
 /** Левый сайдбар: список сущностей раздела рядом с открытым экраном. */
 export function Sidebar({ section }: { section: SidebarSection }) {
+  if (section === "agents") {
+    return (
+      <Suspense>
+        <AgentsSidebar />
+      </Suspense>
+    );
+  }
+  return <SectionSidebar section={section} />;
+}
+
+function SectionSidebar({
+  section,
+}: {
+  section: Exclude<SidebarSection, "agents">;
+}) {
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
   const { title, Panel } = SECTIONS[section];
 
