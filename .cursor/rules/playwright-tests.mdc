@@ -1,0 +1,22 @@
+---
+description: Как писать и запускать Playwright-спеки сверки с макетом, регрессии, smoke и accessibility
+globs: ["tests/**/*.spec.ts", "playwright.config.ts"]
+alwaysApply: false
+---
+
+# Playwright
+
+Этот трек ещё не поднят: в репозитории нет Playwright, каталога `tests/` и `playwright.config.ts`. Правило включается, когда эти файлы появляются. До того стек из экранной задачи не ставят.
+
+Четыре спеки на страницу, файлы в `tests/`.
+
+1. Design conformance — живая страница против артборда https://github.com/MDx3R/luminescence-design/blob/main/project/<Screen>.dc.html в размере 1440×900. Растровый baseline для этого спека не хранится: эталон — сам артборд. Спека открывает макет и страницу, снимает оба кадра и пишет diff в `test-results/<page>/`.
+2. Visual regression — живая страница против закоммиченного снимка предыдущей живой страницы. Спеку добавляй после того, как design conformance для страницы сошёлся. Грязную страницу в baseline не клади.
+3. Smoke — отдельный `test()` на сценарий: открыть модалку и закрыть её, переключить вкладку и увидеть другой контент, отправить форму и увидеть submitting, success и error.
+4. Accessibility — один тест: `new AxeBuilder({ page }).analyze()`, падение на `impact` `critical` и `serious`.
+
+В `playwright.config.ts` задай `expect.toHaveScreenshot`: `maxDiffPixels: 100`, `animations: "disabled"`, `stylePath: "./screenshot.css"`, `mask` на `[data-testid="live-chart"]`, аватары и таймстемпы. `snapshotPathTemplate` с суффиксом `chromium-linux`: baseline снимается только в Docker. Три project: 375, 768, 1440. `webServer` запускает `pnpm dev`, если сервер ещё не поднят.
+
+Точечный снимок элемента — для 3–5 хрупких или общих компонентов страницы: `await expect(page.getByTestId("pricing-card")).toHaveScreenshot()`.
+
+Запуск: `npx playwright test`, одна страница — `npx playwright test <page>.spec.ts`. `--update-snapshots` только в Docker и только после подтверждения человеком. Упавший визуальный тест читай по diff-кропу. Таймаут и отсутствующий элемент — поломка сценария: чини причину, таймаут не поднимай. Baseline не обновляй, чтобы тест стал зелёным.

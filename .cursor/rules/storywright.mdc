@@ -1,0 +1,70 @@
+---
+description: Как снимать визуальную регрессию переиспользуемых компонентов через Storybook, Vitest и Storywright
+globs: [".storybook/**", "**/*.stories.tsx", "vitest.config.mts", "storywright.config.ts", "package.json"]
+alwaysApply: false
+---
+
+# Storybook, Vitest и Storywright
+
+Этого слоя в репозитории нет: нет Storybook, сторей и Storywright. Правило включается, когда появляются `.storybook/` или `*.stories.tsx`. До того слой из экранной задачи не ставят.
+
+Storybook поднимай, когда компонент из макетов стоит на нескольких страницах и правка одного экрана может сломать другой. Компонент с одной страницы сторей не получает. Решение «поднимать» или «не поднимать» запиши в `docs/testing-decisions.md`. Если слой не поднимается, страховка — element screenshot в Playwright на 3–5 хрупких компонентов.
+
+Story — компонент из макета, а не вся дизайн-система. Состояния, которые у компонента есть: default, loading, error, empty, переполнение текстом, открыто и закрыто, выбрано и не выбрано. Интерактивное состояние задаётся `play()`. Без `play()` story проверяет только дефолтный рендер. В `args` передавай те же поля, что компонент получает на странице.
+
+Стек: Storybook 9 на `@storybook/react-vite`, `@storybook/addon-vitest`, `@storywright/cli` и `@playwright/test`.
+
+```bash
+pnpm add -D storybook @storybook/react-vite @storybook/addon-vitest @storywright/cli @playwright/test
+pnpm exec playwright install --with-deps chromium
+pnpm exec storywright init
+```
+
+`storywright init` создаёт `storywright.config.ts`. В нём оставь локальные baseline и три вьюпорта:
+
+```ts
+import { defineConfig } from "@storywright/cli";
+
+export default defineConfig({
+  storybook: {
+    staticDir: "storybook-static",
+    buildCommand: "pnpm exec storybook build --stats-json",
+    compatibility: "auto",
+  },
+  browsers: ["chromium"],
+  browserOptions: {
+    chromium: { browserName: "chromium", viewport: { width: 1440, height: 900 } },
+    tablet: { browserName: "chromium", viewport: { width: 768, height: 1024 } },
+    mobile: { browserName: "chromium", viewport: { width: 375, height: 812 }, isMobile: true },
+  },
+  screenshot: {
+    fullPage: true,
+    animations: "disabled",
+    threshold: 0.02,
+    maxDiffPixelRatio: 0.02,
+    freezeTime: "2026-01-01T00:00:00",
+    timezone: "Europe/Moscow",
+    locale: "ru-RU",
+  },
+  storage: {
+    provider: "local",
+    branch: "main",
+    local: { baselineDir: ".storywright/baselines" },
+  },
+});
+```
+
+В `.gitignore` игнорируй `.storywright/tmp/` и `.storywright/report/`. Каталог `.storywright/baselines/` коммить.
+
+В `vitest.config.mts` проект `storybook` подключает `storybookTest()` и не включает обычные unit-тесты. Скрипт в `package.json`: `"test:storybook": "vitest run --project=storybook"`.
+
+Порядок прогона:
+
+1. `pnpm exec storybook build --stats-json`
+2. `pnpm exec storywright test`
+3. Разбор — `.storywright/report/index.html` и `summary.json`. Смотри diff-кроп. Вердикт один: `regression` чинить, `intentional` подтверждает человек, `ambiguous` остановиться и спросить.
+4. `pnpm exec storywright update` перезаписывает baseline. Запускай его только после подтверждения человека. Падение `play()` по таймауту — поломка сценария, baseline из-за него не обновляют.
+
+В GitHub Actions: checkout с `fetch-depth: 0`, сборка Storybook, `pnpm exec storywright test`. Необъяснённый diff блокирует merge. Первый baseline подтверждает человек.
+
+`pnpm test:storybook` должен проходить локально до того, как слой считается готовым.

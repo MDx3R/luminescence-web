@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-/** Линия из design-system/icons: цвет берёт currentColor, толщина — от размера. */
+/** Линия знака: цвет берёт currentColor, толщина — от размера. */
 function StrokeIcon({
   strokeWidth = 1.75,
   className,
