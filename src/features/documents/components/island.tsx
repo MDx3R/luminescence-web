@@ -49,7 +49,7 @@ export function Island({ children }: { children: ReactNode }) {
     <IslandAnchorContext.Provider value={ref}>
       <div
         ref={ref}
-        className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-border-strong bg-surface p-1 text-label whitespace-nowrap shadow-popover"
+        className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 text-label whitespace-nowrap shadow-popover"
       >
         {children}
         <IslandToast />
@@ -186,16 +186,28 @@ function IslandToast() {
   const toast = useDocumentStore((state) => state.toast);
   const dismissToast = useDocumentStore((state) => state.dismissToast);
 
-  useAutoDismiss(toast, dismissToast, TOAST_MS);
+  useAutoDismiss(toast, dismissToast, toast?.ms ?? TOAST_MS);
 
   if (!toast) return null;
   return (
     <div
       role="status"
-      className="absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-foreground px-2.5 py-[7px] text-label whitespace-nowrap text-background shadow-dark"
+      className="absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-label whitespace-nowrap text-background shadow-dark"
     >
       <Check aria-hidden className="size-3.5 stroke-[2.2] text-toast-check" />
       {toast.text}
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.run();
+            dismissToast(toast.id);
+          }}
+          className="-mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 text-label font-medium text-review"
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 }

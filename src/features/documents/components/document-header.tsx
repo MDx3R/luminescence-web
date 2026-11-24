@@ -7,7 +7,6 @@ import type { ReactNode, RefObject } from "react";
 import { MarkdownIcon, VisualModeIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import { TocMenu } from "@/features/documents/components/toc-menu";
 import type { DocumentView } from "@/features/documents/store/document-store";
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
@@ -46,9 +45,8 @@ export function DocumentHeader({
   const panelLabel = `${panelOpen ? "Скрыть" : "Показать"} ${panelName}`;
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-1 border-b border-border bg-background px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
       <SidebarToggle />
-      <ToolbarDivider className="mr-1.5 ml-1" />
       {children}
       <div className="flex-1" />
       <SegmentedControl<DocumentView>
@@ -62,7 +60,6 @@ export function DocumentHeader({
         scrollRef={scrollRef}
         disabled={view !== "visual"}
       />
-      <ToolbarDivider />
       <IconButton
         label={panelLabel}
         tooltipAlign="end"

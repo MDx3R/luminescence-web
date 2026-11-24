@@ -18,3 +18,4 @@ export const SCOPE_FORMS = ["область", "области", "областе�
 export const TAG_FORMS = ["тег", "тега", "тегов"] as const;
 export const COPY_FORMS = ["копия", "копии", "копий"] as const;
 export const CHAT_FORMS = ["чат", "чата", "чатов"] as const;
+export const EDIT_FORMS = ["правка", "правки", "правок"] as const;
