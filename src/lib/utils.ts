@@ -19,7 +19,7 @@ const twMerge = extendTailwindMerge({
         "heading",
       ],
       radius: ["card"],
-      shadow: ["node", "popover"],
+      shadow: ["node", "popover", "dialog"],
     },
   },
 });

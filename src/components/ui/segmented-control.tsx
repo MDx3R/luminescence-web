@@ -32,6 +32,8 @@ type SegmentedControlProps<Value extends string> = {
   /** md — переключатель на экране или в шапке окна, а не в панели настроек. */
   size?: "sm" | "md";
   className?: string;
+  /** Классы пункта поверх размера. Нужны, когда макет рисует только эти сегменты. */
+  itemClassName?: string;
 };
 
 const segmentClassName =
@@ -45,6 +47,7 @@ function SegmentedControl<Value extends string>({
   onValueChange,
   size = "sm",
   className,
+  itemClassName,
 }: SegmentedControlProps<Value>) {
   const iconOnly = options.every((option) => option.icon);
 
@@ -83,7 +86,8 @@ function SegmentedControl<Value extends string>({
                 ? "flex flex-col items-start px-2.5 py-1.5 text-left text-foreground"
                 : size === "md"
                   ? "px-2.5 py-1 text-ui"
-                  : "p-1 text-meta"
+                  : "p-1 text-meta",
+              itemClassName
             )}
           >
             {option.description ? (

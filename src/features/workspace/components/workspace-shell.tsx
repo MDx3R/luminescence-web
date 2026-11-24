@@ -12,6 +12,7 @@ import { AgentScreen } from "@/features/agents/components/agent-screen";
 import { CreateDialog } from "@/features/library/components/create-dialog";
 import { PresetPanel } from "@/features/presets/components/preset-editor";
 import { PublishDialog } from "@/features/presets/components/publish-dialog";
+import { TariffDialog } from "@/features/profile/components/tariff-dialog";
 import {
   ActivityBar,
   ActivityBarPlaceholder,
@@ -43,6 +44,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <CreateDialog />
       <PublishDialog />
       <AgentDialogs />
+      <TariffDialog />
       <Toaster />
     </div>
   );
