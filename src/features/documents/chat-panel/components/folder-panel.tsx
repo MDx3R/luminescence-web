@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import type { Agent } from "@/features/agents/model";
 import {
+  PANEL_CHAT_NAMES,
   groupPanelChats,
   hiddenChatCount,
   panelChatRows,
@@ -54,7 +55,12 @@ export function FolderPanel({
   onCreateChat: () => void;
   onToggleSubfolder: (id: string) => void;
 }) {
-  const rows = panelChatRows(listFolderChats(folder), now, created);
+  const chats = listFolderChats(folder);
+  const running =
+    PANEL_CHAT_NAMES.flatMap((name) =>
+      chats.filter((chat) => chat.name === name && chat.status === "running")
+    )[0] ?? chats.find((chat) => chat.status === "running");
+  const rows = panelChatRows(chats, now, created);
   const shown = visiblePanelChats(rows, chatsExpanded);
   const hidden = hiddenChatCount(rows.length, chatsExpanded);
   const folderAgents = agents.filter((agent) =>
@@ -91,6 +97,22 @@ export function FolderPanel({
           <Icon name="search" size="lg" />
         </IconButton>
       </div>
+      {running ? (
+        <button
+          type="button"
+          aria-label={`Аналитик работает в «${running.name}»`}
+          onClick={() => onOpenChat(running.id)}
+          className="mx-3 mb-2 flex items-center gap-2 rounded-md bg-rail px-2.5 py-2 text-left text-ui-row"
+        >
+          <span
+            aria-hidden
+            className="size-3.5 shrink-0 rounded-full border-2 border-line-control border-t-accent"
+          />
+          <span className="min-w-0 truncate">
+            Аналитик работает в «{running.name}»
+          </span>
+        </button>
+      ) : null}
       <div className="flex shrink-0 flex-col gap-0.5 border-b border-line px-2 pt-1 pb-2">
         {ZONES.map((item) => {
           const pressed = zone === item.id;

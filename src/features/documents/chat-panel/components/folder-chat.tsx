@@ -171,7 +171,7 @@ export function FolderChat({
             <textarea
               rows={2}
               value={draft}
-              placeholder="Сообщение в чат папки…"
+              placeholder="Сообщение · @ — позвать агента"
               onChange={(event) => onDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
@@ -495,10 +495,7 @@ function WaitingFiles() {
           <Icon
             name="chevron-right"
             size="sm"
-            className={cn(
-              "shrink-0 text-muted",
-              open && "rotate-90"
-            )}
+            className={cn("shrink-0 text-muted", open && "rotate-90")}
           />
           <span className="size-1.5 shrink-0 rounded-full bg-wait" />
           <span className="truncate">{filesWaitLabel(board)}</span>

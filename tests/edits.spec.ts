@@ -14,7 +14,9 @@ test.describe("Правки агента", () => {
     await editor.getByRole("button", { name: "Принять правку" }).click();
     await expect(page.getByText("Правка принята")).toBeVisible();
     await expect(editor.getByText("1 из 3")).toBeVisible();
-    await expect(editor.getByText("уверенно пишут связный текст")).toBeVisible();
+    await expect(
+      editor.getByText("уверенно пишут связный текст")
+    ).toBeVisible();
     await page.getByRole("button", { name: "Отменить" }).click();
     await expect(editor.getByText("1 из 4")).toBeVisible();
   });
@@ -56,18 +58,19 @@ test.describe("Правки агента", () => {
     const files = chat.getByRole("button", { name: "2 файла" });
     await files.click();
     await expect(
-      chat.getByRole("button", { name: /Глава 1\. Обзор литературы/ })
+      chat.getByRole("button", {
+        name: "Главы/Глава 1. Обзор литературы.md 4 правки",
+      })
     ).toBeVisible();
     await expect(
-      chat.getByRole("button", { name: /Заметки к теме/ })
+      chat.getByRole("button", { name: "Заметки к теме.md 1 правка" })
     ).toBeVisible();
     await chat.getByRole("button", { name: "Принять все" }).click();
     await expect(page.getByText("Принято 5 правок в 2 файлах")).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "Редактор документа" }).getByRole(
-        "button",
-        { name: /Оркестратор папки/ }
-      )
+      page
+        .getByRole("region", { name: "Редактор документа" })
+        .getByRole("button", { name: /Оркестратор папки/ })
     ).toBeVisible();
     await expect(chat.getByText("+3")).toBeVisible();
   });

@@ -217,8 +217,7 @@ export const useChatPanelStore = create<ChatPanelState>()((set, get) => ({
     const board = get().review;
     applyReview(set, board, decideAllFiles(board, "no"));
   },
-  toggleWaitingFiles: () =>
-    set((state) => ({ filesOpen: !state.filesOpen })),
+  toggleWaitingFiles: () => set((state) => ({ filesOpen: !state.filesOpen })),
   openNotesReview: () => flashReview(set, NOTES_OPEN_TOAST, null),
   undoReview: () =>
     set((state) =>

@@ -231,9 +231,8 @@ function ChapterArticle({
         1.1 Генерация с извлечением (RAG)
       </h2>
       <p className="relative mb-3.5">
-        Большие языковые модели{" "}
-        <ChangeSpan face={faces[0]} />
-        , но склонны к фактическим ошибкам, когда отвечают «по памяти»{" "}
+        Большие языковые модели <ChangeSpan face={faces[0]} />, но склонны к
+        фактическим ошибкам, когда отвечают «по памяти»{" "}
         <Cite n={1} name={cites[0]} />. Подход retrieval-augmented generation
         дополняет модель поиском по внешним источникам: перед ответом система{" "}
         <ChangeSpan face={faces[1]} /> и передаёт их модели вместе с вопросом{" "}
@@ -361,7 +360,7 @@ function ChangeSpan({ face }: { face: ChangeFace | undefined }) {
           face.current && !clean && "block"
         )}
       >
-        <span className="border-line-strong shadow-pop flex gap-0.5 rounded-full border bg-surface p-1">
+        <span className="flex gap-0.5 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
           <IconButton
             label="Принять правку"
             tooltip="Принять"
@@ -436,11 +435,7 @@ function ReviewToast() {
   const toast = useChatPanelStore((state) => state.reviewToast);
   const dismiss = useChatPanelStore((state) => state.dismissReviewToast);
   const undo = useChatPanelStore((state) => state.undoReview);
-  useAutoDismiss(
-    toast,
-    dismiss,
-    toastDuration("bottom", Boolean(toast?.undo))
-  );
+  useAutoDismiss(toast, dismiss, toastDuration("bottom", Boolean(toast?.undo)));
   if (!toast) return null;
   return (
     <div
