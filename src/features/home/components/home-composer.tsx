@@ -69,10 +69,10 @@ export function HomeComposer() {
         <FolderPicker folder={folder} onSelect={setFolderId} />
         <div className="flex-1" />
         {/* На артборде у этих чипов нет обработчика. */}
-        <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
+        <QuietChip label="Оркестратор" className="pr-2 pl-[var(--menu-pad)]">
           <span
             aria-hidden
-            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-accent-tint text-[10px] font-semibold text-accent"
+            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-check-via text-[10px] font-semibold text-accent"
           >
             У
           </span>
@@ -175,7 +175,7 @@ function FolderPicker({
           <div
             role="listbox"
             aria-label="Где создать чат"
-            className="z-popover absolute top-[34px] left-0 w-60 rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
+            className="z-popover absolute top-[var(--control-lg)] left-0 w-[var(--popover-w)] rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
           >
             {HOME_FOLDER_CHOICES.map((item) => {
               const selected = item.id === folder.id;

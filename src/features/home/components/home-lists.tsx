@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/icon";
+import { StatusIndicator } from "@/components/ui/status-indicator";
 import {
   Tooltip,
   TooltipContent,
@@ -37,14 +38,11 @@ export function WaitingList({
         >
           {item.tone === "waiting" ? (
             <StatusMark label="Ждёт вас">
-              <span
-                aria-hidden
-                className="mx-1 inline-flex size-[7px] shrink-0 rounded-full bg-wait"
-              />
+              <StatusIndicator kind="waiting" label="Ждёт вас" />
             </StatusMark>
           ) : (
             <StatusMark label="Ошибка">
-              <Icon name="circle-alert" size="md" className="text-danger" />
+              <StatusIndicator kind="error" label="Ошибка" />
             </StatusMark>
           )}
           <span className="min-w-0 shrink truncate text-ink">{item.title}</span>
@@ -85,19 +83,12 @@ export function RecentList({
               <span className="min-w-0 shrink truncate">{item.title}</span>
               {item.mark === "running" && item.markTip && (
                 <StatusMark label={item.markTip}>
-                  <Icon
-                    name="loader-circle"
-                    size="md"
-                    className="animate-spin-fast text-accent"
-                  />
+                  <StatusIndicator kind="running" label={item.markTip} />
                 </StatusMark>
               )}
               {item.mark === "unread" && item.markTip && (
                 <StatusMark label={item.markTip}>
-                  <span
-                    aria-hidden
-                    className="inline-flex size-1.5 shrink-0 rounded-full bg-info"
-                  />
+                  <StatusIndicator kind="unread" label={item.markTip} />
                 </StatusMark>
               )}
               <span className="min-w-2 flex-1" />

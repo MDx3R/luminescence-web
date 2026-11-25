@@ -33,7 +33,12 @@ export const HOME_FOLDER_NONE: HomeFolderChoice = {
 /** Порядок и подписи — список «Где создать чат» на артборде. */
 export const HOME_FOLDER_CHOICES: readonly HomeFolderChoice[] = [
   HOME_FOLDER_NONE,
-  { id: "ml", name: "ML-курсовая", hue: "var(--accent)", tint: "#EEEEFB" },
+  {
+    id: "ml",
+    name: "ML-курсовая",
+    hue: "var(--accent)",
+    tint: "var(--check-via)",
+  },
   { id: "art", name: "Статья в журнал", hue: "#B45309", tint: "#FEF3E2" },
   { id: "dip", name: "Диплом", hue: "#15803D", tint: "#E7F6EC" },
   { id: "eng", name: "Английский B2", hue: "#BE185D", tint: "#FCE7F3" },
