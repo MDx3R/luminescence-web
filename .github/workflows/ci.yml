@@ -18,11 +18,22 @@ jobs:
     name: Lint, typecheck, and test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: luminescence-web
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          path: luminescence-web
+
+      - name: Checkout design system
+        uses: actions/checkout@v7
+        with:
+          repository: MDx3R/luminescence-design
+          path: luminescence-design
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -40,7 +51,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('luminescence-web/pnpm-lock.yaml') }}
           restore-keys: |
             ${{ runner.os }}-pnpm-
 
