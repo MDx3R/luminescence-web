@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Tooltip,
@@ -9,13 +10,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ComposerTextarea } from "@/features/chats/components/composer-controls";
-import {
-  HomeCheckIcon,
-  HomeChevronIcon,
-  HomePaperclipIcon,
-  HomeSendIcon,
-  HomeSparkIcon,
-} from "@/features/home/components/home-icons";
 import { createdChatNotice, folderChoice } from "@/features/home/frame";
 import {
   HOME_FOLDER_CHOICES,
@@ -49,7 +43,7 @@ export function HomeComposer() {
         event.preventDefault();
         submit();
       }}
-      className="rounded-[14px] border border-input bg-surface shadow-hairline"
+      className="rounded-[14px] border border-line-control bg-surface shadow-hairline"
     >
       <label className="block px-3.5 pt-3 pb-1">
         <span className="sr-only">Сообщение агенту</span>
@@ -59,7 +53,7 @@ export function HomeComposer() {
           onSubmit={submit}
           autoFocus
           placeholder="С чего начнём? # — документ или источник"
-          className="text-base leading-normal text-foreground placeholder:text-edge"
+          className="text-base leading-normal text-ink placeholder:text-faint"
         />
       </label>
       <div className="flex items-center gap-1 px-2 pt-1 pb-2">
@@ -70,7 +64,7 @@ export function HomeComposer() {
           tooltipSide="top"
           delay={0}
         >
-          <HomePaperclipIcon />
+          <Icon name="paperclip" size="md" />
         </IconButton>
         <FolderPicker folder={folder} onSelect={setFolderId} />
         <div className="flex-1" />
@@ -78,17 +72,25 @@ export function HomeComposer() {
         <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
           <span
             aria-hidden
-            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] bg-accent-soft text-[10px] font-semibold text-accent"
+            className="bg-accent-soft inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] text-[10px] font-semibold text-accent"
           >
             У
           </span>
           <span className="truncate">Универсальный</span>
-          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </QuietChip>
-        <QuietChip label="Модель" className="px-2 text-link">
-          <HomeSparkIcon className="size-[var(--icon-md)] shrink-0" />
+        <QuietChip label="Модель" className="px-2 text-accent-ink">
+          <Icon name="quick-actions" size="md" className="shrink-0" />
           <span>Auto</span>
-          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </QuietChip>
         <SendButton ready={ready} />
       </div>
@@ -111,7 +113,7 @@ function QuietChip({
         type="button"
         delay={0}
         className={cn(
-          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta text-foreground hover:bg-hover",
+          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta text-ink hover:bg-hover",
           className
         )}
       >
@@ -149,11 +151,15 @@ function FolderPicker({
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta text-foreground hover:bg-hover"
+          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta text-ink hover:bg-hover"
         >
           <FolderMark folder={folder} />
           <span className="truncate">{folder.name}</span>
-          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </TooltipTrigger>
         <TooltipContent side="top">Где создать чат</TooltipContent>
       </Tooltip>
@@ -164,12 +170,12 @@ function FolderPicker({
             tabIndex={-1}
             aria-label="Закрыть"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-dialog cursor-default"
+            className="z-dialog fixed inset-0 cursor-default"
           />
           <div
             role="listbox"
             aria-label="Где создать чат"
-            className="absolute top-[34px] left-0 z-popover w-60 rounded-xl border border-border-strong bg-surface p-1 shadow-popover"
+            className="z-popover absolute top-[34px] left-0 w-60 rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
           >
             {HOME_FOLDER_CHOICES.map((item) => {
               const selected = item.id === folder.id;
@@ -183,12 +189,12 @@ function FolderPicker({
                     onSelect(item.id);
                     setOpen(false);
                   }}
-                  className="flex h-[var(--row-h)] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-foreground hover:bg-hover"
+                  className="flex h-[var(--row-h)] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-ink hover:bg-hover"
                 >
                   <FolderMark folder={item} menu />
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
                   {selected && (
-                    <HomeCheckIcon className="size-[var(--icon-md)] text-link" />
+                    <Icon name="check" size="md" className="text-accent-ink" />
                   )}
                 </button>
               );
@@ -232,11 +238,13 @@ function SendButton({ ready }: { ready: boolean }) {
         disabled={!ready}
         aria-label="Отправить"
         className={cn(
-          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full text-background",
-          ready ? "cursor-pointer bg-foreground" : "cursor-default bg-checkbox"
+          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full",
+          ready
+            ? "cursor-pointer bg-ink text-on-ink"
+            : "cursor-default text-faint"
         )}
       >
-        <HomeSendIcon className="size-[var(--icon-md)]" />
+        <Icon name="send" size="md" />
       </TooltipTrigger>
       <TooltipContent side="top">Отправить · Enter</TooltipContent>
     </Tooltip>

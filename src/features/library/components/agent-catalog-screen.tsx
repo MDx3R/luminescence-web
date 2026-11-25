@@ -1,31 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  ArrowUpDown,
-  BookOpen,
-  ChartColumn,
-  ChevronDown,
-  ChevronRight,
-  Code,
-  Copy,
-  GraduationCap,
-  Languages,
-  MessageCircle,
-  Pencil,
-  Plus,
-  Rocket,
-  Scale,
-  Search,
-  Shield,
-  Sparkles,
-  Star,
-  Target,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import { useEffect, useId } from "react";
+import { useEffect } from "react";
 
+import { Icon, type IconName } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Menu,
@@ -53,20 +31,20 @@ import { cn } from "@/lib/utils";
 import { useLibraryUiStore } from "@/stores/library-ui";
 import { useToastStore } from "@/stores/toast";
 
-const GLYPHS: Record<CatalogGlyph, LucideIcon> = {
-  cap: GraduationCap,
-  book: BookOpen,
-  chart: ChartColumn,
-  pen: Pencil,
-  spark: Sparkles,
-  target: Target,
-  talk: MessageCircle,
-  code: Code,
-  shield: Shield,
-  lang: Languages,
-  law: Scale,
-  star: Star,
-  rocket: Rocket,
+const GLYPHS: Record<CatalogGlyph, IconName> = {
+  cap: "graduation-cap",
+  book: "book",
+  chart: "chart-column",
+  pen: "pencil",
+  spark: "sparkles",
+  target: "target",
+  talk: "chat",
+  code: "code",
+  shield: "shield-check",
+  lang: "languages",
+  law: "scale",
+  star: "star",
+  rocket: "rocket",
 };
 
 /**
@@ -122,15 +100,16 @@ export function AgentCatalogScreen() {
             onClick={() => showToast(NEW_AGENT_NOTICE, undefined, "bottom")}
             className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-1.5 rounded-md bg-foreground px-3 text-ui-row font-medium text-background"
           >
-            <Plus aria-hidden className="size-[var(--icon-md)]" />
+            <Icon name="plus" size="md" />
             Новый агент
           </button>
         </header>
         <div className="mt-5 flex items-center gap-3">
           <div className="flex h-[var(--row-h)] min-w-0 flex-1 items-center gap-2 rounded-md border border-input bg-surface px-3">
-            <Search
-              aria-hidden
-              className="size-[var(--icon-md)] shrink-0 text-subtle-foreground"
+            <Icon
+              name="search"
+              size="md"
+              className="shrink-0 text-subtle-foreground"
             />
             <input
               aria-label="Поиск в библиотеке"
@@ -141,7 +120,7 @@ export function AgentCatalogScreen() {
             />
             {query && (
               <IconButton label="Очистить" size="xs" onClick={clearQuery}>
-                <X />
+                <Icon name="close" size="sm" />
               </IconButton>
             )}
           </div>
@@ -271,9 +250,9 @@ function SortMenu({
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
       <MenuTrigger className="inline-flex h-[var(--control-md)] shrink-0 cursor-pointer items-center gap-1.5 rounded-pill px-2 text-ui-row text-muted-foreground hover:bg-hover">
-        <ArrowUpDown aria-hidden className="size-[var(--icon-md)]" />
+        <Icon name="arrow-down-up" size="md" />
         {sortLabel(sort)}
-        <ChevronDown aria-hidden className="size-[var(--icon-sm)]" />
+        <Icon name="chevron-down" size="sm" />
       </MenuTrigger>
       <MenuContent aria-label="Сортировка" align="end">
         <MenuRadioGroup value={sort} onValueChange={onSort}>
@@ -318,7 +297,7 @@ function CategoryMore({
         )}`}
       >
         {more.label}
-        <ChevronDown aria-hidden className="size-[var(--icon-sm)]" />
+        <Icon name="chevron-down" size="sm" />
       </button>
       {open && (
         <>
@@ -332,10 +311,7 @@ function CategoryMore({
             className="absolute top-full left-0 z-popover mt-1 flex flex-col rounded-xl border border-border-strong bg-surface shadow-popover"
           >
             <label className="flex h-[var(--row-h)] items-center gap-2 border-b border-separator px-3">
-              <Search
-                aria-hidden
-                className="size-[var(--icon-md)] shrink-0 text-edge"
-              />
+              <Icon name="search" size="md" className="shrink-0 text-edge" />
               <input
                 autoFocus
                 aria-label="Найти категорию"
@@ -388,24 +364,11 @@ function CategoryMore({
 }
 
 function CheckMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden
-      className="size-[var(--icon-md)] text-link"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.95"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m5 12 4.5 4.5L19 7" />
-    </svg>
-  );
+  return <Icon name="check" size="md" className="text-link" />;
 }
 
 function CatalogCard({ card }: { card: AgentCatalogCard }) {
-  const Glyph = GLYPHS[card.glyph];
+  const glyph = GLYPHS[card.glyph];
   return (
     <button
       type="button"
@@ -416,7 +379,7 @@ function CatalogCard({ card }: { card: AgentCatalogCard }) {
           aria-hidden
           className="inline-flex size-[var(--control-md)] shrink-0 items-center justify-center rounded-lg bg-separator text-muted-foreground"
         >
-          <Glyph className="size-[var(--icon-lg)]" />
+          <Icon name={glyph} size="lg" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-ui-row font-semibold">
@@ -433,7 +396,7 @@ function CatalogCard({ card }: { card: AgentCatalogCard }) {
       <span className="flex items-center gap-3 text-ui-meta text-subtle-foreground">
         {isAutoModel(card.model) ? (
           <span className="inline-flex items-center gap-1 text-link">
-            <AutoSpark />
+            <Icon name="quick-actions" size="md" />
             {card.model}
           </span>
         ) : (
@@ -443,45 +406,19 @@ function CatalogCard({ card }: { card: AgentCatalogCard }) {
           className="inline-flex items-center gap-1"
           title={toolsTip(card.tools)}
         >
-          <Pencil aria-hidden className="size-[var(--icon-sm)]" />
+          <Icon name="pencil" size="sm" />
           {card.tools.length}
         </span>
         <span className="inline-flex items-center gap-1">
-          <Copy aria-hidden className="size-[var(--icon-sm)]" />
+          <Icon name="copy" size="sm" />
           {formatCopies(card.copies)}
         </span>
         <span className="ml-auto inline-flex items-center gap-1 font-medium text-link opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
           Открыть
-          <ChevronRight aria-hidden className="size-[var(--icon-sm)]" />
+          <Icon name="chevron-right" size="sm" />
         </span>
       </span>
     </button>
   );
 }
 
-/**
- * Знак Auto из assets/Icons/quick-actions.svg.
- * #8F8FEA живёт в файле знака: токена под него нет.
- */
-function AutoSpark() {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-[var(--icon-md)]">
-      <defs>
-        <radialGradient id={id}>
-          <stop offset="0" stopColor="#8F8FEA" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="12" cy="12" r="11" fill={`url(#${id})`} />
-      <path
-        d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11.0 9.6 14.2 2.7Z"
-        fill="#5B5BD6"
-        stroke="#5B5BD6"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="12.3" cy="11.8" r="3.2" fill="#5B5BD6" />
-    </svg>
-  );
-}

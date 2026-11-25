@@ -2,7 +2,6 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -10,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { QuickActionsIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import {
   Menu,
   MenuContent,
@@ -166,7 +165,7 @@ export function FormatToolbar({
       aria-label="Островок редактирования"
       data-editor-chrome=""
       style={style}
-      className="absolute z-20 flex items-center gap-0.5 rounded-[12px] border border-border-strong bg-surface p-1 shadow-popover"
+      className="border-border-strong shadow-popover absolute z-20 flex items-center gap-0.5 rounded-[12px] border bg-surface p-1"
     >
       <ToolbarButton
         label="Быстрые действия ИИ"
@@ -174,7 +173,7 @@ export function FormatToolbar({
         className="size-8 rounded-lg"
         onClick={onActionsToggle}
       >
-        <QuickActionsIcon className="size-[18px]" />
+        <Icon name="quick-actions" size="lg" />
       </ToolbarButton>
       <ToolbarButton
         label="Заметка к фрагменту"
@@ -182,7 +181,7 @@ export function FormatToolbar({
         className="size-8 rounded-lg"
         onClick={onComment}
       >
-        <CommentIcon />
+        <Icon name="comment" size="lg" />
       </ToolbarButton>
       <ToolbarSeparator />
       <Menu onOpenChange={onPopupChange}>
@@ -191,7 +190,7 @@ export function FormatToolbar({
           label="Вставить: таблица, список, код…"
           className="size-8 rounded-lg"
         >
-          <PlusIcon />
+          <Icon name="plus" size="md" />
         </ToolbarButton>
         <InsertMenu editor={editor} anchor={menuAnchor} />
       </Menu>
@@ -252,7 +251,7 @@ function StyleMenu({
         <span aria-hidden className="text-body font-medium tracking-[-0.02em]">
           <span className="text-[11px]">т</span>Т
         </span>
-        <ChevronDown className="size-2.5 stroke-[2.6]" />
+        <Icon name="chevron-down" size="md" />
       </ToolbarButton>
       <MenuContent side="top" aria-label="Стиль текста" className="w-48">
         <MenuRadioGroup
@@ -298,8 +297,8 @@ function ListMenu({
         pressed={pressed}
         className="w-auto gap-0.5 px-1.5"
       >
-        <ListIcon />
-        <ChevronDown className="size-2.5 stroke-[2.6]" />
+        <Icon name="list" size="lg" />
+        <Icon name="chevron-down" size="md" />
       </ToolbarButton>
       <MenuContent side="top" aria-label="Список" className="w-56">
         {LISTS.map((list) => (
@@ -318,80 +317,6 @@ function ListMenu({
 
 function ToolbarSeparator() {
   return <span aria-hidden className="mx-[3px] h-[18px] w-px bg-hover" />;
-}
-
-function PlusIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
-function ListIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M9 6h11M9 12h11M9 18h11" />
-      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-    </svg>
-  );
-}
-
-function LinkIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
-      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-    </svg>
-  );
-}
-
-function CommentIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
-    </svg>
-  );
 }
 
 type ToolbarButtonProps = Omit<
@@ -418,7 +343,7 @@ function ToolbarButton({
         // Фокус остаётся в тексте: иначе выделение пропадёт.
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
-          "inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 text-body text-muted-foreground hover:bg-hover hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground",
+          "text-body text-muted-foreground hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 hover:bg-hover",
           className
         )}
         {...props}
@@ -470,7 +395,7 @@ function LinkButton({
         label="Ссылка · Ctrl+K"
         pressed={pressed}
       >
-        <LinkIcon />
+        <Icon name="link" size="lg" />
       </ToolbarButton>
       <PopoverContent side="top" className="w-72 p-2">
         <form
@@ -491,12 +416,12 @@ function LinkButton({
               value={href}
               onChange={(event) => setHref(event.target.value)}
               placeholder="https://…"
-              className="h-7 w-full rounded-md border border-input bg-surface px-2 text-label outline-none focus:border-accent-border"
+              className="border-input text-label focus:border-accent-border h-7 w-full rounded-md border bg-surface px-2 outline-none"
             />
           </label>
           <button
             type="submit"
-            className="h-7 cursor-pointer rounded-md bg-foreground px-2.5 text-label font-medium text-background hover:bg-foreground/85"
+            className="bg-foreground text-label text-background hover:bg-foreground/85 h-7 cursor-pointer rounded-md px-2.5 font-medium"
           >
             {href.trim() || !pressed ? "Готово" : "Убрать"}
           </button>
@@ -522,7 +447,7 @@ function CitationButton({
         render={<MenuTrigger />}
         label="Ссылка на источник папки"
         disabled={citations.length === 0}
-        className="font-sans text-label font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        className="text-label font-sans font-semibold disabled:cursor-not-allowed disabled:opacity-50"
       >
         [1]
       </ToolbarButton>
@@ -543,7 +468,7 @@ function CitationButton({
           >
             <CitationNumber citation={index + 1} />
             <span className="min-w-0 flex-1 truncate">{source.name}</span>
-            <span className="shrink-0 text-caption text-subtle-foreground">
+            <span className="text-caption text-subtle-foreground shrink-0">
               {source.location}
             </span>
           </MenuItem>

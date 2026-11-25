@@ -2,16 +2,13 @@
 
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { HomeComposer } from "@/features/home/components/home-composer";
-import {
-  HomeCloseIcon,
-  HomeSparkIcon,
-} from "@/features/home/components/home-icons";
 import { RecentList, WaitingList } from "@/features/home/components/home-lists";
 import {
   hideWait,
@@ -45,7 +42,7 @@ export function HomeScreen() {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-background text-base text-foreground">
+    <div className="text-base h-full overflow-y-auto bg-bg text-ink">
       {/* 196px и 720px на артборде есть, токена у оптического центра и колонки нет. */}
       <div className="mx-auto w-[720px] pt-[196px] pb-12">
         {newsVisible && (
@@ -77,13 +74,13 @@ function NewsBanner({
 }) {
   return (
     <div className="mb-[18px] flex justify-center">
-      <span className="inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-full bg-separator pr-1 pl-2.5 text-ui-meta text-muted-foreground">
+      <span className="inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-full bg-fill pr-1 pl-2.5 text-ui-meta text-muted">
         <button
           type="button"
           onClick={onRead}
           className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-[inherit] text-inherit"
         >
-          <HomeSparkIcon className="size-[var(--icon-md)] shrink-0" />
+          <Icon name="quick-actions" size="md" className="shrink-0" />
           <span className="truncate">{HOME_NEWS}</span>
         </button>
         <Tooltip>
@@ -92,9 +89,9 @@ function NewsBanner({
             delay={0}
             aria-label="Скрыть"
             onClick={onHide}
-            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground"
+            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
           >
-            <HomeCloseIcon className="size-[var(--icon-sm)]" />
+            <Icon name="close" size="sm" />
           </TooltipTrigger>
           <TooltipContent side="bottom">Скрыть</TooltipContent>
         </Tooltip>

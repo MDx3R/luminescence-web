@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
@@ -34,17 +34,19 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
   const now = liveStepLabel(message);
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
+    <div className="rounded-xl border-border flex flex-col border bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-body hover:bg-background"
+        className="rounded-xl text-body hover:bg-background flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-left"
       >
-        <ChevronRight
+        <Icon
+          name="chevron-right"
+          size="md"
           aria-hidden
           className={cn(
-            "size-3 shrink-0 stroke-[2.6] text-muted-foreground",
+            "text-muted-foreground size-3 shrink-0 stroke-[2.6]",
             open && "rotate-90"
           )}
         />
@@ -61,7 +63,6 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
         <span className="flex shrink-0 gap-1" aria-hidden>
           {reasoningMarks(message).map((mark) => {
             const style = STEP_STYLE[mark];
-            const Icon = style.icon;
             return (
               <span
                 key={mark}
@@ -71,32 +72,31 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
                   style.text
                 )}
               >
-                <Icon className="size-3" strokeWidth={2.6} />
+                <Icon name={style.icon} size="sm" />
               </span>
             );
           })}
         </span>
       </button>
       {open && (
-        <ol className="flex flex-col gap-0.5 border-t border-separator px-2 pt-1 pb-2.5">
+        <ol className="border-separator flex flex-col gap-0.5 border-t px-2 pt-1 pb-2.5">
           {message.steps.map((step, index) => {
             const visual = stepVisual(step);
             const style = STEP_STYLE[visual];
-            const Icon = style.icon;
             const expanded = openStep === index;
             return (
               <li key={index} className="relative">
                 {index < message.steps.length - 1 && (
                   <span
                     aria-hidden
-                    className="absolute top-8 bottom-[-4px] left-5 w-px bg-border"
+                    className="bg-border absolute top-8 bottom-[-4px] left-5 w-px"
                   />
                 )}
                 <button
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setOpenStep(expanded ? null : index)}
-                  className="flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 text-left hover:bg-chrome"
+                  className="hover:bg-chrome flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 text-left"
                 >
                   <Tooltip>
                     <TooltipTrigger
@@ -117,7 +117,7 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
                           className="size-3.5 text-accent"
                         />
                       ) : (
-                        <Icon className="size-3.5" strokeWidth={2.25} />
+                        <Icon name={style.icon} size="sm" />
                       )}
                     </TooltipTrigger>
                     <TooltipContent side="right">
@@ -128,16 +128,16 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
                     <span className="text-body font-medium">
                       {stepTitle(step)}
                     </span>
-                    <span className="text-ui leading-normal text-subtle-foreground">
+                    <span className="text-subtle-foreground text-ui leading-normal">
                       {step.summary}
                     </span>
                   </span>
-                  <span className="shrink-0 pt-0.5 text-label text-edge tabular-nums">
+                  <span className="text-label text-edge shrink-0 pt-0.5 tabular-nums">
                     {formatSeconds(step.durationMs)}
                   </span>
                 </button>
                 {expanded && (
-                  <pre className="mt-0.5 mr-2 mb-1.5 ml-11 rounded-md bg-chrome px-3 py-2.5 font-mono text-meta leading-[1.6] break-words whitespace-pre-wrap text-muted-foreground">
+                  <pre className="bg-chrome text-meta text-muted-foreground mt-0.5 mr-2 mb-1.5 ml-11 rounded-md px-3 py-2.5 font-mono leading-[1.6] break-words whitespace-pre-wrap">
                     {step.detail}
                   </pre>
                 )}

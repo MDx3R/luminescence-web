@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { Fragment } from "react";
 
+import { Icon } from "@/components/icon";
 import {
   Menu,
   MenuContent,
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/menu";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
-import { HomeSparkIcon } from "@/features/home/components/home-icons";
 import {
   getModelOption,
   isModelChoice,
@@ -38,9 +37,14 @@ export function ModelMenu() {
           model === "auto" ? "text-link" : "text-foreground"
         )}
       >
-        {model === "auto" && <HomeSparkIcon className="size-4" />}
+        {model === "auto" && <Icon name="quick-actions" size="md" />}
         <span>{getModelOption(model).shortName}</span>
-        <ChevronDown aria-hidden className="size-3 text-subtle-foreground" />
+        <Icon
+          name="chevron-down"
+          size="sm"
+          className="text-subtle-foreground"
+          aria-hidden
+        />
       </ComposerChip>
       {/* Меню привязано к своей кнопке, а не к полю ввода: оно короткое и
           стоит у правого края, где и нажата кнопка. */}
@@ -71,7 +75,7 @@ export function ModelMenu() {
                     )}
                   >
                     {option.id === "auto" && (
-                      <HomeSparkIcon className="size-4" />
+                      <Icon name="quick-actions" size="md" />
                     )}
                     {option.name}
                   </span>

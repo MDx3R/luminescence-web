@@ -1,10 +1,9 @@
 "use client";
 
 import type { Editor } from "@tiptap/core";
-import { PanelRight } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
-import { MarkdownIcon, VisualModeIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TocMenu } from "@/features/documents/components/toc-menu";
@@ -13,12 +12,12 @@ import { useDocumentStore } from "@/features/documents/store/document-store-cont
 import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 
 const VIEW_OPTIONS = [
-  { value: "visual", label: "Визуальный режим", icon: VisualModeIcon },
-  { value: "markdown", label: "Исходный Markdown", icon: MarkdownIcon },
+  { value: "visual", label: "Визуальный режим", icon: "align-left" },
+  { value: "markdown", label: "Исходный Markdown", icon: "markdown" },
 ] as const satisfies readonly {
   value: DocumentView;
   label: string;
-  icon: typeof VisualModeIcon;
+  icon: "align-left" | "markdown";
 }[];
 
 /**
@@ -45,7 +44,7 @@ export function DocumentHeader({
   const panelLabel = `${panelOpen ? "Скрыть" : "Показать"} ${panelName}`;
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
+    <header className="bg-background flex h-12 shrink-0 items-center gap-1 border-b border-hover px-2">
       <SidebarToggle />
       {children}
       <div className="flex-1" />
@@ -66,7 +65,7 @@ export function DocumentHeader({
         aria-pressed={panelOpen}
         onClick={togglePanel}
       >
-        <PanelRight />
+        <Icon name="panel-right" size="md" />
       </IconButton>
     </header>
   );

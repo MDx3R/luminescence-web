@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  ArrowUp,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Pencil,
-} from "lucide-react";
 import type { KeyboardEvent } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -68,7 +62,7 @@ export function QuestionCard() {
       <div className="flex h-9 items-center gap-1.5 pr-1.5 pl-3.5">
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-warning"
+          className="bg-warning size-1.5 shrink-0 rounded-full"
         />
         <span className="text-label text-subtle-foreground">Вопрос агента</span>
         <span className="flex-1" />
@@ -82,7 +76,7 @@ export function QuestionCard() {
               className="disabled:opacity-40"
               onClick={() => setAsks(showQuestion(asks, asks.questionAt - 1))}
             >
-              <ChevronLeft className="stroke-[2.25]" />
+              <Icon name="chevron-left" size="md" />
             </IconButton>
             <span className="text-label text-subtle-foreground tabular-nums">
               {asks.questionAt + 1} из {asks.questions.length}
@@ -95,7 +89,7 @@ export function QuestionCard() {
               className="disabled:opacity-40"
               onClick={() => setAsks(showQuestion(asks, asks.questionAt + 1))}
             >
-              <ChevronRight className="stroke-[2.25]" />
+              <Icon name="chevron-right" size="md" />
             </IconButton>
           </>
         )}
@@ -120,24 +114,24 @@ export function QuestionCard() {
               role="option"
               aria-selected={on}
               onClick={() => setAsks(pickQuestionOption(asks, index))}
-              className="group flex w-full cursor-pointer items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-[7px] text-left text-title leading-5 text-foreground hover:bg-chrome"
+              className="group text-title text-foreground hover:bg-chrome flex w-full cursor-pointer items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-[7px] text-left leading-5"
             >
               {question.multi ? (
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded border-[1.5px] border-checkbox bg-surface text-white",
+                    "rounded border-checkbox text-white mt-0.5 inline-flex size-4 shrink-0 items-center justify-center border-[1.5px] bg-surface",
                     on && "border-accent bg-accent"
                   )}
                 >
-                  {on && <Check className="size-2.5 stroke-[3]" />}
+                  {on && <Icon name="check" size="md" />}
                 </span>
               ) : (
                 <span
                   className={cn(
-                    "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-hover text-meta font-medium text-muted-foreground group-hover:bg-active group-hover:text-foreground",
+                    "text-meta text-muted-foreground group-hover:bg-active group-hover:text-foreground inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-hover font-medium",
                     on &&
-                      "bg-accent text-white group-hover:bg-accent group-hover:text-white"
+                      "text-white group-hover:text-white bg-accent group-hover:bg-accent"
                   )}
                 >
                   {index + 1}
@@ -146,12 +140,12 @@ export function QuestionCard() {
               <span className="min-w-0 flex-1">
                 <span>{option.label}</span>
                 {option.recommended && (
-                  <span className="ml-1.5 inline-flex h-[18px] items-center rounded-full bg-accent-soft px-[7px] align-[1px] text-caption font-medium text-link">
+                  <span className="bg-accent-soft text-caption text-link ml-1.5 inline-flex h-[18px] items-center rounded-full px-[7px] align-[1px] font-medium">
                     рекомендую
                   </span>
                 )}
                 {option.subtitle && (
-                  <span className="block text-label leading-[17px] text-subtle-foreground">
+                  <span className="text-label text-subtle-foreground block leading-[17px]">
                     {option.subtitle}
                   </span>
                 )}
@@ -162,9 +156,9 @@ export function QuestionCard() {
         <label className="flex cursor-text items-start gap-2.5 rounded-lg px-2 py-[7px]">
           <span
             aria-hidden
-            className="inline-flex size-5 shrink-0 items-center justify-center text-edge"
+            className="text-edge inline-flex size-5 shrink-0 items-center justify-center"
           >
-            <Pencil className="size-3.5 stroke-[2.25]" />
+            <Icon name="pencil" size="md" />
           </span>
           <input
             value={custom}
@@ -180,7 +174,7 @@ export function QuestionCard() {
             }}
             placeholder="Свой вариант…"
             aria-label="Свой вариант"
-            className="h-5 min-w-0 flex-1 border-0 bg-transparent text-title text-foreground caret-accent outline-none placeholder:text-edge"
+            className="text-title text-foreground placeholder:text-edge h-5 min-w-0 flex-1 border-0 bg-transparent caret-accent outline-none"
           />
           {custom.trim() !== "" && (
             <Tooltip>
@@ -188,9 +182,9 @@ export function QuestionCard() {
                 type="button"
                 aria-label="Ответить"
                 onClick={() => setAsks(sendQuestionCustom(asks))}
-                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-foreground p-0 text-background"
+                className="bg-foreground text-background inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0"
               >
-                <ArrowUp className="size-3.5 stroke-[2.25]" />
+                <Icon name="send" size="md" />
               </TooltipTrigger>
               <TooltipContent side="top">Ответить · Enter</TooltipContent>
             </Tooltip>
@@ -210,7 +204,7 @@ export function QuestionCard() {
           <Button
             variant="primary"
             disabled={noSelection}
-            className="h-[30px] rounded-lg px-3 text-ui font-medium hover:bg-body-foreground"
+            className="hover:bg-body-foreground h-[30px] rounded-lg px-3 text-ui font-medium"
             onClick={() => setAsks(submitQuestion(asks))}
           >
             Ответить

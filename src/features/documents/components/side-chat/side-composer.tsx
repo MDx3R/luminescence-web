@@ -1,9 +1,8 @@
 "use client";
 
-import { Paperclip } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 
-import { LayersIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -68,7 +67,7 @@ export function SideComposer({
           event.preventDefault();
           send();
         }}
-        className="rounded-xl border border-input bg-surface shadow-composer focus-within:border-accent-border"
+        className="rounded-xl border-input shadow-composer focus-within:border-accent-border border bg-surface"
       >
         <label className="block px-3 pt-[9px] pb-0.5">
           <span className="sr-only">Сообщение в чат</span>
@@ -90,7 +89,7 @@ export function SideComposer({
             label="Прикрепить документ папки или файл"
             tooltipSide="top"
           >
-            <Paperclip />
+            <Icon name="paperclip" size="md" />
           </IconButton>
           <SideSourcePicker config={config} anchor={formRef} />
           <div className="flex-1" />
@@ -135,7 +134,7 @@ function SideSourcePicker({
           added && summary.empty ? "text-caution" : "text-muted-foreground"
         )}
       >
-        <LayersIcon className="size-3.5 text-source" />
+        <Icon name="layers" size="md" className="text-source" />
         <span className="max-w-[120px] truncate">
           {added
             ? `${config.sources.label} + ${summary.label}`
@@ -148,7 +147,7 @@ function SideSourcePicker({
         title="Источники чата"
         subtitle="для всех сообщений чата"
         notice={
-          <p className="border-b border-separator px-3 py-2 text-meta text-muted-foreground">
+          <p className="border-separator text-meta text-muted-foreground border-b px-3 py-2">
             {config.sources.notice}
           </p>
         }
@@ -180,7 +179,7 @@ function SideAssistantMenu({
         render={<MenuTrigger />}
         aria-label={label}
         tooltip={label}
-        className="max-w-[236px] gap-1.5 pr-[7px] pl-[5px] text-foreground"
+        className="text-foreground max-w-[236px] gap-1.5 pr-[7px] pl-[5px]"
       >
         <EntityAvatar
           size="2xs"

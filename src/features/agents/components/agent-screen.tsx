@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -43,23 +44,6 @@ import {
   IconPicker,
   LibraryOriginIcon,
 } from "@/features/agents/glyphs";
-import {
-  ChatPlusIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ClockIcon,
-  CopyMenuIcon,
-  DotsIcon,
-  PanelIcon,
-  PencilIcon,
-  PersonSaveIcon,
-  RefreshIcon,
-  SaveIcon,
-  SearchIcon,
-  StatusGlobeIcon,
-  TagIcon,
-  TrashMenuIcon,
-} from "@/features/agents/icons";
 import {
   AGENT_HUES,
   type Agent,
@@ -165,16 +149,16 @@ function AgentEditor({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-[#faf9f5] px-2.5 text-body">
+      <div className="text-body flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-[#faf9f5] px-2.5">
         <IconButton
           label="Скрыть панель · Ctrl + \\"
           aria-pressed
           className="[&_svg]:size-[18px]"
           onClick={toggleSidebar}
         >
-          <PanelIcon />
+          <Icon name="panel-left" size="md" />
         </IconButton>
-        <span className="ml-0.5 flex min-w-0 items-center gap-[7px] text-subtle-foreground">
+        <span className="text-subtle-foreground ml-0.5 flex min-w-0 items-center gap-[7px]">
           <span>{place === "mine" ? "Мои агенты" : "Агенты"}</span>
           <span className="text-edge" aria-hidden>
             /
@@ -187,7 +171,7 @@ function AgentEditor({
             emoji={draft.emoji}
             size="sm"
           />
-          <span className="truncate font-medium text-foreground">
+          <span className="text-foreground truncate font-medium">
             {draft.name}
           </span>
         </span>
@@ -197,7 +181,7 @@ function AgentEditor({
             aria-label="Сохранено"
             className="ml-1.5 inline-flex text-success"
           >
-            <CheckIcon />
+            <Icon name="check" size="md" />
           </span>
         )}
         <span className="flex-1" />
@@ -257,7 +241,7 @@ function AgentEditor({
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-[18px] flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 shadow-popover">
+        <div className="border-border-strong shadow-popover pointer-events-auto flex items-center gap-0.5 rounded-full border bg-surface p-1">
           {place === "mine" && (
             <IslandStatus
               agent={agent}
@@ -281,7 +265,7 @@ function AgentEditor({
             title={dirty ? undefined : "Нет несохранённых правок"}
             onClick={save}
           >
-            <SaveIcon />
+            <Icon name="save" size="md" />
             Сохранить
           </Button>
           <AgentMoreMenu
@@ -330,13 +314,13 @@ function AgentHeading({
               aria-label="Имя агента"
               value={agent.name}
               onChange={(event) => onChange({ name: event.target.value })}
-              className="rounded-md border border-input bg-surface px-2 py-1 text-[20px] font-semibold"
+              className="border-input rounded-md border bg-surface px-2 py-1 text-[20px] font-semibold"
             />
             <input
               aria-label="Роль агента"
               value={agent.role}
               onChange={(event) => onChange({ role: event.target.value })}
-              className="rounded-md border border-input bg-surface px-2 py-1 text-[13.5px] text-body-foreground"
+              className="border-input text-body-foreground rounded-md border bg-surface px-2 py-1 text-[13.5px]"
             />
           </div>
         ) : (
@@ -349,10 +333,10 @@ function AgentHeading({
                 className="[&_svg]:size-[14px]"
                 onClick={() => setEditing(true)}
               >
-                <PencilIcon />
+                <Icon name="pencil" size="md" />
               </IconButton>
             </h1>
-            <p className="text-[13.5px] leading-snug text-body-foreground">
+            <p className="text-body-foreground text-[13.5px] leading-snug">
               {agent.role}
             </p>
             <p className="text-xs text-edge">{agent.from}</p>
@@ -402,29 +386,25 @@ function CategoryMenu({
   const needle = query.trim().toLowerCase();
   return (
     <Menu>
-      <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 text-label">
-        <TagIcon />
+      <MenuTrigger className="border-border-strong text-label inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-surface px-2.5">
+        <Icon name="tag" size="md" />
         {category}
-        <ChevronDownIcon />
+        <Icon name="chevron-down" size="md" />
       </MenuTrigger>
       <MenuContent
         aria-label="Категория"
         className="max-h-80 w-[262px] overflow-y-auto"
       >
         <div className="px-1.5 py-1">
-          <label className="flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2">
-            <SearchIcon
-              size={14}
-              strokeWidth={1.95}
-              className="text-subtle-foreground"
-            />
+          <label className="border-border-strong flex items-center gap-1.5 rounded-md border bg-surface px-2">
+            <Icon name="search" size="md" className="text-subtle-foreground" />
             <input
               aria-label="Найти категорию"
               placeholder="Найти категорию"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => event.stopPropagation()}
-              className="h-7 min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-subtle-foreground"
+              className="text-label placeholder:text-subtle-foreground h-7 min-w-0 flex-1 bg-transparent outline-none"
             />
           </label>
         </div>
@@ -435,7 +415,7 @@ function CategoryMenu({
           if (items.length === 0) return null;
           return (
             <div key={group.title} className="py-1">
-              <div className="px-2 py-1 text-caption text-subtle-foreground">
+              <div className="text-caption text-subtle-foreground px-2 py-1">
                 {group.title}
               </div>
               {items.map((item) => {
@@ -444,7 +424,11 @@ function CategoryMenu({
                   <MenuItem key={item} onClick={() => onChange(item)}>
                     <span className="flex-1">{item}</span>
                     {category === item && (
-                      <CheckIcon className="text-muted-foreground" />
+                      <Icon
+                        name="check"
+                        size="md"
+                        className="text-muted-foreground"
+                      />
                     )}
                     {count !== undefined && (
                       <span className="text-caption text-subtle-foreground">
@@ -472,11 +456,11 @@ function UpdateBanner({
   onUpdate: () => void;
 }) {
   return (
-    <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#dcdcf7] bg-[#f6f6fe] px-3.5 py-3 text-left">
-      <RefreshIcon className="shrink-0 text-accent" />
+    <div className="rounded-xl mt-5 flex items-center gap-3 border border-[#dcdcf7] bg-[#f6f6fe] px-3.5 py-3 text-left">
+      <Icon name="refresh-cw" size="md" className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block text-body font-medium">Вышла новая версия</span>
-        <span className="block text-label text-muted-foreground">{note}</span>
+        <span className="text-body block font-medium">Вышла новая версия</span>
+        <span className="text-label text-muted-foreground block">{note}</span>
       </span>
       <Button variant="ghost" className="shrink-0" onClick={onLater}>
         Не сейчас
@@ -532,9 +516,9 @@ function IslandStatus({
         title={title}
         className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
       >
-        <StatusGlobeIcon
-          size={14}
-          strokeWidth={2.25}
+        <Icon
+          name="globe"
+          size="md"
           className={published ? "text-success" : "text-muted-foreground"}
         />
         {published ? "Опубликован" : "Опубликовать"}
@@ -542,16 +526,16 @@ function IslandStatus({
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}
         {published && (
-          <ChevronDownIcon
-            size={12}
-            strokeWidth={2.6}
+          <Icon
+            name="chevron-down"
+            size="md"
             className="text-subtle-foreground"
           />
         )}
       </MenuTrigger>
       <MenuContent aria-label="Публикация" side="top">
         {published && (
-          <div className="px-2 py-1.5 text-caption text-subtle-foreground">
+          <div className="text-caption text-subtle-foreground px-2 py-1.5">
             В библиотеке · добавили{" "}
             {formatCount(adds, ["человек", "человека", "человек"])}
           </div>
@@ -584,11 +568,11 @@ function VersionButton({ version }: { version: number }) {
         title="История версий"
         className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
       >
-        <ClockIcon />v{version}
+        <Icon name="clock" size="md" />v{version}
       </PopoverTrigger>
       <PopoverContent aria-label="История версий" side="top" className="w-56">
         <p className="text-label font-medium">История версий</p>
-        <p className="mt-1 text-caption text-subtle-foreground">
+        <p className="text-caption text-subtle-foreground mt-1">
           v{version} · текущая
         </p>
       </PopoverContent>
@@ -612,28 +596,36 @@ function AgentMoreMenu({
     <Menu>
       <MenuTrigger
         aria-label="Ещё"
-        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-hover"
+        className="text-muted-foreground inline-flex size-8 cursor-pointer items-center justify-center rounded-full hover:bg-hover"
       >
-        <DotsIcon />
+        <Icon name="ellipsis" size="md" />
       </MenuTrigger>
       <MenuContent aria-label="Действия агента" side="top" align="end">
         <MenuItem onClick={() => commands.newChat(agent, place)}>
-          <ChatPlusIcon className="text-muted-foreground" />
+          <Icon name="chat" size="md" className="text-muted-foreground" />
           Новый чат с агентом
         </MenuItem>
         {place === "mine" && (
           <MenuItem onClick={onOpenFolders}>
-            <PersonSaveIcon className="text-muted-foreground" />
+            <Icon
+              name="circle-user"
+              size="md"
+              className="text-muted-foreground"
+            />
             Добавить в папку
           </MenuItem>
         )}
         <MenuItem onClick={() => commands.duplicate(agent, folderId)}>
-          <CopyMenuIcon className="text-muted-foreground" />
+          <Icon name="copy" size="md" className="text-muted-foreground" />
           Дублировать
         </MenuItem>
         {place === "folder" && (
           <MenuItem onClick={() => commands.saveToMine(agent)}>
-            <PersonSaveIcon className="text-muted-foreground" />
+            <Icon
+              name="circle-user"
+              size="md"
+              className="text-muted-foreground"
+            />
             Сохранить в Мои агенты
           </MenuItem>
         )}
@@ -643,7 +635,7 @@ function AgentMoreMenu({
             className="text-[#c2410c]"
             onClick={() => commands.removeFromMine(agent)}
           >
-            <TrashMenuIcon />
+            <Icon name="trash-2" size="md" />
             Убрать из Моих агентов
           </MenuItem>
         ) : (
@@ -652,7 +644,7 @@ function AgentMoreMenu({
               className="text-[#c2410c]"
               onClick={() => commands.deleteFromFolder(agent, folderId)}
             >
-              <TrashMenuIcon />
+              <Icon name="trash-2" size="md" />
               Удалить агента
             </MenuItem>
           )

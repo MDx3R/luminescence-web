@@ -1,9 +1,8 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Globe, Search } from "lucide-react";
 
-import { NewPresetIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import {
   SidebarPanel,
   sidebarRowClassName,
@@ -34,10 +33,10 @@ export function PresetsPanel() {
       actions={
         <>
           <IconButton label="Новый пресет" onClick={openCreate}>
-            <NewPresetIcon />
+            <Icon name="presets" size="md" />
           </IconButton>
           <IconButton label="Поиск пресетов">
-            <Search />
+            <Icon name="search" size="md" />
           </IconButton>
         </>
       }
@@ -78,7 +77,7 @@ function PresetRow({ preset }: { preset: Preset }) {
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{preset.name}</span>
-          <span className="truncate text-caption text-subtle-foreground">
+          <span className="text-caption text-subtle-foreground truncate">
             {preset.category} · {getModelOption(preset.model).shortName}
           </span>
         </span>
@@ -90,7 +89,7 @@ function PresetRow({ preset }: { preset: Preset }) {
               aria-label="Опубликован в библиотеке"
               className="inline-flex text-accent"
             >
-              <Globe className="size-3.5" />
+              <Icon name="globe" size="md" />
             </TooltipTrigger>
             <TooltipContent align="end">
               Опубликован в библиотеке
