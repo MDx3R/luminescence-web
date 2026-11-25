@@ -15,6 +15,9 @@
 /test-results/
 /playwright-report/
 /blob-report/
+/storybook-static/
+/.storywright/tmp/
+/.storywright/report/
 
 # next.js
 /.next/

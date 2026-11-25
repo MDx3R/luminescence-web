@@ -43,6 +43,16 @@ describe("набор знаков", () => {
     );
   });
 
+  it("не зашивает заливку цветом мимо токена", () => {
+    const source = readFileSync(
+      path.resolve(process.cwd(), "src/components/icon.tsx"),
+      "utf8"
+    );
+    expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    expect(source).toContain("var(--accent)");
+    expect(source).toContain("var(--accent-glow)");
+  });
+
   it("не импортирует lucide-react вне компонента знака", () => {
     const root = path.resolve(process.cwd(), "src");
     const offenders = sourceFiles(root).filter((file) => {

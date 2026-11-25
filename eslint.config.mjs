@@ -48,6 +48,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".design-ref/**",
+    "storybook-static/**",
+    ".storywright/**",
   ]),
 ]);
 

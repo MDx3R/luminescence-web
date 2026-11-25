@@ -19,8 +19,8 @@ const iconButtonVariants = cva(
         /** Действия под сообщением чата. */
         action: "size-[26px] [&_svg]:size-[15px]",
         sm: "size-7 [&_svg]:size-4",
-        md: "size-[30px] [&_svg]:size-4",
-        lg: "size-[34px] [&_svg]:size-[18px]",
+        md: "size-[var(--control-sm)] [&_svg]:size-4",
+        lg: "size-[34px] [&_svg]:size-[var(--icon-lg)]",
       },
       /** Открытый раздел или включённый режим. */
       active: {

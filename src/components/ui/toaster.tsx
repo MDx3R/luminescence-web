@@ -62,8 +62,8 @@ function ToastCard({ toast }: { toast: Toast }) {
           }}
           className={
             profile
-              ? "h-[26px] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
-              : "bg-toolbar-raised text-label text-toolbar-accent hover:bg-toolbar-hover h-[26px] cursor-pointer rounded-md px-2.5"
+              ? "h-[var(--seg-h)] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
+              : "bg-toolbar-raised text-label text-toolbar-accent hover:bg-toolbar-hover h-[var(--seg-h)] cursor-pointer rounded-md px-2.5"
           }
         >
           {toast.action.label}

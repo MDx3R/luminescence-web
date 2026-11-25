@@ -9,7 +9,8 @@
 @source inline("bg-highlight");
 
 /*
- * Тема — только tokens.json релиза 2026-11-24.
+ * Тема — tokens.json. Принятая версия ещё none, журнал впереди:
+ * accent-glow пришёл из 2026-11-24.3 и уже стоит в переменной.
  * Одно значение токена живёт в переменной с его именем.
  * Рецепт текста состоит из нескольких полей, поэтому класс text-ui
  * собирается из --text-ui, --text-ui--line-height и --text-ui--font-weight:
@@ -43,6 +44,7 @@
   --color-subtle: var(--subtle);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-glow: var(--accent-glow);
   --color-accent-ink: var(--accent-ink);
   --color-accent-tint: var(--accent-tint);
   --color-info: var(--info);
@@ -133,6 +135,7 @@
   --subtle: #75726b;
   --faint: #a8a59b;
   --accent: #5b5bd6;
+  --accent-glow: #8f8fea;
   --accent-ink: #4a4acf;
   --accent-tint: #e8e8fb;
   --info: #2563eb;

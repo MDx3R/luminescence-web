@@ -72,7 +72,7 @@ export function HomeComposer() {
         <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
           <span
             aria-hidden
-            className="bg-accent-soft inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] text-[10px] font-semibold text-accent"
+            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] bg-accent-tint text-[10px] font-semibold text-accent"
           >
             У
           </span>
