@@ -74,7 +74,7 @@ function NewsBanner({
 }) {
   return (
     <div className="mb-[18px] flex justify-center">
-      <span className="inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-full bg-fill pr-1 pl-2.5 text-ui-meta text-muted">
+      <span className="inline-flex h-[var(--seg-h)] max-w-full items-center gap-1.5 rounded-full bg-fill pr-1 pl-2.5 text-ui-meta text-muted">
         <button
           type="button"
           onClick={onRead}

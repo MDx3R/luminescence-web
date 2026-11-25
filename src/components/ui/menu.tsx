@@ -42,7 +42,7 @@ function MenuContent({
         <MenuPrimitive.Popup
           data-slot="menu-content"
           className={cn(
-            "rounded-card border-border-strong shadow-popover flex flex-col border bg-surface p-1.5 outline-none",
+            "flex flex-col rounded-lg border border-line-strong bg-surface p-[var(--menu-pad)] shadow-pop outline-none",
             className
           )}
           {...props}
@@ -53,7 +53,7 @@ function MenuContent({
 }
 
 const menuItemClassName =
-  "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-ui text-foreground outline-none data-highlighted:bg-hover";
+  "flex h-[var(--row-h)] cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-ink outline-none data-highlighted:bg-hover";
 
 function MenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   return (
@@ -95,7 +95,7 @@ function MenuRadioItem({
   return (
     <MenuPrimitive.RadioItem
       closeOnClick={closeOnClick}
-      className={cn(menuItemClassName, "data-checked:bg-chrome", className)}
+      className={cn(menuItemClassName, "data-checked:bg-selected", className)}
       {...props}
     >
       {children}
@@ -123,9 +123,9 @@ function MenuSwitchItem({
       {children}
       <span
         aria-hidden
-        className="bg-checkbox ml-auto inline-flex h-[15px] w-[26px] shrink-0 items-center justify-start rounded-full p-0.5 group-data-checked:justify-end group-data-checked:bg-accent"
+        className="ml-auto inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 items-center justify-start rounded-full bg-fill p-[var(--space-0-5)] group-data-checked:justify-end group-data-checked:bg-accent"
       >
-        <span className="size-[11px] rounded-full bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.2)]" />
+        <span className="size-[var(--icon-md)] rounded-full bg-surface shadow-hairline" />
       </span>
     </MenuPrimitive.CheckboxItem>
   );
@@ -136,7 +136,7 @@ function MenuCaption({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "text-label text-muted-foreground px-2 pt-1 pb-1.5",
+        "px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-1-5)] text-ui-meta text-muted",
         className
       )}
       {...props}
@@ -155,7 +155,7 @@ function MenuGroupLabel({
   return (
     <MenuPrimitive.GroupLabel
       className={cn(
-        "text-caption text-subtle-foreground px-2 pt-1 pb-0.5 font-semibold tracking-[0.02em]",
+        "px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-0-5)] text-ui-meta font-semibold text-subtle",
         className
       )}
       {...props}
@@ -166,7 +166,10 @@ function MenuGroupLabel({
 function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator
-      className={cn("bg-separator mx-0.5 my-1 h-px", className)}
+      className={cn(
+        "mx-[var(--space-0-5)] my-[var(--space-1)] h-px bg-line",
+        className
+      )}
       {...props}
     />
   );

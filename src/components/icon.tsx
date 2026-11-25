@@ -480,12 +480,12 @@ function LogoDot({ gradientId }: { gradientId: string }) {
     <>
       <defs>
         <radialGradient id={gradientId} cx="50%" cy="50%" r="50%">
-          <stop offset="0.45" stopColor="#5B5BD6" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
+          <stop offset="0.45" stopColor="var(--accent)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
         </radialGradient>
       </defs>
       <circle cx="12" cy="12" r="11" fill={`url(#${gradientId})`} />
-      <circle cx="12" cy="12" r="6" fill="#5B5BD6" />
+      <circle cx="12" cy="12" r="6" fill="var(--accent)" />
     </>
   );
 }
@@ -495,19 +495,19 @@ function QuickActions({ gradientId }: { gradientId: string }) {
     <>
       <defs>
         <radialGradient id={gradientId} cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#8F8FEA" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--accent-glow)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
         </radialGradient>
       </defs>
       <circle cx="12" cy="12" r="11" fill={`url(#${gradientId})`} />
       <path
         d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11.0 9.6 14.2 2.7Z"
-        fill="#5B5BD6"
-        stroke="#5B5BD6"
+        fill="var(--accent)"
+        stroke="var(--accent)"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-      <circle cx="12.3" cy="11.8" r="3.2" fill="#5B5BD6" />
+      <circle cx="12.3" cy="11.8" r="3.2" fill="var(--accent)" />
     </>
   );
 }

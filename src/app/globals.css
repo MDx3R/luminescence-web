@@ -9,7 +9,11 @@
 @source inline("bg-highlight");
 
 /*
- * Тема — только tokens.json релиза 2026-11-24.
+ * Тема — tokens.json. Принятая версия ещё none, журнал впереди:
+ * accent-glow пришёл из 2026-11-24.3 и уже стоит в переменной.
+ * selection и shadow-logo — из 2026-11-25.
+ * space-2.5 и spin-border — из 2026-11-25.3 и 2026-11-25.4.
+ * 2026-11-25.2 дал флажку, тосту, меню и образцам окон свои токены.
  * Одно значение токена живёт в переменной с его именем.
  * Рецепт текста состоит из нескольких полей, поэтому класс text-ui
  * собирается из --text-ui, --text-ui--line-height и --text-ui--font-weight:
@@ -43,6 +47,7 @@
   --color-subtle: var(--subtle);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-glow: var(--accent-glow);
   --color-accent-ink: var(--accent-ink);
   --color-accent-tint: var(--accent-tint);
   --color-info: var(--info);
@@ -63,17 +68,24 @@
   --color-highlight: var(--highlight);
   --color-note-tint: var(--note-tint);
   --color-note-line: var(--note-line);
+  --color-line-check: var(--line-check);
+  --color-check-via: var(--check-via);
+  --color-check-via-line: var(--check-via-line);
+  --color-toast-dismiss: var(--toast-dismiss);
+  --color-selection: var(--selection);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+  --radius-check: 5px;
 
   --shadow-hairline: 0 1px 3px rgba(31, 30, 29, 0.12);
   --shadow-pop: 0 8px 24px rgba(31, 30, 29, 0.12);
   --shadow-dialog: 0 12px 32px rgba(31, 30, 29, 0.14);
   --shadow-palette: 0 24px 60px rgba(31, 30, 29, 0.2);
+  --shadow-logo: 0 0 10px rgba(91, 91, 214, 0.55);
 
   --text-doc-title: 26px;
   --text-doc-title--line-height: 1.25;
@@ -133,6 +145,7 @@
   --subtle: #75726b;
   --faint: #a8a59b;
   --accent: #5b5bd6;
+  --accent-glow: #8f8fea;
   --accent-ink: #4a4acf;
   --accent-tint: #e8e8fb;
   --info: #2563eb;
@@ -153,11 +166,18 @@
   --highlight: #fdf0c4;
   --note-tint: #fcf3dc;
   --note-line: #e9c46a;
+  --line-check: #c9c6bb;
+  --check-via: #eeeefb;
+  --check-via-line: #b9b9ee;
+  --toast-dismiss: #e8928a;
+  /* Заливка выделенной фразы, токен selection. */
+  --selection: #d9e2fb;
 
   --space-0-5: 2px;
   --space-1: 4px;
   --space-1-5: 6px;
   --space-2: 8px;
+  --space-2-5: 10px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
@@ -179,6 +199,13 @@
   --sidebar-sources: 280px;
   --sidebar-agents: 260px;
   --status: 20px;
+  --check-border: 1.5px;
+  --spin-border: 1.8px;
+  --control-lg: 34px;
+  --menu-pad: 5px;
+  --toast-pad-x: 14px;
+  --dialog-w: 360px;
+  --popover-w: 240px;
 
   --stroke-18: 1.75;
   --stroke-16: 1.95;
