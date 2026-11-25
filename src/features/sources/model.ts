@@ -1,6 +1,12 @@
 /** Откуда источник попал в библиотеку. */
 export type SourceKind = "file" | "link" | "chat" | "folder-document";
 
+/** База знаний есть только в колонке источников документа. */
+export type KnowledgeBase = {
+  id: string;
+  name: string;
+};
+
 /** Источник библиотеки: каждое сохранение создаёт новую версию. */
 export type Source = {
   id: string;

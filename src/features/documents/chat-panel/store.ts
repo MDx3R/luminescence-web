@@ -13,12 +13,17 @@ import type {
   DocumentView,
   PanelZone,
 } from "@/features/documents/chat-panel/model";
+import type { SourceColumnZone } from "@/features/sources/zones";
 
 export type CreatedChat = { id: string; name: string };
 
 type ChatPanelState = {
   folderId: string;
   leftOpen: boolean;
+  /** Папка или колонка источников на том же документе. */
+  column: "folder" | "sources";
+  sourceZone: SourceColumnZone;
+  selectedSourceId: string | null;
   rightOpen: boolean;
   zone: PanelZone;
   chatsExpanded: boolean;
@@ -34,6 +39,9 @@ type ChatPanelState = {
   revertedEdits: Record<string, boolean>;
   openSubfolders: string[];
   toggleLeft: () => void;
+  toggleSources: () => void;
+  setSourceZone: (zone: SourceColumnZone) => void;
+  selectSource: (id: string) => void;
   toggleRight: () => void;
   setZone: (zone: PanelZone) => void;
   toggleChatsExpanded: () => void;
@@ -55,6 +63,9 @@ type ChatPanelState = {
 export const useChatPanelStore = create<ChatPanelState>()((set, get) => ({
   folderId: "ml-coursework",
   leftOpen: true,
+  column: "folder",
+  sourceZone: "sources",
+  selectedSourceId: "rag-systematic-review",
   rightOpen: true,
   zone: "chats",
   chatsExpanded: false,
@@ -68,7 +79,22 @@ export const useChatPanelStore = create<ChatPanelState>()((set, get) => ({
   citationKey: INITIAL_CITATION_KEY,
   revertedEdits: {},
   openSubfolders: ["chapters"],
-  toggleLeft: () => set((state) => ({ leftOpen: !state.leftOpen })),
+  toggleLeft: () =>
+    set((state) => {
+      if (state.leftOpen && state.column === "sources") {
+        return { column: "folder" };
+      }
+      return { leftOpen: !state.leftOpen, column: "folder" };
+    }),
+  toggleSources: () =>
+    set((state) => {
+      if (state.leftOpen && state.column === "sources") {
+        return { leftOpen: false };
+      }
+      return { leftOpen: true, column: "sources" };
+    }),
+  setSourceZone: (sourceZone) => set({ sourceZone }),
+  selectSource: (selectedSourceId) => set({ selectedSourceId }),
   toggleRight: () => set((state) => ({ rightOpen: !state.rightOpen })),
   setZone: (zone) => set({ zone }),
   toggleChatsExpanded: () =>

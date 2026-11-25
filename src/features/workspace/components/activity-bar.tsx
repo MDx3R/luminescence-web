@@ -89,7 +89,9 @@ function SectionButton({ item }: { item: SectionItem }) {
   const pathname = usePathname();
   const onDocument = parseScreen(pathname)?.screen === "document";
   const leftOpen = useChatPanelStore((state) => state.leftOpen);
+  const column = useChatPanelStore((state) => state.column);
   const toggleLeft = useChatPanelStore((state) => state.toggleLeft);
+  const toggleSources = useChatPanelStore((state) => state.toggleSources);
   const activeSection = useActiveSidebarSection();
   const openSection = useWorkspaceStore((state) => state.openSection);
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
@@ -98,11 +100,18 @@ function SectionButton({ item }: { item: SectionItem }) {
   );
   const onAgents = isAgentsPath(pathname);
   const folderOnDocument = item.section === "folders" && onDocument;
+  const sourcesOnDocument =
+    onDocument &&
+    item.section === "sources" &&
+    leftOpen &&
+    column === "sources";
   const active = folderOnDocument
-    ? leftOpen
-    : item.section === "agents"
-      ? onAgents
-      : activeSection === item.section;
+    ? leftOpen && column === "folder"
+    : sourcesOnDocument
+      ? true
+      : item.section === "agents"
+        ? onAgents
+        : activeSection === item.section;
   // Открытая панель на артборде — folder-open.svg, закрытая — folder.svg.
   const sectionIcon: IconName =
     item.icon === "folder" && active ? "folder-open" : item.icon;
@@ -110,6 +119,10 @@ function SectionButton({ item }: { item: SectionItem }) {
   // «Мои агенты» — отдельный экран. Остальные разделы только открывают сайдбар.
   // Повторный клик по уже открытому разделу его прячет.
   const handleClick = () => {
+    if (item.section === "sources" && onDocument) {
+      toggleSources();
+      return;
+    }
     if (folderOnDocument) {
       toggleLeft();
       return;

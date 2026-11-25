@@ -1,4 +1,8 @@
-import type { KnowledgeScope, Source } from "@/features/sources/model";
+import type {
+  KnowledgeBase,
+  KnowledgeScope,
+  Source,
+} from "@/features/sources/model";
 
 export const SOURCES: Source[] = [
   {
@@ -180,6 +184,12 @@ export const SOURCES: Source[] = [
     tags: ["статья/требования"],
     folderIds: ["journal-article"],
   },
+];
+
+/** Базы кадра «Источники»: их нет в плоском списке библиотеки. */
+export const KNOWLEDGE_BASES: KnowledgeBase[] = [
+  { id: "rag", name: "Курсовая по RAG" },
+  { id: "gost", name: "Оформление по ГОСТ" },
 ];
 
 export const KNOWLEDGE_SCOPES: KnowledgeScope[] = [
