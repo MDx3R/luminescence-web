@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Spinner } from "@/components/ui/spinner";
@@ -23,7 +22,7 @@ export function ComposerBanner({
         <div
           role="status"
           aria-label="Сейчас работают"
-          className="border-b border-border px-3.5 py-3"
+          className="border-border border-b px-3.5 py-3"
         >
           <div className="flex items-center gap-2">
             <EntityAvatar
@@ -36,7 +35,7 @@ export function ComposerBanner({
               <span className="text-ui font-medium whitespace-nowrap">
                 {worker.name}
               </span>
-              <span className="truncate text-ui-meta text-subtle-foreground">
+              <span className="text-subtle-foreground truncate text-ui-meta">
                 {worker.task}
               </span>
             </span>
@@ -45,20 +44,22 @@ export function ComposerBanner({
         </div>
       )}
       {edits && (
-        <div className="flex items-center gap-2 border-b border-border px-3.5 py-3">
+        <div className="border-border flex items-center gap-2 border-b px-3.5 py-3">
           <button
             type="button"
             aria-expanded={false}
             aria-label={`Правки, ${edits.label}`}
             className="flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left text-ui text-ink"
           >
-            <ChevronRight
+            <Icon
+              name="chevron-right"
+              size="sm"
+              className="text-subtle-foreground"
               aria-hidden
-              className="size-3 shrink-0 stroke-[2.6] text-subtle-foreground"
             />
             <span
               aria-hidden
-              className="size-1.5 shrink-0 rounded-full bg-warning"
+              className="bg-warning size-1.5 shrink-0 rounded-full"
             />
             <span>{edits.label}</span>
           </button>

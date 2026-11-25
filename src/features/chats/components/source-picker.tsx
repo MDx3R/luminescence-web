@@ -1,12 +1,11 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import type { RefObject } from "react";
 
+import { Icon } from "@/components/icon";
 import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
-import { SourceBookIcon } from "@/features/chats/components/step-style";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import {
   SourcePickerPopup,
@@ -55,12 +54,14 @@ export function SourcePicker({
             summary.empty ? "text-caution" : "text-muted-foreground"
           )}
         >
-          <SourceBookIcon
-            strokeWidth={1.95}
-            className="size-4 text-muted-foreground"
-          />
+          <Icon name="sources" size="md" className="text-muted-foreground" />
           <span className="truncate">{label}</span>
-          <ChevronDown aria-hidden className="size-3 text-subtle-foreground" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="text-subtle-foreground"
+            aria-hidden
+          />
         </ComposerChip>
       )}
       <SourcePickerPopup

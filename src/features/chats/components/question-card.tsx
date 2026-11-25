@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+
+import { Icon } from "@/components/icon";
 
 import {
   currentQuestion,
@@ -67,9 +68,9 @@ export function QuestionCard() {
         <span className="inline-flex items-center gap-1.5">
           <span
             aria-hidden
-            className="size-1.5 shrink-0 rounded-full bg-warning"
+            className="bg-warning size-1.5 shrink-0 rounded-full"
           />
-          <span className="text-ui-meta text-subtle-foreground">
+          <span className="text-subtle-foreground text-ui-meta">
             Вопрос агента
           </span>
         </span>
@@ -81,9 +82,9 @@ export function QuestionCard() {
               disabled={asks.questionAt === 0}
               onClick={() => setAsks(showQuestion(asks, asks.questionAt - 1))}
             >
-              <ChevronLeft />
+              <Icon name="chevron-left" size="sm" />
             </PagerButton>
-            <span className="text-ui-meta text-subtle-foreground tabular-nums">
+            <span className="text-subtle-foreground text-ui-meta tabular-nums">
               {asks.questionAt + 1} из {asks.questions.length}
             </span>
             <PagerButton
@@ -91,13 +92,13 @@ export function QuestionCard() {
               disabled={!canNext}
               onClick={() => setAsks(showQuestion(asks, asks.questionAt + 1))}
             >
-              <ChevronRight />
+              <Icon name="chevron-right" size="sm" />
             </PagerButton>
           </>
         )}
       </div>
       <div className="mt-3">
-        <p className="pb-2 text-base font-medium">{question.prompt}</p>
+        <p className="text-base pb-2 font-medium">{question.prompt}</p>
         <div
           role="listbox"
           aria-label={question.prompt}
@@ -115,22 +116,22 @@ export function QuestionCard() {
                 role="option"
                 aria-selected={on}
                 onClick={() => setAsks(pickQuestionOption(asks, index))}
-                className="flex w-full cursor-pointer items-start gap-2 rounded-lg bg-transparent p-2 text-left text-base text-ink hover:bg-chrome"
+                className="text-base hover:bg-chrome flex w-full cursor-pointer items-start gap-2 rounded-lg bg-transparent p-2 text-left text-ink"
               >
                 {question.multi ? (
                   <span
                     aria-hidden
                     className={cn(
-                      "mt-1 inline-flex size-icon-md shrink-0 items-center justify-center rounded-sm border border-input bg-surface",
+                      "size-icon-md border-input mt-1 inline-flex shrink-0 items-center justify-center rounded-sm border bg-surface",
                       on && "border-accent bg-accent text-on-ink"
                     )}
                   >
-                    {on && <Check className="size-icon-sm" />}
+                    {on && <Icon name="check" size="sm" />}
                   </span>
                 ) : (
                   <span
                     className={cn(
-                      "inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-hover text-ui-meta text-muted-foreground",
+                      "text-muted-foreground inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-hover text-ui-meta",
                       on && "bg-accent text-on-ink"
                     )}
                   >
@@ -140,12 +141,12 @@ export function QuestionCard() {
                 <span className="min-w-0 flex-1">
                   <span>{option.label}</span>
                   {option.recommended && (
-                    <span className="ml-1.5 inline-flex items-center rounded-full bg-accent-tint px-2 align-[1px] text-ui-meta text-link">
+                    <span className="text-link ml-1.5 inline-flex items-center rounded-full bg-accent-tint px-2 align-[1px] text-ui-meta">
                       рекомендую
                     </span>
                   )}
                   {option.subtitle && (
-                    <span className="block text-ui-meta font-normal text-subtle-foreground">
+                    <span className="text-subtle-foreground block text-ui-meta font-normal">
                       {option.subtitle}
                     </span>
                   )}
@@ -164,9 +165,9 @@ export function QuestionCard() {
         >
           <span
             aria-hidden
-            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-edge"
+            className="text-edge mt-0.5 inline-flex size-5 shrink-0 items-center justify-center"
           >
-            <Pencil className="size-icon-md" />
+            <Icon name="pencil" size="md" />
           </span>
           <textarea
             rows={1}
@@ -183,7 +184,7 @@ export function QuestionCard() {
             }}
             placeholder="Свой вариант…"
             aria-label="Свой вариант"
-            className="min-h-6 min-w-0 flex-1 resize-none border-0 bg-transparent text-base text-ink outline-none placeholder:text-edge"
+            className="text-base placeholder:text-edge min-h-6 min-w-0 flex-1 resize-none border-0 bg-transparent text-ink outline-none"
           />
         </label>
         <div className={cn("flex gap-1.5", filled && "ml-auto")}>
@@ -218,7 +219,7 @@ function PagerButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-icon-md cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-edge disabled:hover:bg-transparent [&_svg]:size-icon-sm"
+      className="size-icon-md text-muted-foreground disabled:text-edge [&_svg]:size-icon-sm inline-flex cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 hover:bg-hover hover:text-ink disabled:cursor-default disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -236,7 +237,7 @@ function QuietButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-row-h cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-ui-row text-muted-foreground hover:bg-hover"
+      className="h-row-h text-muted-foreground inline-flex cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-ui-row hover:bg-hover"
     >
       {children}
     </button>
@@ -254,7 +255,7 @@ function FillButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-row-h cursor-pointer items-center rounded-lg border border-transparent bg-ink px-3 text-ui-row font-medium text-on-ink"
+      className="h-row-h inline-flex cursor-pointer items-center rounded-lg border border-transparent bg-ink px-3 text-ui-row font-medium text-on-ink"
     >
       {children}
     </button>

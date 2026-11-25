@@ -1,7 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import type { UserMessage } from "@/features/chats/model";
 import { cn } from "@/lib/utils";
@@ -26,12 +25,12 @@ export function UserMessageBubble({
       <div
         role="group"
         aria-label="Ваши ответы"
-        className="flex w-full max-w-[80%] flex-col self-end rounded-xl bg-separator p-2"
+        className="rounded-xl bg-separator flex w-full max-w-[80%] flex-col self-end p-2"
       >
         {message.asks.map((ask, index) => (
           <div
             key={ask.prompt}
-            className="group relative flex flex-col gap-0.5 rounded-lg py-1.5 pr-8 pl-2 hover:bg-active"
+            className="group hover:bg-active relative flex flex-col gap-0.5 rounded-lg py-1.5 pr-8 pl-2"
           >
             <span className="text-label text-subtle-foreground">
               {ask.prompt}
@@ -52,7 +51,7 @@ export function UserMessageBubble({
                 onClick={() => onEditAsk(index)}
                 className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               >
-                <Pencil className="stroke-[2.25]" />
+                <Icon name="pencil" size="md" />
               </IconButton>
             )}
           </div>
@@ -64,15 +63,15 @@ export function UserMessageBubble({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5 self-end bg-separator",
+        "bg-separator flex flex-col gap-1.5 self-end",
         compact
-          ? "max-w-[92%] rounded-xl px-3 py-[9px] text-body leading-normal"
-          : "max-w-[80%] rounded-xl px-4 py-3 text-base"
+          ? "rounded-xl text-body max-w-[92%] px-3 py-[9px] leading-normal"
+          : "rounded-xl text-base max-w-[80%] px-4 py-3"
       )}
     >
       {message.quote && (
-        <blockquote className="flex flex-col gap-0.5 border-l-2 border-accent-border py-0.5 pl-[9px]">
-          <span className="font-mono text-caption text-muted-foreground">
+        <blockquote className="border-accent-border flex flex-col gap-0.5 border-l-2 py-0.5 pl-[9px]">
+          <span className="text-caption text-muted-foreground font-mono">
             {message.quote.path}
           </span>
           <span className="text-label text-body-foreground">

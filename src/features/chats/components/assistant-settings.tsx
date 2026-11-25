@@ -1,16 +1,15 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useRef } from "react";
 
+import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { SourcePicker } from "@/features/chats/components/source-picker";
-import { SourceBookIcon } from "@/features/chats/components/step-style";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import {
   getModelOption,
@@ -70,27 +69,29 @@ export function AssistantSettings() {
           />
           <div className="flex min-w-0 flex-1 flex-col">
             <Menu>
-              <MenuTrigger className="inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-ui-row font-semibold text-ink hover:bg-separator">
+              <MenuTrigger className="hover:bg-separator inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-ui-row font-semibold text-ink">
                 <span className="truncate">{orchestratorName(preset)}</span>
-                <ChevronDown
+                <Icon
+                  name="chevron-down"
+                  size="sm"
+                  className="text-subtle-foreground"
                   aria-hidden
-                  className="size-icon-sm shrink-0 text-subtle-foreground"
                 />
               </MenuTrigger>
               <MenuContent aria-label="Агенты" className="p-1">
                 <PresetOptions />
               </MenuContent>
             </Menu>
-            <span className="truncate px-1.5 text-ui-meta text-subtle-foreground">
+            <span className="text-subtle-foreground truncate px-1.5 text-ui-meta">
               {preset.role}
             </span>
           </div>
         </div>
         {changes.length > 0 && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-warning-soft p-2 text-ui-meta text-warning-foreground">
+          <div className="bg-warning-soft text-warning-foreground mt-3 flex items-center gap-2 rounded-lg p-2 text-ui-meta">
             <span
               aria-hidden
-              className="size-1.5 shrink-0 rounded-full bg-warning"
+              className="bg-warning size-1.5 shrink-0 rounded-full"
             />
             <span className="min-w-0 flex-1">
               Изменено: {changes.join(", ")}
@@ -98,7 +99,7 @@ export function AssistantSettings() {
             <button
               type="button"
               onClick={() => applyPreset(preset)}
-              className="shrink-0 cursor-pointer rounded-md border-0 bg-surface px-2 py-1 text-ui-meta text-warning-foreground"
+              className="text-warning-foreground shrink-0 cursor-pointer rounded-md border-0 bg-surface px-2 py-1 text-ui-meta"
             >
               Вернуть
             </button>
@@ -108,7 +109,7 @@ export function AssistantSettings() {
       <div
         role="tablist"
         aria-label="Разделы настроек"
-        className="flex gap-4 border-b border-border px-4"
+        className="border-border flex gap-4 border-b px-4"
       >
         <SettingsTab
           selected={tab === "model"}
@@ -143,7 +144,7 @@ function SettingsTab({
       aria-selected={selected}
       onClick={onSelect}
       className={cn(
-        "relative h-row-h cursor-pointer border-0 bg-transparent p-0 text-ui-row text-subtle-foreground hover:text-ink",
+        "h-row-h text-subtle-foreground relative cursor-pointer border-0 bg-transparent p-0 text-ui-row hover:text-ink",
         selected && "font-medium text-ink"
       )}
     >
@@ -171,14 +172,14 @@ function ModelTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
+      <div className="rounded-xl border-border flex items-start gap-3 border bg-surface p-3">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {auto ? (
-            <span className="text-ui-row font-medium text-link">Auto</span>
+            <span className="text-link text-ui-row font-medium">Auto</span>
           ) : (
             <span className="text-ui-row font-medium">{option.name}</span>
           )}
-          <span className="text-ui-meta text-subtle-foreground">
+          <span className="text-subtle-foreground text-ui-meta">
             {auto ? "Модель подбирается под каждый запрос" : option.description}
           </span>
         </span>
@@ -202,7 +203,7 @@ function ModelTab() {
                 if (isModelChoice(item.id)) updateAssistant({ model: item.id });
               }}
               className={cn(
-                "cursor-pointer rounded-lg border-0 bg-transparent px-2 py-2 text-left text-ui-row hover:bg-chrome",
+                "hover:bg-chrome cursor-pointer rounded-lg border-0 bg-transparent px-2 py-2 text-left text-ui-row",
                 item.id === assistant.model && "bg-separator"
               )}
             >
@@ -212,13 +213,13 @@ function ModelTab() {
         </div>
       )}
       <fieldset className="flex flex-col gap-1.5 border-0 p-0">
-        <legend className="text-ui-meta text-muted-foreground">
+        <legend className="text-muted-foreground text-ui-meta">
           Глубина рассуждений
         </legend>
         <div
           role="radiogroup"
           aria-label="Глубина рассуждений"
-          className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+          className="bg-separator flex gap-0.5 rounded-lg p-0.5"
         >
           {(Object.entries(REASONING_LABEL) as [ReasoningDepth, string][]).map(
             ([value, label]) => (
@@ -234,7 +235,7 @@ function ModelTab() {
                   }
                 }}
                 className={cn(
-                  "h-seg-h flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted-foreground capitalize hover:text-ink disabled:cursor-default",
+                  "h-seg-h text-muted-foreground flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta capitalize hover:text-ink disabled:cursor-default",
                   assistant.reasoning === value &&
                     "bg-surface font-medium text-ink shadow-hairline"
                 )}
@@ -246,13 +247,13 @@ function ModelTab() {
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-1.5 border-0 p-0">
-        <legend className="text-ui-meta text-muted-foreground">
+        <legend className="text-muted-foreground text-ui-meta">
           Длинная история
         </legend>
         <div
           role="radiogroup"
           aria-label="Длинная история"
-          className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+          className="bg-separator flex gap-0.5 rounded-lg p-0.5"
         >
           {(Object.entries(CONTEXT_SHORT) as [ContextStrategy, string][]).map(
             ([value, label]) => (
@@ -268,7 +269,7 @@ function ModelTab() {
                   }
                 }}
                 className={cn(
-                  "h-seg-h flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted-foreground hover:text-ink",
+                  "h-seg-h text-muted-foreground flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta hover:text-ink",
                   assistant.context === value &&
                     "bg-surface font-medium text-ink shadow-hairline"
                 )}
@@ -279,16 +280,18 @@ function ModelTab() {
           )}
         </div>
       </fieldset>
-      <div className="border-t border-separator pt-4">
+      <div className="border-separator border-t pt-4">
         <button
           type="button"
           aria-expanded={generationOpen}
           onClick={toggleGeneration}
-          className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-ui-row text-muted-foreground hover:text-ink"
+          className="text-muted-foreground inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-ui-row hover:text-ink"
         >
-          <ChevronRight
+          <Icon
+            name="chevron-right"
+            size="sm"
             aria-hidden
-            className={cn("size-icon-sm", generationOpen && "rotate-90")}
+            className={cn(generationOpen && "rotate-90")}
           />
           Параметры генерации
         </button>
@@ -312,7 +315,7 @@ function ModelTab() {
 function Param({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col gap-1">
-      <dt className="text-ui-meta text-muted-foreground">{label}</dt>
+      <dt className="text-muted-foreground text-ui-meta">{label}</dt>
       <dd className="text-base">{value}</dd>
     </div>
   );
@@ -332,28 +335,28 @@ function KnowledgeTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <span className="text-ui-meta text-muted-foreground">Где искать</span>
+        <span className="text-muted-foreground text-ui-meta">Где искать</span>
         <div
           ref={anchor}
-          className="flex items-center gap-2.5 rounded-xl border border-border bg-surface py-2.5 pr-2.5 pl-3"
+          className="rounded-xl border-border flex items-center gap-2.5 border bg-surface py-2.5 pr-2.5 pl-3"
         >
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-label-blue-soft text-label-blue">
-            <SourceBookIcon className="size-4" strokeWidth={1.95} />
+          <span className="bg-label-blue-soft text-label-blue inline-flex size-8 shrink-0 items-center justify-center rounded-lg">
+            <Icon name="sources" size="md" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-ui-row font-medium">
               {summary.library ? "Все источники" : summary.label}
             </span>
-            <span className="text-ui-meta text-subtle-foreground">{where}</span>
+            <span className="text-subtle-foreground text-ui-meta">{where}</span>
           </span>
           <SourcePicker anchor={anchor} side="bottom" trigger="edit" />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="flex items-baseline justify-between">
-          <span className="text-ui-meta text-muted-foreground">Файлы чата</span>
+          <span className="text-muted-foreground text-ui-meta">Файлы чата</span>
           {attached.length > 0 && (
-            <span className="text-ui-meta text-edge">{attached.length}</span>
+            <span className="text-edge text-ui-meta">{attached.length}</span>
           )}
         </span>
         {attached.length > 0 && (
