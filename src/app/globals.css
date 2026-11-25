@@ -17,11 +17,32 @@
   --text-body: 13px;
   --text-title: 13.5px;
   --text-heading: 14.5px;
+  /* Кегль токенов 2026-11-24. Старое --text-ui не трогаем: его читают другие экраны. */
+  --text-doc-title: 26px;
+  --text-doc-title--line-height: 1.25;
+  --text-doc-title--font-weight: 600;
+  --text-doc-title--letter-spacing: -0.01em;
+  --text-ui-title: 16px;
+  --text-ui-title--line-height: 1.4;
+  --text-ui-title--font-weight: 600;
+  --text-ui-row: 14px;
+  --text-ui-row--line-height: 1.4;
+  --text-ui-row--font-weight: 400;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 1.35;
+  --text-ui-meta--font-weight: 500;
+  /* Высоты токенов size. Имена совпадают с tokens.json, шкала отступов не подменяется. */
+  --spacing-row-h: 36px;
+  --spacing-seg-h: 26px;
+  --spacing-control-sm: 30px;
 
   --color-background: #faf9f5;
   --color-chrome: #f4f3ee;
   --color-surface: #ffffff;
   --color-foreground: #1f1e1d;
+  /* Токен ink. --color-foreground остальных экранов остаётся прежним. */
+  --color-ink: #43413e;
+  --color-on-ink: #faf9f5;
   /* Вторичный текст: роли, иконки, подписи полей. */
   --color-muted-foreground: #66645e;
   /* Третичный: счётчики, время, моно-подписи групп, неактивное. */
@@ -137,6 +158,8 @@
   --shadow-card-hover: 0 2px 8px rgb(31 30 29 / 0.06);
   /* Модальные окна поверх затемнения. */
   --shadow-modal: 0 20px 60px rgb(31 30 29 / 0.25);
+  /* Токен shadow-palette: окно тарифов. */
+  --shadow-palette: 0 24px 60px rgb(31 30 29 / 0.2);
 
   /* Слои поверх страницы: меню и подсказки открываются и из окон. */
   --z-index-dialog: 40;

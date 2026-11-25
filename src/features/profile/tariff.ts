@@ -1,45 +1,30 @@
 import { formatGrouped, formatWholeRubles } from "@/features/profile/format";
 
-export type PlanId = "free" | "plus" | "pro" | "teams";
+export type PlanId = "free" | "plus" | "pro" | "enterprise";
 
 export type Billing = "month" | "year";
 
 export type TariffStep = "plans" | "pay";
 
+/** Окно тарифов. Текущий план живёт в запросе аккаунта, не здесь. */
 export type TariffState = {
   open: boolean;
   step: TariffStep;
   billing: Billing;
-  plan: PlanId;
   /** Тариф на шаге оплаты. Пусто, пока человек смотрит список. */
   payFor: PlanId | null;
-};
-
-/** Потолки, которые карточка умеет сравнивать стрелкой. */
-type Quota = {
-  messages: number;
-  runs: number;
-  storageGb: number;
-};
-
-/** То, что не сводится к числу: на текущем плане это «уже есть», на чужом — прибавка или потеря. */
-type Extra = "library" | "parallel" | "folders" | "team" | "members";
-
-const EXTRA_LABEL: Record<Extra, string> = {
-  library: "Агенты из библиотеки",
-  parallel: "Параллельные агенты",
-  folders: "Общие папки и источники",
-  team: "Агенты для команды",
-  members: "Управление участниками",
 };
 
 export type Plan = {
   id: PlanId;
   name: string;
-  /** Цена за месяц без скидки. У Free — 0, у Teams цены нет. */
+  /** Цена за месяц без скидки. У Free — 0, у Enterprise цены нет. */
   monthly: number | null;
-  quota: Quota;
-  extras: readonly Extra[];
+  messages: number;
+  runs: number;
+  storageGb: number;
+  parallel: boolean;
+  org: boolean;
 };
 
 export const PLANS: readonly Plan[] = [
@@ -47,45 +32,66 @@ export const PLANS: readonly Plan[] = [
     id: "free",
     name: "Free",
     monthly: 0,
-    quota: { messages: 500, runs: 10, storageGb: 1 },
-    extras: ["library"],
+    messages: 500,
+    runs: 10,
+    storageGb: 1,
+    parallel: false,
+    org: false,
   },
   {
     id: "plus",
     name: "Plus",
     monthly: 990,
-    quota: { messages: 2500, runs: 100, storageGb: 10 },
-    extras: ["library"],
+    messages: 2000,
+    runs: 50,
+    storageGb: 5,
+    parallel: false,
+    org: false,
   },
   {
     id: "pro",
     name: "Pro",
     monthly: 1990,
-    quota: { messages: 5000, runs: 200, storageGb: 20 },
-    extras: ["parallel"],
+    messages: 5000,
+    runs: 200,
+    storageGb: 20,
+    parallel: true,
+    org: false,
   },
   {
-    id: "teams",
-    name: "Teams",
+    id: "enterprise",
+    name: "Enterprise",
     monthly: null,
-    quota: { messages: 5000, runs: 200, storageGb: 20 },
-    extras: ["parallel", "folders", "team", "members"],
+    messages: 5000,
+    runs: 200,
+    storageGb: 50,
+    parallel: false,
+    org: true,
   },
 ];
-
-const RANK: Record<PlanId, number> = {
-  free: 0,
-  plus: 1,
-  pro: 2,
-  teams: 3,
-};
 
 export const INITIAL_TARIFF: TariffState = {
   open: false,
   step: "plans",
   billing: "month",
-  plan: "free",
   payFor: null,
+};
+
+export type PlanAction = "current" | "primary" | "line" | "lead" | "none";
+
+export type PlanCard = {
+  id: PlanId;
+  name: string;
+  price: string;
+  /** Зачёркнутая цена месяца. Пусто, пока год не выбран или скидки нет. */
+  listPrice: string;
+  period: string;
+  yours: boolean;
+  lines: readonly string[];
+  /** Pro обведён всегда: и на своём плане, и когда на него можно перейти. */
+  highlighted: boolean;
+  action: PlanAction;
+  cta: string;
 };
 
 export function planById(id: PlanId): Plan {
@@ -94,12 +100,11 @@ export function planById(id: PlanId): Plan {
   return plan;
 }
 
-/** Годовая цена за месяц: ровно −20% от месячной, без округления до десятка. */
+/** Год дешевле ровно на 20%. Цена на карточке — уже за месяц. */
 export function yearlyMonthlyPrice(monthly: number): number {
-  return (monthly * 4) / 5;
+  return Math.round(monthly * 0.8);
 }
 
-/** Цена на карточке: за месяц, со скидкой если выбран год. Пусто, если цены нет. */
 export function planPrice(plan: Plan, billing: Billing): string {
   if (plan.monthly === null) return "";
   if (plan.monthly === 0) return "0 ₽";
@@ -108,239 +113,103 @@ export function planPrice(plan: Plan, billing: Billing): string {
   return formatWholeRubles(amount);
 }
 
-/** Месячная цена до скидки. На годовой карточке её зачёркивают рядом со скидкой. */
-function listPrice(plan: Plan, billing: Billing): string {
-  if (billing !== "year" || plan.monthly === null || plan.monthly === 0) {
-    return "";
-  }
-  return formatWholeRubles(plan.monthly);
-}
-
-export type PlanCardAction =
-  "current" | "primary" | "link" | "discuss" | "none";
-
-/** Что уже входит, либо одна перемена относительно текущего плана. */
-export type PlanLine =
-  | { key: string; kind: "have"; text: string }
-  | {
-      key: string;
-      kind: "shift";
-      label: string;
-      from: string;
-      to: string;
-      up: boolean;
-    }
-  | { key: string; kind: "gain" | "loss" | "note"; text: string };
-
-export type PlanCard = {
-  id: PlanId;
-  name: string;
-  price: string;
-  /** Зачёркнутая цена до скидки. Пусто, пока скидки на карточке нет. */
-  listPrice: string;
-  period: string;
-  /** «Уже есть» у текущего плана, «Что изменится» у остальных. */
-  linesLabel: string;
-  lines: readonly PlanLine[];
-  /** Pro подсвечен, когда на него можно перейти: рамка и чёрная кнопка вместе. */
-  highlighted: boolean;
-  action: PlanCardAction;
-  cta: string;
-};
-
-function count(value: number): string {
-  return formatGrouped(value);
-}
-
 function gigabytes(value: number): string {
-  return `${count(value)} ГБ`;
+  return String(value).replace(".", ",");
 }
 
-/** Четыре короткие строки того, что у человека уже есть. Не сравнение. */
-function ownedLines(plan: Plan): PlanLine[] {
-  const lines: PlanLine[] = [
-    {
-      key: "messages",
-      kind: "have",
-      text: `${count(plan.quota.messages)} сообщений в месяц`,
-    },
-    {
-      key: "runs",
-      kind: "have",
-      text: `${count(plan.quota.runs)} запусков графов`,
-    },
-    {
-      key: "storage",
-      kind: "have",
-      text: `${gigabytes(plan.quota.storageGb)} источников`,
-    },
+function ownLines(plan: Plan): string[] {
+  if (plan.org) {
+    return [
+      "Общие папки организации",
+      "Агенты для команды",
+      "Управление участниками",
+    ];
+  }
+  const lines = [
+    `${formatGrouped(plan.messages)} сообщений в месяц`,
+    `${plan.runs} запусков графов`,
+    `${gigabytes(plan.storageGb)} ГБ источников`,
   ];
-  if (plan.id === "teams") {
-    lines.push({
-      key: "team",
-      kind: "have",
-      text: "Папки, агенты и участники",
-    });
-    return lines;
-  }
-  const lead =
-    plan.extras.find((extra) => extra !== "library") ?? plan.extras[0];
-  if (lead) {
-    lines.push({ key: lead, kind: "have", text: EXTRA_LABEL[lead] });
-  }
+  if (plan.parallel) lines.push("Параллельные агенты");
   return lines;
 }
 
-function quotaShifts(current: Plan, target: Plan): PlanLine[] {
-  const rows: {
-    key: string;
-    label: string;
-    from: number;
-    to: number;
-    unit?: string;
-  }[] = [
-    {
-      key: "messages",
-      label: "Сообщения",
-      from: current.quota.messages,
-      to: target.quota.messages,
-    },
-    {
-      key: "runs",
-      label: "Запуски",
-      from: current.quota.runs,
-      to: target.quota.runs,
-    },
-    {
-      key: "storage",
-      label: "Источники",
-      from: current.quota.storageGb,
-      to: target.quota.storageGb,
-      unit: "ГБ",
-    },
-  ];
-  return rows.flatMap((row) => {
-    if (row.from === row.to) return [];
-    const paint = (value: number) =>
-      row.unit ? `${count(value)} ${row.unit}` : count(value);
-    return [
-      {
-        key: row.key,
-        kind: "shift" as const,
-        label: row.label,
-        from: paint(row.from),
-        to: paint(row.to),
-        up: row.to > row.from,
-      },
-    ];
-  });
-}
-
-/** Библиотечные агенты есть у младших планов и не отличаются от карточки к карточке. */
-function featureLines(current: Plan, target: Plan): PlanLine[] {
-  const lines: PlanLine[] = [];
-  for (const extra of target.extras) {
-    if (extra === "library" || current.extras.includes(extra)) continue;
-    lines.push({ key: extra, kind: "gain", text: EXTRA_LABEL[extra] });
+/** Чужой платный план сравнивается с текущим. Организация остаётся своим списком. */
+function versusLines(plan: Plan, current: Plan): string[] {
+  if (plan.id === current.id || plan.org || current.org) return ownLines(plan);
+  const lines: string[] = [];
+  if (plan.messages !== current.messages) {
+    lines.push(
+      `${formatGrouped(plan.messages)} сообщений вместо ${formatGrouped(current.messages)}`
+    );
   }
-  for (const extra of current.extras) {
-    if (extra === "library" || target.extras.includes(extra)) continue;
-    lines.push({ key: extra, kind: "loss", text: EXTRA_LABEL[extra] });
+  if (plan.runs !== current.runs) {
+    lines.push(`${plan.runs} запусков вместо ${current.runs}`);
   }
-  return lines;
-}
-
-/** Больше четырёх перемен на карточку не кладём: лишнее сжимается в одну строку. */
-function fitLines(lines: PlanLine[], room: number): PlanLine[] {
-  if (room <= 0 || lines.length === 0) return [];
-  if (lines.length <= room) return lines;
-  if (room > 1) return lines.slice(0, room);
-  const keys = new Set(lines.map((line) => line.key));
-  const team = ["folders", "team", "members"].some((key) => keys.has(key));
-  const parallel = keys.has("parallel");
-  const text =
-    team && parallel
-      ? "Команда и параллельные агенты"
-      : team
-        ? "Папки, агенты и участники"
-        : "Параллельные агенты";
-  const kind = lines.every((line) => line.kind === "gain") ? "gain" : "loss";
-  return [{ key: "bundle", kind, text }];
-}
-
-/**
- * Teams не продаётся строкой цены: на карточке командное, а лимиты названы как у Pro.
- * Остальные планы показывают три потолка и, если влезает, одну возможность.
- */
-function changedLines(current: Plan, target: Plan): PlanLine[] {
-  if (target.id === "teams") {
-    return [
-      { key: "folders", kind: "gain", text: EXTRA_LABEL.folders },
-      { key: "team", kind: "gain", text: EXTRA_LABEL.team },
-      { key: "members", kind: "gain", text: EXTRA_LABEL.members },
-      { key: "limits", kind: "note", text: "Лимиты как у Pro" },
-    ];
+  if (plan.storageGb !== current.storageGb) {
+    lines.push(
+      `${gigabytes(plan.storageGb)} ГБ вместо ${gigabytes(current.storageGb)}`
+    );
   }
-  const shifts = quotaShifts(current, target);
-  return [
-    ...shifts,
-    ...fitLines(featureLines(current, target), 4 - shifts.length),
-  ];
+  if (plan.parallel !== current.parallel) {
+    lines.push(
+      plan.parallel ? "Параллельные агенты" : "Без параллельных агентов"
+    );
+  }
+  return lines.length > 0 ? lines : ownLines(plan);
 }
 
-/** Карточки окна тарифов для текущего плана и выбранной оплаты. */
+function cardAction(plan: Plan, current: boolean): PlanAction {
+  if (current) return "current";
+  if (plan.id === "pro") return "primary";
+  if (plan.id === "plus") return "line";
+  if (plan.org) return "lead";
+  return "none";
+}
+
+/** Карточки окна. Оплата сюда не входит: её открывает отдельный шаг. */
 export function planCards(current: PlanId, billing: Billing): PlanCard[] {
   const currentPlan = planById(current);
   return PLANS.map((plan) => {
-    const priced = plan.monthly !== null && plan.monthly > 0;
-    const isCurrent = plan.id === current;
-    const upgrades = RANK[plan.id] > RANK[current];
-    const primary = priced && upgrades && plan.id === "pro";
-    const link = priced && !isCurrent && !primary;
-    const action: PlanCardAction = isCurrent
-      ? "current"
-      : plan.id === "teams"
-        ? "discuss"
-        : primary
-          ? "primary"
-          : link
-            ? "link"
-            : "none";
+    const yours = plan.id === current;
+    const struck =
+      billing === "year" && plan.monthly !== null && plan.monthly > 0;
+    const action = cardAction(plan, yours);
     return {
       id: plan.id,
       name: plan.name,
       price: planPrice(plan, billing),
-      listPrice: listPrice(plan, billing),
-      period:
-        plan.monthly === null
-          ? ""
-          : plan.monthly === 0
-            ? "навсегда"
-            : "в месяц",
-      linesLabel: isCurrent ? "Уже есть" : "Что изменится",
-      lines: isCurrent ? ownedLines(plan) : changedLines(currentPlan, plan),
-      highlighted: primary,
+      listPrice: struck ? formatWholeRubles(plan.monthly ?? 0) : "",
+      period: plan.org
+        ? "Для организаций"
+        : plan.monthly === 0
+          ? "навсегда"
+          : "в месяц",
+      yours,
+      lines: yours ? ownLines(plan) : versusLines(plan, currentPlan),
+      highlighted: plan.id === "pro",
       action,
       cta:
-        action === "discuss"
-          ? "Обсудить"
-          : action === "primary" || action === "link"
-            ? `Перейти на ${plan.name}`
-            : "",
+        action === "primary"
+          ? "Перейти на Pro"
+          : action === "line"
+            ? "Перейти на Plus"
+            : action === "lead"
+              ? "Оставить заявку"
+              : "",
     };
   });
 }
 
 export type PaymentQuote = {
   line: string;
-  /** Цена без скидки: месяц или двенадцать месяцев. */
   price: string;
   /** Ровно 20% от двенадцати месяцев. У помесячной оплаты пусто. */
   save: string | null;
   total: string;
 };
 
-/** Сумма на шаге «Перейти к оплате». Сеть не вызывается. */
+/** Сумма шага «Перейти к оплате». Запроса наружу нет. */
 export function paymentQuote(plan: Plan, billing: Billing): PaymentQuote {
   if (plan.monthly === null) {
     throw new Error(`У тарифа ${plan.name} нет цены`);
@@ -348,8 +217,7 @@ export function paymentQuote(plan: Plan, billing: Billing): PaymentQuote {
   const monthly = plan.monthly;
   const year = billing === "year";
   const list = year ? monthly * 12 : monthly;
-  const discount = year ? list / 5 : 0;
-  const due = list - discount;
+  const due = year ? yearlyMonthlyPrice(monthly) * 12 : monthly;
   const period = year ? "год" : "месяц";
   return {
     line: `${plan.name} · ${period}`,
@@ -367,7 +235,6 @@ export function closeTariffPopup(state: TariffState): TariffState {
   return { ...state, open: false, step: "plans", payFor: null };
 }
 
-/** Помесячно или год со скидкой. Выбор только локальный. */
 export function switchBilling(
   state: TariffState,
   billing: Billing
@@ -376,36 +243,30 @@ export function switchBilling(
 }
 
 /**
- * «Перейти на Pro» открывает локальный шаг оплаты, без платёжной страницы.
- * «Обсудить» у Teams цены не имеет и оплату не открывает, но выбирает этот план.
+ * Plus и Pro открывают шаг оформления. Enterprise заявку не превращает
+ * в оплату и план не меняет: тост показывает экран.
  */
 export function chooseTariff(state: TariffState, plan: PlanId): TariffState {
-  if (planById(plan).monthly === null) {
-    return { ...state, plan, step: "plans", payFor: null };
-  }
+  if (planById(plan).monthly === null) return state;
   return { ...state, open: true, step: "pay", payFor: plan };
 }
 
 export function backToPlans(state: TariffState): TariffState {
-  return { ...state, step: "plans" };
+  return { ...state, step: "plans", payFor: null };
 }
 
-/** «Перейти к оплате» просто отмечает тариф выбранным. */
-export function confirmTariff(state: TariffState): TariffState {
-  if (!state.payFor) return state;
+/** «Перейти к оплате» закрывает окно и называет план, который записать в аккаунт. */
+export function confirmTariff(state: TariffState): {
+  state: TariffState;
+  plan: PlanId | null;
+} {
+  if (!state.payFor) return { state, plan: null };
   return {
-    ...state,
     plan: state.payFor,
-    payFor: null,
-    open: false,
-    step: "plans",
+    state: { ...state, payFor: null, open: false, step: "plans" },
   };
 }
 
-export function cancelTariff(state: TariffState): TariffState {
-  return { ...state, plan: "free", open: false, step: "plans", payFor: null };
-}
-
-export function restorePlan(state: TariffState, plan: PlanId): TariffState {
-  return { ...state, plan };
+export function isPaidPlan(plan: PlanId): boolean {
+  return plan === "plus" || plan === "pro";
 }

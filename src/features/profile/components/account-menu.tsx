@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,8 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { accountMenuItems, accountMenuOpen } from "@/features/profile/account";
+import { profileQueries } from "@/features/profile/api";
+import { INITIAL_AVATAR } from "@/features/profile/avatar";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
 import {
   ProfileLogoutIcon,
@@ -23,15 +26,16 @@ import {
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
-import { DEMO_ACCOUNT } from "@/mocks/account";
 import { useToastStore } from "@/stores/toast";
 
 /** Аватар внизу тулбара: профиль, тариф и выход. */
 export function AccountMenu() {
   const pathname = usePathname();
-  const name = useProfileStore((state) => state.name);
-  const avatar = useProfileStore((state) => state.avatar);
-  const plan = useProfileStore((state) => state.tariff.plan);
+  const { data: account } = useQuery(profileQueries.account());
+  const name = account?.name ?? "";
+  const email = account?.email ?? "";
+  const avatar = account?.avatar ?? INITIAL_AVATAR;
+  const plan = account?.plan ?? "free";
   const openTariffs = useProfileStore((state) => state.openTariffs);
   const showToast = useToastStore((state) => state.showToast);
   const [open, setOpen] = useState(false);
@@ -74,7 +78,7 @@ export function AccountMenu() {
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-body font-medium">{name}</span>
             <span className="truncate text-label text-subtle-foreground">
-              {DEMO_ACCOUNT.email}
+              {email}
             </span>
           </span>
           <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-caption font-medium text-muted-foreground">

@@ -7,6 +7,7 @@ import {
 import { agentQueries } from "@/features/agents/queries";
 import { folderQueries } from "@/features/folders/api";
 import { presetQueries } from "@/features/presets/api";
+import { profileQueries } from "@/features/profile/api";
 import { sourceQueries } from "@/features/sources/api";
 import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
 import { makeQueryClient } from "@/lib/query-client";
@@ -25,6 +26,7 @@ async function prefetchSidebar(): Promise<DehydratedState> {
     queryClient.prefetchQuery(sourceQueries.list()),
     queryClient.prefetchQuery(sourceQueries.scopes()),
     queryClient.prefetchQuery(sourceQueries.tags()),
+    queryClient.prefetchQuery(profileQueries.account()),
   ]);
   return dehydrate(queryClient);
 }
