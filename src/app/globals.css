@@ -18,6 +18,28 @@
   --text-title: 13.5px;
   --text-heading: 14.5px;
 
+  /*
+   * Рецепты tokens.json 2026-11-24, которыми рисуется каталог.
+   * Старая шкала --text-ui (12.5px) остаётся у остальных экранов.
+   */
+  --text-doc-title: 26px;
+  --text-doc-title--line-height: 1.25;
+  --text-doc-title--font-weight: 600;
+  --text-doc-title--letter-spacing: -0.01em;
+  --text-doc-body: 16px;
+  --text-doc-body--line-height: 1.6;
+  --text-ui-row: 14px;
+  --text-ui-row--line-height: 1.4;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 1.35;
+  --row-h: 36px;
+  --control-md: 32px;
+  --seg-h: 26px;
+  --zone-h: 40px;
+  --icon-lg: 18px;
+  --icon-md: 16px;
+  --icon-sm: 12px;
+
   --color-background: #faf9f5;
   --color-chrome: #f4f3ee;
   --color-surface: #ffffff;
@@ -122,6 +144,8 @@
   --color-label-purple-soft: #f3eefb;
 
   --radius-card: 10px;
+  /* Токен radius-pill релиза 2026-11-24: чип, в том числе кнопка сортировки. */
+  --radius-pill: 999px;
   --shadow-node: 0 1px 2px rgb(31 30 29 / 0.06);
   --shadow-popover: 0 8px 24px rgb(31 30 29 / 0.12);
   --shadow-composer: 0 1px 3px rgb(31 30 29 / 0.05);

@@ -5,19 +5,14 @@ import {
 } from "@tanstack/react-query";
 import { Suspense } from "react";
 
-import { agentQueries } from "@/features/agents/queries";
-import { folderQueries } from "@/features/folders/api";
-import { AgentLibraryScreen } from "@/features/library/components/agent-library-screen";
+import { libraryQueries } from "@/features/library/api";
+import { AgentCatalogScreen } from "@/features/library/components/agent-catalog-screen";
 import { makeQueryClient } from "@/lib/query-client";
 
-/** Каталог библиотеки агентов вместе с папками, куда его можно добавить. */
+/** Каталог библиотеки агентов. Страница агента в начальном кадре закрыта. */
 async function prefetchLibrary(): Promise<DehydratedState> {
-  "use cache";
   const queryClient = makeQueryClient();
-  await Promise.all([
-    queryClient.prefetchQuery(agentQueries.list()),
-    queryClient.prefetchQuery(folderQueries.tree()),
-  ]);
+  await queryClient.prefetchQuery(libraryQueries.agents());
   return dehydrate(queryClient);
 }
 
@@ -26,7 +21,7 @@ export default async function LibraryPage() {
   return (
     <HydrationBoundary state={await prefetchLibrary()}>
       <Suspense>
-        <AgentLibraryScreen />
+        <AgentCatalogScreen />
       </Suspense>
     </HydrationBoundary>
   );
