@@ -1,16 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { iconNames } from "@/components/icon";
-
-const iconsDirectory = path.resolve(
-  process.cwd(),
-  "../luminescence-design/design-system/project/assets/Icons"
-);
-// В CI нет соседнего luminescence-design: GITHUB_TOKEN не читает второй приватный репозиторий.
-const hasDesignIcons = existsSync(iconsDirectory);
+import { designSystemIconNames } from "@/components/icon-names";
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
@@ -26,25 +20,13 @@ function sourceFiles(dir: string): string[] {
   return found;
 }
 
-describe("набор знаков", () => {
-  describe.skipIf(!hasDesignIcons)("каталог Icons luminescence-design", () => {
-    it("резолвит каждое имя в файл Icons", () => {
-      for (const name of iconNames) {
-        const file = path.join(iconsDirectory, `${name}.svg`);
-        expect(path.basename(file)).toBe(`${name}.svg`);
-        expect(existsSync(file)).toBe(true);
-      }
-    });
+const sortIconNames = (names: readonly string[]) =>
+  [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-    it("не содержит имени вне файлов Icons", () => {
-      const files = readdirSync(iconsDirectory)
-        .filter((entry) => entry.endsWith(".svg"))
-        .map((entry) => entry.slice(0, -".svg".length))
-        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-      expect(
-        [...iconNames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-      ).toEqual(files);
-    });
+describe("набор знаков", () => {
+  it("совпадает со снимком имён Icons дизайн-системы", () => {
+    expect(designSystemIconNames).toHaveLength(99);
+    expect(sortIconNames(iconNames)).toEqual(sortIconNames(designSystemIconNames));
   });
 
   it("не зашивает заливку цветом мимо токена", () => {
