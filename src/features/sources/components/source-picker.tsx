@@ -3,7 +3,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 
-import { SourcesIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import {
   PopoverClose,
   PopoverContent,
@@ -99,10 +99,10 @@ export function SourcePickerPopup({
 
   return (
     <PopoverContent {...positioning} className="max-h-[600px] w-[384px]">
-      <div className="flex shrink-0 flex-col gap-2.5 border-b border-separator p-3 pb-2.5">
+      <div className="border-separator flex shrink-0 flex-col gap-2.5 border-b p-3 pb-2.5">
         <div className="flex items-baseline gap-2">
           <PopoverTitle className="shrink-0">{title}</PopoverTitle>
-          <span className="truncate text-meta text-subtle-foreground">
+          <span className="text-meta text-subtle-foreground truncate">
             {subtitle}
           </span>
         </div>
@@ -146,10 +146,10 @@ export function SourcePickerPopup({
           tags={tags}
         />
       )}
-      <div className="flex shrink-0 items-center gap-2 border-t border-separator px-3 py-[9px]">
+      <div className="border-separator flex shrink-0 items-center gap-2 border-t px-3 py-[9px]">
         <span
           className={cn(
-            "flex-1 text-label leading-[1.4]",
+            "text-label flex-1 leading-[1.4]",
             empty ? "text-caution" : "text-muted-foreground"
           )}
         >
@@ -159,12 +159,12 @@ export function SourcePickerPopup({
           <button
             type="button"
             onClick={onClear}
-            className="h-7 cursor-pointer rounded-md px-2 text-label text-muted-foreground hover:bg-hover"
+            className="text-label text-muted-foreground h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
           >
             {clearLabel}
           </button>
         )}
-        <PopoverClose className="h-7 cursor-pointer rounded-md bg-foreground px-3 text-label font-medium text-background hover:bg-foreground/85">
+        <PopoverClose className="bg-foreground text-label text-background hover:bg-foreground/85 h-7 cursor-pointer rounded-md px-3 font-medium">
           Готово
         </PopoverClose>
       </div>
@@ -185,20 +185,20 @@ function LibraryModeNote({
   return (
     <div className="flex flex-col gap-2.5 p-3.5 pb-4 text-ui leading-normal">
       <p className="flex gap-2.5">
-        <SourcesIcon className="mt-px size-[18px] shrink-0 text-source" />
+        <Icon name="sources" size="lg" className="text-source mt-px shrink-0" />
         Ассистент ищет по всем {total} источникам библиотеки: любые области
         знаний и теги. Отдельный выбор в этом режиме не применяется.
       </p>
       {savedSelection && (
-        <div className="flex items-center gap-2 rounded-lg border border-separator bg-inset px-2.5 py-2">
-          <span className="min-w-0 flex-1 text-label text-muted-foreground">
+        <div className="border-separator bg-inset flex items-center gap-2 rounded-lg border px-2.5 py-2">
+          <span className="text-label text-muted-foreground min-w-0 flex-1">
             Ваш выбор сохранён:{" "}
             <span className="text-foreground">{savedSelection}</span>
           </span>
           <button
             type="button"
             onClick={onRestore}
-            className="h-[26px] shrink-0 cursor-pointer rounded-md border border-border-strong bg-surface px-2 text-label hover:bg-hover"
+            className="border-border-strong text-label h-[26px] shrink-0 cursor-pointer rounded-md border bg-surface px-2 hover:bg-hover"
           >
             Вернуть
           </button>

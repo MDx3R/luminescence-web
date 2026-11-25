@@ -1,9 +1,8 @@
 "use client";
 
-import { ChevronDown, Clock, Download, Eye, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { SaveAsSourceIcon, SourcesIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Menu,
@@ -61,7 +60,7 @@ export function SourceIsland({
   return (
     <Island>
       <IslandLabel
-        icon={<SourcesIcon />}
+        icon={<Icon name="sources" size="md" />}
         tooltip="Источник библиотеки · правки сохраняются вручную"
       >
         Источник
@@ -88,7 +87,11 @@ export function SourceIsland({
               onClick={() => showToast(`Скачивается оригинал · ${source.name}`)}
               className="py-[7px]"
             >
-              <Download className="size-4 text-muted-foreground" />
+              <Icon
+                name="download"
+                size="md"
+                className="text-muted-foreground"
+              />
               <MenuItemText
                 title={`Скачать оригинал · .${source.origin.toLowerCase()}`}
                 hint="файл в том виде, в каком загружен"
@@ -99,7 +102,7 @@ export function SourceIsland({
             onClick={() => showToast(`Создан новый источник · копия «${name}»`)}
             className="py-[7px]"
           >
-            <SaveAsSourceIcon className="size-4 text-source" />
+            <Icon name="sources" size="md" className="text-source" />
             <MenuItemText
               title="Сохранить как новый источник"
               hint="копия с текущими правками, своя история версий"
@@ -129,10 +132,10 @@ function SaveButton({ onSave }: { onSave: () => void }) {
           if (dirty) onSave();
         }}
         className={cn(
-          "ml-0.5 h-[30px] rounded-lg px-3 text-label font-medium",
+          "text-label ml-0.5 h-[30px] rounded-lg px-3 font-medium",
           dirty
-            ? "cursor-pointer bg-foreground text-background hover:bg-foreground/85"
-            : "cursor-default text-subtle-foreground"
+            ? "bg-foreground text-background hover:bg-foreground/85 cursor-pointer"
+            : "text-subtle-foreground cursor-default"
         )}
       >
         {dirty ? "Сохранить" : "Сохранено"}
@@ -162,18 +165,23 @@ function VersionsPopover() {
         tooltip="История версий"
         className={cn(islandChipClassName, "text-foreground")}
       >
-        <Clock className="size-3.5 text-muted-foreground" />
-        <span className="font-mono text-meta">{label}</span>
-        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+        <Icon name="clock" size="md" className="text-muted-foreground" />
+        <span className="text-meta font-mono">{label}</span>
+        <Icon
+          name="chevron-down"
+          size="sm"
+          className="text-muted-foreground"
+          aria-hidden
+        />
       </ComposerChip>
       <PopoverContent
         anchor={anchor}
         side="top"
         align="center"
         aria-label="История версий"
-        className="w-[340px] rounded-card p-1.5 shadow-popover"
+        className="rounded-card shadow-popover w-[340px] p-1.5"
       >
-        <p className="px-2 pt-1 pb-1.5 text-label text-muted-foreground">
+        <p className="text-label text-muted-foreground px-2 pt-1 pb-1.5">
           История версий · ассистенты используют последнюю сохранённую
         </p>
         <ol>
@@ -208,7 +216,7 @@ function VersionsPopover() {
                         )
                       }
                     >
-                      <Eye />
+                      <Icon name="eye" size="md" />
                     </IconButton>
                     <IconButton
                       size="xs"
@@ -220,7 +228,7 @@ function VersionsPopover() {
                         )
                       }
                     >
-                      <Undo2 />
+                      <Icon name="undo-2" size="md" />
                     </IconButton>
                   </>
                 )}
@@ -252,7 +260,7 @@ function VersionRow({
     <li className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-hover">
       <span
         className={cn(
-          "min-w-[26px] font-mono text-meta",
+          "text-meta min-w-[26px] font-mono",
           current && "font-semibold",
           draft && "text-warning-foreground"
         )}

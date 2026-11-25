@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, File, Globe, Trash2, X } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -59,7 +59,7 @@ export function ConfirmationCard() {
       <div className="flex h-[34px] items-center gap-1.5 px-3.5">
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-warning"
+          className="bg-warning size-1.5 shrink-0 rounded-full"
         />
         <span className="text-label text-subtle-foreground">
           Нужно разрешение
@@ -76,7 +76,7 @@ export function ConfirmationCard() {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
           <span className="text-[15px] font-medium">{confirmation.title}</span>
           {confirmation.subtitle && (
-            <span className="text-ui text-subtle-foreground">
+            <span className="text-subtle-foreground text-ui">
               {confirmation.subtitle}
             </span>
           )}
@@ -87,9 +87,11 @@ export function ConfirmationCard() {
                   key={file.name}
                   className="flex h-[30px] items-center gap-2 rounded-md px-2 text-ui"
                 >
-                  <File
+                  <Icon
+                    name="document"
+                    size="md"
+                    className="text-muted-foreground shrink-0"
                     aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
                   />
                   <span className="min-w-0 flex-1 truncate">{file.name}</span>
                   <span className="text-subtle-foreground">{file.meta}</span>
@@ -98,7 +100,7 @@ export function ConfirmationCard() {
             </div>
           )}
           {confirmation.note && (
-            <span className="mt-0.5 text-label text-subtle-foreground">
+            <span className="text-label text-subtle-foreground mt-0.5">
               {confirmation.note}
             </span>
           )}
@@ -119,7 +121,7 @@ export function ConfirmationCard() {
           }}
           placeholder="Или скажите, что сделать иначе…"
           aria-label="Что сделать иначе"
-          className="h-5 min-w-0 flex-1 border-0 bg-transparent text-body text-foreground caret-accent outline-none placeholder:text-edge"
+          className="text-body text-foreground placeholder:text-edge h-5 min-w-0 flex-1 border-0 bg-transparent caret-accent outline-none"
         />
         {words !== "" ? (
           <HintedButton tip="Enter" onClick={() => setAsks(replyInWords(asks))}>
@@ -137,7 +139,7 @@ export function ConfirmationCard() {
             {confirmation.allowAlways && (
               <Button
                 variant="outline"
-                className="h-[30px] rounded-lg border-border-strong bg-surface px-[11px] text-ui hover:bg-chrome"
+                className="border-border-strong hover:bg-chrome h-[30px] rounded-lg bg-surface px-[11px] text-ui"
                 onClick={() => setAsks(allowAlways(asks))}
               >
                 Всегда в этом чате
@@ -147,14 +149,14 @@ export function ConfirmationCard() {
               <button
                 type="button"
                 onClick={() => setAsks(allowConfirmation(asks))}
-                className="inline-flex h-[30px] cursor-pointer items-center rounded-lg bg-danger-icon px-3 text-ui font-medium text-white hover:bg-[#A8380A]"
+                className="bg-danger-icon text-white inline-flex h-[30px] cursor-pointer items-center rounded-lg px-3 text-ui font-medium hover:bg-[#A8380A]"
               >
                 <Hint tip="Enter">{confirmation.allowLabel}</Hint>
               </button>
             ) : (
               <Button
                 variant="primary"
-                className="h-[30px] rounded-lg px-3 text-ui font-medium hover:bg-body-foreground"
+                className="hover:bg-body-foreground h-[30px] rounded-lg px-3 text-ui font-medium"
                 onClick={() => setAsks(allowConfirmation(asks))}
               >
                 <Hint tip="Enter">{confirmation.allowLabel}</Hint>
@@ -175,11 +177,15 @@ function ConfirmationTile({ icon }: { icon: "web" | "delete" }) {
       className={cn(
         "inline-flex size-7 shrink-0 items-center justify-center rounded-lg",
         danger
-          ? "bg-[#FDEDE4] text-danger-icon"
+          ? "text-danger-icon bg-[#FDEDE4]"
           : "bg-label-blue-soft text-label-blue"
       )}
     >
-      {danger ? <Trash2 className="size-4" /> : <Globe className="size-4" />}
+      {danger ? (
+        <Icon name="trash-2" size="md" />
+      ) : (
+        <Icon name="globe" size="md" />
+      )}
     </span>
   );
 }
@@ -196,7 +202,7 @@ function HintedButton({
   return (
     <Button
       variant="outline"
-      className="h-[30px] rounded-lg border-border-strong bg-surface px-[11px] text-ui hover:bg-chrome"
+      className="border-border-strong hover:bg-chrome h-[30px] rounded-lg bg-surface px-[11px] text-ui"
       onClick={onClick}
     >
       <Hint tip={tip}>{children}</Hint>
@@ -226,14 +232,21 @@ export function ConfirmationDecisions({
         return (
           <div
             key={decision.confirmationId}
-            className="flex items-center gap-2 text-ui text-muted-foreground"
+            className="text-muted-foreground flex items-center gap-2 text-ui"
           >
             {allowed ? (
-              <Check aria-hidden className="size-3.5 shrink-0 text-success" />
-            ) : (
-              <X
+              <Icon
+                name="check"
+                size="md"
+                className="shrink-0 text-success"
                 aria-hidden
-                className="size-3.5 shrink-0 text-subtle-foreground"
+              />
+            ) : (
+              <Icon
+                name="close"
+                size="md"
+                className="text-subtle-foreground shrink-0"
+                aria-hidden
               />
             )}
             <span>{decision.line}</span>

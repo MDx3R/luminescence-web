@@ -1,7 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { AssistantSettings } from "@/features/chats/components/assistant-settings";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
@@ -15,8 +14,8 @@ export function ChatPanel() {
       aria-label="Настройки чата"
       className="flex h-full min-w-0 flex-col bg-surface"
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-3">
-        <span className="min-w-0 flex-1 truncate text-body font-medium">
+      <div className="border-border flex h-12 shrink-0 items-center gap-1 border-b px-3">
+        <span className="text-body min-w-0 flex-1 truncate font-medium">
           Настройки чата
         </span>
         <IconButton
@@ -24,7 +23,7 @@ export function ChatPanel() {
           tooltipAlign="end"
           onClick={togglePanel}
         >
-          <X />
+          <Icon name="close" size="md" />
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

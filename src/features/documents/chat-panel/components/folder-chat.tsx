@@ -1,23 +1,10 @@
 "use client";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
-  AgentGlyph,
-  PanelChatIcon,
-  PanelCheckIcon,
-  PanelChevronDown,
-  PanelCopyIcon,
-  PanelExpandIcon,
-  PanelExternalIcon,
-  PanelMicIcon,
-  PanelPaperclipIcon,
-  PanelSendIcon,
-  PanelSourcesIcon,
-  PanelSwapIcon,
-  PanelUndoIcon,
-} from "@/features/documents/chat-panel/components/icons";
-import {
   editsLabel,
+  glyphIcon,
   messageToSend,
   type PanelCite,
   type PanelMessage,
@@ -61,7 +48,7 @@ export function FolderChat({
   return (
     <aside
       aria-label="Чат папки"
-      className="flex h-full min-w-0 flex-col border-l border-border bg-background"
+      className="flex h-full min-w-0 flex-col border-l border-line bg-bg"
     >
       <header className="relative flex h-[var(--rail-w)] shrink-0 items-center gap-0.5 border-b border-hover px-2">
         <button
@@ -71,9 +58,13 @@ export function FolderChat({
           aria-label={`Чат «${thread.title}», сменить`}
           className="flex h-[var(--row-h)] min-w-0 items-center gap-2 rounded-md px-2 text-left"
         >
-          <PanelChatIcon className="size-[var(--icon-lg)] shrink-0 text-muted-foreground" />
-          <span className="truncate text-base font-medium">{thread.title}</span>
-          <PanelChevronDown className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+          <Icon name="chat" size="lg" className="shrink-0 text-muted" />
+          <span className="text-base truncate font-medium">{thread.title}</span>
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </button>
         <IconButton
           size="md"
@@ -81,7 +72,7 @@ export function FolderChat({
           onClick={onBack}
           disabled={!canGoBack}
         >
-          <PanelSwapIcon className="size-[var(--icon-md)]" />
+          <Icon name="arrow-right-left" size="md" />
         </IconButton>
         <div className="flex-1" />
         <button
@@ -89,34 +80,31 @@ export function FolderChat({
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={`В этом чате: ${people.map((person) => person.name).join(", ")}`}
-          className="inline-flex h-8 items-center rounded-md px-1.5 hover:bg-separator"
+          className="inline-flex h-8 items-center rounded-md px-1.5 hover:bg-fill"
         >
           {people.map((person, index) => (
             <span
               key={person.name}
               className={cn(
-                "relative flex items-center justify-center rounded-sm bg-accent-soft text-accent ring-2 ring-background",
+                "relative flex items-center justify-center rounded-sm bg-accent-tint text-accent ring-2 ring-bg",
                 index === 0
                   ? "z-[3] size-[var(--status)]"
                   : "z-[2] -ml-1 size-5"
               )}
             >
-              <AgentGlyph
-                name={person.glyph}
-                className={index === 0 ? "size-3" : "size-2.5"}
-              />
+              <Icon name={glyphIcon[person.glyph]} size="sm" />
             </span>
           ))}
         </button>
         <IconButton size="md" label="Открыть чат на весь экран">
-          <PanelExpandIcon className="size-[var(--icon-md)]" />
+          <Icon name="maximize-2" size="md" />
         </IconButton>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-3">
         {thread.messages.length === 0 && sent.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 text-center">
-            <span className="mb-1 flex size-11 items-center justify-center rounded-[var(--radius-lg)] bg-accent-soft text-accent">
-              <AgentGlyph name={thread.leadGlyph} className="size-6" />
+            <span className="mb-1 flex size-11 items-center justify-center rounded-[var(--radius-lg)] bg-accent-tint text-accent">
+              <Icon name={glyphIcon[thread.leadGlyph]} size="lg" />
             </span>
             <span className="text-base font-semibold">{thread.leadName}</span>
           </div>
@@ -134,27 +122,27 @@ export function FolderChat({
         {sent.map((text) => (
           <p
             key={text}
-            className="max-w-[88%] self-end rounded-[var(--radius-lg)] bg-separator px-4 py-3 text-base"
+            className="text-base max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3"
           >
             {text}
           </p>
         ))}
       </div>
       <div className="shrink-0 px-3 pb-3.5">
-        <div className="rounded-[var(--radius-lg)] border border-input bg-surface shadow-hairline">
+        <div className="rounded-[var(--radius-lg)] border border-line-control bg-surface shadow-hairline">
           {thread.working ? (
             <div
               role="status"
               aria-label="Сейчас работают"
-              className="border-b border-border"
+              className="border-b border-line"
             >
               <div className="flex items-center gap-2 px-4 pt-3 pb-3">
-                <span className="flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-soft text-caption font-semibold text-accent">
+                <span className="text-caption flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent">
                   {thread.leadName.slice(0, 1)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-ui-row font-medium">
                   {thread.leadName}
-                  <span className="ml-2 text-ui-meta font-normal text-subtle-foreground">
+                  <span className="ml-2 text-ui-meta font-normal text-subtle">
                     Работает
                   </span>
                 </span>
@@ -163,7 +151,7 @@ export function FolderChat({
                   aria-label="Работает"
                   className="inline-flex size-5 items-center justify-center"
                 >
-                  <span className="size-3.5 rounded-full border-2 border-input border-t-accent" />
+                  <span className="size-3.5 rounded-full border-2 border-line-control border-t-accent" />
                 </span>
               </div>
             </div>
@@ -181,21 +169,21 @@ export function FolderChat({
                   if (messageToSend(draft)) onSend();
                 }
               }}
-              className="w-full resize-none border-0 bg-transparent text-base text-foreground outline-none"
+              className="text-base w-full resize-none border-0 bg-transparent text-ink outline-none"
             />
           </label>
           <div className="flex items-center gap-1 px-2 pt-1 pb-2">
             <IconButton size="md" label="Прикрепить документ папки или файл">
-              <PanelPaperclipIcon className="size-[var(--icon-lg)]" />
+              <Icon name="paperclip" size="lg" />
             </IconButton>
             <button
               type="button"
               aria-haspopup="dialog"
               aria-expanded={false}
               aria-label="Папка, все источники папки"
-              className="inline-flex h-[var(--seg-h)] items-center gap-1.5 rounded-full px-2 text-ui-meta text-muted-foreground hover:bg-hover"
+              className="inline-flex h-[var(--seg-h)] items-center gap-1.5 rounded-full px-2 text-ui-meta text-muted hover:bg-hover"
             >
-              <PanelSourcesIcon className="size-[var(--icon-md)]" />
+              <Icon name="sources" size="md" />
               Папка
             </button>
             <div className="flex-1" />
@@ -206,23 +194,27 @@ export function FolderChat({
               aria-label={`Оркестратор чата: ${thread.leadName}`}
               className="inline-flex h-[var(--seg-h)] max-w-[200px] items-center gap-1 rounded-full pr-2 pl-1 text-ui-meta hover:bg-hover"
             >
-              <span className="flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-soft text-accent">
-                <AgentGlyph name={thread.leadGlyph} className="size-3" />
+              <span className="flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-tint text-accent">
+                <Icon name={glyphIcon[thread.leadGlyph]} size="sm" />
               </span>
               <span className="truncate">{thread.leadName}</span>
-              <PanelChevronDown className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+              <Icon
+                name="chevron-down"
+                size="sm"
+                className="shrink-0 text-subtle"
+              />
             </button>
             <IconButton size="md" label="Голосовой ввод" aria-pressed={false}>
-              <PanelMicIcon className="size-[var(--icon-lg)]" />
+              <Icon name="mic" size="lg" />
             </IconButton>
             <button
               type="button"
               aria-label="Отправить"
               title="Отправить · Enter"
               onClick={onSend}
-              className="inline-flex size-[var(--control-sm)] items-center justify-center rounded-full bg-foreground text-background"
+              className="inline-flex size-[var(--control-sm)] items-center justify-center rounded-full bg-ink text-on-ink"
             >
-              <PanelSendIcon className="size-[var(--icon-md)]" />
+              <Icon name="send" size="md" />
             </button>
           </div>
         </div>
@@ -246,7 +238,7 @@ function MessageView({
 }) {
   if (message.kind === "user") {
     return (
-      <p className="max-w-[88%] self-end rounded-[var(--radius-lg)] bg-separator px-4 py-3 text-base">
+      <p className="text-base max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3">
         {message.mention ? (
           <span className="font-medium text-accent">@{message.mention}</span>
         ) : null}
@@ -260,19 +252,17 @@ function MessageView({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 text-base",
-        message.aside && "border-l-2 border-accent-soft pl-3"
+        "text-base flex flex-col gap-4",
+        message.aside && "border-accent-soft border-l-2 pl-3"
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="flex size-5 items-center justify-center rounded-sm bg-accent-soft text-accent">
-          <AgentGlyph name={message.glyph} className="size-3" />
+        <span className="flex size-5 items-center justify-center rounded-sm bg-accent-tint text-accent">
+          <Icon name={glyphIcon[message.glyph]} size="sm" />
         </span>
         <span className="text-ui-row font-semibold">{message.name}</span>
         {message.calledBy ? (
-          <span className="text-ui-meta text-subtle-foreground">
-            {message.calledBy}
-          </span>
+          <span className="text-ui-meta text-subtle">{message.calledBy}</span>
         ) : null}
       </div>
       <p>
@@ -290,25 +280,25 @@ function MessageView({
         )}
       </p>
       {message.calls && message.calls.length > 0 ? (
-        <div className="flex flex-col rounded-[var(--radius-lg)] border border-border bg-surface p-1">
+        <div className="flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-1">
           {message.calls.map((call) => (
             <div
               key={call.name}
               className="flex items-center gap-2 px-2 py-1.5"
             >
-              <span className="flex size-[var(--status)] items-center justify-center rounded-sm bg-accent-soft text-accent">
-                <AgentGlyph name={call.glyph} className="size-3" />
+              <span className="flex size-[var(--status)] items-center justify-center rounded-sm bg-accent-tint text-accent">
+                <Icon name={glyphIcon[call.glyph]} size="sm" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-ui-row font-medium">
                   Позвал: {call.name}
                 </span>
-                <span className="block truncate text-ui-meta text-subtle-foreground">
+                <span className="block truncate text-ui-meta text-subtle">
                   {call.task}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 text-ui-meta text-success">
-                <PanelCheckIcon className="size-3 text-success" />
+                <Icon name="check" size="sm" className="text-success" />
                 ответил
               </span>
             </div>
@@ -316,8 +306,8 @@ function MessageView({
         </div>
       ) : null}
       {message.edits && message.edits.length > 0 ? (
-        <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface">
-          <div className="flex h-[var(--row-h)] items-center gap-2 border-b border-separator px-3 text-ui-row font-medium">
+        <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+          <div className="flex h-[var(--row-h)] items-center gap-2 border-b border-fill px-3 text-ui-row font-medium">
             <PanelFileMark />
             {editsLabel(message.edits.length)}
           </div>
@@ -326,18 +316,16 @@ function MessageView({
             return (
               <div key={edit.id} className="px-1 py-0.5">
                 <div className="flex items-center gap-0.5">
-                  <span className="min-w-0 flex-1 truncate px-2 font-mono text-micro">
+                  <span className="min-w-0 flex-1 truncate px-2 font-mono text-mono-sm">
                     {edit.path}
                   </span>
                   {undone ? (
-                    <span className="text-ui-meta text-subtle-foreground">
-                      откачено
-                    </span>
+                    <span className="text-ui-meta text-subtle">откачено</span>
                   ) : (
                     <span className="text-ui-meta text-success tabular-nums">
                       +{edit.add}
                       {edit.del > 0 ? (
-                        <span className="text-danger-icon"> −{edit.del}</span>
+                        <span className="text-danger"> −{edit.del}</span>
                       ) : null}
                     </span>
                   )}
@@ -346,7 +334,7 @@ function MessageView({
                     label={`Открыть ${edit.path}`}
                     className="size-[var(--seg-h)]"
                   >
-                    <PanelExternalIcon className="size-[var(--icon-md)]" />
+                    <Icon name="arrow-up-right" size="md" />
                   </IconButton>
                   <IconButton
                     size="md"
@@ -358,15 +346,19 @@ function MessageView({
                     onClick={() => onRevert(edit.id)}
                     className="size-[var(--seg-h)]"
                   >
-                    <PanelUndoIcon className="size-[var(--icon-md)]" />
+                    <Icon name="undo-2" size="md" />
                   </IconButton>
                 </div>
                 {!undone ? (
-                  <div className="mx-1.5 mb-2 rounded-md bg-background py-1.5 font-mono text-micro leading-[1.6]">
+                  <div className="text-micro mx-1.5 mb-2 rounded-md bg-bg py-1.5 font-mono leading-[1.6]">
                     {edit.lines.map((line) => (
                       <div
                         key={line.text}
-                        className="flex gap-1.5 bg-success-soft px-2 text-success"
+                        className={
+                          line.sign === "+"
+                            ? "flex gap-1.5 bg-success-tint px-2 text-diff-add"
+                            : "flex gap-1.5 bg-diff-del-tint px-2 text-diff-del"
+                        }
                       >
                         <span aria-hidden>{line.sign}</span>
                         <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">
@@ -375,7 +367,7 @@ function MessageView({
                       </div>
                     ))}
                     {edit.rest ? (
-                      <div className="px-2 pt-0.5 font-sans text-subtle-foreground">
+                      <div className="px-2 pt-0.5 font-sans text-subtle">
                         {edit.rest}
                       </div>
                     ) : null}
@@ -391,22 +383,20 @@ function MessageView({
           {sources.map((source) => (
             <span
               key={source.key}
-              className="inline-flex h-[var(--seg-h)] min-w-0 items-center gap-1.5 rounded-full border border-active bg-surface px-2.5 text-ui-meta"
+              className="border-active inline-flex h-[var(--seg-h)] min-w-0 items-center gap-1.5 rounded-full border bg-surface px-2.5 text-ui-meta"
             >
-              <span className="inline-flex h-5 items-center rounded-sm bg-label-blue-soft px-1 font-mono text-micro text-label-blue">
+              <span className="inline-flex h-5 items-center rounded-sm bg-cite-tint px-1 font-mono text-mono-sm text-cite">
                 [{source.n}]
               </span>
               <span className="truncate">{source.name}</span>
-              <span className="shrink-0 text-subtle-foreground">
-                {source.where}
-              </span>
+              <span className="shrink-0 text-subtle">{source.where}</span>
             </span>
           ))}
         </div>
       ) : null}
       <div className="-mt-1 -ml-1.5 flex">
         <IconButton size="md" label="Копировать" className="size-7">
-          <PanelCopyIcon className="size-[var(--icon-md)]" />
+          <Icon name="copy" size="md" />
         </IconButton>
       </div>
     </div>
@@ -429,7 +419,7 @@ function CiteButton({
         aria-expanded={open}
         aria-label={`Источник ${cite.n}`}
         onClick={() => onToggle(cite.key)}
-        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-label-blue-soft px-1.5 font-mono text-micro font-medium text-label-blue"
+        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-cite-tint px-1.5 font-mono text-mono-sm font-medium text-cite"
       >
         [{cite.n}]
       </button>
@@ -437,10 +427,10 @@ function CiteButton({
         <span
           role="dialog"
           aria-label={cite.name}
-          className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-max max-w-[280px] rounded-[var(--radius-lg)] border border-border-strong bg-surface p-3 text-left shadow-popover"
+          className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-max max-w-[280px] rounded-[var(--radius-lg)] border border-line-strong bg-surface p-3 text-left shadow-pop"
         >
           <span className="flex items-start gap-2 text-ui-row font-medium">
-            <span className="inline-flex h-5 items-center rounded-sm bg-label-blue-soft px-1 font-mono text-micro text-label-blue">
+            <span className="inline-flex h-5 items-center rounded-sm bg-cite-tint px-1 font-mono text-mono-sm text-cite">
               [{cite.n}]
             </span>
             {cite.name}
@@ -457,19 +447,5 @@ function CiteButton({
 }
 
 function PanelFileMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-[var(--icon-md)] text-muted-foreground"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="var(--stroke-16)"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" />
-      <path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19" />
-    </svg>
-  );
+  return <Icon name="document" size="md" className="text-muted" />;
 }

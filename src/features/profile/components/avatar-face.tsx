@@ -2,8 +2,9 @@
 
 import { useId } from "react";
 
+import { Icon, type IconSize } from "@/components/icon";
 import {
-  AVATAR_GLYPHS,
+  AVATAR_GLYPH_ICON,
   avatarHue,
   avatarLetters,
   type ProfileAvatar,
@@ -13,14 +14,11 @@ import { cn } from "@/lib/utils";
 const SIZES = {
   toolbar: {
     face: "size-6 text-caption",
-    // Кнопка аккаунта задаёт всем svg 18px. Знак макета остаётся 14px.
-    mark: "size-3.5!",
     emoji: "text-sm",
   },
-  menu: { face: "size-8 text-body", mark: "size-[18px]", emoji: "text-lg" },
+  menu: { face: "size-8 text-body", emoji: "text-lg" },
   profile: {
     face: "size-20 text-[32px]",
-    mark: "size-9",
     emoji: "text-[40px]",
   },
 } as const;
@@ -39,6 +37,9 @@ export function AvatarFace({
 }) {
   const hue = avatarHue(avatar);
   const box = SIZES[size];
+  const glyphName =
+    avatar.kind === "glyph" ? AVATAR_GLYPH_ICON[avatar.glyph] : null;
+  const glyphSize: IconSize = size === "toolbar" ? "md" : "lg";
 
   return (
     <span
@@ -55,21 +56,7 @@ export function AvatarFace({
       }
     >
       {avatar.kind === "letter" && avatarLetters(avatar, name)}
-      {avatar.kind === "glyph" && (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={
-            size === "profile" ? 1.5 : size === "toolbar" ? 2.25 : 1.75
-          }
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={box.mark}
-        >
-          <path d={AVATAR_GLYPHS[avatar.glyph][1]} />
-        </svg>
-      )}
+      {glyphName && <Icon name={glyphName} size={glyphSize} />}
       {avatar.kind === "emoji" && (
         <span className={cn("leading-none", box.emoji)}>{avatar.emoji}</span>
       )}

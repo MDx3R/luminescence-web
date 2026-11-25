@@ -1,8 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { ChipRadioGroup } from "@/components/ui/chip-radio-group";
 import { IconButton } from "@/components/ui/icon-button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
@@ -53,7 +53,7 @@ export function LibraryScreen() {
       }}
       className="h-full overflow-y-auto px-8 pb-8"
     >
-      <header className="mb-3.5 flex h-14 shrink-0 items-center gap-3 border-b border-border">
+      <header className="border-border mb-3.5 flex h-14 shrink-0 items-center gap-3 border-b">
         <h1 className="text-[15px] font-semibold">Библиотека</h1>
         <TabsList variant="pills" aria-label="Разделы библиотеки">
           {SOURCES.map((value) => (
@@ -68,7 +68,7 @@ export function LibraryScreen() {
           tooltipAlign="end"
           onClick={openCreate}
         >
-          <Plus />
+          <Icon name="plus" size="md" />
         </IconButton>
       </header>
       <div className="mb-[18px] flex flex-wrap items-center gap-2.5">
@@ -102,7 +102,7 @@ export function LibraryScreen() {
             ))}
           </ul>
         ) : (
-          <p className="py-10 text-center text-ui text-subtle-foreground">
+          <p className="text-subtle-foreground py-10 text-center text-ui">
             В этом разделе пока ничего нет
           </p>
         )}

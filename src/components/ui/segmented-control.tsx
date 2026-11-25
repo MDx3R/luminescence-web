@@ -2,8 +2,8 @@
 
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import type { ComponentType } from "react";
 
+import { Icon, type IconName } from "@/components/icon";
 import {
   Tooltip,
   TooltipContent,
@@ -17,7 +17,7 @@ type SegmentedOption<Value extends string> = {
   /** С описанием вариант становится двухстрочным: название и пояснение. */
   description?: string;
   /** С иконкой вариант — кнопка-иконка, название уходит в подсказку. */
-  icon?: ComponentType<{ className?: string }>;
+  icon?: IconName;
   /** Счётчик после названия: сколько карточек за вариантом. */
   count?: number;
   /** Вариант виден, но его нельзя выбрать. */
@@ -62,7 +62,7 @@ function SegmentedControl<Value extends string>({
         onValueChange(next);
       }}
       className={cn(
-        "gap-0.5 rounded-md bg-separator p-0.5",
+        "bg-separator gap-0.5 rounded-md p-0.5",
         iconOnly
           ? "inline-flex rounded-[7px]"
           : "grid auto-cols-fr grid-flow-col",
@@ -83,10 +83,10 @@ function SegmentedControl<Value extends string>({
               "truncate",
               option.disabled && "pointer-events-none opacity-40",
               option.description
-                ? "flex flex-col items-start px-2.5 py-1.5 text-left text-foreground"
+                ? "text-foreground flex flex-col items-start px-2.5 py-1.5 text-left"
                 : size === "md"
                   ? "px-2.5 py-1 text-ui"
-                  : "p-1 text-meta",
+                  : "text-meta p-1",
               itemClassName
             )}
           >
@@ -119,10 +119,10 @@ function SegmentedControl<Value extends string>({
 
 function IconSegment<Value extends string>({
   option,
-  icon: SegmentIcon,
+  icon,
 }: {
   option: SegmentedOption<Value>;
-  icon: ComponentType<{ className?: string }>;
+  icon: IconName;
 }) {
   return (
     <Tooltip>
@@ -134,7 +134,7 @@ function IconSegment<Value extends string>({
           "inline-flex h-6 w-7 items-center justify-center"
         )}
       >
-        <SegmentIcon className="size-[15px]" />
+        <Icon name={icon} size="md" />
       </TooltipTrigger>
       <TooltipContent>{option.label}</TooltipContent>
     </Tooltip>

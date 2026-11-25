@@ -2,21 +2,9 @@
 
 import Link from "next/link";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import type { Agent } from "@/features/agents/model";
-import {
-  PanelAgentsIcon,
-  PanelChatIcon,
-  PanelChatZoneIcon,
-  PanelChevronDown,
-  PanelChevronRight,
-  PanelFileIcon,
-  PanelFolderIcon,
-  PanelFolderOpenIcon,
-  PanelPlusIcon,
-  PanelSearchIcon,
-  PanelSlidersIcon,
-} from "@/features/documents/chat-panel/components/icons";
 import {
   groupPanelChats,
   hiddenChatCount,
@@ -76,30 +64,34 @@ export function FolderPanel({
   return (
     <aside
       aria-label="Папки и чаты"
-      className="flex h-full w-[var(--sidebar-w)] shrink-0 flex-col border-r border-border bg-background"
+      className="flex h-full w-[var(--sidebar-w)] shrink-0 flex-col border-r border-line bg-bg"
     >
       <div className="flex h-[var(--rail-w)] shrink-0 items-center gap-0.5 px-2">
         <button
           type="button"
-          className="flex h-[var(--row-h)] min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-foreground"
+          className="flex h-[var(--row-h)] min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-ink"
           aria-haspopup="dialog"
           aria-expanded={false}
         >
-          <span className="text-accent-ink flex size-[var(--status)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-tint text-caption font-semibold">
+          <span className="text-caption flex size-[var(--status)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-tint font-semibold text-accent-ink">
             {folder.name.slice(0, 1)}
           </span>
           <span className="min-w-0 truncate text-ui-title">{folder.name}</span>
           <span className="sr-only">, сменить</span>
-          <PanelChevronDown className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </button>
         <IconButton size="md" label="Настройки папки" tooltipSide="bottom">
-          <PanelSlidersIcon className="size-[var(--icon-lg)]" />
+          <Icon name="sliders-horizontal" size="lg" />
         </IconButton>
         <IconButton size="md" label="Поиск" tooltip="Поиск · Ctrl + K">
-          <PanelSearchIcon className="size-[var(--icon-lg)]" />
+          <Icon name="search" size="lg" />
         </IconButton>
       </div>
-      <div className="flex shrink-0 flex-col gap-0.5 border-b border-border px-2 pt-1 pb-2">
+      <div className="flex shrink-0 flex-col gap-0.5 border-b border-line px-2 pt-1 pb-2">
         {ZONES.map((item) => {
           const pressed = zone === item.id;
           return (
@@ -110,9 +102,7 @@ export function FolderPanel({
               onClick={() => onZone(item.id)}
               className={cn(
                 "flex h-[var(--zone-h)] items-center gap-2 rounded-md px-2 text-left text-ui-row font-medium",
-                pressed
-                  ? "bg-active text-foreground"
-                  : "text-foreground hover:bg-hover"
+                pressed ? "bg-selected text-ink" : "text-ink hover:bg-hover"
               )}
             >
               <ZoneIcon id={item.id} active={pressed} />
@@ -137,7 +127,7 @@ export function FolderPanel({
               onClick={onCreateChat}
               className="size-[var(--seg-h)]"
             >
-              <PanelPlusIcon className="size-[var(--icon-md)]" />
+              <Icon name="plus" size="md" />
             </IconButton>
           ) : null}
         </div>
@@ -165,7 +155,7 @@ export function FolderPanel({
                 key={agent.id}
                 className="flex h-[var(--row-h)] items-center gap-2 rounded-md px-2 text-ui-row"
               >
-                <span className="flex size-[var(--icon-lg)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-soft text-accent">
+                <span className="flex size-[var(--icon-lg)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-tint text-accent">
                   <AgentMark />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{agent.name}</span>
@@ -180,11 +170,13 @@ export function FolderPanel({
 function ZoneIcon({ id, active }: { id: PanelZone; active: boolean }) {
   const className = cn(
     "size-[var(--icon-md)]",
-    active ? "text-foreground" : "text-muted-foreground"
+    active ? "text-ink" : "text-muted"
   );
-  if (id === "agents") return <PanelAgentsIcon className={className} />;
-  if (id === "documents") return <PanelFileIcon className={className} />;
-  return <PanelChatZoneIcon className={className} />;
+  if (id === "agents")
+    return <Icon name="agents" size="md" className={className} />;
+  if (id === "documents")
+    return <Icon name="file-text" size="md" className={className} />;
+  return <Icon name="chat-graph" size="md" className={className} />;
 }
 
 function AgentMark() {
@@ -214,7 +206,7 @@ function ChatList({
     <>
       {groups.map((group) => (
         <div key={group.label}>
-          <div className="px-2 pt-3 pb-1 text-ui-meta font-medium text-subtle-foreground">
+          <div className="px-2 pt-3 pb-1 text-ui-meta font-medium text-subtle">
             {group.label}
           </div>
           {group.items.map((row) => (
@@ -223,9 +215,9 @@ function ChatList({
               type="button"
               onClick={() => onOpen(row.id)}
               aria-current={row.id === activeChatId ? "true" : undefined}
-              className="flex h-[var(--row-h)] w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-ui-row text-foreground hover:bg-hover"
+              className="flex h-[var(--row-h)] w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-ui-row text-ink hover:bg-hover"
             >
-              <PanelChatIcon className="size-[var(--icon-md)] shrink-0 text-subtle-foreground" />
+              <Icon name="chat" size="md" className="shrink-0 text-subtle" />
               <span
                 className={cn(
                   "min-w-0 flex-1 truncate",
@@ -244,7 +236,7 @@ function ChatList({
         <button
           type="button"
           onClick={onToggle}
-          className="flex h-[var(--row-h)] items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-ui-meta text-subtle-foreground hover:bg-hover"
+          className="flex h-[var(--row-h)] items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-ui-meta text-subtle hover:bg-hover"
         >
           {/* Слот знака строки: подпись начинается там же, где названия. */}
           <span className="size-[var(--icon-md)] shrink-0" aria-hidden />
@@ -262,7 +254,7 @@ function RunningMark() {
       aria-label="Работает"
       className="inline-flex size-[var(--status)] shrink-0 items-center justify-center"
     >
-      <span className="size-3.5 rounded-full border-2 border-input border-t-accent" />
+      <span className="size-3.5 rounded-full border-2 border-line-control border-t-accent" />
     </span>
   );
 }
@@ -274,16 +266,7 @@ function UnreadMark() {
       aria-label="Новое"
       className="inline-flex shrink-0 text-info"
     >
-      <svg viewBox="0 0 20 20" className="size-[var(--status)]" aria-hidden>
-        <circle cx="10" cy="10" r="8" className="fill-info-tint" />
-        <path
-          d="M10 4.5v2M10 13.5v2M4.5 10h2M13.5 10h2M6 6l1.4 1.4M12.6 12.6 14 14M14 6l-1.4 1.4M7.4 12.6 6 14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
+      <Icon name="sparkles" size="sm" />
     </span>
   );
 }
@@ -324,16 +307,18 @@ function DocumentTree({
                   insetClass(depth, false)
                 )}
               >
-                <PanelChevronRight
+                <Icon
+                  name="chevron-right"
+                  size="sm"
                   className={cn(
-                    "size-[var(--icon-md)] shrink-0 text-subtle-foreground",
+                    "size-[var(--icon-md)] shrink-0 text-subtle",
                     open && "rotate-90"
                   )}
                 />
                 {open ? (
-                  <PanelFolderOpenIcon className="size-[var(--icon-md)] text-subtle-foreground" />
+                  <Icon name="folder-open" size="md" className="text-subtle" />
                 ) : (
-                  <PanelFolderIcon className="size-[var(--icon-md)] text-subtle-foreground" />
+                  <Icon name="folder" size="md" className="text-subtle" />
                 )}
                 <span className="min-w-0 flex-1 truncate">{entry.name}</span>
               </button>
@@ -354,11 +339,15 @@ function DocumentTree({
               key={entry.id}
               href={routes.document(entry.id)}
               className={cn(
-                "flex h-[var(--row-h)] items-center gap-2 rounded-md text-ui-row text-foreground hover:bg-hover",
+                "flex h-[var(--row-h)] items-center gap-2 rounded-md text-ui-row text-ink hover:bg-hover",
                 insetClass(depth, true)
               )}
             >
-              <PanelFileIcon className="size-[var(--icon-md)] shrink-0 text-subtle-foreground" />
+              <Icon
+                name="file-text"
+                size="md"
+                className="shrink-0 text-subtle"
+              />
               <span className="min-w-0 flex-1 truncate">{entry.name}</span>
             </Link>
           );

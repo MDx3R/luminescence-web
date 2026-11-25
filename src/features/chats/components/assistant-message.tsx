@@ -1,9 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Info, RotateCw } from "lucide-react";
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -91,15 +91,15 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
   };
 
   return (
-    <header className="flex items-center gap-2 text-ui text-subtle-foreground">
+    <header className="text-subtle-foreground flex items-center gap-2 text-ui">
       <EntityAvatar
         size="xs"
-        className="rounded-[6px] text-micro"
+        className="text-micro rounded-[6px]"
         initial={face.initial}
         color={face.color}
         tint={face.tint}
       />
-      <span className="font-semibold text-foreground">{face.name}</span>
+      <span className="text-foreground font-semibold">{face.name}</span>
       <Tooltip>
         <TooltipTrigger
           render={<span className="text-subtle-foreground" />}
@@ -137,7 +137,7 @@ function FinishedAnswerFooter({
       <div className="-ml-1.5 flex items-center gap-0.5">
         <CopyButton text={answerPlainText(message)} size="sm" />
         <IconButton size="sm" label="Ответить заново">
-          <RotateCw />
+          <Icon name="rotate-cw" size="md" />
         </IconButton>
         <IconButton
           size="sm"
@@ -146,7 +146,7 @@ function FinishedAnswerFooter({
           aria-expanded={infoOpen}
           onClick={() => setInfoOpen(!infoOpen)}
         >
-          <Info />
+          <Icon name="info" size="md" />
         </IconButton>
       </div>
       {infoOpen && (
