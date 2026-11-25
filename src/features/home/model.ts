@@ -6,22 +6,116 @@ export const RECENT_LIMIT = 4;
 /** Чаты вне папок в выборе «где создать» и в подписи строки. */
 export const NO_FOLDER_NAME = "Без папки";
 
-/**
- * Папки в выборе «где создать», в порядке макета.
- * Цвета — пары токенов, ближайшие к плиткам макета.
- */
-export const HOME_FOLDERS = [
-  { id: "ml-coursework", tile: "bg-accent-tint text-accent" },
-  { id: "journal-article", tile: "bg-warning-soft text-warning-foreground" },
-  { id: "diploma", tile: "bg-success-soft text-success-ink" },
-  { id: "english-b2", tile: "bg-info-tint text-unread" },
-] as const;
-
-/** «Без папки»: пара fill / muted. */
-export const NO_FOLDER_TILE = "bg-separator text-muted-foreground";
-
 /** Одна новость о выпуске над приветствием. */
 export const HOME_NEWS = "Новое в 0.9: параллельные агенты в запуске графа";
+
+/** Клик по пилюле новости: в артборде это тост, не переход. */
+export const HOME_RELEASE_NOTICE = "Открыты заметки о выпуске 0.9";
+
+/**
+ * Плитка папки из скрипта артборда. У этих пар нет токена в tokens.json:
+ * «Без папки» — графит, курсовая — акцентный, остальные — палитра аватара.
+ */
+export type HomeFolderChoice = {
+  id: string;
+  name: string;
+  hue: string;
+  tint: string;
+};
+
+export const HOME_FOLDER_NONE: HomeFolderChoice = {
+  id: "none",
+  name: NO_FOLDER_NAME,
+  hue: "#475569",
+  tint: "#EEF0F3",
+};
+
+/** Порядок и подписи — список «Где создать чат» на артборде. */
+export const HOME_FOLDER_CHOICES: readonly HomeFolderChoice[] = [
+  HOME_FOLDER_NONE,
+  { id: "ml", name: "ML-курсовая", hue: "#5B5BD6", tint: "#EEEEFB" },
+  { id: "art", name: "Статья в журнал", hue: "#B45309", tint: "#FEF3E2" },
+  { id: "dip", name: "Диплом", hue: "#15803D", tint: "#E7F6EC" },
+  { id: "eng", name: "Английский B2", hue: "#BE185D", tint: "#FCE7F3" },
+];
+
+/** Вопрос или ошибка на кадре Главной. Строка не ведёт на другой маршрут. */
+export type HomeWaitRow = {
+  id: string;
+  title: string;
+  detail: string;
+  cta: "Ответить" | "Открыть";
+  tone: "waiting" | "error";
+};
+
+export const HOME_WAITS: readonly HomeWaitRow[] = [
+  {
+    id: "w1",
+    title: "Идеи для методологии",
+    detail: "Аналитик ждёт подтверждения плана обзора",
+    cta: "Ответить",
+    tone: "waiting",
+  },
+  {
+    id: "w2",
+    title: "Проверка оформления по ГОСТ",
+    detail: "Не удалось прочитать scan_2019_vak.pdf",
+    cta: "Открыть",
+    tone: "error",
+  },
+];
+
+export type HomeRecentKind = "chat" | "run" | "document";
+
+/** Четыре строки «Недавнего» начального кадра. Дальше артборд их не показывает. */
+export type HomeRecentRow = {
+  id: string;
+  kind: HomeRecentKind;
+  title: string;
+  folderName: string;
+  when: string;
+  mark: "running" | "unread" | null;
+  markTip: string | null;
+};
+
+export const HOME_RECENT: readonly HomeRecentRow[] = [
+  {
+    id: "r1",
+    kind: "run",
+    title: "Курсовая работа (стандарт)",
+    folderName: "ML-курсовая",
+    when: "сейчас",
+    mark: "running",
+    markTip: "Работает · шаг 3 из 5",
+  },
+  {
+    id: "r2",
+    kind: "chat",
+    title: "Метрики качества ответов",
+    folderName: "ML-курсовая",
+    when: "14:20",
+    mark: "unread",
+    markTip: "Новый ответ",
+  },
+  {
+    id: "r3",
+    kind: "document",
+    title: "Глава 1. Обзор литературы.md",
+    folderName: "ML-курсовая",
+    when: "13:05",
+    mark: null,
+    markTip: null,
+  },
+  {
+    id: "r4",
+    kind: "document",
+    title: "Введение.md",
+    folderName: "Статья в журнал",
+    when: "11:40",
+    mark: null,
+    markTip: null,
+  },
+];
 
 /** Вопрос человеку или ошибка из любой папки. */
 export type WaitItem = {
