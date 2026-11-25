@@ -149,7 +149,7 @@ function AgentEditor({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-surface">
-      <div className="text-ui flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-bg px-2.5">
+      <div className="flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-bg px-2.5 text-ui">
         <IconButton
           label="Скрыть панель · Ctrl + \\"
           aria-pressed
@@ -158,7 +158,7 @@ function AgentEditor({
         >
           <Icon name="panel-left" size="md" />
         </IconButton>
-        <span className="text-subtle ml-0.5 flex min-w-0 items-center gap-2">
+        <span className="ml-0.5 flex min-w-0 items-center gap-2 text-subtle">
           <span>{place === "mine" ? "Мои агенты" : "Агенты"}</span>
           <span className="text-faint" aria-hidden>
             /
@@ -171,12 +171,11 @@ function AgentEditor({
             emoji={draft.emoji}
             size="sm"
           />
-          <span className="text-ink truncate font-medium">
-            {draft.name}
-          </span>
+          <span className="truncate font-medium text-ink">{draft.name}</span>
         </span>
         {!dirty && (
           <span
+            role="img"
             title={`Сохранено · v${draft.version}`}
             aria-label="Сохранено"
             className="ml-1.5 inline-flex text-success"
@@ -241,7 +240,7 @@ function AgentEditor({
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
-        <div className="border-line-strong shadow-pop pointer-events-auto flex items-center gap-0.5 rounded-full border bg-surface p-1">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
           <IslandStatus
             agent={agent}
             onPublish={() => openPublish(agent.id)}
@@ -312,13 +311,13 @@ function AgentHeading({
               aria-label="Имя агента"
               value={agent.name}
               onChange={(event) => onChange({ name: event.target.value })}
-              className="border-line-control rounded-md border bg-surface px-2 py-1 text-ui-title font-semibold"
+              className="rounded-md border border-line-control bg-surface px-2 py-1 text-ui-title font-semibold"
             />
             <input
               aria-label="Роль агента"
               value={agent.role}
               onChange={(event) => onChange({ role: event.target.value })}
-              className="border-line-control text-ink rounded-md border bg-surface px-2 py-1 text-ui-row"
+              className="rounded-md border border-line-control bg-surface px-2 py-1 text-ui-row text-ink"
             />
           </div>
         ) : (
@@ -334,10 +333,8 @@ function AgentHeading({
                 <Icon name="pencil" size="md" />
               </IconButton>
             </h1>
-            <p className="text-ink text-ui-row leading-snug">
-              {agent.role}
-            </p>
-            <p className="text-xs text-faint">{agent.from}</p>
+            <p className="text-ui-row leading-snug text-ink">{agent.role}</p>
+            <p className="text-ui-meta text-subtle">{agent.from}</p>
           </div>
         )}
       </div>
@@ -384,7 +381,7 @@ function CategoryMenu({
   const needle = query.trim().toLowerCase();
   return (
     <Menu>
-      <MenuTrigger className="border-line-strong text-ui-meta inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border bg-surface px-2.5">
+      <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-ui-meta">
         <Icon name="tag" size="md" />
         {category}
         <Icon name="chevron-down" size="md" />
@@ -394,7 +391,7 @@ function CategoryMenu({
         className="max-h-80 w-[var(--sidebar-agents)] overflow-y-auto"
       >
         <div className="px-1.5 py-1">
-          <label className="border-line-strong flex items-center gap-1.5 rounded-md border bg-surface px-2">
+          <label className="flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2">
             <Icon name="search" size="md" className="text-subtle" />
             <input
               aria-label="Найти категорию"
@@ -402,7 +399,7 @@ function CategoryMenu({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => event.stopPropagation()}
-              className="text-ui-meta placeholder:text-subtle h-7 min-w-0 flex-1 bg-transparent outline-none"
+              className="h-7 min-w-0 flex-1 bg-transparent text-ui-meta outline-none placeholder:text-subtle"
             />
           </label>
         </div>
@@ -413,7 +410,7 @@ function CategoryMenu({
           if (items.length === 0) return null;
           return (
             <div key={group.title} className="py-1">
-              <div className="text-ui-meta text-subtle px-2 py-1">
+              <div className="px-2 py-1 text-ui-meta text-subtle">
                 {group.title}
               </div>
               {items.map((item) => {
@@ -422,16 +419,10 @@ function CategoryMenu({
                   <MenuItem key={item} onClick={() => onChange(item)}>
                     <span className="flex-1">{item}</span>
                     {category === item && (
-                      <Icon
-                        name="check"
-                        size="md"
-                        className="text-muted"
-                      />
+                      <Icon name="check" size="md" className="text-muted" />
                     )}
                     {count !== undefined && (
-                      <span className="text-ui-meta text-subtle">
-                        {count}
-                      </span>
+                      <span className="text-ui-meta text-subtle">{count}</span>
                     )}
                   </MenuItem>
                 );
@@ -457,8 +448,8 @@ function UpdateBanner({
     <div className="rounded-xl mt-5 flex items-center gap-3 border border-accent-tint bg-accent-tint px-3.5 py-3 text-left">
       <Icon name="refresh-cw" size="md" className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="text-ui block font-medium">Вышла новая версия</span>
-        <span className="text-ui-meta text-muted block">{note}</span>
+        <span className="block text-ui font-medium">Вышла новая версия</span>
+        <span className="block text-ui-meta text-muted">{note}</span>
       </span>
       <Button variant="ghost" className="shrink-0" onClick={onLater}>
         Не сейчас
@@ -475,7 +466,9 @@ function UpdateBanner({
 }
 
 function IslandRule() {
-  return <span aria-hidden className="h-[var(--icon-lg)] w-px shrink-0 bg-hover" />;
+  return (
+    <span aria-hidden className="h-[var(--icon-lg)] w-px shrink-0 bg-hover" />
+  );
 }
 
 function IslandStatus({
@@ -537,16 +530,12 @@ function IslandStatus({
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         )}
         {published && (
-          <Icon
-            name="chevron-down"
-            size="md"
-            className="text-subtle"
-          />
+          <Icon name="chevron-down" size="md" className="text-subtle" />
         )}
       </MenuTrigger>
       <MenuContent aria-label="Публикация" side="top">
         {published && (
-          <div className="text-ui-meta text-subtle px-2 py-1.5">
+          <div className="px-2 py-1.5 text-ui-meta text-subtle">
             В библиотеке · добавили{" "}
             {formatCount(adds, ["человек", "человека", "человек"])}
           </div>
@@ -583,9 +572,7 @@ function VersionButton({ version }: { version: number }) {
       </PopoverTrigger>
       <PopoverContent aria-label="История версий" side="top" className="w-56">
         <p className="text-ui-meta font-medium">История версий</p>
-        <p className="text-ui-meta text-subtle mt-1">
-          v{version} · текущая
-        </p>
+        <p className="mt-1 text-ui-meta text-subtle">v{version} · текущая</p>
       </PopoverContent>
     </Popover>
   );
@@ -607,7 +594,7 @@ function AgentMoreMenu({
     <Menu>
       <MenuTrigger
         aria-label="Ещё"
-        className="text-muted inline-flex size-8 cursor-pointer items-center justify-center rounded-full hover:bg-hover"
+        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover"
       >
         <Icon name="ellipsis" size="md" />
       </MenuTrigger>
@@ -618,11 +605,7 @@ function AgentMoreMenu({
         </MenuItem>
         {place === "mine" && (
           <MenuItem onClick={onOpenFolders}>
-            <Icon
-              name="circle-user"
-              size="md"
-              className="text-muted"
-            />
+            <Icon name="circle-user" size="md" className="text-muted" />
             Добавить в папку
           </MenuItem>
         )}
@@ -632,11 +615,7 @@ function AgentMoreMenu({
         </MenuItem>
         {place === "folder" && (
           <MenuItem onClick={() => commands.saveToMine(agent)}>
-            <Icon
-              name="circle-user"
-              size="md"
-              className="text-muted"
-            />
+            <Icon name="circle-user" size="md" className="text-muted" />
             Сохранить в Мои агенты
           </MenuItem>
         )}
