@@ -30,6 +30,13 @@ export function AnswerBody({
           >
             {block.text}
           </pre>
+        ) : block.kind === "quote" ? (
+          <blockquote
+            key={index}
+            className="border-l-2 border-border-strong py-1 pl-4 text-ink"
+          >
+            {block.text}
+          </blockquote>
         ) : (
           <p key={index}>
             {block.content.map((part, partIndex) =>

@@ -244,13 +244,13 @@ export function generationSummary(message: FinishedAnswer): {
 export function answerPlainText(message: AssistantMessage): string {
   return message.blocks
     .map((block) =>
-      block.kind === "code"
-        ? block.text
-        : block.content
+      block.kind === "paragraph"
+        ? block.content
             .map((part) =>
               typeof part === "string" ? part : `[${part.citation}]`
             )
             .join("")
+        : block.text
     )
     .join("\n\n");
 }

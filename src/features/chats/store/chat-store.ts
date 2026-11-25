@@ -16,6 +16,8 @@ import {
 import type {
   ChatMessage,
   ChatTranscript,
+  ComposerEdits,
+  ComposerWorker,
   PresentedAgent,
 } from "@/features/chats/model";
 import type { ModelChoice } from "@/features/models/catalog";
@@ -30,16 +32,21 @@ import {
 import { toggleValue } from "@/lib/toggle";
 import { mockAssistantReply, mockFollowUp } from "@/mocks/chats/reply";
 
-export type ChatPanelTab = "map" | "assistant";
+/** Вкладки колонки настроек. Карты запроса в колонке больше нет. */
+export type ChatPanelTab = "model" | "know";
 
 export type ChatState = {
   messages: ChatMessage[];
   assistant: ChatAssistant;
   sources: SourceSelection;
   attachedSourceIds: string[];
+  composerWorker: ComposerWorker | null;
+  composerEdits: ComposerEdits | null;
   draft: string;
   panelOpen: boolean;
   panelTab: ChatPanelTab;
+  /** «Параметры генерации» в колонке настроек. В кадре свёрнуты. */
+  generationOpen: boolean;
   /** Ответ, ход которого показывает карта запроса. */
   mapMessageId: string | null;
 
@@ -60,6 +67,7 @@ export type ChatState = {
   togglePanel: () => void;
   openPanel: (tab: ChatPanelTab) => void;
   setPanelTab: (tab: ChatPanelTab) => void;
+  toggleGeneration: () => void;
   /** Карта переключается на ответ, если она открыта. */
   setMapMessage: (messageId: string) => void;
   /** Подпись мок-ответа после вопроса агента. */
@@ -69,7 +77,7 @@ export type ChatState = {
   setAsks: (asks: AskState) => void;
   /** Снова открывает вопрос на месте поля и убирает прежний ответ из ленты. */
   editQuestion: (index: number) => void;
-  /** Открывает карту запроса на ответе. */
+  /** Запоминает ответ, чей ход смотрят. Колонку настроек не открывает. */
   showOnMap: (messageId: string) => void;
 };
 
@@ -97,9 +105,12 @@ export function createChatStore(
     assistant: model ? { ...assistant, model } : assistant,
     sources: transcript.sources,
     attachedSourceIds: transcript.attachedSourceIds,
+    composerWorker: transcript.composerWorker ?? null,
+    composerEdits: transcript.composerEdits ?? null,
     draft: "",
     panelOpen: false,
-    panelTab: "assistant",
+    panelTab: "model",
+    generationOpen: false,
     mapMessageId: firstAnswer?.id ?? null,
     answerFace: answerFaceOf(transcript),
     asks: initialAskState(transcript),
@@ -142,9 +153,11 @@ export function createChatStore(
     togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
     openPanel: (tab) => set({ panelOpen: true, panelTab: tab }),
     setPanelTab: (tab) => set({ panelTab: tab }),
+    toggleGeneration: () =>
+      set((state) => ({ generationOpen: !state.generationOpen })),
     setMapMessage: (messageId) => set({ mapMessageId: messageId }),
-    showOnMap: (messageId) =>
-      set({ mapMessageId: messageId, panelOpen: true, panelTab: "map" }),
+    // Ход ответа виден в ленте, поэтому карта не открывает колонку настроек.
+    showOnMap: (messageId) => set({ mapMessageId: messageId }),
     setAsks: (asks) => set((state) => applyAsks(state, asks)),
     editQuestion: (index) =>
       set((state) => {

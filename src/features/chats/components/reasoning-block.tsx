@@ -27,7 +27,14 @@ import { cn } from "@/lib/utils";
  * и остаётся свёрнутой. Готовый ответ — «Рассуждения и действия»; клик по
  * шагу открывает подробности в ленте.
  */
-export function ReasoningBlock({ message }: { message: AssistantMessage }) {
+export function ReasoningBlock({
+  message,
+  tail,
+}: {
+  message: AssistantMessage;
+  /** Готовая подпись вместо числа шагов, когда макет её подменяет. */
+  tail?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const [openStep, setOpenStep] = useState<number | null>(null);
   const streaming = message.status === "streaming";
@@ -56,7 +63,7 @@ export function ReasoningBlock({ message }: { message: AssistantMessage }) {
         ) : (
           <span className="font-medium">Рассуждения и действия</span>
         )}
-        <span className="text-edge">{describeSteps(message)}</span>
+        <span className="text-edge">{tail ?? describeSteps(message)}</span>
         <span className="flex-1" />
         <span className="flex shrink-0 gap-1" aria-hidden>
           {reasoningMarks(message).map((mark) => {

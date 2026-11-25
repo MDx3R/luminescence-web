@@ -9,15 +9,18 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuLinkItem,
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
+import { LibraryOriginIcon } from "@/features/agents/glyphs";
 import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
+import { routes } from "@/lib/routes";
 
 /** Оркестратор в поле ввода; точка — его настройки изменены в этом чате. */
 export function PresetMenu({
@@ -85,7 +88,14 @@ export function PresetMenu({
         </div>
         <div className="px-1.5 pb-1.5">
           <MenuSeparator />
-          <MenuItem onClick={() => openPanel("assistant")}>
+          <MenuLinkItem href={routes.library}>
+            <span className="inline-flex w-6 justify-center text-muted-foreground">
+              <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
+            </span>
+            <span className="flex-1">Библиотека агентов</span>
+            <span className="text-ui-meta text-edge">{presets.length}</span>
+          </MenuLinkItem>
+          <MenuItem onClick={() => openPanel("model")}>
             <span className="inline-flex w-6 justify-center text-muted-foreground">
               <SlidersHorizontal className="size-4 stroke-[1.95]" />
             </span>

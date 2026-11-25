@@ -39,19 +39,22 @@ import { toggleInSet } from "@/lib/toggle";
  */
 export function AssistantMessageView({
   message,
+  reasoningTail,
 }: {
   message: AssistantMessage;
+  /** Хвост строки рассуждений, когда ход уже длиннее исходных шагов. */
+  reasoningTail?: string | null;
 }) {
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
     <article aria-label="Ответ ассистента" className="flex flex-col gap-3.5">
       <MessageHeader message={message} />
-      <ReasoningBlock message={message} />
+      <ReasoningBlock message={message} tail={reasoningTail} />
       <AnswerBody message={message} />
       {message.edits && <AnswerEdits edits={message.edits} />}
       <SourceChips message={message} />
-      {message.status === "done" && (
+      {message.status === "done" && !message.awaitingUser && (
         <FinishedAnswerFooter
           message={message}
           onAsk={(question) => {

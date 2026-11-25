@@ -27,19 +27,16 @@ export function ChatPending({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <p
           role="status"
-          className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle-foreground"
+          className="mx-auto px-6 pt-6 text-center text-base text-subtle-foreground"
         >
           Загрузка чата…
         </p>
       </div>
-      <div className="shrink-0 pr-8 pb-[18px] pl-6">
-        <div className="mx-auto max-w-[720px] rounded-[14px] border border-input bg-surface shadow-hairline">
-          <div className="px-3.5 pt-2.5 pb-1">
-            <p className="min-h-[42px] font-sans text-[14px] leading-[1.5] text-edge">
-              Спросите что-нибудь… # — документ или источник
-            </p>
-          </div>
-          <div className="h-[42px]" aria-hidden />
+      <div className="shrink-0 px-6 pb-4">
+        <div className="mx-auto rounded-xl border border-input bg-surface p-4 shadow-hairline">
+          <p className="font-sans text-base text-edge">
+            Спросите что-нибудь… # — документ или источник
+          </p>
         </div>
       </div>
     </div>

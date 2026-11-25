@@ -18,6 +18,32 @@
   --text-title: 13.5px;
   --text-heading: 14.5px;
 
+  /* Рецепты tokens.json. Старое --text-ui (12.5px) не подменяем. */
+  --text-ui-title: 16px;
+  --text-ui-title--line-height: 1.4;
+  --text-ui-title--font-weight: 600;
+  --text-ui-row: 14px;
+  --text-ui-row--line-height: 1.4;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 1.35;
+  --text-ui-meta--font-weight: 500;
+  --text-mono: 15px;
+  --text-mono--line-height: 1.6;
+  --text-mono-sm: 10.5px;
+  --text-mono-sm--line-height: 1.2;
+  --text-mono-sm--font-weight: 500;
+
+  --color-ink: #43413e;
+  --color-on-ink: #faf9f5;
+
+  --height-row-h: 36px;
+  --height-seg-h: 26px;
+  --size-icon-sm: 12px;
+  --size-icon-md: 16px;
+  --size-icon-lg: 18px;
+  --size-control-sm: 30px;
+  --size-status: 20px;
+
   --color-background: #faf9f5;
   --color-chrome: #f4f3ee;
   --color-surface: #ffffff;

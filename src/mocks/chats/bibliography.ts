@@ -1,36 +1,8 @@
-import type { AnswerStep, ChatTranscript } from "@/features/chats/model";
+import type { ChatTranscript } from "@/features/chats/model";
 import { CITED } from "@/mocks/chats/cited";
-import { demoGeneration } from "@/mocks/chats/generation";
-
-const DOI_STEPS: AnswerStep[] = [
-  {
-    kind: "route",
-    title: "Auto → Claude Sonnet 5.5",
-    summary: "Правка сохранённого источника по стандарту",
-    durationMs: 200,
-    detail: "Сложность: средняя · нужна правка источника\n→ Sonnet 5.5",
-  },
-  {
-    kind: "web",
-    title: "fetch_page",
-    summary: "docs.cntd.ru · ГОСТ Р 7.0.100-2018, п. 5.6 → из кэша",
-    durationMs: 300,
-    detail:
-      "url: https://docs.cntd.ru/document/1200161674\nстраница уже получена в этом чате",
-  },
-  {
-    kind: "answer",
-    title: "Ответ",
-    summary: "180 токенов текста · правка источника",
-    durationMs: 2600,
-    detail:
-      "stop_reason: end_turn\nedit: Оформление ссылок на препринты.md · +5",
-  },
-];
 
 /**
- * Чат без папки: ответ с картой запроса, правка сохранённого из него
- * источника и ответ, который ещё пишется.
+ * Чат без папки: готовый ответ про препринт и ответ, который ещё пишется.
  */
 export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
   chatId: "bibliography-format",
@@ -42,6 +14,12 @@ export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
     sourceIds: ["statistics-textbook"],
   },
   attachedSourceIds: ["department-guidelines"],
+  composerWorker: {
+    name: "Нормоконтролёр",
+    task: "проверяет список литературы",
+    initial: "Н",
+  },
+  composerEdits: { label: "2 файла" },
   messages: [
     {
       role: "user",
@@ -127,6 +105,10 @@ export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
           ],
         },
         {
+          kind: "quote",
+          text: "п. 5.6 — вид содержания и средство доступа: «Текст : электронный»",
+        },
+        {
           kind: "code",
           text: "Lewis, P. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks : preprint / P. Lewis, E. Perez, A. Piktus [et al.]. — 2020. — arXiv:2005.11401. — URL: https://arxiv.org/abs/2005.11401 (дата обращения: 25.10.2026). — Текст : электронный.",
         },
@@ -208,71 +190,11 @@ export const BIBLIOGRAPHY_CHAT: ChatTranscript = {
     {
       role: "user",
       id: "q2",
-      text: "Добавь в источник пример для статьи с DOI",
-    },
-    {
-      role: "assistant",
-      id: "a2",
-      status: "done",
-      modelChoice: "auto",
-      model: "sonnet-5.5",
-      completedAt: "2026-10-25T14:05:00+03:00",
-      steps: DOI_STEPS,
-      blocks: [
-        {
-          kind: "paragraph",
-          content: [
-            "Добавил раздел «Статья с DOI» с примером из журнала ",
-            { citation: 1 },
-            ". Правка уже в тексте источника, но новая версия появится только после сохранения.",
-          ],
-        },
-      ],
-      hits: [{ source: CITED.gost, citation: 1 }],
-      edits: [
-        {
-          id: "preprint-doi",
-          target: "source",
-          path: "Оформление ссылок на препринты.md",
-          added: 5,
-          removed: 0,
-          lines: [
-            { sign: "+", text: "## Статья с DOI" },
-            {
-              sign: "+",
-              text: "Если у публикации есть DOI, его указывают в конце описания",
-            },
-            { sign: "+", text: "… — DOI: 10.17323/vo-2025-3-45." },
-          ],
-          hiddenLines: 2,
-        },
-      ],
-      followUps: ["Сохранить новую версию источника"],
-      generation: demoGeneration(DOI_STEPS, {
-        iterations: 1,
-        input: [
-          { kind: "tool-results", tokens: 9300, note: "страница ГОСТ из кэша" },
-          { kind: "system-prompt", tokens: 2150, note: "из кэша" },
-          { kind: "tool-specs", tokens: 1450, note: "из кэша" },
-          { kind: "step-markup", tokens: 120 },
-          { kind: "user-message", tokens: 30 },
-        ],
-        output: [
-          { kind: "answer-text", tokens: 180 },
-          { kind: "tool-arguments", tokens: 260, note: "правка источника" },
-        ],
-        costRub: 0.8,
-        cacheSavingsRub: 0.4,
-      }),
-    },
-    {
-      role: "user",
-      id: "q3",
       text: "А если препринт потом опубликовали в журнале?",
     },
     {
       role: "assistant",
-      id: "a3",
+      id: "a2",
       status: "streaming",
       modelChoice: "auto",
       model: "sonnet-5.5",

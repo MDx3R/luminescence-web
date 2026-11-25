@@ -4,6 +4,7 @@ import {
   allowAlways,
   allowConfirmation,
   composerSlot,
+  confirmationEpilogue,
   currentConfirmation,
   initialAskState,
   mockedQuestionFollowUp,
@@ -13,6 +14,7 @@ import {
   sendQuestionCustom,
   setConfirmationDraft,
   setQuestionCustom,
+  showConfirmation,
   skipQuestion,
   submitQuestion,
 } from "@/features/chats/asks";
@@ -98,6 +100,63 @@ describe("confirmation actions", () => {
       "words",
     ]);
     expect(store.getState().messages).toHaveLength(before);
+  });
+
+  it("goes back to a decided request and replaces that decision", () => {
+    const allowed = allowConfirmation(initialAskState(FRESH_PAPERS_CHAT));
+    const back = showConfirmation(allowed, 0);
+    expect(currentConfirmation(back)?.title).toBe("Искать в интернете?");
+    const rejected = rejectConfirmation(back);
+    expect(rejected.decisions).toEqual([
+      {
+        confirmationId: "web",
+        kind: "reject",
+        line: "Поиск в интернете · отклонено",
+        words: undefined,
+      },
+    ]);
+    expect(currentConfirmation(rejected)?.title).toBe(
+      "Удалить 2 файла из папки?"
+    );
+  });
+
+  it("shows the search paragraph once the queue moves on", () => {
+    const next = allowConfirmation(initialAskState(FRESH_PAPERS_CHAT));
+    expect(confirmationEpilogue(next)).toEqual({
+      middle:
+        "Нашёл три свежие работы 2025–2026 годов и добавил их в «Заметки к теме». Устаревших черновиков два — они повторяют текст главы 1.",
+      closing: null,
+      reasoning: null,
+    });
+  });
+
+  it("closes the thread after Enter and Escape the way the artboard does", () => {
+    const searched = allowConfirmation(initialAskState(FRESH_PAPERS_CHAT));
+    const finished = rejectConfirmation(searched);
+    expect(confirmationEpilogue(finished)).toEqual({
+      middle:
+        "Нашёл три свежие работы 2025–2026 годов и добавил их в «Заметки к теме». Устаревших черновиков два — они повторяют текст главы 1.",
+      closing: "Готово: заметки обновлены, черновики оставил на месте.",
+      reasoning: "6 шагов · 21,7 с",
+    });
+    expect(composerSlot(finished)).toBe("composer");
+  });
+
+  it("says the drafts are in the trash when deletion is allowed", () => {
+    const finished = allowConfirmation(
+      allowConfirmation(initialAskState(FRESH_PAPERS_CHAT))
+    );
+    expect(confirmationEpilogue(finished).closing).toBe(
+      "Готово: заметки обновлены, черновики в корзине."
+    );
+  });
+
+  it("does not open the next request before this one is decided", () => {
+    const state = initialAskState(FRESH_PAPERS_CHAT);
+    expect(showConfirmation(state, 1)).toBe(state);
+    const back = showConfirmation(allowConfirmation(state), 0);
+    const forward = showConfirmation(back, 1);
+    expect(currentConfirmation(forward)?.id).toBe("del");
   });
 });
 

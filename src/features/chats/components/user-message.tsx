@@ -26,19 +26,19 @@ export function UserMessageBubble({
       <div
         role="group"
         aria-label="Ваши ответы"
-        className="flex w-full max-w-[min(340px,80%)] flex-col self-end rounded-[14px] bg-separator p-1.5"
+        className="flex w-full max-w-[80%] flex-col self-end rounded-xl bg-separator p-2"
       >
         {message.asks.map((ask, index) => (
           <div
             key={ask.prompt}
-            className="group relative flex flex-col gap-px rounded-[9px] py-1.5 pr-[34px] pl-2 hover:bg-active"
+            className="group relative flex flex-col gap-0.5 rounded-lg py-1.5 pr-8 pl-2 hover:bg-active"
           >
             <span className="text-label text-subtle-foreground">
               {ask.prompt}
             </span>
             <span
               className={cn(
-                "text-[14px] leading-[1.5]",
+                "text-base",
                 ask.skipped && "text-subtle-foreground"
               )}
             >
@@ -50,7 +50,7 @@ export function UserMessageBubble({
                 size="action"
                 tooltipSide="left"
                 onClick={() => onEditAsk(index)}
-                className="absolute top-1/2 right-1 -mt-[13px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               >
                 <Pencil className="stroke-[2.25]" />
               </IconButton>
@@ -67,7 +67,7 @@ export function UserMessageBubble({
         "flex flex-col gap-1.5 self-end bg-separator",
         compact
           ? "max-w-[92%] rounded-xl px-3 py-[9px] text-body leading-normal"
-          : "max-w-[80%] rounded-[14px] px-3.5 py-2.5 text-[14px] leading-[1.6]"
+          : "max-w-[80%] rounded-xl px-4 py-3 text-base"
       )}
     >
       {message.quote && (

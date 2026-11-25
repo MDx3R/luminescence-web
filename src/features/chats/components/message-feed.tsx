@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { confirmationEpilogue } from "@/features/chats/asks";
 import { AssistantMessageView } from "@/features/chats/components/assistant-message";
 import { ConfirmationDecisions } from "@/features/chats/components/confirmation-card";
 import { UserMessageBubble } from "@/features/chats/components/user-message";
@@ -13,7 +14,9 @@ import { useChatStore } from "@/features/chats/store/chat-store-context";
  */
 export function MessageFeed() {
   const messages = useChatStore((state) => state.messages);
-  const decisions = useChatStore((state) => state.asks.decisions);
+  const asks = useChatStore((state) => state.asks);
+  const decisions = asks.decisions;
+  const epilogue = confirmationEpilogue(asks);
   const editQuestion = useChatStore((state) => state.editQuestion);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -26,12 +29,12 @@ export function MessageFeed() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {messages.length === 0 ? (
-        <p className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle-foreground">
+        <p className="mx-auto px-6 pt-6 text-center text-base text-subtle-foreground">
           Спросите что-нибудь: ассистент ответит по вашим источникам и покажет,
           как искал ответ.
         </p>
       ) : (
-        <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-6 pt-4 pb-6">
+        <div className="mx-auto flex flex-col gap-8 px-6 pt-4 pb-6">
           {messages.map((message, index) =>
             message.role === "user" ? (
               <UserMessageBubble
@@ -41,9 +44,18 @@ export function MessageFeed() {
               />
             ) : (
               <div key={message.id} className="flex flex-col gap-3">
-                <AssistantMessageView message={message} />
+                <AssistantMessageView
+                  message={message}
+                  reasoningTail={
+                    index === messages.length - 1 ? epilogue.reasoning : null
+                  }
+                />
                 {index === messages.length - 1 && decisions.length > 0 && (
-                  <ConfirmationDecisions decisions={decisions} />
+                  <ConfirmationDecisions
+                    decisions={decisions}
+                    middle={epilogue.middle}
+                    closing={epilogue.closing}
+                  />
                 )}
               </div>
             )

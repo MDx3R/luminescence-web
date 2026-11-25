@@ -56,6 +56,7 @@ function settledAnswer(
     blocks: [{ kind: "paragraph", content: [text] }],
     hits: [],
     followUps: [],
+    awaitingUser: true,
     generation: demoGeneration(steps, {
       iterations: 1,
       input: [{ kind: "user-message", tokens: 48 }],

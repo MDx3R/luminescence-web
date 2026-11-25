@@ -95,8 +95,11 @@ function advance(
   kind: ConfirmationKind,
   words?: string
 ): AskState {
+  // Повторное решение того же запроса заменяет строку, а не копит вторую.
   const decisions = [
-    ...state.decisions,
+    ...state.decisions.filter(
+      (item) => item.confirmationId !== confirmation.id
+    ),
     {
       confirmationId: confirmation.id,
       kind,
@@ -113,13 +116,35 @@ function advance(
       confirmationDraft: "",
     };
   }
-  const next = (state.confirmationAt ?? 0) + 1;
+  const index = state.confirmations.findIndex(
+    (item) => item.id === confirmation.id
+  );
+  const next = index + 1;
   return {
     ...state,
     decisions,
     confirmationDraft: "",
     confirmationAt: next < state.confirmations.length ? next : null,
   };
+}
+
+/**
+ * Стрелки карточки: назад к уже показанному запросу, вперёд только если
+ * текущий уже решён. Иначе следующий запрос появился бы раньше агента.
+ */
+export function showConfirmation(state: AskState, index: number): AskState {
+  if (state.confirmationAt === null) return state;
+  if (!state.confirmations[index] || index === state.confirmationAt) {
+    return state;
+  }
+  if (index > state.confirmationAt) {
+    const current = state.confirmations[state.confirmationAt];
+    const decided = state.decisions.some(
+      (item) => item.confirmationId === current?.id
+    );
+    if (!current || !decided) return state;
+  }
+  return { ...state, confirmationAt: index, confirmationDraft: "" };
 }
 
 export function allowConfirmation(state: AskState): AskState {
@@ -282,4 +307,58 @@ export function mockedQuestionFollowUp(
         : "";
   const lead = edited ? "Пересобрал с новыми ответами. " : "";
   return `${lead}Нашёл 14 публикаций${years} и собрал черновик обзора: три поколения RAG, метрики качества ответов и применение в вузах. Черновик — в документе «Глава 1. Обзор литературы».`;
+}
+
+const FOUND_WITH_WEB =
+  "Нашёл три свежие работы 2025–2026 годов и добавил их в «Заметки к теме». Устаревших черновиков два — они повторяют текст главы 1.";
+const FOUND_WITHOUT_WEB =
+  "Без интернета добавил в «Заметки к теме» две работы из источников папки. Устаревших черновиков два — они повторяют текст главы 1.";
+const DONE_REMOVED = "Готово: заметки обновлены, черновики в корзине.";
+const DONE_KEPT = "Готово: заметки обновлены, черновики оставил на месте.";
+const DONE_REASONING = "6 шагов · 21,7 с";
+
+export type ConfirmationEpilogue = {
+  middle: string | null;
+  closing: string | null;
+  reasoning: string | null;
+};
+
+/**
+ * Текст после решений на макете Confirm. Абзац поиска появляется, когда
+ * очередь ушла дальше первого запроса. Закрывающая фраза и счётчик —
+ * когда решены все запросы.
+ */
+export function confirmationEpilogue(state: AskState): ConfirmationEpilogue {
+  const empty: ConfirmationEpilogue = {
+    middle: null,
+    closing: null,
+    reasoning: null,
+  };
+  const web = state.confirmations.find((item) => item.icon === "web");
+  if (!web) return empty;
+  const webDecision = state.decisions.find(
+    (item) => item.confirmationId === web.id
+  );
+  const decided = (id: string) =>
+    state.decisions.some((item) => item.confirmationId === id);
+  const finished =
+    state.confirmationAt === null &&
+    state.confirmations.every((item) => decided(item.id));
+  const movedOn = state.confirmationAt !== null && state.confirmationAt > 0;
+  if (!webDecision || (!movedOn && !finished)) return empty;
+  const searched =
+    webDecision.kind === "allow" || webDecision.kind === "always";
+  const deletion = state.confirmations.find((item) => item.icon === "delete");
+  const deletionDecision = deletion
+    ? state.decisions.find((item) => item.confirmationId === deletion.id)
+    : undefined;
+  return {
+    middle: searched ? FOUND_WITH_WEB : FOUND_WITHOUT_WEB,
+    closing: finished
+      ? deletionDecision?.kind === "allow"
+        ? DONE_REMOVED
+        : DONE_KEPT
+      : null,
+    reasoning: finished ? DONE_REASONING : null,
+  };
 }

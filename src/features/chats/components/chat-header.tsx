@@ -67,32 +67,48 @@ export function ChatHeaderFrame({
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
       <SidebarToggle />
-      <div className="flex min-w-0 flex-1 items-center gap-[7px] pl-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1 text-base">
         {title ? (
           <>
-            <span className="shrink-0 text-body text-subtle-foreground">
+            <span className="shrink-0 text-subtle-foreground">
               {folderName}
             </span>
-            <span aria-hidden className="shrink-0 text-body text-edge">
+            <span aria-hidden className="shrink-0 text-edge">
               /
             </span>
-            <HomeChatIcon
-              strokeWidth={1.95}
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-            <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
-            {status && (
+            <HomeChatIcon className="size-icon-lg shrink-0 text-muted-foreground" />
+            <h1 className="min-w-0 truncate font-medium">{title}</h1>
+            {status === "waiting" ? (
               <Tooltip>
                 <TooltipTrigger
-                  render={<span className="inline-flex shrink-0" />}
-                  aria-label={chatStatusLabel(status)}
+                  render={
+                    <span className="inline-flex size-status shrink-0 items-center justify-center" />
+                  }
+                  aria-label={statusReason ?? "Ждёт вас"}
                 >
-                  <ChatStatusIcon status={status} />
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-warning"
+                  />
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  {statusReason ?? chatStatusLabel(status)}
+                  {statusReason ?? "Ждёт вас"}
                 </TooltipContent>
               </Tooltip>
+            ) : (
+              status && (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={<span className="inline-flex shrink-0" />}
+                    aria-label={chatStatusLabel(status)}
+                  >
+                    <ChatStatusIcon status={status} />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {statusReason ?? chatStatusLabel(status)}
+                  </TooltipContent>
+                </Tooltip>
+              )
             )}
           </>
         ) : (

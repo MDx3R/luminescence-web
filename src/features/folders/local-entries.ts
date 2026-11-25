@@ -137,15 +137,15 @@ export function chatMarkdown(
       continue;
     }
     const text = message.blocks
-      .map((block) =>
-        block.kind === "code"
-          ? `\`\`\`\n${block.text}\n\`\`\``
-          : block.content
-              .map((part) =>
-                typeof part === "string" ? part : `[${part.citation}]`
-              )
-              .join("")
-      )
+      .map((block) => {
+        if (block.kind === "code") return `\`\`\`\n${block.text}\n\`\`\``;
+        if (block.kind === "quote") return block.text;
+        return block.content
+          .map((part) =>
+            typeof part === "string" ? part : `[${part.citation}]`
+          )
+          .join("");
+      })
       .join("\n\n");
     lines.push("## Ассистент", "", text, "");
   }
