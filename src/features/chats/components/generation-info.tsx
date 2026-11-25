@@ -1,5 +1,4 @@
-import { X } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   answerDuration,
@@ -51,15 +50,15 @@ export function GenerationInfo({
   return (
     <section
       aria-label="Сведения о генерации"
-      className="rounded-xl border border-border bg-surface text-ui text-foreground"
+      className="rounded-xl border-border text-foreground border bg-surface text-ui"
     >
       <header className="flex items-center gap-2 pt-3 pr-2.5 pb-0 pl-4">
         <h3 className="text-body font-semibold">Сведения о генерации</h3>
-        <span className="min-w-0 flex-1 truncate text-subtle-foreground">
+        <span className="text-subtle-foreground min-w-0 flex-1 truncate">
           {headline}
         </span>
         <IconButton size="sm" label="Закрыть сведения" onClick={onClose}>
-          <X className="stroke-[1.95]" />
+          <Icon name="close" size="md" />
         </IconButton>
       </header>
       <dl className="grid grid-cols-4 gap-4 px-4 pt-3 pb-4">
@@ -69,15 +68,15 @@ export function GenerationInfo({
             <dd className="text-[16px] leading-[1.3] font-semibold tabular-nums">
               {kpi.value}
             </dd>
-            <dd className="truncate text-meta text-edge">{kpi.note}</dd>
+            <dd className="text-meta text-edge truncate">{kpi.note}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid grid-cols-2 gap-7 border-t border-separator p-4">
+      <div className="border-separator grid grid-cols-2 gap-7 border-t p-4">
         <TokenBreakdown title="Вход" shares={generation.input} />
         <TokenBreakdown title="Выход" shares={generation.output} />
       </div>
-      <div className="grid grid-cols-2 gap-7 border-t border-separator p-4">
+      <div className="border-separator grid grid-cols-2 gap-7 border-t p-4">
         <StatList
           title={`Инструменты · ${formatCount(calls, CALL_FORMS)}`}
           rows={generation.tools.map((tool) => ({
@@ -112,7 +111,7 @@ function TokenBreakdown({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline gap-1.5">
-        <h4 className="font-semibold text-foreground">{title}</h4>
+        <h4 className="text-foreground font-semibold">{title}</h4>
         <span className="text-subtle-foreground tabular-nums">
           {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
         </span>
@@ -152,7 +151,7 @@ function TokenBreakdown({
               )}
             </span>
             <span className="tabular-nums">{formatInteger(share.tokens)}</span>
-            <span className="w-[34px] text-right text-edge tabular-nums">
+            <span className="text-edge w-[34px] text-right tabular-nums">
               {formatShare(share.tokens, total)}
             </span>
           </li>
@@ -180,7 +179,7 @@ function StatList({
             <span
               className={cn(
                 "min-w-0 flex-1",
-                monoLabels && "font-mono text-meta"
+                monoLabels && "text-meta font-mono"
               )}
             >
               {row.label}

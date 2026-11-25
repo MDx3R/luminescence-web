@@ -1,7 +1,6 @@
 "use client";
 
-import { PanelRight } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Tooltip,
@@ -12,7 +11,6 @@ import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type { ChatStatus } from "@/features/folders/model";
 import { chatStatusLabel } from "@/features/folders/status";
-import { HomeChatIcon } from "@/features/home/components/home-icons";
 import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 
 /**
@@ -65,22 +63,23 @@ export function ChatHeaderFrame({
   onTogglePanel?: () => void;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-background px-2">
+    <header className="bg-background flex h-12 shrink-0 items-center gap-1 border-b border-hover px-2">
       <SidebarToggle />
       <div className="flex min-w-0 flex-1 items-center gap-[7px] pl-1">
         {title ? (
           <>
-            <span className="shrink-0 text-body text-subtle-foreground">
+            <span className="text-body text-subtle-foreground shrink-0">
               {folderName}
             </span>
-            <span aria-hidden className="shrink-0 text-body text-edge">
+            <span aria-hidden className="text-body text-edge shrink-0">
               /
             </span>
-            <HomeChatIcon
-              strokeWidth={1.95}
-              className="size-4 shrink-0 text-muted-foreground"
+            <Icon
+              name="chat"
+              size="md"
+              className="text-muted-foreground shrink-0"
             />
-            <h1 className="min-w-0 truncate text-body font-medium">{title}</h1>
+            <h1 className="text-body min-w-0 truncate font-medium">{title}</h1>
             {status && (
               <Tooltip>
                 <TooltipTrigger
@@ -105,7 +104,7 @@ export function ChatHeaderFrame({
         aria-pressed={panelOpen}
         onClick={onTogglePanel}
       >
-        <PanelRight />
+        <Icon name="panel-right" size="md" />
       </IconButton>
     </header>
   );

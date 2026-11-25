@@ -1,9 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Paperclip } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import { transcribeVoice } from "@/features/chats/api";
@@ -119,21 +119,21 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <div className="rounded-[14px] border border-input bg-surface shadow-hairline">
+        <div className="border-input rounded-[14px] border bg-surface shadow-hairline">
           <label className="block px-3.5 pt-2.5 pb-1">
             <span className="sr-only">Сообщение агенту</span>
             <div className="relative">
               <div
                 ref={mirrorRef}
                 aria-hidden
-                className="pointer-events-none absolute inset-0 overflow-hidden font-sans text-[14px] leading-[1.5] break-words whitespace-pre-wrap text-foreground"
+                className="text-foreground pointer-events-none absolute inset-0 overflow-hidden font-sans text-[14px] leading-[1.5] break-words whitespace-pre-wrap"
               >
                 {segments.map((segment, index) => (
                   <span
                     key={index}
                     className={cn(
                       segment.mention &&
-                        "rounded-[4px] bg-label-blue-soft text-label-blue shadow-[0_0_0_1px_var(--color-label-blue-soft)]"
+                        "bg-label-blue-soft text-label-blue rounded-[4px] shadow-[0_0_0_1px_var(--color-label-blue-soft)]"
                     )}
                   >
                     {segment.text}
@@ -152,7 +152,7 @@ export function Composer() {
                     mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
                   }
                 }}
-                className="relative font-sans text-[14px] leading-[1.5] text-transparent caret-foreground placeholder:text-edge"
+                className="caret-foreground placeholder:text-edge relative font-sans text-[14px] leading-[1.5] text-transparent"
               />
             </div>
           </label>
@@ -161,7 +161,7 @@ export function Composer() {
           )}
           <div className="flex items-center gap-1 px-2 pt-1 pb-2">
             <IconButton label="Прикрепить документ или файл" tooltipSide="top">
-              <Paperclip />
+              <Icon name="paperclip" size="md" />
             </IconButton>
             <SourcePicker anchor={formRef} />
             <div className="flex-1" />

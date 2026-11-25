@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MoreToggle, useCollapsedList } from "@/components/ui/more-toggle";
 import { SearchField } from "@/components/ui/search-field";
@@ -80,7 +80,7 @@ export function SelectionEditor({
               <li
                 key={chip.key}
                 className={cn(
-                  "inline-flex max-w-full items-center gap-1 rounded-md py-0.5 pr-[3px] pl-[7px] text-meta",
+                  "text-meta inline-flex max-w-full items-center gap-1 rounded-md py-0.5 pr-[3px] pl-[7px]",
                   chip.className
                 )}
               >
@@ -89,15 +89,20 @@ export function SelectionEditor({
                   type="button"
                   aria-label={chip.removeLabel}
                   onClick={() => onToggle(chip.item)}
-                  className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded"
+                  className="rounded inline-flex size-4 shrink-0 cursor-pointer items-center justify-center"
                 >
-                  <X aria-hidden className="size-2.5 stroke-3" />
+                  <Icon
+                    name="close"
+                    size="md"
+                    className="stroke-3"
+                    aria-hidden
+                  />
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-label leading-[1.45] text-subtle-foreground">
+          <p className="text-label text-subtle-foreground leading-[1.45]">
             Отметьте области знаний, теги или отдельные документы. Выбор
             объединяется: источник подходит, если он попадает под любой пункт.
           </p>
@@ -164,7 +169,7 @@ export function SelectionEditor({
                 groupProps("sources").onOpenChange(true);
               }}
               className={cn(
-                "h-[22px] shrink-0 cursor-pointer rounded-[5px] border border-border-strong px-[7px] text-caption text-muted-foreground hover:bg-hover",
+                "border-border-strong text-caption text-muted-foreground h-[22px] shrink-0 cursor-pointer rounded-[5px] border px-[7px] hover:bg-hover",
                 onlyMatched && "border-accent-border bg-accent-soft text-link"
               )}
             >
@@ -275,10 +280,12 @@ function Group({
           onClick={() => onOpenChange(!open)}
           className="flex flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-[5px] text-left hover:bg-hover"
         >
-          <ChevronRight
+          <Icon
+            name="chevron-right"
+            size="md"
             aria-hidden
             className={cn(
-              "size-3.5 text-muted-foreground transition-transform",
+              "text-muted-foreground size-3.5 transition-transform",
               open && "rotate-90"
             )}
           />
@@ -290,7 +297,7 @@ function Group({
       {open && (
         <div id={bodyId} className="flex flex-col gap-px">
           {empty ? (
-            <p className="pt-0.5 pr-2 pb-1 pl-[26px] text-label text-subtle-foreground">
+            <p className="text-label text-subtle-foreground pt-0.5 pr-2 pb-1 pl-[26px]">
               {emptyText}
             </p>
           ) : (
@@ -325,10 +332,12 @@ function CollapsedRows<Item>({
           type="button"
           aria-expanded={open}
           onClick={toggle}
-          className="flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-[26px] text-left text-label text-muted-foreground hover:bg-hover"
+          className="text-label text-muted-foreground flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-[26px] text-left hover:bg-hover"
         >
           <span className="inline-flex size-3.5 items-center justify-center">
-            <ChevronDown
+            <Icon
+              name="chevron-down"
+              size="md"
               aria-hidden
               className={cn("size-3", open && "rotate-180")}
             />
@@ -366,7 +375,7 @@ function CheckRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{label}</span>
         {note && (
-          <span className="truncate text-caption text-subtle-foreground">
+          <span className="text-caption text-subtle-foreground truncate">
             {note}
           </span>
         )}
@@ -405,7 +414,7 @@ function TagChips({
             aria-pressed={on}
             onClick={() => onToggle(tag)}
             className={cn(
-              "cursor-pointer rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono text-micro text-muted-foreground",
+              "rounded border-border-strong text-micro text-muted-foreground cursor-pointer border bg-surface px-1.5 py-0.5 font-mono",
               on && "border-accent-border bg-accent-soft text-link"
             )}
           >

@@ -2,9 +2,9 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { List } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
@@ -103,7 +103,7 @@ export function TocMenu({
   if (!editor) {
     return (
       <IconButton label="Оглавление" disabled>
-        <List />
+        <Icon name="list" size="md" />
       </IconButton>
     );
   }
@@ -126,7 +126,7 @@ function EditorTocMenu({
         disabled={disabled || headings.length === 0}
         className="data-popup-open:bg-active data-popup-open:text-foreground"
       >
-        <List />
+        <Icon name="list" size="md" />
       </IconButton>
       <MenuContent align="end" aria-label="Оглавление" className="w-[280px]">
         {headings.map((heading) => {

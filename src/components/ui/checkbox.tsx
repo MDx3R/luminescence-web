@@ -1,8 +1,8 @@
 "use client";
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { Check } from "lucide-react";
 
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,15 +14,17 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "group/checkbox inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-[1.5px] border-checkbox bg-surface data-checked:border-accent data-checked:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-60 data-indeterminate:border-accent-border data-indeterminate:bg-accent-soft",
+        "group/checkbox border-checkbox data-indeterminate:border-accent-border data-indeterminate:bg-accent-soft inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-[1.5px] bg-surface data-checked:border-accent data-checked:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-60",
         className
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator className="flex items-center justify-center">
-        <Check
+        <Icon
+          name="check"
+          size="md"
+          className="hidden text-surface group-data-checked/checkbox:block"
           aria-hidden
-          className="hidden size-2.5 stroke-[3.5] text-surface group-data-checked/checkbox:block"
         />
         <span
           aria-hidden

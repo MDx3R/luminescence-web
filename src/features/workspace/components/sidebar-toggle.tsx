@@ -1,7 +1,6 @@
 "use client";
 
-import { PanelLeft } from "lucide-react";
-
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { useWorkspaceStore } from "@/stores/workspace";
 
@@ -16,7 +15,7 @@ export function SidebarToggle() {
       aria-pressed={sidebarOpen}
       onClick={toggleSidebar}
     >
-      <PanelLeft />
+      <Icon name="panel-left" size="md" />
     </IconButton>
   );
 }

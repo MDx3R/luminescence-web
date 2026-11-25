@@ -1,9 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { LayersIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { MoreToggle, useCollapsedList } from "@/components/ui/more-toggle";
 import { TAG_TONE_CLASS } from "@/features/sources/components/tag-label";
@@ -59,12 +58,17 @@ export function SourceFilters({
                 }
                 className={cn(
                   chipClassName,
-                  "inline-flex items-center gap-1 py-0.5 pr-[7px] pl-[5px] text-meta",
+                  "text-meta inline-flex items-center gap-1 py-0.5 pr-[7px] pl-[5px]",
                   active &&
-                    "border-transparent bg-label-blue-soft text-label-blue"
+                    "bg-label-blue-soft text-label-blue border-transparent"
                 )}
               >
-                <LayersIcon aria-hidden className="size-[13px] text-group" />
+                <Icon
+                  name="layers"
+                  size="md"
+                  className="text-group"
+                  aria-hidden
+                />
                 {scope.name}
                 <span className="text-subtle-foreground">
                   {sources.filter((source) => isInScope(source, scope)).length}
@@ -83,7 +87,7 @@ export function SourceFilters({
               label="Сбросить фильтр"
               onClick={() => onFilterChange(null)}
             >
-              <X />
+              <Icon name="close" size="md" />
             </IconButton>
           )
         }
@@ -104,7 +108,7 @@ export function SourceFilters({
                 }
                 className={cn(
                   chipClassName,
-                  "px-1.5 py-0.5 font-mono text-micro text-muted-foreground",
+                  "text-micro text-muted-foreground px-1.5 py-0.5 font-mono",
                   active && ["border-transparent", TAG_TONE_CLASS[tagTone(tag)]]
                 )}
               >
@@ -130,7 +134,7 @@ function FilterGroup({
   return (
     <section className="flex flex-col gap-1.5 px-2.5">
       <div className="flex h-[22px] items-center justify-between">
-        <h3 className="font-mono text-caption font-normal text-subtle-foreground">
+        <h3 className="text-caption text-subtle-foreground font-mono font-normal">
           {title}
         </h3>
         {action}
@@ -161,7 +165,7 @@ function Collapsible<Item>({
         hidden={hidden}
         open={open}
         onToggle={toggle}
-        className={cn(mono && "font-mono text-micro")}
+        className={cn(mono && "text-micro font-mono")}
       />
     </div>
   );

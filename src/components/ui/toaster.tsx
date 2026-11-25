@@ -1,8 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 import { cn } from "@/lib/utils";
 import { type Toast, toastDuration, useToastStore } from "@/stores/toast";
@@ -37,17 +37,19 @@ function ToastCard({ toast }: { toast: Toast }) {
       onFocus={profile ? undefined : () => setPaused(true)}
       onBlur={profile ? undefined : () => setPaused(false)}
       className={cn(
-        "fixed z-toast flex -translate-x-1/2 items-center bg-foreground text-ui-row text-background",
+        "z-toast fixed flex -translate-x-1/2 items-center bg-ink text-ui-row text-on-ink",
         profile
           ? "bottom-7 left-[calc(50%+24px)] h-[38px] gap-3 rounded-[10px] pr-2 pl-3.5 shadow-[0_8px_24px_rgb(31_30_29/0.2)]"
-          : "top-14 left-1/2 max-w-[640px] gap-2.5 rounded-card py-2 pr-2 pl-3 shadow-dark",
+          : "rounded-card shadow-dark top-14 left-1/2 max-w-[640px] gap-2.5 py-2 pr-2 pl-3",
         toast.className
       )}
     >
       {profile ? null : (
-        <Check
+        <Icon
+          name="check"
+          size="md"
+          className="text-toast-check shrink-0"
           aria-hidden
-          className="size-3.5 shrink-0 stroke-[2.2] text-toast-check"
         />
       )}
       <span className="min-w-0">{toast.text}</span>
@@ -61,7 +63,7 @@ function ToastCard({ toast }: { toast: Toast }) {
           className={
             profile
               ? "h-[26px] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
-              : "h-[26px] cursor-pointer rounded-md bg-toolbar-raised px-2.5 text-label text-toolbar-accent hover:bg-toolbar-hover"
+              : "bg-toolbar-raised text-label text-toolbar-accent hover:bg-toolbar-hover h-[26px] cursor-pointer rounded-md px-2.5"
           }
         >
           {toast.action.label}

@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronRight, ExternalLink, Undo2 } from "lucide-react";
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import type { FileEdit } from "@/features/chats/model";
 import { formatCount } from "@/lib/plural";
@@ -39,9 +39,9 @@ export function FileEdits({
   return (
     <section
       aria-label={`Изменения ${scope}`}
-      className="overflow-hidden rounded-lg border border-border bg-surface"
+      className="border-border overflow-hidden rounded-lg border bg-surface"
     >
-      <h4 className="border-b border-separator px-2.5 py-1.5 text-meta font-normal text-muted-foreground">
+      <h4 className="border-separator text-meta text-muted-foreground border-b px-2.5 py-1.5 font-normal">
         Изменения {scope} · {formatCount(edits.length, FILE_FORMS)}
       </h4>
       <ul>
@@ -52,7 +52,7 @@ export function FileEdits({
           return (
             <li
               key={edit.id}
-              className={cn(index > 0 && "border-t border-separator")}
+              className={cn(index > 0 && "border-separator border-t")}
             >
               <div className="flex items-center gap-0.5 py-0.5 pr-1">
                 <button
@@ -61,16 +61,18 @@ export function FileEdits({
                   onClick={() => setOpenIds((ids) => toggleInSet(ids, edit.id))}
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-[5px] text-left hover:bg-hover"
                 >
-                  <ChevronRight
+                  <Icon
+                    name="chevron-right"
+                    size="md"
                     aria-hidden
                     className={cn(
-                      "size-3 shrink-0 stroke-[2.2] text-muted-foreground transition-transform",
+                      "text-muted-foreground size-3 shrink-0 stroke-[2.2] transition-transform",
                       open && "rotate-90"
                     )}
                   />
                   <span
                     className={cn(
-                      "min-w-0 flex-1 truncate font-mono text-meta",
+                      "text-meta min-w-0 flex-1 truncate font-mono",
                       isReverted && "text-subtle-foreground line-through"
                     )}
                   >
@@ -82,11 +84,11 @@ export function FileEdits({
                     </span>
                   ) : (
                     <>
-                      <span className="font-mono text-caption text-success">
+                      <span className="text-caption font-mono text-success">
                         +{edit.added}
                       </span>
                       {edit.removed > 0 && (
-                        <span className="font-mono text-caption text-diff-removed-sign">
+                        <span className="text-caption text-diff-removed-sign font-mono">
                           −{edit.removed}
                         </span>
                       )}
@@ -111,7 +113,7 @@ export function FileEdits({
                   tooltipAlign="end"
                   className="[&_svg]:size-[13px]"
                 >
-                  <ExternalLink />
+                  <Icon name="arrow-up-right" size="md" />
                 </IconButton>
                 <IconButton
                   size="xs"
@@ -122,11 +124,11 @@ export function FileEdits({
                   onClick={() => onToggleRevert(edit)}
                   className="[&_svg]:size-[13px]"
                 >
-                  <Undo2 />
+                  <Icon name="undo-2" size="md" />
                 </IconButton>
               </div>
               {open && !isReverted && (
-                <div className="border-t border-separator bg-diff-panel pt-1 pb-1.5 font-mono text-caption leading-[1.6]">
+                <div className="border-separator bg-diff-panel text-caption border-t pt-1 pb-1.5 font-mono leading-[1.6]">
                   {edit.lines.map((line, lineIndex) => (
                     <div
                       key={lineIndex}
@@ -154,7 +156,7 @@ export function FileEdits({
                     </div>
                   ))}
                   {edit.hiddenLines !== undefined && (
-                    <p className="pt-0.5 pr-2.5 pl-[22px] font-sans text-subtle-foreground">
+                    <p className="text-subtle-foreground pt-0.5 pr-2.5 pl-[22px] font-sans">
                       ещё {formatCount(edit.hiddenLines, LINE_FORMS)}
                     </p>
                   )}

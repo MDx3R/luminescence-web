@@ -1,10 +1,9 @@
 "use client";
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
-import { Copy, Globe, X } from "lucide-react";
 import { Suspense, useId, useState } from "react";
 
-import { ChatIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { InspectorHeading } from "@/components/inspector-heading";
 import { AvatarSwatches } from "@/components/ui/avatar-swatches";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
@@ -112,20 +111,20 @@ function PresetHeading({ preset }: { preset: Preset }) {
             onClick={() => openPublish(preset.id)}
             className={cn(publication && "text-accent hover:text-accent")}
           >
-            <Globe />
+            <Icon name="globe" size="md" />
           </IconButton>
           <IconButton
             label="Дублировать пресет"
             onClick={() => duplicatePreset(preset)}
           >
-            <Copy />
+            <Icon name="copy" size="md" />
           </IconButton>
           <IconButton
             label="Закрыть пресет"
             tooltipAlign="end"
             onClick={closePreset}
           >
-            <X />
+            <Icon name="close" size="md" />
           </IconButton>
         </>
       }
@@ -177,11 +176,11 @@ function GeneralTab({ preset }: { preset: Preset }) {
       <section aria-labelledby={`${fieldId}-usage`} className="flex flex-col">
         <h3
           id={`${fieldId}-usage`}
-          className="pb-0.5 text-label font-normal text-muted-foreground"
+          className="text-label text-muted-foreground pb-0.5 font-normal"
         >
           Где используется
         </h3>
-        <p className="pb-1 text-meta text-subtle-foreground">
+        <p className="text-meta text-subtle-foreground pb-1">
           Правка пресета не меняет уже начатых чатов
         </p>
         <Suspense>
@@ -233,7 +232,7 @@ function PresetUsageList({ preset }: { preset: Preset }) {
 
   if (chatCount === 0) {
     return (
-      <p className="py-[7px] text-label text-subtle-foreground">
+      <p className="text-label text-subtle-foreground py-[7px]">
         Пока нигде не используется
       </p>
     );
@@ -241,9 +240,11 @@ function PresetUsageList({ preset }: { preset: Preset }) {
   return (
     <ul className="flex flex-col">
       <li className={usageRowClassName}>
-        <ChatIcon
+        <Icon
+          name="chat"
+          size="md"
+          className="text-subtle-foreground shrink-0"
           aria-hidden
-          className="size-3.5 shrink-0 text-subtle-foreground"
         />
         <UsageText title={formatCount(chatCount, CHAT_FORMS)} note={chatNote} />
       </li>
@@ -255,7 +256,7 @@ function UsageText({ title, note }: { title: string; note: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="truncate text-ui">{title}</span>
-      <span className="truncate text-caption text-subtle-foreground">
+      <span className="text-caption text-subtle-foreground truncate">
         {note}
       </span>
     </span>
