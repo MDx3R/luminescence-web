@@ -5,6 +5,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { type RefObject, useLayoutEffect, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { fragmentNoteKey } from "@/features/documents/editor/fragment-note";
 import { inlineEditKey } from "@/features/documents/editor/inline-edit";
 import { spreadStackedTops } from "@/features/documents/editor/line-geometry";
@@ -163,7 +164,7 @@ export function LineMarks({
           ))}
           <button
             type="button"
-            className="absolute right-0.5 z-20 inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-md border-0 bg-transparent px-1 text-[11.5px] font-semibold text-caution hover:bg-hover"
+            className="text-caution absolute right-0.5 z-20 inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-md border-0 bg-transparent px-1 text-[11.5px] font-semibold hover:bg-hover"
             style={{ top: note.iconTop }}
             aria-label={
               note.count > 1
@@ -199,19 +200,5 @@ function paintOf(
 }
 
 function CommentMark() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
-    </svg>
-  );
+  return <Icon name="comment" size="sm" />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,11 +10,6 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import {
-  ProfileBackIcon,
-  ProfileCheckIcon,
-  ProfileCloseIcon,
-} from "@/features/profile/components/profile-icons";
 import {
   profileSegmentItemClass,
   profileSegmentTrackClass,
@@ -41,14 +37,14 @@ function TariffLine({ line }: { line: PlanLine }) {
         <span className="text-subtle-foreground">{line.label}</span>
         <span className="shrink-0 whitespace-nowrap tabular-nums">
           <span className="text-subtle-foreground">{line.from}</span>
-          <span className="px-1 text-subtle-foreground" aria-hidden>
+          <span className="text-subtle-foreground px-1" aria-hidden>
             →
           </span>
           <span
             className={
               line.up
                 ? "font-semibold text-success"
-                : "font-semibold text-foreground"
+                : "text-foreground font-semibold"
             }
           >
             {line.to}
@@ -59,15 +55,15 @@ function TariffLine({ line }: { line: PlanLine }) {
   }
   if (line.kind === "have") {
     return (
-      <li className="flex items-start gap-[7px] text-ui leading-[1.4] text-body-foreground">
-        <ProfileCheckIcon className="mt-px shrink-0 text-accent" />
+      <li className="text-body-foreground flex items-start gap-[7px] text-ui leading-[1.4]">
+        <Icon name="check" size="md" className="mt-px shrink-0 text-accent" />
         <span>{line.text}</span>
       </li>
     );
   }
   const sign = line.kind === "gain" ? "+" : line.kind === "loss" ? "−" : "=";
   return (
-    <li className="flex items-start gap-1.5 text-ui leading-[1.4] text-body-foreground">
+    <li className="text-body-foreground flex items-start gap-1.5 text-ui leading-[1.4]">
       <span
         aria-hidden
         className={cn(
@@ -112,7 +108,7 @@ export function TariffDialog() {
         aria-label="Тарифы"
         backdropClassName="bg-foreground/18"
         className={cn(
-          "w-max border border-border-strong shadow-[0_24px_64px_rgb(31_30_29/0.18)]!",
+          "border-border-strong w-max border shadow-[0_24px_64px_rgb(31_30_29/0.18)]!",
           // 366px — измеренная высота окна со списком. Плюс 15%, карточки забирают прибавку.
           tariff.step === "plans" && "h-[calc(366px*1.15)]"
         )}
@@ -126,7 +122,7 @@ export function TariffDialog() {
               onClick={backToPlans}
               className="-ml-2.5"
             >
-              <ProfileBackIcon />
+              <Icon name="arrow-left" size="md" />
             </IconButton>
           )}
           <DialogTitle className="shrink-0 text-[15px]">
@@ -150,7 +146,7 @@ export function TariffDialog() {
             render={<DialogClose />}
             className="ml-auto"
           >
-            <ProfileCloseIcon />
+            <Icon name="close" size="md" />
           </IconButton>
         </header>
         {tariff.step === "plans" ? (
@@ -160,7 +156,7 @@ export function TariffDialog() {
                 <article
                   key={card.id}
                   className={cn(
-                    "flex w-[236px] shrink-0 flex-col rounded-xl border border-[#E8E6DF] bg-surface px-[18px] pt-4 pb-4",
+                    "rounded-xl flex w-[236px] shrink-0 flex-col border border-[#E8E6DF] bg-surface px-[18px] pt-4 pb-4",
                     card.highlighted &&
                       "border-[#A5A5EC] shadow-[0_0_0_1px_#A5A5EC]"
                   )}
@@ -170,7 +166,7 @@ export function TariffDialog() {
                     {card.price ? (
                       <p className="mt-1.5 flex items-baseline gap-1.5 text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] whitespace-nowrap tabular-nums">
                         {card.listPrice ? (
-                          <s className="text-[15px] font-medium text-subtle-foreground">
+                          <s className="text-subtle-foreground text-[15px] font-medium">
                             {card.listPrice}
                           </s>
                         ) : null}
@@ -181,11 +177,11 @@ export function TariffDialog() {
                         Для организаций
                       </p>
                     )}
-                    <p className="mt-auto min-h-4 text-label text-subtle-foreground">
+                    <p className="text-label text-subtle-foreground mt-auto min-h-4">
                       {card.period}
                     </p>
                   </div>
-                  <p className="mt-3 mb-2 text-label font-medium text-subtle-foreground">
+                  <p className="text-label text-subtle-foreground mt-3 mb-2 font-medium">
                     {card.linesLabel}
                   </p>
                   <ul className="flex flex-col gap-2">
@@ -198,7 +194,7 @@ export function TariffDialog() {
                       {card.action === "primary" && (
                         <Button
                           variant="primary"
-                          className="h-8 w-full rounded-lg font-medium hover:bg-body-foreground"
+                          className="hover:bg-body-foreground h-8 w-full rounded-lg font-medium"
                           onClick={() => chooseTariff(card.id)}
                         >
                           {card.cta}
@@ -207,7 +203,7 @@ export function TariffDialog() {
                       {card.action === "link" && (
                         <button
                           type="button"
-                          className="cursor-pointer text-link hover:text-[#2F2FA8]"
+                          className="text-link cursor-pointer hover:text-[#2F2FA8]"
                           onClick={() => chooseTariff(card.id)}
                         >
                           {card.cta}
@@ -216,7 +212,7 @@ export function TariffDialog() {
                       {card.action === "discuss" && (
                         <Button
                           variant="outline"
-                          className="h-8 w-full rounded-lg border-border-strong py-0 font-medium hover:bg-chrome"
+                          className="border-border-strong hover:bg-chrome h-8 w-full rounded-lg py-0 font-medium"
                           onClick={() => {
                             chooseTariff(card.id);
                             showToast(
@@ -243,7 +239,7 @@ export function TariffDialog() {
               <div className="mt-3.5 text-center">
                 <button
                   type="button"
-                  className="cursor-pointer text-label text-subtle-foreground hover:text-subtle-foreground"
+                  className="text-label text-subtle-foreground hover:text-subtle-foreground cursor-pointer"
                   onClick={() => {
                     const previous = tariff.plan;
                     cancelTariff();
@@ -266,9 +262,9 @@ export function TariffDialog() {
           quote &&
           paying && (
             <div className="mx-auto flex w-[360px] flex-col gap-3.5 px-0 pt-2 pb-6">
-              <div className="flex flex-col gap-2 text-body">
+              <div className="text-body flex flex-col gap-2">
                 <div className="flex">
-                  <span className="flex-1 text-body-foreground">
+                  <span className="text-body-foreground flex-1">
                     {quote.line}
                   </span>
                   <span className="tabular-nums">{quote.price}</span>
@@ -287,7 +283,7 @@ export function TariffDialog() {
               </div>
               <Button
                 variant="primary"
-                className="h-9 w-full rounded-lg text-body font-medium hover:bg-body-foreground"
+                className="text-body hover:bg-body-foreground h-9 w-full rounded-lg font-medium"
                 onClick={() => {
                   confirmTariff();
                   showToast(

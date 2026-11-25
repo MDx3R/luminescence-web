@@ -1,10 +1,8 @@
 "use client";
 
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { Copy, Globe, MoveUpRight } from "lucide-react";
-import type { ComponentType } from "react";
 
-import { NewChatIcon } from "@/components/icons";
+import type { IconName } from "@/components/icon";
 import type { ContextMenuEntry } from "@/components/ui/context-menu";
 import { draftChatHref } from "@/features/chats/draft";
 import { libraryQueries } from "@/features/library/api";
@@ -41,7 +39,7 @@ export function useLibraryCatalogs(): Record<LibrarySource, LibraryCatalog> {
 
 type ActionBase = {
   label: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: IconName;
   /** Отмечено: например, пресет уже опубликован. */
   active?: boolean;
 };
@@ -83,13 +81,13 @@ export function useItemActions() {
     const { preset } = item;
     const newChat: ItemAction = {
       label: "Новый чат с пресетом",
-      icon: NewChatIcon,
+      icon: "chat",
       href: draftChatHref(preset.id),
     };
     if (item.author !== null) {
       const copy: ItemAction = {
         label: "Скопировать в мои пресеты",
-        icon: Copy,
+        icon: "copy",
         onSelect: () =>
           copyPreset(
             preset,
@@ -105,13 +103,13 @@ export function useItemActions() {
     }
     const openEditor: ItemAction = {
       label: "Открыть в редакторе",
-      icon: MoveUpRight,
+      icon: "arrow-up-right",
       onSelect: () => openPreset(preset.id),
     };
     const published = Boolean(preset.publication);
     const publish = (label: string): ItemAction => ({
       label: published ? "Настройки публикации" : label,
-      icon: Globe,
+      icon: "globe",
       active: published,
       onSelect: () => openPublish(preset.id),
     });
@@ -134,7 +132,7 @@ export function useItemActions() {
     }
     const duplicate: ItemAction = {
       label: "Дублировать",
-      icon: Copy,
+      icon: "copy",
       onSelect: () => duplicatePreset(preset),
     };
     return {

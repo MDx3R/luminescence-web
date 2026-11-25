@@ -1,9 +1,8 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDown, Folder as FolderIcon } from "lucide-react";
 
-import { LayersIcon, SourcesIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
   Menu,
@@ -75,7 +74,7 @@ export function FolderIsland({
   return (
     <Island>
       <IslandLabel
-        icon={<FolderIcon />}
+        icon={<Icon name="folder" size="md" />}
         tooltip="Настройки папки: действуют во всех её чатах"
       >
         {folderName}
@@ -102,7 +101,7 @@ export function FolderIsland({
               }
               className="py-[7px]"
             >
-              <SourcesIcon className="size-4 text-source" />
+              <Icon name="sources" size="md" className="text-source" />
               <MenuItemText
                 title="Как источник"
                 hint="в библиотеку, с областью знаний и тегами"
@@ -148,9 +147,14 @@ function FolderSourcesPicker({
           summary.empty ? "text-caution" : "text-foreground"
         )}
       >
-        <LayersIcon className="size-3.5 text-source" />
+        <Icon name="layers" size="md" className="text-source" />
         <span className="max-w-[150px] truncate">{summary.label}</span>
-        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+        <Icon
+          name="chevron-down"
+          size="sm"
+          className="text-muted-foreground"
+          aria-hidden
+        />
       </ComposerChip>
       <SourcePickerPopup
         anchor={anchor}
@@ -158,7 +162,7 @@ function FolderSourcesPicker({
         title="Источники папки"
         subtitle="для всех чатов папки"
         notice={
-          <p className="border-b border-separator px-3 py-2 text-meta text-muted-foreground">
+          <p className="border-separator text-meta text-muted-foreground border-b px-3 py-2">
             Документы самой папки ассистенты видят всегда: {folderDocuments}
           </p>
         }
@@ -185,7 +189,7 @@ function FolderPresetMenu({ folderId }: { folderId: string }) {
         render={<MenuTrigger />}
         aria-label={`Ассистент папки: ${preset.name}`}
         tooltip="Ассистент папки: по умолчанию во всех её чатах"
-        className={cn(islandChipClassName, "gap-1.5 pl-1.5 text-foreground")}
+        className={cn(islandChipClassName, "text-foreground gap-1.5 pl-1.5")}
       >
         <EntityAvatar
           size="2xs"
@@ -194,7 +198,12 @@ function FolderPresetMenu({ folderId }: { folderId: string }) {
           tint={preset.avatar.tint}
         />
         <span className="max-w-[150px] truncate">{preset.name}</span>
-        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+        <Icon
+          name="chevron-down"
+          size="sm"
+          className="text-muted-foreground"
+          aria-hidden
+        />
       </ComposerChip>
       <MenuContent
         anchor={anchor}

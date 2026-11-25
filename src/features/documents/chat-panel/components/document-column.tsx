@@ -2,27 +2,13 @@
 
 import type { ReactNode } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import {
-  AgentGlyph,
-  PanelAlignIcon,
-  PanelCheckIcon,
-  PanelChevronDown,
-  PanelDocumentIcon,
-  PanelEllipsisIcon,
-  PanelLeftIcon,
-  PanelLinkIcon,
-  PanelListIcon,
-  PanelMarkdownIcon,
-  PanelPlusIcon,
-  PanelRightIcon,
-  PanelSourcesIcon,
-  QuickActionsIcon,
-} from "@/features/documents/chat-panel/components/icons";
 import {
   CHAPTER_TABLE,
   FOLDER_LEAD_NAME,
   chapterSource,
+  glyphIcon,
   type DocumentView,
   type SourceChip,
 } from "@/features/documents/chat-panel/model";
@@ -62,7 +48,7 @@ export function DocumentColumn({
       aria-label="Редактор документа"
       className="relative flex h-full min-w-0 flex-1 flex-col bg-surface"
     >
-      <header className="flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-background px-2.5">
+      <header className="flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-bg px-2.5">
         <IconButton
           size="md"
           label={
@@ -73,21 +59,25 @@ export function DocumentColumn({
           aria-pressed={leftOpen}
           onClick={onToggleLeft}
         >
-          <PanelLeftIcon className="size-[var(--icon-lg)]" />
+          <Icon name="panel-left" size="lg" />
         </IconButton>
         <p
-          className="ml-1 flex min-w-0 items-center truncate text-base"
+          className="text-base ml-1 flex min-w-0 items-center truncate"
           title={`Путь внутри папки «${folderName}»`}
         >
           {path.map((part) => (
             <span key={part} className="contents">
-              <span className="text-subtle-foreground">{part}</span>
-              <span className="mx-2 text-edge" aria-hidden>
+              <span className="text-subtle">{part}</span>
+              <span className="mx-2 text-faint" aria-hidden>
                 /
               </span>
             </span>
           ))}
-          <PanelDocumentIcon className="mr-2 size-[var(--icon-lg)] shrink-0 text-muted-foreground" />
+          <Icon
+            name="document"
+            size="lg"
+            className="mr-2 shrink-0 text-muted"
+          />
           <span className="truncate font-medium">{fileName}.md</span>
         </p>
         <span
@@ -96,31 +86,31 @@ export function DocumentColumn({
           aria-label="Сохранено"
           title="Сохранено"
         >
-          <PanelCheckIcon className="size-[var(--icon-md)]" />
+          <Icon name="check" size="md" />
         </span>
         <div className="flex-1" />
         <div
           role="radiogroup"
           aria-label="Вид"
-          className="inline-flex gap-0.5 rounded-md bg-separator p-0.5"
+          className="inline-flex gap-0.5 rounded-md bg-fill p-0.5"
         >
           <ViewButton
             pressed={view === "visual"}
             label="Визуальный режим"
             onClick={() => onView("visual")}
           >
-            <PanelAlignIcon className="size-[var(--icon-md)]" />
+            <Icon name="align-left" size="md" />
           </ViewButton>
           <ViewButton
             pressed={view === "source"}
             label="Исходный Markdown"
             onClick={() => onView("source")}
           >
-            <PanelMarkdownIcon className="size-[var(--icon-md)]" />
+            <Icon name="markdown" size="md" />
           </ViewButton>
         </div>
         <IconButton size="md" label="Оглавление" aria-expanded={false}>
-          <PanelListIcon className="size-[var(--icon-lg)]" />
+          <Icon name="list" size="lg" />
         </IconButton>
         <IconButton
           size="md"
@@ -128,12 +118,12 @@ export function DocumentColumn({
           aria-pressed={rightOpen}
           onClick={onToggleRight}
         >
-          <PanelRightIcon className="size-[var(--icon-lg)]" />
+          <Icon name="panel-right" size="lg" />
         </IconButton>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {view === "source" ? (
-          <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-[15px] leading-[1.6] whitespace-pre-wrap text-foreground">
+          <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-[15px] leading-[1.6] whitespace-pre-wrap text-ink">
             {chapter ? chapterSource(text.markdown) : text.markdown}
           </pre>
         ) : chapter && fragment ? (
@@ -174,9 +164,7 @@ function ViewButton({
       onClick={onClick}
       className={cn(
         "inline-flex h-[var(--seg-h)] w-[var(--control-sm)] items-center justify-center rounded-sm",
-        pressed
-          ? "bg-surface text-foreground shadow-hairline"
-          : "text-muted-foreground"
+        pressed ? "bg-surface text-ink shadow-hairline" : "text-muted"
       )}
     >
       {children}
@@ -191,7 +179,7 @@ function LevelMark({ level, current }: { level: 1 | 2; current?: boolean }) {
       aria-label={`H${level}`}
       title={`Заголовок ${level} · сменить уровень`}
       className={cn(
-        "absolute top-1 right-full mr-2 h-5 rounded-[var(--radius-xs)] px-1 text-caption font-semibold text-subtle-foreground",
+        "text-caption absolute top-1 right-full mr-2 h-5 rounded-[var(--radius-xs)] px-1 font-semibold text-subtle",
         current ? "opacity-100" : "opacity-0 group-hover:opacity-100"
       )}
     >
@@ -205,7 +193,7 @@ function Cite({ n, name }: { n: number; name?: string }) {
     <button
       type="button"
       aria-label={name ? `Источник ${n}: ${name}` : `Источник ${n}`}
-      className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-label-blue-soft px-1.5 align-[1px] font-mono text-micro font-medium text-label-blue"
+      className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-cite-tint px-1.5 align-[1px] font-mono text-mono-sm text-cite"
     >
       [{n}]
     </button>
@@ -241,7 +229,7 @@ function ChapterArticle({
       </p>
       <div className="relative mt-14">
         <p className="mb-3.5">
-          <span className="rounded-xs bg-selection shadow-[0_0_0_1px_var(--color-selection)]">
+          <span className="bg-selection rounded-xs shadow-[0_0_0_1px_var(--color-selection)]">
             {fragment}
           </span>{" "}
           Исследования последних лет показывают, что RAG заметно снижает долю
@@ -266,16 +254,13 @@ function ChapterArticle({
         <li>проверка оформления по стандартам вуза и ГОСТ.</li>
       </ul>
       <p className="mb-1 text-table-title">{CHAPTER_TABLE.title}</p>
-      <div
-        role="table"
-        className="mb-4 border-t border-border-strong text-base"
-      >
+      <div role="table" className="text-base mb-4 border-t border-line-strong">
         <div role="row" className="grid grid-cols-3">
           {CHAPTER_TABLE.head.map((cell) => (
             <div
               key={cell}
               role="columnheader"
-              className="border-r border-b border-border-strong bg-inset px-2.5 py-[7px] font-semibold first:border-l"
+              className="bg-inset border-r border-b border-line-strong px-2.5 py-[7px] font-semibold first:border-l"
             >
               {cell}
             </div>
@@ -287,7 +272,7 @@ function ChapterArticle({
               <div
                 key={cell}
                 role="cell"
-                className="border-r border-b border-border-strong px-2.5 py-[7px] first:border-l"
+                className="border-r border-b border-line-strong px-2.5 py-[7px] first:border-l"
               >
                 {cell}
               </div>
@@ -302,10 +287,10 @@ function ChapterArticle({
           <>
             <span
               aria-hidden
-              className="mx-px inline-block h-[18px] w-px translate-y-0.5 bg-foreground"
+              className="mx-px inline-block h-[18px] w-px translate-y-0.5 bg-ink"
             />
-            <span className="text-subtle-foreground">{completion}</span>
-            <kbd className="ml-1.5 inline-flex h-5 items-center rounded-full bg-hover px-[7px] align-[2px] text-ui-meta font-medium text-muted-foreground">
+            <span className="text-subtle">{completion}</span>
+            <kbd className="ml-1.5 inline-flex h-5 items-center rounded-full bg-hover px-[7px] align-[2px] text-ui-meta font-medium text-muted">
               Tab
             </kbd>
           </>
@@ -320,23 +305,23 @@ function EditingIsland() {
     <div
       role="toolbar"
       aria-label="Островок редактирования"
-      className="absolute bottom-full left-0 z-20 mb-1 flex items-center gap-0.5 rounded-[var(--radius-lg)] border border-border-strong bg-surface p-1 shadow-popover"
+      className="absolute bottom-full left-0 z-20 mb-1 flex items-center gap-0.5 rounded-[var(--radius-lg)] border border-line-strong bg-surface p-1 shadow-pop"
     >
       <IconButton size="md" label="Быстрые действия ИИ" aria-expanded={false}>
-        <QuickActionsIcon className="size-[var(--icon-lg)]" />
+        <Icon name="quick-actions" size="lg" />
       </IconButton>
       <IconButton size="md" label="Комментарий" aria-expanded={false}>
         <CommentMark />
       </IconButton>
       <Sep />
       <IconButton size="md" label="Вставить блок" aria-expanded={false}>
-        <PanelPlusIcon className="size-[var(--icon-lg)]" />
+        <Icon name="plus" size="lg" />
       </IconButton>
       <IconButton size="md" label="тТ, стиль текста" className="w-auto px-1.5">
         <span className="text-ui-row font-medium tracking-tight" aria-hidden>
           <span className="text-caption">т</span>Т
         </span>
-        <PanelChevronDown className="size-2.5" aria-hidden />
+        <Icon name="chevron-down" size="sm" aria-hidden />
       </IconButton>
       <Sep />
       <FormatButton label="Жирный · Ctrl + B">B</FormatButton>
@@ -352,12 +337,12 @@ function EditingIsland() {
       <FormatButton label="Код">{"{}"}</FormatButton>
       <Sep />
       <IconButton size="md" label="Список" className="w-auto px-1.5">
-        <PanelListIcon className="size-[var(--icon-lg)]" />
-        <PanelChevronDown className="size-2.5" />
+        <Icon name="list" size="lg" />
+        <Icon name="chevron-down" size="sm" />
       </IconButton>
       <Sep />
       <IconButton size="md" label="Ссылка · Ctrl + K">
-        <PanelLinkIcon className="size-[var(--icon-lg)]" />
+        <Icon name="link" size="lg" />
       </IconButton>
       <IconButton
         size="md"
@@ -404,20 +389,7 @@ function Sep() {
 }
 
 function CommentMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-[var(--icon-lg)]"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="var(--stroke-18)"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 11.5a7.5 7.5 0 0 1-11.2 6.5L4 19.5l1.5-4.3A7.5 7.5 0 1 1 20 11.5z" />
-    </svg>
-  );
+  return <Icon name="comment" size="lg" />;
 }
 
 function FolderIsland({
@@ -428,12 +400,12 @@ function FolderIsland({
   sources: SourceChip;
 }) {
   return (
-    <div className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 shadow-popover">
+    <div className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
       <button
         type="button"
         className="inline-flex h-[var(--row-h)] items-center gap-1.5 rounded-full pr-2.5 pl-1 text-ui-row font-medium hover:bg-hover"
       >
-        <span className="text-accent-ink flex size-5 items-center justify-center rounded-sm bg-accent-tint text-caption font-semibold">
+        <span className="text-caption flex size-5 items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent-ink">
           {folderName.slice(0, 1)}
         </span>
         {folderName}
@@ -451,14 +423,14 @@ function FolderIsland({
         }
         className="inline-flex h-[var(--row-h)] max-w-[180px] items-center gap-1.5 rounded-full px-2.5 text-ui-row hover:bg-hover"
       >
-        <PanelSourcesIcon className="size-[var(--icon-md)] shrink-0 text-label-blue" />
+        <Icon name="sources" size="md" className="shrink-0 text-cite" />
         <span className="truncate">
           {sources.empty ? (
             "Источники не выбраны"
           ) : (
             <>
               {sources.areas ? (
-                <span className="text-label-blue">{sources.areas}</span>
+                <span className="text-cite">{sources.areas}</span>
               ) : null}
               {sources.tags ? (
                 <span className="text-accent-ink">
@@ -469,7 +441,7 @@ function FolderIsland({
             </>
           )}
         </span>
-        <PanelChevronDown className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+        <Icon name="chevron-down" size="sm" className="shrink-0 text-subtle" />
       </button>
       <button
         type="button"
@@ -478,11 +450,11 @@ function FolderIsland({
         aria-label={`Оркестратор папки: ${FOLDER_LEAD_NAME}`}
         className="inline-flex h-[var(--row-h)] items-center gap-1.5 rounded-full pr-2.5 pl-1 text-ui-row hover:bg-hover"
       >
-        <span className="flex size-5 items-center justify-center rounded-sm bg-accent-soft text-accent">
-          <AgentGlyph name="cap" className="size-3" />
+        <span className="flex size-5 items-center justify-center rounded-sm bg-accent-tint text-accent">
+          <Icon name={glyphIcon.cap} size="sm" />
         </span>
         <span className="max-w-[150px] truncate">{FOLDER_LEAD_NAME}</span>
-        <PanelChevronDown className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+        <Icon name="chevron-down" size="sm" className="shrink-0 text-subtle" />
       </button>
       <IconButton
         size="md"
@@ -490,7 +462,7 @@ function FolderIsland({
         aria-expanded={false}
         className="rounded-full"
       >
-        <PanelEllipsisIcon className="size-[var(--icon-md)]" />
+        <Icon name="ellipsis" size="md" />
       </IconButton>
     </div>
   );

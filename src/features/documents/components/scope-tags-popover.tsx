@@ -1,10 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { useState } from "react";
 
-import { AssistantSparkIcon, LayersIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import {
   Popover,
   PopoverContent,
@@ -60,15 +59,20 @@ export function ScopeTagsPopover({
         tooltip="Области знаний и теги"
         className={cn(islandChipClassName, "text-foreground")}
       >
-        <LayersIcon className="size-3.5 text-source" />
+        <Icon name="layers" size="md" className="text-source" />
         <span className="max-w-[190px] truncate">{label}</span>
-        <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+        <Icon
+          name="chevron-down"
+          size="sm"
+          className="text-muted-foreground"
+          aria-hidden
+        />
       </ComposerChip>
       <PopoverContent
         anchor={anchor}
         side="top"
         align="center"
-        className="w-[360px] gap-3 rounded-card p-3 shadow-popover"
+        className="rounded-card shadow-popover w-[360px] gap-3 p-3"
       >
         <div className="flex items-baseline gap-2">
           <PopoverTitle className="flex-1 text-ui">
@@ -87,7 +91,7 @@ export function ScopeTagsPopover({
           onChange={setTags}
         />
         <TagEditor tags={tags} onChange={setTags} />
-        <p className="text-caption leading-[1.45] text-subtle-foreground">
+        <p className="text-caption text-subtle-foreground leading-[1.45]">
           Применяются сразу и не создают новую версию: меняется только, где
           ассистенты найдут этот источник
         </p>
@@ -110,7 +114,7 @@ function ScopeChips({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-2">
-        <span className="font-mono text-caption text-subtle-foreground">
+        <span className="text-caption text-subtle-foreground font-mono">
           области знаний
         </span>
         {hasSuggestion && (
@@ -131,23 +135,20 @@ function ScopeChips({
               aria-checked={on}
               onClick={() => onChange(toggleScopeTags(tags, scope))}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1 rounded border py-0.5 pr-2 pl-1.5 text-meta",
+                "rounded text-meta inline-flex cursor-pointer items-center gap-1 border py-0.5 pr-2 pl-1.5",
                 on
                   ? "border-label-blue-border bg-label-blue-soft text-label-blue"
                   : suggested
-                    ? "border-dashed border-accent-border bg-surface text-link"
+                    ? "border-accent-border text-link border-dashed bg-surface"
                     : "border-border-strong bg-surface hover:bg-hover"
               )}
             >
               {on ? (
-                <Check aria-hidden className="size-[11px] stroke-[2.6]" />
+                <Icon name="check" size="md" aria-hidden />
               ) : suggested ? (
-                <AssistantSparkIcon className="size-[11px] text-accent" />
+                <Icon name="sparkles" size="md" className="text-accent" />
               ) : (
-                <Plus
-                  aria-hidden
-                  className="size-[11px] stroke-[2.4] text-edge"
-                />
+                <Icon name="plus" size="md" className="text-edge" aria-hidden />
               )}
               {scope.name}
             </button>
@@ -176,15 +177,15 @@ function TagEditor({ tags, onChange }: TagsProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-caption text-subtle-foreground">
+      <span className="text-caption text-subtle-foreground font-mono">
         теги
       </span>
-      <div className="flex flex-wrap items-center gap-1 rounded-[7px] border border-input bg-surface px-1.5 py-[5px] focus-within:border-accent-border">
+      <div className="border-input focus-within:border-accent-border flex flex-wrap items-center gap-1 rounded-[7px] border bg-surface px-1.5 py-[5px]">
         {tags.map((tag) => (
           <span
             key={tag}
             className={cn(
-              "inline-flex items-center gap-px rounded py-px pl-1.5 font-mono text-micro",
+              "rounded text-micro inline-flex items-center gap-px py-px pl-1.5 font-mono",
               TAG_TONE_CLASS[tagTone(tag)]
             )}
           >
@@ -195,7 +196,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
               onClick={() => onChange(tags.filter((item) => item !== tag))}
               className="inline-flex size-4 cursor-pointer items-center justify-center opacity-70 hover:opacity-100"
             >
-              <X aria-hidden className="size-2.5 stroke-[2.6]" />
+              <Icon name="close" size="md" aria-hidden />
             </button>
           </span>
         ))}
@@ -211,7 +212,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
               }
             }}
             placeholder="добавить тег…"
-            className="w-full bg-transparent p-0.5 font-mono text-caption outline-none placeholder:text-subtle-foreground"
+            className="text-caption placeholder:text-subtle-foreground w-full bg-transparent p-0.5 font-mono outline-none"
           />
         </label>
       </div>
@@ -227,7 +228,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
               key={tag}
               type="button"
               onClick={() => add(tag)}
-              className="cursor-pointer rounded border border-dashed border-input px-1.5 py-px font-mono text-micro text-muted-foreground hover:bg-hover"
+              className="rounded border-input text-micro text-muted-foreground cursor-pointer border border-dashed px-1.5 py-px font-mono hover:bg-hover"
             >
               + {tag}
             </button>
@@ -236,7 +237,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
             <button
               type="button"
               onClick={() => add(typed)}
-              className="cursor-pointer rounded px-1.5 py-px text-caption text-link hover:bg-hover"
+              className="rounded text-caption text-link cursor-pointer px-1.5 py-px hover:bg-hover"
             >
               + новый тег «{typed}»
             </button>

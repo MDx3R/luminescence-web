@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Menu,
@@ -15,11 +16,6 @@ import {
 } from "@/components/ui/menu";
 import { accountMenuItems, accountMenuOpen } from "@/features/profile/account";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
-import {
-  ProfileLogoutIcon,
-  ProfileSparkIcon,
-  ProfileUserIcon,
-} from "@/features/profile/components/profile-icons";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
@@ -62,7 +58,7 @@ export function AccountMenu() {
       >
         <span
           aria-hidden
-          className="inline-flex size-6 items-center justify-center rounded-full bg-active text-caption font-semibold text-muted-foreground"
+          className="text-caption inline-flex size-6 items-center justify-center rounded-full bg-selected font-semibold text-muted"
         >
           {name.trim().charAt(0) || "Д"}
         </span>
@@ -74,15 +70,15 @@ export function AccountMenu() {
         sideOffset={8}
         className="w-[248px] rounded-[12px] p-1"
       >
-        <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pt-2 pb-2.5">
+        <div className="border-separator mb-1 flex items-center gap-2.5 border-b px-2 pt-2 pb-2.5">
           <AvatarFace avatar={avatar} name={name} size="menu" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-body font-medium">{name}</span>
-            <span className="truncate text-label text-subtle-foreground">
+            <span className="text-label text-subtle-foreground truncate">
               {DEMO_ACCOUNT.email}
             </span>
           </span>
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-caption font-medium text-muted-foreground">
+          <span className="bg-separator text-caption text-muted-foreground inline-flex h-5 shrink-0 items-center rounded-full px-[7px] font-medium">
             {planName}
           </span>
         </div>
@@ -94,12 +90,20 @@ export function AccountMenu() {
                 key={item.id}
                 render={<Link href={routes.profile} />}
               >
-                <ProfileUserIcon className="size-4 shrink-0 text-muted-foreground" />
+                <Icon
+                  name="circle-user"
+                  size="md"
+                  className="text-muted-foreground shrink-0"
+                />
                 {item.label}
               </MenuLinkItem>
             ) : (
               <MenuItem key={item.id} onClick={openTariffs}>
-                <ProfileSparkIcon className="size-4 shrink-0 text-muted-foreground" />
+                <Icon
+                  name="quick-actions"
+                  size="md"
+                  className="text-muted-foreground shrink-0"
+                />
                 {item.label}
               </MenuItem>
             )
@@ -114,7 +118,11 @@ export function AccountMenu() {
                 showToast("Вы вышли из аккаунта", undefined, "bottom")
               }
             >
-              <ProfileLogoutIcon className="size-4 shrink-0 text-muted-foreground" />
+              <Icon
+                name="arrow-left"
+                size="md"
+                className="text-muted-foreground shrink-0"
+              />
               {item.label}
             </MenuItem>
           ))}

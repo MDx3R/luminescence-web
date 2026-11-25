@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton, iconButtonVariants } from "@/components/ui/icon-button";
 import {
@@ -24,9 +24,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { HomeSparkIcon } from "@/features/home/components/home-icons";
 import {
   AVATAR_EMOJIS,
+  AVATAR_GLYPH_ICON,
   AVATAR_GLYPHS,
   AVATAR_HUES,
   AVATAR_MODES,
@@ -37,12 +37,6 @@ import {
   type GlyphId,
 } from "@/features/profile/avatar";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
-import {
-  ProfileCameraIcon,
-  ProfileCheckIcon,
-  ProfilePencilIcon,
-  ProfileUploadIcon,
-} from "@/features/profile/components/profile-icons";
 import {
   profileSegmentItemClass,
   profileSegmentTrackClass,
@@ -157,9 +151,9 @@ export function ProfileIdentity() {
               tooltipSide="right"
               tooltipSideOffset={8}
               onClick={() => setPickerOpen((open) => !open)}
-              className="absolute -right-0.5 -bottom-0.5 box-content rounded-full border border-border-strong bg-surface hover:bg-surface [&_svg]:size-3.5"
+              className="border-border-strong absolute -right-0.5 -bottom-0.5 box-content rounded-full border bg-surface hover:bg-surface [&_svg]:size-3.5"
             >
-              <ProfileCameraIcon />
+              <Icon name="image" size="md" />
             </IconButton>
           </span>
           <PopoverContent
@@ -167,7 +161,7 @@ export function ProfileIdentity() {
             side="bottom"
             align="start"
             sideOffset={8}
-            className="w-[296px] p-2 shadow-popover"
+            className="shadow-popover w-[296px] p-2"
           >
             <SegmentedControl
               label="Вид иконки"
@@ -191,7 +185,7 @@ export function ProfileIdentity() {
                     letter: event.target.value.slice(0, 2),
                   })
                 }
-                className="mt-2 h-8 w-full rounded-lg border border-input bg-surface px-2.5 py-0 text-body text-foreground uppercase focus:border-transparent focus:outline-2 focus:-outline-offset-1 focus:outline-accent focus:outline-solid"
+                className="border-input text-body text-foreground mt-2 h-8 w-full rounded-lg border bg-surface px-2.5 py-0 uppercase focus:border-transparent focus:outline-2 focus:-outline-offset-1 focus:outline-accent focus:outline-solid"
               />
             )}
             {avatar.kind === "glyph" && (
@@ -201,7 +195,8 @@ export function ProfileIdentity() {
                 className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
               >
                 {(Object.keys(AVATAR_GLYPHS) as GlyphId[]).map((id) => {
-                  const [label, path] = AVATAR_GLYPHS[id];
+                  const label = AVATAR_GLYPHS[id];
+                  const iconName = AVATAR_GLYPH_ICON[id];
                   const selected = avatarGlyphSelected(avatar, id);
                   return (
                     <Tooltip key={id}>
@@ -219,24 +214,13 @@ export function ProfileIdentity() {
                           })
                         }
                         className={cn(
-                          "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
+                          "text-muted-foreground inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg",
                           selected
                             ? "bg-active text-foreground hover:bg-active"
                             : "hover:bg-separator hover:text-foreground"
                         )}
                       >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                          className="size-[18px]"
-                        >
-                          <path d={path} />
-                        </svg>
+                        {iconName ? <Icon name={iconName} size="lg" /> : null}
                       </TooltipTrigger>
                       <TooltipContent
                         side="top"
@@ -288,9 +272,13 @@ export function ProfileIdentity() {
               <button
                 type="button"
                 onClick={() => setAvatar({ kind: "photo", photo: true })}
-                className="mt-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-[1.5px] border-dashed border-input bg-background px-3 py-3 text-left text-ui hover:border-accent hover:bg-[#F4F4FD]"
+                className="border-input bg-background mt-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-[1.5px] border-dashed px-3 py-3 text-left text-ui hover:border-accent hover:bg-[#F4F4FD]"
               >
-                <ProfileUploadIcon className="shrink-0 text-muted-foreground" />
+                <Icon
+                  name="upload"
+                  size="md"
+                  className="text-muted-foreground shrink-0"
+                />
                 <span className="flex flex-col">
                   <span>Загрузить фото</span>
                   <span className="text-meta text-subtle-foreground">
@@ -311,14 +299,14 @@ export function ProfileIdentity() {
                 <button
                   type="button"
                   onClick={() => setAvatar({ kind: "photo", photo: true })}
-                  className="box-content h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui hover:bg-chrome"
+                  className="border-border-strong hover:bg-chrome box-content h-7 cursor-pointer rounded-lg border bg-surface px-2.5 text-ui"
                 >
                   Заменить
                 </button>
                 <button
                   type="button"
                   onClick={() => setAvatar(avatarWithoutPhoto(avatar))}
-                  className="box-content h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui text-danger-icon hover:bg-chrome"
+                  className="border-border-strong text-danger-icon hover:bg-chrome box-content h-7 cursor-pointer rounded-lg border bg-surface px-2.5 text-ui"
                 >
                   Убрать
                 </button>
@@ -376,7 +364,7 @@ export function ProfileIdentity() {
                   setEditing(false);
                 }
               }}
-              className="field-sizing-content h-[30px] max-w-[230px] min-w-10 flex-[0_1_auto] border-0 bg-transparent p-0 text-[22px] font-semibold tracking-[-0.01em] text-foreground caret-accent outline-none"
+              className="text-foreground field-sizing-content h-[30px] max-w-[230px] min-w-10 flex-[0_1_auto] border-0 bg-transparent p-0 text-[22px] font-semibold tracking-[-0.01em] caret-accent outline-none"
             />
             {/* disabled остаётся на кнопке, поэтому пустое имя выпадает из табуляции.
                 Подсказка — сосед по :hover, как .tip в макете: триггер Tooltip гасит наведение. */}
@@ -389,15 +377,15 @@ export function ProfileIdentity() {
                 onClick={saveName}
                 className={cn(
                   iconButtonVariants({ size: "sm" }),
-                  "peer size-[26px] text-link hover:text-link disabled:cursor-pointer disabled:opacity-100 disabled:hover:bg-hover [&_svg]:size-3.5"
+                  "peer text-link hover:text-link size-[26px] disabled:cursor-pointer disabled:opacity-100 disabled:hover:bg-hover [&_svg]:size-3.5"
                 )}
               >
-                <ProfileCheckIcon />
+                <Icon name="check" size="md" />
               </button>
               <span
                 id={saveTipId}
                 role="tooltip"
-                className="pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 z-tooltip hidden -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-meta leading-tight font-medium whitespace-nowrap text-background peer-hover:block peer-focus-visible:block"
+                className="z-tooltip bg-foreground text-meta text-background pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 hidden -translate-x-1/2 rounded-md px-2 py-1 leading-tight font-medium whitespace-nowrap peer-hover:block peer-focus-visible:block"
               >
                 Сохранить · Enter
               </span>
@@ -419,13 +407,13 @@ export function ProfileIdentity() {
               }}
               className="size-[26px] [&_svg]:size-3.5"
             >
-              <ProfilePencilIcon />
+              <Icon name="pencil" size="md" />
             </IconButton>
           </>
         )}
       </div>
-      <p className="mt-0.5 text-subtle-foreground">{DEMO_ACCOUNT.email}</p>
-      <div className="mt-2.5 flex items-center gap-2 text-label text-subtle-foreground">
+      <p className="text-subtle-foreground mt-0.5">{DEMO_ACCOUNT.email}</p>
+      <div className="text-label text-subtle-foreground mt-2.5 flex items-center gap-2">
         <span
           className={cn(
             "inline-flex h-[22px] items-center rounded-full px-[9px] font-medium",
@@ -442,7 +430,7 @@ export function ProfileIdentity() {
         {usage.map((row) => (
           <div key={row.label}>
             <div className="flex items-baseline gap-1.5 text-ui">
-              <span className="flex-1 text-body-foreground">{row.label}</span>
+              <span className="text-body-foreground flex-1">{row.label}</span>
               <span className="text-subtle-foreground tabular-nums">
                 {row.value}
               </span>
@@ -466,9 +454,9 @@ export function ProfileIdentity() {
           className={cn(
             "h-8 rounded-lg",
             action.tone === "primary"
-              ? "w-full font-medium hover:bg-body-foreground"
+              ? "hover:bg-body-foreground w-full font-medium"
               : // 32px контента, рамка снаружи. Ширина минус px-3 и рамку, чтобы content-box не вылез из колонки.
-                "box-content w-[calc(100%-1.5rem-2px)] border-border-strong py-0 hover:bg-chrome"
+                "border-border-strong hover:bg-chrome box-content w-[calc(100%-1.5rem-2px)] py-0"
           )}
           onClick={openTariffs}
         >
@@ -476,22 +464,26 @@ export function ProfileIdentity() {
         </Button>
       </div>
       <div className="mt-5 mb-3.5 h-px bg-hover" />
-      <h2 className="mb-2 text-meta font-medium text-subtle-foreground">
+      <h2 className="text-meta text-subtle-foreground mb-2 font-medium">
         Общие
       </h2>
       {SETTINGS.map((setting) => (
         <div key={setting.id} className="flex min-h-9 items-center gap-2">
-          <span className="min-w-0 flex-1 text-body">{setting.label}</span>
+          <span className="text-body min-w-0 flex-1">{setting.label}</span>
           <Menu>
             <MenuTrigger
-              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui text-body-foreground hover:bg-hover hover:text-body-foreground"
+              className="text-body-foreground hover:text-body-foreground inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui hover:bg-hover"
               aria-label={setting.label}
             >
               {settings[setting.id] === "Auto" && (
-                <HomeSparkIcon className="size-3.5" />
+                <Icon name="quick-actions" size="md" />
               )}
               {settings[setting.id]}
-              <ChevronDown className="size-3 stroke-[2.6] text-subtle-foreground" />
+              <Icon
+                name="chevron-down"
+                size="sm"
+                className="text-subtle-foreground"
+              />
             </MenuTrigger>
             <MenuContent
               aria-label={setting.label}
@@ -515,7 +507,11 @@ export function ProfileIdentity() {
                     className="data-checked:not-data-highlighted:bg-transparent!"
                     indicator={
                       // .mi svg в архиве красит знак в #66645E и ставит flex-basis 16px поверх индиго обёртки.
-                      <ProfileCheckIcon className="flex-[0_0_16px] text-muted-foreground" />
+                      <Icon
+                        name="check"
+                        size="md"
+                        className="text-muted-foreground flex-[0_0_16px]"
+                      />
                     }
                     indicatorClassName="text-muted-foreground"
                   >
@@ -534,14 +530,14 @@ export function ProfileIdentity() {
         ] as const
       ).map(([id, label]) => (
         <div key={id} className="flex min-h-9 items-center gap-2">
-          <span className="min-w-0 flex-1 text-body">{label}</span>
+          <span className="text-body min-w-0 flex-1">{label}</span>
           <Switch
             checked={switches[id]}
             onCheckedChange={(checked) =>
               setSwitches((current) => ({ ...current, [id]: checked }))
             }
             aria-label={label}
-            className="h-[18px] w-[30px] bg-input"
+            className="bg-input h-[18px] w-[30px]"
             thumbClassName="size-3.5 shadow-[0_1px_2px_rgb(31_30_29/0.2)]"
           />
         </div>

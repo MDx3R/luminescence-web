@@ -5,7 +5,6 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Plus, Search, Star, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,7 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { NodePropertiesIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { useRenameField } from "@/components/sidebar/rename-field";
 import {
   type ContextMenuEntry,
@@ -47,6 +46,7 @@ import { draftChatHref } from "@/features/chats/draft";
 import { groupOrchestratorPresets } from "@/features/chats/preset-groups";
 import {
   AGENT_EMOJI,
+  AGENT_GLYPH_ICON,
   AGENT_GLYPHS,
   AGENT_HUES,
   type AgentGlyph,
@@ -121,12 +121,6 @@ import {
   listFolderDocuments,
 } from "@/features/folders/tree";
 import { useEntryMenu } from "@/features/folders/use-entry-menu";
-import {
-  HomeChatIcon,
-  HomeDocumentIcon,
-  HomeRunIcon,
-  HomeSparkIcon,
-} from "@/features/home/components/home-icons";
 import {
   presetQueries,
   useAddPreset,
@@ -569,19 +563,21 @@ export function FoldersPanel() {
               {tile.initial}
             </span>
           )}
-          <span className="min-w-0 truncate text-body font-semibold">
+          <span className="text-body min-w-0 truncate font-semibold">
             {name}
           </span>
-          <ChevronDown
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="text-subtle-foreground shrink-0"
             aria-hidden
-            className="size-3 shrink-0 stroke-[2.6] text-subtle-foreground"
           />
           {attentionCount > 0 && (
             <Tooltip>
               <TooltipTrigger
                 render={<span />}
                 aria-label={attentionTip}
-                className="size-[7px] shrink-0 rounded-full bg-warning"
+                className="bg-warning size-[7px] shrink-0 rounded-full"
               />
               <TooltipContent>{attentionTip}</TooltipContent>
             </Tooltip>
@@ -600,7 +596,7 @@ export function FoldersPanel() {
               setSettingsOpen((open) => !open);
             }}
           >
-            <NodePropertiesIcon />
+            <Icon name="sliders-horizontal" size="md" />
           </IconButton>
         )}
         <IconButton
@@ -612,7 +608,7 @@ export function FoldersPanel() {
             else openPalette();
           }}
         >
-          <Search />
+          <Icon name="search" size="md" />
         </IconButton>
       </div>
 
@@ -687,7 +683,7 @@ export function FoldersPanel() {
             onToggle={() => toggleSection(`${folderId}:agents`)}
           >
             {folderAgents.length === 0 ? (
-              <p className="py-1 pr-2 pl-[31px] text-label text-edge">
+              <p className="text-label text-edge py-1 pr-2 pl-[31px]">
                 {AGENTS_EMPTY}
               </p>
             ) : (
@@ -774,7 +770,7 @@ export function FoldersPanel() {
         >
           {groups.map((group) => (
             <div key={group.label} className="flex flex-col gap-px">
-              <div className="px-2 pt-1.5 pb-0.5 text-caption text-edge">
+              <div className="text-caption text-edge px-2 pt-1.5 pb-0.5">
                 {group.label}
               </div>
               {group.chats.map((chat) => (
@@ -813,7 +809,7 @@ export function FoldersPanel() {
                   (current) => toggleMember(current, folderId, pathname).ids
                 )
               }
-              className="h-7 cursor-pointer rounded-md pr-2 pl-[31px] text-left text-label text-subtle-foreground hover:bg-hover"
+              className="text-label text-subtle-foreground h-7 cursor-pointer rounded-md pr-2 pl-[31px] text-left hover:bg-hover"
             >
               {preview.moreLabel}
             </button>
@@ -829,7 +825,7 @@ export function FoldersPanel() {
             onToggle={() => toggleSection(`${folderId}:docs`)}
           >
             {docs.length === 0 ? (
-              <p className="py-1 pr-2 pl-[31px] text-label text-edge">
+              <p className="text-label text-edge py-1 pr-2 pl-[31px]">
                 {DOCUMENTS_EMPTY}
               </p>
             ) : (
@@ -904,7 +900,7 @@ function FolderChip({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "flex h-8 min-w-0 shrink cursor-pointer items-center gap-2 rounded-[7px] px-1.5 text-left text-foreground hover:bg-hover",
+        "text-foreground flex h-8 min-w-0 shrink cursor-pointer items-center gap-2 rounded-[7px] px-1.5 text-left hover:bg-hover",
         open && "bg-active hover:bg-active"
       )}
     >
@@ -967,15 +963,17 @@ function CommandPalette({
       <div
         role="dialog"
         aria-label="Поиск"
-        className="fixed top-24 left-1/2 z-[41] flex max-h-[calc(100dvh-6rem-1.5rem)] w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden rounded-xl bg-surface shadow-[0_0_0_1px_rgba(31,30,29,0.06),0_24px_60px_rgba(31,30,29,0.20)]"
+        className="rounded-xl fixed top-24 left-1/2 z-[41] flex max-h-[calc(100dvh-6rem-1.5rem)] w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col overflow-hidden bg-surface shadow-[0_0_0_1px_rgba(31,30,29,0.06),0_24px_60px_rgba(31,30,29,0.20)]"
       >
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-separator pr-3.5 pl-[18px]">
-          <Search
+        <div className="border-separator flex h-14 shrink-0 items-center gap-2.5 border-b pr-3.5 pl-[18px]">
+          <Icon
+            name="search"
+            size="lg"
+            className="text-subtle-foreground shrink-0"
             aria-hidden
-            className="size-[18px] shrink-0 text-subtle-foreground"
           />
           {scoped && (
-            <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full bg-separator pr-1 pl-1 text-body font-medium">
+            <span className="bg-separator text-body inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full pr-1 pl-1 font-medium">
               {loose ? (
                 <span
                   aria-hidden
@@ -1000,9 +998,9 @@ function CommandPalette({
                       type="button"
                       aria-label="Искать во всех папках"
                       onClick={onUnscope}
-                      className="inline-flex size-[18px] cursor-pointer items-center justify-center rounded-full text-subtle-foreground"
+                      className="text-subtle-foreground inline-flex size-[18px] cursor-pointer items-center justify-center rounded-full"
                     >
-                      <X className="size-2.5 stroke-[3]" />
+                      <Icon name="close" size="md" />
                     </button>
                   }
                 />
@@ -1041,7 +1039,7 @@ function CommandPalette({
                   onPick(items[active]);
                 }
               }}
-              className="w-full bg-transparent text-[16px] text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+              className="text-foreground placeholder:text-edge w-full bg-transparent text-[16px] outline-none focus-visible:outline-none"
             />
           </label>
           <Tooltip>
@@ -1056,7 +1054,7 @@ function CommandPalette({
                   }}
                   className={iconButtonVariants({ size: "md" })}
                 >
-                  <X className="size-4" />
+                  <Icon name="close" size="md" />
                 </button>
               }
             />
@@ -1067,13 +1065,13 @@ function CommandPalette({
         </div>
         <div className="min-h-0 overflow-y-auto px-2 pt-1.5 pb-2">
           {groups.length === 0 ? (
-            <p className="px-3 py-[18px] text-[14px] text-subtle-foreground">
+            <p className="text-subtle-foreground px-3 py-[18px] text-[14px]">
               {scoped ? SEARCH_EMPTY_IN_FOLDER : SEARCH_EMPTY}
             </p>
           ) : (
             groups.map((group) => (
               <div key={group.title}>
-                <div className="px-3 pt-2.5 pb-1 text-meta text-edge">
+                <div className="text-meta text-edge px-3 pt-2.5 pb-1">
                   {group.title}
                 </div>
                 {group.items.map((item) => {
@@ -1087,7 +1085,7 @@ function CommandPalette({
                       onMouseEnter={() => onIndex(itemIndex)}
                       onClick={() => onPick(item)}
                       className={cn(
-                        "flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[14px] text-foreground",
+                        "text-foreground flex h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[14px]",
                         itemIndex === active && "bg-separator"
                       )}
                     >
@@ -1105,12 +1103,12 @@ function CommandPalette({
                       {item.kind !== "folder" &&
                         item.kind !== "command" &&
                         !scoped && (
-                          <span className="text-ui whitespace-nowrap text-edge">
+                          <span className="text-edge text-ui whitespace-nowrap">
                             {item.where}
                           </span>
                         )}
                       {item.kind === "command" && item.shortcut && (
-                        <kbd className="inline-flex h-5 items-center rounded-full bg-hover px-2 text-meta font-medium text-muted-foreground">
+                        <kbd className="text-meta text-muted-foreground inline-flex h-5 items-center rounded-full bg-hover px-2 font-medium">
                           {item.shortcut}
                         </kbd>
                       )}
@@ -1121,19 +1119,19 @@ function CommandPalette({
             ))
           )}
         </div>
-        <div className="flex h-[34px] shrink-0 items-center justify-center gap-[18px] text-label text-edge">
+        <div className="text-label text-edge flex h-[34px] shrink-0 items-center justify-center gap-[18px]">
           <span>
-            <b className="font-semibold text-muted-foreground">↑↓</b> навигация
+            <b className="text-muted-foreground font-semibold">↑↓</b> навигация
           </span>
           <span>
-            <b className="font-semibold text-muted-foreground">↵</b> открыть
+            <b className="text-muted-foreground font-semibold">↵</b> открыть
           </span>
           <span>
-            <b className="font-semibold text-muted-foreground">esc</b> отмена
+            <b className="text-muted-foreground font-semibold">esc</b> отмена
           </span>
           {scoped && (
             <span>
-              <b className="font-semibold text-muted-foreground">Backspace</b>{" "}
+              <b className="text-muted-foreground font-semibold">Backspace</b>{" "}
               искать везде
             </span>
           )}
@@ -1157,27 +1155,16 @@ function markName(name: string, query: string) {
 }
 
 function PaletteIcon({ item }: { item: PaletteItem }) {
-  const path =
+  const name =
     item.kind === "document"
-      ? "M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19"
+      ? "document"
       : item.kind === "folder"
-        ? "M3.5 7.5A2.5 2.5 0 0 1 6 5h3.2a2 2 0 0 1 1.5.7l1.3 1.5h6A2.5 2.5 0 0 1 20.5 9.7v7.8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"
+        ? "folder"
         : item.kind === "command"
-          ? "m9 18 6-6-6-6"
-          : "M20 14.5a3 3 0 0 1-3 3H9.3l-4.5 3.2a.5.5 0 0 1-.8-.4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z";
+          ? "chevron-right"
+          : "chat";
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.95}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-4 shrink-0 text-subtle-foreground"
-    >
-      <path d={path} />
-    </svg>
+    <Icon name={name} size="md" className="text-subtle-foreground shrink-0" />
   );
 }
 
@@ -1313,6 +1300,7 @@ function AgentFace({
   variant: "row" | "create";
 }) {
   const create = variant === "create";
+  const glyphName = AGENT_GLYPH_ICON[glyph];
   const mark =
     kind === "letter" ? (
       iconLetters(letters, name)
@@ -1324,20 +1312,9 @@ function AgentFace({
       >
         {emoji}
       </span>
-    ) : (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={create ? 1.75 : 2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className={create ? "size-[18px]" : "size-3"}
-      >
-        <path d={AGENT_GLYPHS[glyph][1]} />
-      </svg>
-    );
+    ) : glyphName ? (
+      <Icon name={glyphName} size={create ? "lg" : "sm"} />
+    ) : null;
   return (
     <span
       aria-hidden
@@ -1395,10 +1372,12 @@ function Section({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left text-meta font-medium text-subtle-foreground"
+          className="text-meta text-subtle-foreground flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left font-medium"
         >
           {title}
-          <ChevronDown
+          <Icon
+            name="chevron-down"
+            size="md"
             aria-hidden
             className={cn("size-2.5 stroke-[3]", !open && "-rotate-90")}
           />
@@ -1411,7 +1390,7 @@ function Section({
           className="rounded-[5px] opacity-0 group-hover/sec:opacity-100 focus-visible:opacity-100"
           onClick={onAdd}
         >
-          <Plus className="stroke-[2.25]" />
+          <Icon name="plus" size="md" />
         </IconButton>
       </div>
       {open && children}
@@ -1452,7 +1431,7 @@ function ChatRow({
     folderName,
   });
   const renameField = useRenameSlot(chat, "Новое название", onRename);
-  const Icon = chat.startedFromGraph ? HomeRunIcon : HomeChatIcon;
+  const mark = chat.startedFromGraph ? "chat-graph" : "chat";
   const statusLabel = chat.status ? sidebarStatusLabel(chat.status) : null;
   return (
     <RowShell name={chat.name} entries={entries} selected={current}>
@@ -1469,8 +1448,9 @@ function ChatRow({
         className={rowClassName}
       >
         <Icon
-          strokeWidth={1.95}
-          className="size-4 shrink-0 text-muted-foreground"
+          name={mark}
+          size="md"
+          className="text-muted-foreground shrink-0"
         />
         {renameField ?? (
           <span
@@ -1532,9 +1512,10 @@ function DocumentRow({
   const className = cn(rowClassName, nested && "pl-[30px]");
   const body = (
     <>
-      <HomeDocumentIcon
-        strokeWidth={1.95}
-        className="size-4 shrink-0 text-muted-foreground"
+      <Icon
+        name="document"
+        size="md"
+        className="text-muted-foreground shrink-0"
       />
       {renameField ?? (
         <span className="min-w-0 flex-1 truncate">{document.name}</span>
@@ -1603,10 +1584,12 @@ function SubfolderRow({
         }}
         className={rowClassName}
       >
-        <ChevronRight
+        <Icon
+          name="chevron-right"
+          size="md"
           aria-hidden
           className={cn(
-            "size-3.5 shrink-0 stroke-[2.25] text-subtle-foreground",
+            "text-subtle-foreground size-3.5 shrink-0 stroke-[2.25]",
             open && "rotate-90"
           )}
         />
@@ -1675,7 +1658,7 @@ function RowShell({
               <MenuTrigger
                 aria-label={`Действия: ${name}`}
                 className={cn(
-                  "absolute top-1 right-1 z-10 inline-flex size-[22px] cursor-pointer items-center justify-center rounded-[5px] text-muted-foreground opacity-0 group-hover/row:opacity-100 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100",
+                  "text-muted-foreground hover:text-foreground absolute top-1 right-1 z-10 inline-flex size-[22px] cursor-pointer items-center justify-center rounded-[5px] opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
                   // st.open строки или открытое меню. Выбор агента сюда не входит:
                   // у агента open пустой, поэтому закрытое меню остаётся цветом наведения.
                   selected || menuOpen ? "bg-active" : "bg-hover"
@@ -1693,7 +1676,7 @@ function RowShell({
           align="end"
           sideOffset={4}
           aria-label={`Действия: ${name}`}
-          className="w-[232px] rounded-xl p-[5px]"
+          className="rounded-xl w-[232px] p-[5px]"
         >
           <EntryMenuItems entries={entries} />
         </MenuContent>
@@ -1703,13 +1686,7 @@ function RowShell({
 }
 
 function RowDots() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-4">
-      <circle cx="6" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="18" cy="12" r="1.6" />
-    </svg>
-  );
+  return <Icon name="ellipsis" size="md" />;
 }
 
 function EntryMenuItems({ entries }: { entries: ContextMenuEntry[] }) {
@@ -1734,12 +1711,12 @@ function EntryMenuItems({ entries }: { entries: ContextMenuEntry[] }) {
           {entry.label}
         </span>
         {entry.shortcut && (
-          <kbd className="ml-auto inline-flex h-[18px] items-center rounded-full bg-hover px-[7px] text-[11px] font-medium text-muted-foreground">
+          <kbd className="text-muted-foreground ml-auto inline-flex h-[18px] items-center rounded-full bg-hover px-[7px] text-[11px] font-medium">
             {entry.shortcut}
           </kbd>
         )}
         {entry.hint && (
-          <span className="font-mono text-micro whitespace-nowrap text-subtle-foreground">
+          <span className="text-micro text-subtle-foreground font-mono whitespace-nowrap">
             {entry.hint}
           </span>
         )}
@@ -1758,7 +1735,7 @@ function EntryMenuItems({ entries }: { entries: ContextMenuEntry[] }) {
         disabled={entry.disabled}
         onClick={entry.onSelect}
         className={cn(
-          "data-disabled:cursor-default data-disabled:text-subtle-foreground",
+          "data-disabled:text-subtle-foreground data-disabled:cursor-default",
           entry.danger && "text-danger-icon"
         )}
       >
@@ -1867,12 +1844,14 @@ function FolderSwitcher({
           onPick(items[index].id);
         }
       }}
-      className="fixed z-popover flex w-[300px] flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-[0_16px_40px_rgba(31,30,29,0.16)]"
+      className="z-popover rounded-xl border-border-strong fixed flex w-[300px] flex-col overflow-hidden border bg-surface shadow-[0_16px_40px_rgba(31,30,29,0.16)]"
     >
       <label className="flex h-10 items-center gap-2 border-b border-hover px-3">
-        <Search
+        <Icon
+          name="search"
+          size="md"
+          className="text-subtle-foreground shrink-0"
           aria-hidden
-          className="size-[15px] shrink-0 stroke-[2.1] text-subtle-foreground"
         />
         <span className="sr-only">Найти папку</span>
         <input
@@ -1880,18 +1859,18 @@ function FolderSwitcher({
           autoFocus
           placeholder={FOLDER_SEARCH_PLACEHOLDER}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+          className="text-body text-foreground placeholder:text-edge min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
         />
       </label>
       <div className="flex max-h-[420px] flex-col gap-px overflow-y-auto px-1.5 pt-1 pb-1.5">
         {groups.length === 0 ? (
-          <p className="px-2.5 py-3.5 text-ui text-subtle-foreground">
+          <p className="text-subtle-foreground px-2.5 py-3.5 text-ui">
             {FOLDER_SEARCH_EMPTY}
           </p>
         ) : (
           groups.map((group) => (
             <div key={group.title || "loose"} className="flex flex-col gap-px">
-              <div className="flex items-center px-2 pt-2 pb-0.5 text-caption text-subtle-foreground">
+              <div className="text-caption text-subtle-foreground flex items-center px-2 pt-2 pb-0.5">
                 <span className="flex-1">{group.title}</span>
                 {group.count ? (
                   <span className="text-edge">{group.count}</span>
@@ -1916,16 +1895,16 @@ function FolderSwitcher({
         <button
           type="button"
           onClick={onNewFolder}
-          className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] px-2 text-left text-ui text-foreground hover:bg-hover"
+          className="text-foreground flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] px-2 text-left text-ui hover:bg-hover"
         >
-          <span className="inline-flex size-5 items-center justify-center text-muted-foreground">
-            <Plus aria-hidden className="size-4" />
+          <span className="text-muted-foreground inline-flex size-5 items-center justify-center">
+            <Icon name="plus" size="md" aria-hidden />
           </span>
           Новая папка
         </button>
-        <span className="pr-2 text-meta whitespace-nowrap text-edge">
-          <b className="font-semibold text-muted-foreground">↑↓</b>{" "}
-          <b className="font-semibold text-muted-foreground">↵</b>
+        <span className="text-meta text-edge pr-2 whitespace-nowrap">
+          <b className="text-muted-foreground font-semibold">↑↓</b>{" "}
+          <b className="text-muted-foreground font-semibold">↵</b>
         </span>
       </div>
     </div>,
@@ -1957,7 +1936,7 @@ function SwitcherRow({
         aria-current={current ? "true" : undefined}
         onClick={onPick}
         className={cn(
-          "flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui text-foreground",
+          "text-foreground flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui",
           current ? "bg-separator hover:bg-separator" : "hover:bg-hover"
         )}
       >
@@ -1978,7 +1957,7 @@ function SwitcherRow({
         {attention.running && (
           <span
             aria-label="Работает"
-            className="size-[11px] shrink-0 animate-spin-fast rounded-full border-[1.6px] border-accent-ring border-t-accent"
+            className="animate-spin-fast border-accent-ring size-[11px] shrink-0 rounded-full border-[1.6px] border-t-accent"
           />
         )}
         {attention.waiting > 0 && (
@@ -1986,9 +1965,9 @@ function SwitcherRow({
             <TooltipTrigger
               render={<span />}
               aria-label={`Ждёт вас: ${attention.waiting}`}
-              className="inline-flex items-center gap-[3px] text-caption text-warning-foreground"
+              className="text-caption text-warning-foreground inline-flex items-center gap-[3px]"
             >
-              <span className="size-[7px] rounded-full bg-warning" />
+              <span className="bg-warning size-[7px] rounded-full" />
               {attention.waiting}
             </TooltipTrigger>
             <TooltipContent>Ждёт вас: {attention.waiting}</TooltipContent>
@@ -1998,7 +1977,7 @@ function SwitcherRow({
         {attention.unread && !attention.waiting && !attention.error && (
           <span
             aria-label="Новое"
-            className="size-[7px] shrink-0 rounded-full bg-unread"
+            className="bg-unread size-[7px] shrink-0 rounded-full"
           />
         )}
       </button>
@@ -2016,13 +1995,15 @@ function SwitcherRow({
                   pinned && "opacity-100"
                 )}
               >
-                <Star
+                <Icon
+                  name="star"
+                  size="md"
                   aria-hidden
                   className={cn(
                     "size-[13px] stroke-[2.4]",
                     pinned
-                      ? "fill-[#F5C065] text-warning"
-                      : "fill-none text-edge"
+                      ? "text-warning fill-[#F5C065]"
+                      : "text-edge fill-none"
                   )}
                 />
               </button>
@@ -2060,16 +2041,21 @@ function FolderSourcesButton({
   return (
     <Popover>
       <PopoverTrigger className={settingsRowClass}>
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-label-blue-soft text-label-blue">
+        <span className="bg-label-blue-soft text-label-blue inline-flex size-6 shrink-0 items-center justify-center rounded-[7px]">
           <FolderBookIcon />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span>Источники</span>
-          <span className="truncate text-meta text-subtle-foreground">
+          <span className="text-meta text-subtle-foreground truncate">
             {summary.library ? "Все источники" : summary.label}
           </span>
         </span>
-        <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
+        <Icon
+          name="chevron-right"
+          size="sm"
+          className="text-edge"
+          aria-hidden
+        />
       </PopoverTrigger>
       <SourcePickerPopup
         side="bottom"
@@ -2079,7 +2065,7 @@ function FolderSourcesButton({
         libraryModeLabel="Все источники"
         clearLabel="Сбросить"
         notice={
-          <p className="border-b border-separator px-3 py-2 text-meta text-muted-foreground">
+          <p className="border-separator text-meta text-muted-foreground border-b px-3 py-2">
             Документы самой папки ассистенты видят всегда:{" "}
             {formatCount(documentCount, DOCUMENT_FORMS)}
           </p>
@@ -2122,11 +2108,16 @@ function FolderOrchestratorButton({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span>Оркестратор</span>
-          <span className="truncate text-meta text-subtle-foreground">
+          <span className="text-meta text-subtle-foreground truncate">
             {preset.name}
           </span>
         </span>
-        <ChevronRight aria-hidden className="size-3 stroke-[2.6] text-edge" />
+        <Icon
+          name="chevron-right"
+          size="sm"
+          className="text-edge"
+          aria-hidden
+        />
       </MenuTrigger>
       <MenuContent
         side="bottom"
@@ -2134,8 +2125,8 @@ function FolderOrchestratorButton({
         aria-label="Оркестратор папки"
         className="w-80 p-0"
       >
-        <label className="flex h-10 shrink-0 items-center gap-2 border-b border-separator px-3 text-subtle-foreground">
-          <Search aria-hidden className="size-4 shrink-0 stroke-[1.95]" />
+        <label className="border-separator text-subtle-foreground flex h-10 shrink-0 items-center gap-2 border-b px-3">
+          <Icon name="search" size="md" className="shrink-0" aria-hidden />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -2144,7 +2135,7 @@ function FolderOrchestratorButton({
             }}
             placeholder="Найти агента"
             aria-label="Поиск агента"
-            className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-edge focus-visible:outline-none"
+            className="text-body text-foreground placeholder:text-edge min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
           />
         </label>
         <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
@@ -2241,7 +2232,7 @@ function FolderSettingsDialog({
           onClose();
         }
       }}
-      className="fixed z-popover flex w-[300px] flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-popover"
+      className="z-popover rounded-xl border-border-strong shadow-popover fixed flex w-[300px] flex-col overflow-hidden border bg-surface"
     >
       <div className="flex items-center gap-2.5 px-3 pt-3 pb-2.5">
         <span
@@ -2262,11 +2253,11 @@ function FolderSettingsDialog({
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-surface px-2.5 text-body font-medium text-foreground outline-none"
+          className="border-input text-body text-foreground h-8 min-w-0 flex-1 rounded-lg border bg-surface px-2.5 font-medium outline-none"
         />
       </div>
       <div className="flex flex-col px-1.5 pb-1.5">
-        <div className="px-2 py-1 text-meta text-edge">
+        <div className="text-meta text-edge px-2 py-1">
           Для всех чатов папки
         </div>
         <FolderSourcesButton
@@ -2280,10 +2271,10 @@ function FolderSettingsDialog({
           role="switch"
           aria-checked={autoComplete}
           onClick={() => onAutoComplete(!autoComplete)}
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-chrome"
+          className="hover:bg-chrome flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
         >
-          <span className="inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-            <AutocompleteIcon />
+          <span className="text-muted-foreground inline-flex size-6 shrink-0 items-center justify-center">
+            <Icon name="sparkles" size="md" />
           </span>
           <span className="min-w-0 flex-1">Автодополнение в документах</span>
           <span
@@ -2317,7 +2308,7 @@ function FolderSettingsDialog({
               ],
             });
           }}
-          className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui text-danger-icon hover:bg-chrome"
+          className="text-danger-icon hover:bg-chrome flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
         >
           <span className="inline-flex size-6 shrink-0 items-center justify-center">
             <FolderTrashIcon />
@@ -2343,85 +2334,25 @@ function LooseMark() {
   return (
     <span
       aria-hidden
-      className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-dashed border-checkbox text-subtle-foreground"
+      className="border-checkbox text-subtle-foreground inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-dashed"
     >
-      <HomeChatIcon strokeWidth={2.6} className="size-3" />
+      <Icon name="chat" size="sm" />
     </span>
   );
 }
 
 function SubfolderIcon() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.1}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-[15px] shrink-0 text-muted-foreground"
-    >
-      <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.2a2 2 0 0 1 1.5.7l1.3 1.5h6A2.5 2.5 0 0 1 20.5 9.7v7.8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z" />
-    </svg>
+    <Icon name="folder" size="md" className="text-muted-foreground shrink-0" />
   );
 }
 
 function FolderBookIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.25}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-3.5"
-    >
-      <path d="M12 6.5C10.5 5 8.5 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.5 0-5.5.5-7 2z" />
-      <path d="M12 6.5v14" />
-    </svg>
-  );
+  return <Icon name="sources" size="sm" />;
 }
 
 function FolderTrashIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.95}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-4"
-    >
-      <path d="M4 7h16" />
-      <path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7" />
-      <path d="M6 7l.8 11.2A2 2 0 0 0 8.8 20h6.4a2 2 0 0 0 2-1.8L18 7" />
-    </svg>
-  );
-}
-
-function AutocompleteIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.95}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-4"
-    >
-      <path d="M4 7h11" />
-      <path d="M4 12h7" />
-      <path d="M15 12h5" strokeDasharray="1.5 3" />
-      <path d="M4 17h5" strokeDasharray="1.5 3" />
-    </svg>
-  );
+  return <Icon name="trash-2" size="md" />;
 }
 
 const AGENT_CATEGORIES: { title: string; items: string[] }[] = [
@@ -2448,38 +2379,11 @@ const AGENT_CATEGORIES: { title: string; items: string[] }[] = [
 ];
 
 function StrokeCheck({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.25}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="m5 12 4.5 4.5L19 7" />
-    </svg>
-  );
+  return <Icon name="check" size="sm" className={className} />;
 }
 
 function CategoryTagIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.25}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-3.5 text-muted-foreground"
-    >
-      <path d="M3.5 12.1V5a1.5 1.5 0 0 1 1.5-1.5h7.1a1.5 1.5 0 0 1 1 .4l7.5 7.5a1.5 1.5 0 0 1 0 2.1l-7.1 7.1a1.5 1.5 0 0 1-2.1 0l-7.5-7.5a1.5 1.5 0 0 1-.4-1z" />
-      <circle cx="8.5" cy="8.5" r="1.5" />
-    </svg>
-  );
+  return <Icon name="tag" size="sm" className="text-muted-foreground" />;
 }
 
 function AgentIconPicker({
@@ -2504,11 +2408,11 @@ function AgentIconPicker({
       <div
         role="dialog"
         aria-label="Иконка"
-        className="absolute top-11 left-0 z-[45] w-[296px] rounded-xl border border-border-strong bg-surface p-2 text-left shadow-popover"
+        className="rounded-xl border-border-strong shadow-popover absolute top-11 left-0 z-[45] w-[296px] border bg-surface p-2 text-left"
       >
         <div
           role="tablist"
-          className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+          className="bg-separator flex gap-0.5 rounded-lg p-0.5"
         >
           {iconModes().map(([id, label]) => (
             <button
@@ -2518,9 +2422,9 @@ function AgentIconPicker({
               aria-selected={icon.kind === id}
               onClick={() => onChange({ ...icon, kind: id })}
               className={cn(
-                "h-[26px] flex-1 cursor-pointer rounded-md text-label text-muted-foreground hover:text-foreground",
+                "text-label text-muted-foreground hover:text-foreground h-[26px] flex-1 cursor-pointer rounded-md",
                 icon.kind === id &&
-                  "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(31,30,29,0.10)]"
+                  "text-foreground bg-surface font-medium shadow-[0_1px_2px_rgba(31,30,29,0.10)]"
               )}
             >
               {label}
@@ -2539,7 +2443,7 @@ function AgentIconPicker({
                 letters: event.target.value.slice(0, 2),
               })
             }
-            className="mt-2 h-8 w-full rounded-lg border border-input bg-surface px-2.5 text-body text-foreground uppercase focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
+            className="border-input text-body text-foreground mt-2 h-8 w-full rounded-lg border bg-surface px-2.5 uppercase focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
           />
         )}
         {icon.kind === "glyph" && (
@@ -2549,7 +2453,8 @@ function AgentIconPicker({
             className="mt-2 grid grid-cols-[repeat(8,30px)] justify-between gap-y-1"
           >
             {(Object.keys(AGENT_GLYPHS) as AgentGlyph[]).map((glyph) => {
-              const [label, path] = AGENT_GLYPHS[glyph];
+              const label = AGENT_GLYPHS[glyph];
+              const iconName = AGENT_GLYPH_ICON[glyph];
               const on = icon.glyph === glyph;
               return (
                 <Tooltip key={glyph}>
@@ -2565,24 +2470,13 @@ function AgentIconPicker({
                           onChange({ ...icon, kind: "glyph", glyph })
                         }
                         className={cn(
-                          "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg text-muted-foreground",
+                          "text-muted-foreground inline-flex size-[30px] cursor-pointer items-center justify-center rounded-lg",
                           on
                             ? "bg-active text-foreground hover:bg-active"
                             : "hover:bg-separator hover:text-foreground"
                         )}
                       >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.75}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                          className="size-[18px]"
-                        >
-                          <path d={path} />
-                        </svg>
+                        {iconName ? <Icon name={iconName} size="lg" /> : null}
                       </button>
                     }
                   />
@@ -2697,7 +2591,7 @@ function AgentCreateDialog({
       <DialogContent
         aria-label="Новый агент"
         backdropClassName="bg-foreground/18"
-        className="w-[480px] border border-border-strong shadow-[0_24px_64px_rgba(31,30,29,0.18)]"
+        className="border-border-strong w-[480px] border shadow-[0_24px_64px_rgba(31,30,29,0.18)]"
       >
         <div className="flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-5">
           <DialogTitle className="flex-1 text-[15px]">Новый агент</DialogTitle>
@@ -2710,7 +2604,7 @@ function AgentCreateDialog({
                   onClick={onClose}
                   className={iconButtonVariants({ size: "md" })}
                 >
-                  <X className="size-4" />
+                  <Icon name="close" size="md" />
                 </button>
               }
             />
@@ -2765,7 +2659,7 @@ function AgentCreateDialog({
                 aria-label="Имя"
                 placeholder="Например, Нормоконтролёр"
                 onChange={(event) => setName(event.target.value)}
-                className="h-9 rounded-lg border border-input bg-surface px-2.5 text-body text-foreground focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
+                className="border-input text-body text-foreground h-9 rounded-lg border bg-surface px-2.5 focus:border-transparent focus:outline-2 focus:outline-offset-[-1px] focus:outline-accent focus:outline-solid"
               />
             </label>
           </div>
@@ -2781,12 +2675,12 @@ function AgentCreateDialog({
                 setRole(event.target.value);
                 if (ai === "done") setAi("idle");
               }}
-              className="resize-y rounded-[10px] border border-input bg-surface px-3 py-2.5 text-[13.5px] leading-[1.55] text-foreground"
+              className="border-input text-foreground resize-y rounded-[10px] border bg-surface px-3 py-2.5 text-[13.5px] leading-[1.55]"
             />
             <span className="flex min-h-[26px] items-center">
               {ai === "busy" ? (
-                <span className="inline-flex animate-pulse-soft items-center gap-1.5 text-ui text-link">
-                  <HomeSparkIcon className="size-4" />
+                <span className="animate-pulse-soft text-link inline-flex items-center gap-1.5 text-ui">
+                  <Icon name="quick-actions" size="md" />
                   Составляем инструкцию…
                 </span>
               ) : ai === "done" ? (
@@ -2807,7 +2701,7 @@ function AgentCreateDialog({
                           canDescribe ? "text-link" : "text-edge"
                         )}
                       >
-                        <HomeSparkIcon className="size-4" />
+                        <Icon name="quick-actions" size="md" />
                         Составить инструкцию по описанию
                       </button>
                     }
@@ -2829,13 +2723,15 @@ function AgentCreateDialog({
                 aria-haspopup="listbox"
                 aria-expanded={categoryOpen}
                 onClick={() => setCategoryOpen((open) => !open)}
-                className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg bg-chrome px-2.5 text-ui"
+                className="bg-chrome inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-ui"
               >
                 <CategoryTagIcon />
                 {category}
-                <ChevronDown
+                <Icon
+                  name="chevron-down"
+                  size="sm"
+                  className="text-subtle-foreground"
                   aria-hidden
-                  className="size-3 stroke-[2.6] text-subtle-foreground"
                 />
               </button>
               {categoryOpen && (
@@ -2849,12 +2745,14 @@ function AgentCreateDialog({
                   <div
                     role="listbox"
                     aria-label="Категория"
-                    className="absolute bottom-[34px] left-0 z-[90] w-[260px] overflow-hidden rounded-xl border border-border-strong bg-surface shadow-popover"
+                    className="rounded-xl border-border-strong shadow-popover absolute bottom-[34px] left-0 z-[90] w-[260px] overflow-hidden border bg-surface"
                   >
-                    <label className="flex h-[38px] items-center gap-2 border-b border-separator px-2.5">
-                      <Search
+                    <label className="border-separator flex h-[38px] items-center gap-2 border-b px-2.5">
+                      <Icon
+                        name="search"
+                        size="md"
+                        className="text-edge"
                         aria-hidden
-                        className="size-3.5 stroke-[2.25] text-edge"
                       />
                       <input
                         autoFocus
@@ -2864,18 +2762,18 @@ function AgentCreateDialog({
                         onChange={(event) =>
                           setCategoryQuery(event.target.value)
                         }
-                        className="min-w-0 flex-1 bg-transparent text-body outline-none"
+                        className="text-body min-w-0 flex-1 bg-transparent outline-none"
                       />
                     </label>
                     <div className="max-h-[196px] overflow-y-auto p-1">
                       {groups.length === 0 ? (
-                        <p className="px-2.5 py-2 text-ui text-subtle-foreground">
+                        <p className="text-subtle-foreground px-2.5 py-2 text-ui">
                           Нет такой категории
                         </p>
                       ) : (
                         groups.map((group) => (
                           <div key={group.title}>
-                            <div className="px-2 pt-2 pb-1 text-meta font-medium text-subtle-foreground">
+                            <div className="text-meta text-subtle-foreground px-2 pt-2 pb-1 font-medium">
                               {group.title}
                             </div>
                             {group.items.map((item) => (
@@ -2893,7 +2791,7 @@ function AgentCreateDialog({
                               >
                                 <span className="flex-1">{item}</span>
                                 {item === category && (
-                                  <StrokeCheck className="size-3.5 text-link" />
+                                  <StrokeCheck className="text-link size-3.5" />
                                 )}
                               </button>
                             ))}
@@ -2910,7 +2808,7 @@ function AgentCreateDialog({
             <span className="text-label text-muted-foreground">Основа</span>
             <div
               role="tablist"
-              className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+              className="bg-separator flex gap-0.5 rounded-lg p-0.5"
             >
               {(
                 [
@@ -2925,9 +2823,9 @@ function AgentCreateDialog({
                   aria-selected={mode === id}
                   onClick={() => setMode(id)}
                   className={cn(
-                    "h-[26px] flex-1 cursor-pointer rounded-md text-label text-muted-foreground hover:text-foreground",
+                    "text-label text-muted-foreground hover:text-foreground h-[26px] flex-1 cursor-pointer rounded-md",
                     mode === id &&
-                      "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgba(31,30,29,0.10)]"
+                      "text-foreground bg-surface font-medium shadow-[0_1px_2px_rgba(31,30,29,0.10)]"
                   )}
                 >
                   {label}
@@ -2936,23 +2834,25 @@ function AgentCreateDialog({
             </div>
           </div>
           {mode === "preset" && (
-            <div className="-mt-1.5 overflow-hidden rounded-xl border border-border">
-              <label className="flex h-[38px] items-center gap-2 border-b border-separator px-3">
-                <Search
+            <div className="rounded-xl border-border -mt-1.5 overflow-hidden border">
+              <label className="border-separator flex h-[38px] items-center gap-2 border-b px-3">
+                <Icon
+                  name="search"
+                  size="md"
+                  className="text-edge"
                   aria-hidden
-                  className="size-3.5 stroke-[2.25] text-edge"
                 />
                 <input
                   value={presetQuery}
                   aria-label="Поиск агента"
                   placeholder="Найти агента"
                   onChange={(event) => setPresetQuery(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-body outline-none"
+                  className="text-body min-w-0 flex-1 bg-transparent outline-none"
                 />
               </label>
               <div className="max-h-[214px] overflow-y-auto p-1">
                 {presets.length === 0 ? (
-                  <p className="px-2.5 py-3 text-ui text-subtle-foreground">
+                  <p className="text-subtle-foreground px-2.5 py-3 text-ui">
                     Ничего не нашлось
                   </p>
                 ) : (
@@ -2998,24 +2898,17 @@ function AgentCreateDialog({
                           {preset.initial}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-body">{preset.name}</span>
-                          <span className="block truncate text-label text-subtle-foreground">
+                          <span className="text-body block">{preset.name}</span>
+                          <span className="text-label text-subtle-foreground block truncate">
                             {preset.description}
                           </span>
                         </span>
                         {selected && (
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={1.95}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden
-                            className="size-4 shrink-0 text-link"
-                          >
-                            <path d="m5 12 4.5 4.5L19 7" />
-                          </svg>
+                          <Icon
+                            name="check"
+                            size="md"
+                            className="text-link shrink-0"
+                          />
                         )}
                       </button>
                     );
@@ -3025,11 +2918,11 @@ function AgentCreateDialog({
             </div>
           )}
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-separator px-4 py-3 pl-5">
+        <div className="border-separator flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 pl-5">
           <button
             type="button"
             onClick={onClose}
-            className="h-7 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-ui hover:bg-chrome"
+            className="border-border-strong hover:bg-chrome h-7 cursor-pointer rounded-lg border bg-surface px-2.5 text-ui"
           >
             Отмена
           </button>
@@ -3046,7 +2939,7 @@ function AgentCreateDialog({
                 ...createdAgentFace(icon),
               });
             }}
-            className="h-7 cursor-pointer rounded-lg bg-foreground px-3 text-ui font-medium text-background disabled:cursor-default disabled:bg-input disabled:text-surface"
+            className="bg-foreground text-background disabled:bg-input h-7 cursor-pointer rounded-lg px-3 text-ui font-medium disabled:cursor-default disabled:text-surface"
           >
             Создать агента
           </button>

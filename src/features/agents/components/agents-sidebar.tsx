@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { RenameField } from "@/components/sidebar/rename-field";
 import { sidebarRowClassName } from "@/components/sidebar/sidebar-panel";
 import { IconButton } from "@/components/ui/icon-button";
@@ -28,21 +29,6 @@ import {
   hasLibraryUpdate,
 } from "@/features/agents/catalog";
 import { AgentMark, LibraryOriginIcon } from "@/features/agents/glyphs";
-import {
-  ArrowLeftIcon,
-  BookSaveIcon,
-  ChevronDownTightIcon,
-  CopyRowIcon,
-  FilterAllIcon,
-  FilterOwnIcon,
-  PlusIcon,
-  PlusSmallIcon,
-  RenameIcon,
-  RowDotsIcon,
-  SearchIcon,
-  StatusGlobeIcon,
-  TrashRowIcon,
-} from "@/features/agents/icons";
 import {
   AGENT_FILTERS,
   type Agent,
@@ -75,7 +61,7 @@ export function AgentsSidebar() {
     >
       <header className="flex h-12 shrink-0 items-center gap-0.5 pr-2 pl-4">
         {searching ? (
-          <div className="flex h-[34px] min-w-0 flex-1 items-center gap-0.5 rounded-lg border border-border-strong bg-surface pr-2 pl-0.5">
+          <div className="border-border-strong flex h-[34px] min-w-0 flex-1 items-center gap-0.5 rounded-lg border bg-surface pr-2 pl-0.5">
             <IconButton
               label="Закрыть поиск"
               size="sm"
@@ -84,7 +70,7 @@ export function AgentsSidebar() {
                 setQuery("");
               }}
             >
-              <ArrowLeftIcon />
+              <Icon name="arrow-left" size="md" />
             </IconButton>
             <input
               autoFocus
@@ -92,12 +78,12 @@ export function AgentsSidebar() {
               value={query}
               placeholder="Имя или роль"
               onChange={(event) => setQuery(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-subtle-foreground"
+              className="text-body placeholder:text-subtle-foreground min-w-0 flex-1 bg-transparent outline-none"
             />
           </div>
         ) : (
           <>
-            <h2 className="flex-1 truncate text-body font-semibold">
+            <h2 className="text-body flex-1 truncate font-semibold">
               Мои агенты
             </h2>
             <IconButton
@@ -105,7 +91,7 @@ export function AgentsSidebar() {
               className="[&_svg]:size-[18px]"
               onClick={() => setSearching(true)}
             >
-              <SearchIcon />
+              <Icon name="search" size="md" />
             </IconButton>
             <AddMenu
               folderAgents={folderOnly}
@@ -118,7 +104,7 @@ export function AgentsSidebar() {
         <div
           role="tablist"
           aria-label="Кто сделал агента"
-          className="flex h-[30px] w-full flex-nowrap items-center gap-0.5 rounded-lg bg-separator p-0.5"
+          className="bg-separator flex h-[30px] w-full flex-nowrap items-center gap-0.5 rounded-lg p-0.5"
         >
           {AGENT_FILTERS.map((item) => (
             <Tooltip key={item.value}>
@@ -131,7 +117,7 @@ export function AgentsSidebar() {
                 className={cn(
                   "inline-flex h-[26px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-1.5",
                   filter === item.value
-                    ? "bg-surface text-foreground shadow-[0_1px_2px_rgb(31_30_29/0.1)]"
+                    ? "text-foreground bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.1)]"
                     : "text-muted-foreground hover:bg-hover"
                 )}
               >
@@ -144,7 +130,7 @@ export function AgentsSidebar() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2.5 pb-2">
         {groups.length === 0 && (
-          <p className="px-2 py-2 text-label text-subtle-foreground">
+          <p className="text-label text-subtle-foreground px-2 py-2">
             Ничего не нашлось
           </p>
         )}
@@ -163,9 +149,13 @@ export function AgentsSidebar() {
                     return next;
                   })
                 }
-                className="ml-2 flex cursor-pointer items-center gap-1 py-0 text-left text-meta font-medium text-subtle-foreground"
+                className="text-meta text-subtle-foreground ml-2 flex cursor-pointer items-center gap-1 py-0 text-left font-medium"
               >
-                <ChevronDownTightIcon className={cn(!open && "-rotate-90")} />
+                <Icon
+                  name="chevron-down"
+                  size="sm"
+                  className={cn(!open && "-rotate-90")}
+                />
                 {group.category}
               </button>
               {open &&
@@ -184,7 +174,7 @@ export function AgentsSidebar() {
       <div className="border-t border-hover p-2">
         <Link
           href={routes.library}
-          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-label text-muted-foreground hover:bg-hover"
+          className="text-label text-muted-foreground flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover"
         >
           <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
           Библиотека агентов
@@ -195,11 +185,11 @@ export function AgentsSidebar() {
 }
 
 function FilterGlyph({ filter }: { filter: AgentFilter }) {
-  if (filter === "own") return <FilterOwnIcon />;
+  if (filter === "own") return <Icon name="circle-user" size="md" />;
   if (filter === "library") {
     return <LibraryOriginIcon size={14} strokeWidth={1.75} />;
   }
-  return <FilterAllIcon />;
+  return <Icon name="layout-grid" size="md" />;
 }
 
 function AddMenu({
@@ -218,23 +208,23 @@ function AddMenu({
         className="[&_svg]:size-[18px]"
         render={<MenuTrigger />}
       >
-        <PlusIcon />
+        <Icon name="plus" size="md" />
       </IconButton>
       <MenuContent aria-label="Добавить агента" align="end">
         <MenuItem onClick={onCreate}>
-          <PlusSmallIcon className="size-4 stroke-[1.95] text-muted-foreground" />
+          <Icon name="plus" size="sm" className="text-muted-foreground" />
           Новый агент
         </MenuItem>
         <MenuLinkItem href={routes.library}>
           <LibraryOriginIcon
-            className="size-4 text-muted-foreground"
+            className="text-muted-foreground size-4"
             strokeWidth={1.95}
           />
           Найти в библиотеке
         </MenuLinkItem>
         {folderAgents.length > 0 && <MenuSeparator />}
         {folderAgents.length > 0 && (
-          <div className="px-2 py-1 text-caption text-subtle-foreground">
+          <div className="text-caption text-subtle-foreground px-2 py-1">
             Сохранить из папки
           </div>
         )}
@@ -243,7 +233,7 @@ function AddMenu({
             <AgentMark glyph={agent.glyph} hue={agent.hue} size="sm" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{agent.name}</span>
-              <span className="truncate text-[11.5px] text-subtle-foreground">
+              <span className="text-subtle-foreground truncate text-[11.5px]">
                 {placementFolderName(agent.folderIds[0] ?? "")}
               </span>
             </span>
@@ -271,7 +261,7 @@ function MineRow({
       onClick={onOpen}
       className={cn(
         sidebarRowClassName,
-        "h-8 w-full gap-2 rounded-[7px] px-2 aria-[current=true]:bg-active"
+        "aria-[current=true]:bg-active h-8 w-full gap-2 rounded-[7px] px-2"
       )}
     >
       <AgentMark glyph={agent.glyph} hue={agent.hue} size="sm" />
@@ -279,7 +269,7 @@ function MineRow({
       {agent.origin === "library" && (
         <span
           title={`Из библиотеки · ${agent.author ?? "Luminescence"}`}
-          className="inline-flex text-edge"
+          className="text-edge inline-flex"
         >
           <LibraryOriginIcon className="size-3" />
         </span>
@@ -294,9 +284,9 @@ function MineRow({
       {agent.origin === "own" && agent.publication && (
         <span
           aria-label="Опубликован в библиотеке"
-          className="inline-flex text-subtle-foreground"
+          className="text-subtle-foreground inline-flex"
         >
-          <StatusGlobeIcon />
+          <Icon name="globe" size="md" />
         </span>
       )}
     </button>
@@ -344,9 +334,13 @@ export function FolderAgentsSection({ folderId }: { folderId: string }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="flex flex-1 cursor-pointer items-center gap-1 px-2 py-1 text-left text-caption text-subtle-foreground"
+          className="text-caption text-subtle-foreground flex flex-1 cursor-pointer items-center gap-1 px-2 py-1 text-left"
         >
-          <ChevronDownTightIcon className={cn(!open && "-rotate-90")} />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className={cn(!open && "-rotate-90")}
+          />
           Агенты
         </button>
         <IconButton
@@ -355,7 +349,7 @@ export function FolderAgentsSection({ folderId }: { folderId: string }) {
           className="opacity-0 group-hover/agents:opacity-100"
           onClick={() => openCreate({ scope: "folder", folderId })}
         >
-          <PlusSmallIcon />
+          <Icon name="plus" size="sm" />
         </IconButton>
       </div>
       {open &&
@@ -413,7 +407,7 @@ function FolderAgentRow({
         onClick={onOpen}
         className={cn(
           sidebarRowClassName,
-          "h-8 flex-1 gap-2 rounded-[7px] px-2 aria-[current=true]:bg-active"
+          "aria-[current=true]:bg-active h-8 flex-1 gap-2 rounded-[7px] px-2"
         )}
       >
         <AgentMark glyph={agent.glyph} hue={agent.hue} size="sm" />
@@ -422,22 +416,22 @@ function FolderAgentRow({
       <Menu>
         <MenuTrigger
           aria-label={`Действия: ${agent.name}`}
-          className="mr-1 inline-flex size-[22px] cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 data-popup-open:opacity-100"
+          className="text-muted-foreground mr-1 inline-flex size-[22px] cursor-pointer items-center justify-center rounded-md opacity-0 group-hover:opacity-100 data-popup-open:opacity-100"
         >
-          <RowDotsIcon />
+          <Icon name="ellipsis" size="md" />
         </MenuTrigger>
         <MenuContent aria-label={`Действия: ${agent.name}`} align="end">
           <MenuItem onClick={() => startRename(agent.id)}>
-            <RenameIcon className="text-muted-foreground" />
+            <Icon name="pencil" size="md" className="text-muted-foreground" />
             <span className="flex-1">Переименовать</span>
             <span className="text-caption text-subtle-foreground">F2</span>
           </MenuItem>
           <MenuItem onClick={() => commands.duplicate(agent, folderId)}>
-            <CopyRowIcon className="text-muted-foreground" />
+            <Icon name="copy" size="md" className="text-muted-foreground" />
             Дублировать
           </MenuItem>
           <MenuItem onClick={() => commands.saveToMine(agent)}>
-            <BookSaveIcon className="text-muted-foreground" />
+            <Icon name="book" size="md" className="text-muted-foreground" />
             Сохранить в Мои агенты
           </MenuItem>
           <MenuSeparator />
@@ -445,7 +439,7 @@ function FolderAgentRow({
             className="text-[#c2410c]"
             onClick={() => commands.deleteFromFolder(agent, folderId)}
           >
-            <TrashRowIcon />
+            <Icon name="trash-2" size="md" />
             <span className="flex-1">Удалить агента</span>
             <span className="text-caption text-muted-foreground">Delete</span>
           </MenuItem>

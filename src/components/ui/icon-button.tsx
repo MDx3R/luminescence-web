@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const iconButtonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
   {
     variants: {
       size: {
@@ -24,7 +24,7 @@ const iconButtonVariants = cva(
       },
       /** Открытый раздел или включённый режим. */
       active: {
-        true: "bg-active text-foreground hover:bg-active",
+        true: "bg-selected text-ink hover:bg-selected",
         false: "",
       },
     },

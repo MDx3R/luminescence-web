@@ -1,9 +1,8 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Maximize2, Plus } from "lucide-react";
 import Link from "next/link";
 
-import { ChatIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Menu,
@@ -43,21 +42,23 @@ export function ChatSwitcher({
   const togglePanel = useDocumentStore((state) => state.togglePanel);
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border px-2">
+    <header className="border-border flex h-11 shrink-0 items-center gap-0.5 border-b px-2">
       <Menu>
         <MenuTrigger className="flex h-[30px] min-w-0 flex-1 cursor-pointer items-center gap-[7px] rounded-md px-2 text-left hover:bg-hover data-popup-open:bg-hover">
-          <ChatIcon className="size-[15px] shrink-0" />
+          <Icon name="chat" size="md" className="shrink-0" />
           <span
             className={cn(
-              "truncate text-body font-semibold",
+              "text-body truncate font-semibold",
               !title && "text-subtle-foreground"
             )}
           >
             {title ?? "Новый чат"}
           </span>
-          <ChevronDown
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="text-muted-foreground shrink-0"
             aria-hidden
-            className="size-3 shrink-0 text-muted-foreground"
           />
         </MenuTrigger>
         <MenuContent
@@ -65,11 +66,11 @@ export function ChatSwitcher({
           aria-label={caption}
           className="w-[var(--anchor-width)] min-w-[300px] p-1"
         >
-          <MenuCaption className="py-1 text-meta text-subtle-foreground">
+          <MenuCaption className="text-meta text-subtle-foreground py-1">
             {caption}
           </MenuCaption>
           <MenuItem onClick={() => selectChat(null)}>
-            <Plus className="size-[15px] text-muted-foreground" />
+            <Icon name="plus" size="md" className="text-muted-foreground" />
             Новый чат
           </MenuItem>
           <MenuSeparator className="mx-1 my-0.5" />
@@ -79,10 +80,14 @@ export function ChatSwitcher({
           >
             {chats.map((chat) => (
               <MenuRadioItem key={chat.id} value={chat.id}>
-                <ChatIcon className="size-[15px] shrink-0 text-muted-foreground" />
+                <Icon
+                  name="chat"
+                  size="md"
+                  className="text-muted-foreground shrink-0"
+                />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate">{chat.title}</span>
-                  <span className="truncate text-caption text-subtle-foreground">
+                  <span className="text-caption text-subtle-foreground truncate">
                     {chat.meta}
                   </span>
                 </span>
@@ -99,14 +104,14 @@ export function ChatSwitcher({
         disabled={!savedChatId}
         className="[&_svg]:size-[15px]"
       >
-        <Maximize2 />
+        <Icon name="maximize-2" size="md" />
       </IconButton>
       <IconButton
         label="Скрыть панель"
         tooltipAlign="end"
         onClick={togglePanel}
       >
-        <ChevronRight />
+        <Icon name="chevron-right" size="md" />
       </IconButton>
     </header>
   );

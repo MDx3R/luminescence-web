@@ -1,9 +1,9 @@
 "use client";
 
-import { Globe, Lock, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,7 +67,7 @@ function SheetBody({
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-separator py-[18px] pr-3 pl-5">
+      <header className="border-separator flex items-center gap-3 border-b py-[18px] pr-3 pl-5">
         <EntityAvatar
           size="3xl"
           initial={face.initial}
@@ -76,18 +76,18 @@ function SheetBody({
         />
         <span className="flex min-w-0 flex-1 flex-col gap-px">
           <DialogTitle className="text-[15px]">{face.name}</DialogTitle>
-          <span className="font-mono text-micro text-subtle-foreground">
+          <span className="text-micro text-subtle-foreground font-mono">
             {itemKind(item)}
           </span>
         </span>
         <IconButton label="Закрыть" tooltipAlign="end" render={<DialogClose />}>
-          <X />
+          <Icon name="close" size="md" />
         </IconButton>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-5 pt-4 pb-5">
         <div className="flex flex-col gap-1.5">
           <p className="text-body leading-normal">{face.description}</p>
-          <p className="flex flex-wrap items-center gap-2 text-meta text-subtle-foreground">
+          <p className="text-meta text-subtle-foreground flex flex-wrap items-center gap-2">
             <span>{authorTitle(item)}</span>
             {item.copies > 0 && (
               <>
@@ -98,8 +98,8 @@ function SheetBody({
             {publication && (
               <>
                 <span aria-hidden>·</span>
-                <span className="inline-flex items-center gap-1 text-link">
-                  <Globe aria-hidden className="size-[11px] stroke-[1.8]" />
+                <span className="text-link inline-flex items-center gap-1">
+                  <Icon name="globe" size="md" aria-hidden />
                   {publication.visibility === "link"
                     ? "по ссылке"
                     : "опубликован"}
@@ -110,7 +110,7 @@ function SheetBody({
         </div>
         <PresetDetails item={item} />
       </div>
-      <footer className="flex flex-wrap gap-2 border-t border-separator bg-background px-5 py-3">
+      <footer className="border-separator bg-background flex flex-wrap gap-2 border-t px-5 py-3">
         {actions.map((action, index) => (
           <SheetAction
             key={action.label}
@@ -132,7 +132,7 @@ function SheetSection({
 }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="font-mono text-caption font-normal text-subtle-foreground">
+      <h3 className="text-caption text-subtle-foreground font-mono font-normal">
         {caption}
       </h3>
       {children}
@@ -172,7 +172,7 @@ function PresetDetails({ item }: { item: LibraryPreset }) {
                   aria-hidden
                   className="size-1.5 shrink-0 rounded-full bg-success"
                 />
-                <span className="flex-1 font-mono text-meta">{tool}</span>
+                <span className="text-meta flex-1 font-mono">{tool}</span>
                 <span className="text-caption text-subtle-foreground">
                   {ASSISTANT_TOOLS[tool]}
                 </span>
@@ -187,10 +187,12 @@ function PresetDetails({ item }: { item: LibraryPreset }) {
       </SheetSection>
       <SheetSection caption="системный промпт">
         {preset.promptHidden ? (
-          <p className="flex items-start gap-2 rounded-lg border border-dashed border-input bg-background px-3 py-2.5 text-label leading-normal text-muted-foreground">
-            <Lock
+          <p className="border-input bg-background text-label text-muted-foreground flex items-start gap-2 rounded-lg border border-dashed px-3 py-2.5 leading-normal">
+            <Icon
+              name="lock"
+              size="md"
+              className="mt-0.5 shrink-0"
               aria-hidden
-              className="mt-0.5 size-3.5 shrink-0 stroke-[1.8]"
             />
             Автор скрыл промпт. Копия будет работать так же, но промпт в ней
             останется скрытым
@@ -198,7 +200,7 @@ function PresetDetails({ item }: { item: LibraryPreset }) {
         ) : (
           <p
             className={cn(
-              "rounded-lg border border-separator bg-background px-3 py-2.5 font-mono text-meta leading-relaxed whitespace-pre-wrap",
+              "border-separator bg-background text-meta rounded-lg border px-3 py-2.5 font-mono leading-relaxed whitespace-pre-wrap",
               config.systemPrompt
                 ? "text-body-foreground"
                 : "text-subtle-foreground"

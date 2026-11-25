@@ -1,8 +1,8 @@
 "use client";
 
-import { Lock, Plus, X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
+import { Icon } from "@/components/icon";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -72,10 +72,12 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
         htmlFor={preset.promptHidden ? undefined : `${fieldId}-prompt`}
       >
         {preset.promptHidden ? (
-          <p className="flex items-start gap-2 rounded-md border border-dashed border-input bg-background px-3 py-2.5 text-label leading-normal text-muted-foreground">
-            <Lock
+          <p className="border-input bg-background text-label text-muted-foreground flex items-start gap-2 rounded-md border border-dashed px-3 py-2.5 leading-normal">
+            <Icon
+              name="lock"
+              size="md"
+              className="mt-0.5 shrink-0"
               aria-hidden
-              className="mt-0.5 size-3.5 shrink-0 stroke-[1.8]"
             />
             Автор скрыл промпт: копия работает так же, но промпт не виден и не
             правится
@@ -89,7 +91,7 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
             onChange={(event) =>
               updateConfig({ systemPrompt: event.target.value })
             }
-            className="min-h-[120px] resize-y bg-background px-3 py-2.5 font-mono text-meta leading-[1.7]"
+            className="bg-background text-meta min-h-[120px] resize-y px-3 py-2.5 font-mono leading-[1.7]"
           />
         )}
       </Field>
@@ -117,7 +119,7 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
       </Section>
 
       <Section>
-        <h3 className="font-mono text-caption font-normal text-subtle-foreground">
+        <h3 className="text-caption text-subtle-foreground font-mono font-normal">
           расширенные
         </h3>
         <SliderField
@@ -151,7 +153,7 @@ export function PromptAndModelTab({ preset }: { preset: Preset }) {
                   const value = parseOptionalCount(event.target.value);
                   if (value !== undefined) updateConfig({ [field.key]: value });
                 }}
-                className="px-2 py-1.5 font-mono text-meta"
+                className="text-meta px-2 py-1.5 font-mono"
               />
             </Field>
           ))}
@@ -190,7 +192,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
         <div className="flex items-center justify-between pb-1">
           <h3
             id={`${fieldId}-tools`}
-            className="text-label font-normal text-muted-foreground"
+            className="text-label text-muted-foreground font-normal"
           >
             Базовые инструменты пресета
           </h3>
@@ -202,7 +204,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
               disabled={available.length === 0}
               render={<MenuTrigger />}
             >
-              <Plus />
+              <Icon name="plus" size="md" />
             </IconButton>
             <MenuContent
               aria-label="Инструменты"
@@ -216,7 +218,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
                   onClick={() => updateConfig({ tools: [...tools, tool] })}
                   className="flex-col items-start gap-0"
                 >
-                  <span className="font-mono text-meta">{tool}</span>
+                  <span className="text-meta font-mono">{tool}</span>
                   <span className="text-caption text-subtle-foreground">
                     {ASSISTANT_TOOLS[tool]}
                   </span>
@@ -226,7 +228,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
           </Menu>
         </div>
         {tools.length === 0 ? (
-          <p className="py-2 text-label text-subtle-foreground">
+          <p className="text-label text-subtle-foreground py-2">
             Только встроенные: подключите инструменты кнопкой «+»
           </p>
         ) : (
@@ -234,15 +236,15 @@ export function ToolsTab({ preset }: { preset: Preset }) {
             {tools.map((tool) => (
               <li
                 key={tool}
-                className="flex items-center gap-2.5 border-b border-separator py-2"
+                className="border-separator flex items-center gap-2.5 border-b py-2"
               >
                 <span
                   aria-hidden
                   className="size-[7px] shrink-0 rounded-full bg-success"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-mono text-meta">{tool}</span>
-                  <span className="truncate text-meta text-subtle-foreground">
+                  <span className="text-meta truncate font-mono">{tool}</span>
+                  <span className="text-meta text-subtle-foreground truncate">
                     {ASSISTANT_TOOLS[tool]}
                   </span>
                 </span>
@@ -256,7 +258,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
                     })
                   }
                 >
-                  <X />
+                  <Icon name="close" size="md" />
                 </IconButton>
               </li>
             ))}
@@ -269,11 +271,11 @@ export function ToolsTab({ preset }: { preset: Preset }) {
       >
         <h3
           id={`${fieldId}-builtin`}
-          className="text-label font-normal text-muted-foreground"
+          className="text-label text-muted-foreground font-normal"
         >
           Встроенные, всегда доступны
         </h3>
-        <ul className="font-mono text-meta leading-[1.8] text-subtle-foreground">
+        <ul className="text-meta text-subtle-foreground font-mono leading-[1.8]">
           {BUILTIN_TOOLS.map((tool) => (
             <li key={tool}>{tool}</li>
           ))}
@@ -286,7 +288,7 @@ export function ToolsTab({ preset }: { preset: Preset }) {
 /** Блок вкладки, отделённый линией сверху. */
 function Section({ children }: { children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-separator pt-3.5">
+    <section className="border-separator flex flex-col gap-4 border-t pt-3.5">
       {children}
     </section>
   );
@@ -309,9 +311,9 @@ function SliderField({
   return (
     <div className="flex flex-col gap-1">
       {/* Значение вне подписи: ползунок и так озвучивает его сам. */}
-      <div className="flex justify-between text-label text-muted-foreground">
+      <div className="text-label text-muted-foreground flex justify-between">
         <label htmlFor={id}>{label}</label>
-        <span aria-hidden className="font-mono text-foreground">
+        <span aria-hidden className="text-foreground font-mono">
           {formatParameter(value)}
         </span>
       </div>
