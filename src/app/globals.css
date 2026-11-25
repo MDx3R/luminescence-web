@@ -2,8 +2,17 @@
 @import "./document-prose.css" layer(components);
 
 /*
- * Токены макета v60. Тема только светлая: тёплый off-white, тонкие границы,
- * моноширинные акценты. Цвета этапов и аватаров приходят из данных.
+ * Цитата держит класс bg-highlight, но сборка отдавала стиль без этой
+ * утилиты, и у mark оставался жёлтый фон браузера. Явный источник
+ * проводит тот же токен --color-highlight, второй цвет не заводится.
+ */
+@source inline("bg-highlight");
+
+/*
+ * Тема светлая. Старая шкала 10.5–14.5px остаётся у экранов, которые ещё
+ * не сведены к системе. Рецепты doc-title, ui-row и ui-meta — из tokens.json
+ * релиза 2026-11-24: Главная ими и рисуется. Имя --text-ui не трогаем:
+ * это прежние 12.5px, а не интерфейсные 16px.
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -17,32 +26,34 @@
   --text-body: 13px;
   --text-title: 13.5px;
   --text-heading: 14.5px;
-  /* Кегль токенов 2026-11-24. Старое --text-ui не трогаем: его читают другие экраны. */
+
+  /* Рецепты типографики системы. Кегль ui (16/1.5) — это text-base. */
   --text-doc-title: 26px;
   --text-doc-title--line-height: 1.25;
   --text-doc-title--font-weight: 600;
   --text-doc-title--letter-spacing: -0.01em;
+  --text-ui-row: 14px;
+  --text-ui-row--line-height: 1.4;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 1.35;
   --text-ui-title: 16px;
   --text-ui-title--line-height: 1.4;
   --text-ui-title--font-weight: 600;
-  --text-ui-row: 14px;
-  --text-ui-row--line-height: 1.4;
-  --text-ui-row--font-weight: 400;
-  --text-ui-meta: 12px;
-  --text-ui-meta--line-height: 1.35;
-  --text-ui-meta--font-weight: 500;
-  /* Высоты токенов size. Имена совпадают с tokens.json, шкала отступов не подменяется. */
-  --spacing-row-h: 36px;
-  --spacing-seg-h: 26px;
-  --spacing-control-sm: 30px;
+  --text-doc-h2: 18px;
+  --text-doc-h2--line-height: 1.35;
+  --text-doc-h2--font-weight: 600;
+  --text-doc-body: 16px;
+  --text-doc-body--line-height: 1.6;
+  --text-doc-body--font-weight: 400;
+  --text-table-title: 14px;
+  --text-table-title--line-height: 1.5;
+  --text-table-title--font-weight: 500;
 
   --color-background: #faf9f5;
   --color-chrome: #f4f3ee;
   --color-surface: #ffffff;
-  --color-foreground: #1f1e1d;
-  /* Токен ink. --color-foreground остальных экранов остаётся прежним. */
-  --color-ink: #43413e;
-  --color-on-ink: #faf9f5;
+  /* Токен ink. */
+  --color-foreground: #43413e;
   /* Вторичный текст: роли, иконки, подписи полей. */
   --color-muted-foreground: #66645e;
   /* Третичный: счётчики, время, моно-подписи групп, неактивное. */
@@ -112,6 +123,8 @@
   --color-chat-edit-border: #9bd3b8;
   /* Выделение в тексте и фрагмент, к которому открыт инлайн-редактор. */
   --color-selection: #d9e2fb;
+  /* Токен highlight: совпадение в цитате. */
+  --color-highlight: #fdf0c4;
   /* Сиреневая полоса абзаца и рамка выбранной правки агента. */
   --color-review: #a5a5ec;
   /* Тёмная панель оформления над выделением. */
@@ -131,6 +144,8 @@
   --color-group: #2563eb;
   --color-tool: #0f8a7e;
   --color-edge: #a8a59b;
+  /* Токен scroll: бегунок полосы прокрутки. */
+  --color-scroll: #d6d3c9;
   --color-edge-connection: #b9b6ab;
   --color-approve-foreground: #256d47;
 
@@ -158,8 +173,6 @@
   --shadow-card-hover: 0 2px 8px rgb(31 30 29 / 0.06);
   /* Модальные окна поверх затемнения. */
   --shadow-modal: 0 20px 60px rgb(31 30 29 / 0.25);
-  /* Токен shadow-palette: окно тарифов. */
-  --shadow-palette: 0 24px 60px rgb(31 30 29 / 0.2);
 
   /* Слои поверх страницы: меню и подсказки открываются и из окон. */
   --z-index-dialog: 40;
@@ -184,6 +197,45 @@
       opacity: 0;
     }
   }
+
+  /*
+   * Экран профиля уже собран классами h-row-h, min-h-row-h, text-ink
+   * и shadow-palette. Общие размеры в :root таких утилит не дают.
+   */
+  --color-ink: var(--color-foreground);
+  --color-on-ink: var(--color-background);
+  --spacing-row-h: var(--row-h);
+  --spacing-seg-h: var(--seg-h);
+  --shadow-palette: 0 24px 60px rgb(31 30 29 / 0.2);
+}
+
+/*
+ * Размеры и толщина линии из tokens.json. В @theme не кладутся: там уже
+ * живут чужие --radius-* и шкала Tailwind, и одно имя перекрасило бы
+ * остальные экраны.
+ */
+:root {
+  --stroke-18: 1.75;
+  --stroke-16: 1.95;
+  --stroke-14: 2.25;
+  --stroke-12: 2.6;
+  --stroke-10: 3;
+  --icon-lg: 18px;
+  --icon-md: 16px;
+  --icon-sm: 12px;
+  --control-sm: 30px;
+  --control-md: 32px;
+  --row-h: 36px;
+  --zone-h: 40px;
+  --seg-h: 26px;
+  --status: 20px;
+  --rail-w: 48px;
+  --sidebar-w: 300px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
 }
 
 @layer base {
@@ -220,5 +272,29 @@
     ::after {
       animation: none !important;
     }
+  }
+
+  /*
+   * Одна полоса, как в системе: дорожка прозрачная, бегунок --scroll.
+   * Ширина 8px в tokens.json не названа, её оставляет bundle.css.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scroll) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-scroll);
+    border-radius: 4px;
   }
 }

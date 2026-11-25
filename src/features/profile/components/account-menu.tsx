@@ -64,7 +64,12 @@ export function AccountMenu() {
         aria-expanded={open}
         render={<MenuTrigger />}
       >
-        <AvatarFace avatar={avatar} name={name} size="toolbar" />
+        <span
+          aria-hidden
+          className="inline-flex size-6 items-center justify-center rounded-full bg-active text-caption font-semibold text-muted-foreground"
+        >
+          {name.trim().charAt(0) || "Д"}
+        </span>
       </IconButton>
       <MenuContent
         aria-label="Аккаунт"
