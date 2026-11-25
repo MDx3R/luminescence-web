@@ -11,6 +11,7 @@
 /*
  * Тема — tokens.json. Принятая версия ещё none, журнал впереди:
  * accent-glow пришёл из 2026-11-24.3 и уже стоит в переменной.
+ * 2026-11-25.2 дал флажку, тосту, меню и образцам окон свои токены.
  * Одно значение токена живёт в переменной с его именем.
  * Рецепт текста состоит из нескольких полей, поэтому класс text-ui
  * собирается из --text-ui, --text-ui--line-height и --text-ui--font-weight:
@@ -65,12 +66,17 @@
   --color-highlight: var(--highlight);
   --color-note-tint: var(--note-tint);
   --color-note-line: var(--note-line);
+  --color-line-check: var(--line-check);
+  --color-check-via: var(--check-via);
+  --color-check-via-line: var(--check-via-line);
+  --color-toast-dismiss: var(--toast-dismiss);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+  --radius-check: 5px;
 
   --shadow-hairline: 0 1px 3px rgba(31, 30, 29, 0.12);
   --shadow-pop: 0 8px 24px rgba(31, 30, 29, 0.12);
@@ -156,6 +162,10 @@
   --highlight: #fdf0c4;
   --note-tint: #fcf3dc;
   --note-line: #e9c46a;
+  --line-check: #c9c6bb;
+  --check-via: #eeeefb;
+  --check-via-line: #b9b9ee;
+  --toast-dismiss: #e8928a;
 
   --space-0-5: 2px;
   --space-1: 4px;
@@ -182,6 +192,12 @@
   --sidebar-sources: 280px;
   --sidebar-agents: 260px;
   --status: 20px;
+  --check-border: 1.5px;
+  --control-lg: 34px;
+  --menu-pad: 5px;
+  --toast-pad-x: 14px;
+  --dialog-w: 360px;
+  --popover-w: 240px;
 
   --stroke-18: 1.75;
   --stroke-16: 1.95;

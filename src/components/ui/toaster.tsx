@@ -40,15 +40,22 @@ function ToastCard({ toast }: { toast: Toast }) {
         "z-toast fixed flex -translate-x-1/2 items-center bg-ink text-ui-row text-on-ink",
         profile
           ? "bottom-7 left-[calc(50%+24px)] h-[38px] gap-3 rounded-[10px] pr-2 pl-3.5 shadow-[0_8px_24px_rgb(31_30_29/0.2)]"
-          : "rounded-card shadow-dark top-14 left-1/2 max-w-[640px] gap-2.5 py-2 pr-2 pl-3",
+          : "bottom-[var(--space-6)] left-1/2 max-w-[640px] gap-[var(--space-2)] rounded-md px-[var(--toast-pad-x)] py-[var(--space-2)] shadow-pop",
         toast.className
       )}
     >
-      {profile ? null : (
+      {profile ? null : toast.action ? (
+        <Icon
+          name="close"
+          size="md"
+          className="shrink-0 text-toast-dismiss"
+          aria-hidden
+        />
+      ) : (
         <Icon
           name="check"
           size="md"
-          className="text-toast-check shrink-0"
+          className="shrink-0 text-success-mark"
           aria-hidden
         />
       )}
@@ -63,7 +70,7 @@ function ToastCard({ toast }: { toast: Toast }) {
           className={
             profile
               ? "h-[var(--seg-h)] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
-              : "bg-toolbar-raised text-label text-toolbar-accent hover:bg-toolbar-hover h-[var(--seg-h)] cursor-pointer rounded-md px-2.5"
+              : "cursor-pointer font-medium text-on-ink underline underline-offset-2"
           }
         >
           {toast.action.label}

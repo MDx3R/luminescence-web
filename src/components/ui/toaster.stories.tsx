@@ -11,16 +11,16 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Пусто: Story = {
+export const Галочка: Story = {
   play: async () => {
-    useToastStore.setState({ toast: null });
+    useToastStore.getState().showToast("Чат создан в «Статья в журнал»");
   },
 };
 
-export const Снизу: Story = {
+export const Отменить: Story = {
   play: async () => {
     useToastStore
       .getState()
-      .showToast("Чат создан в «Без папки»", undefined, "bottom");
+      .showToast("Документ удалён", { label: "Отменить", onSelect: () => {} });
   },
 };

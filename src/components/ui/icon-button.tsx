@@ -11,16 +11,16 @@ import {
 import { cn } from "@/lib/utils";
 
 const iconButtonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
   {
     variants: {
       size: {
-        xs: "size-[22px] [&_svg]:size-3.5",
+        xs: "size-[22px] [&_svg]:size-[var(--icon-md)]",
         /** Действия под сообщением чата. */
-        action: "size-[26px] [&_svg]:size-[15px]",
-        sm: "size-7 [&_svg]:size-4",
-        md: "size-[var(--control-sm)] [&_svg]:size-4",
-        lg: "size-[34px] [&_svg]:size-[var(--icon-lg)]",
+        action: "size-[var(--seg-h)] [&_svg]:size-[15px]",
+        sm: "size-7 [&_svg]:size-[var(--icon-md)]",
+        md: "size-[var(--control-sm)] [&_svg]:size-[var(--icon-lg)]",
+        lg: "size-[var(--control-lg)] [&_svg]:size-[var(--icon-lg)]",
       },
       /** Открытый раздел или включённый режим. */
       active: {
