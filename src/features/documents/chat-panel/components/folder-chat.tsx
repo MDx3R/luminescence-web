@@ -7,10 +7,19 @@ import {
   glyphIcon,
   messageToSend,
   type PanelCite,
+  type PanelEdit,
   type PanelMessage,
   type PanelPerson,
   type PanelThread,
 } from "@/features/documents/chat-panel/model";
+import {
+  activeChangeId,
+  chapterCardWait,
+  filesWaitLabel,
+  notesCardWait,
+  waitingFiles,
+} from "@/features/documents/chat-panel/review";
+import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import { cn } from "@/lib/utils";
 
 /** Чат папки справа от документа. Закрытые меню шапки не рисуются. */
@@ -129,6 +138,7 @@ export function FolderChat({
         ))}
       </div>
       <div className="shrink-0 px-3 pb-3.5">
+        <WaitingFiles />
         <div className="rounded-[var(--radius-lg)] border border-line-control bg-surface shadow-hairline">
           {thread.working ? (
             <div
@@ -236,6 +246,13 @@ function MessageView({
   onToggleCitation: (key: string) => void;
   onRevert: (editId: string) => void;
 }) {
+  const board = useChatPanelStore((state) => state.review);
+  const waitOf = (edit: PanelEdit) =>
+    edit.id === "e1"
+      ? chapterCardWait(board)
+      : edit.id === "e2"
+        ? notesCardWait(board)
+        : null;
   if (message.kind === "user") {
     return (
       <p className="text-base max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3">
@@ -313,6 +330,7 @@ function MessageView({
           </div>
           {message.edits.map((edit) => {
             const undone = Boolean(reverted[edit.id]);
+            const waiting = waitOf(edit);
             return (
               <div key={edit.id} className="px-1 py-0.5">
                 <div className="flex items-center gap-0.5">
@@ -321,6 +339,11 @@ function MessageView({
                   </span>
                   {undone ? (
                     <span className="text-ui-meta text-subtle">откачено</span>
+                  ) : waiting ? (
+                    <span className="inline-flex items-center gap-1.5 text-ui-meta text-subtle">
+                      <span className="size-1.5 rounded-full bg-wait" />
+                      {waiting}
+                    </span>
                   ) : (
                     <span className="text-ui-meta text-success tabular-nums">
                       +{edit.add}
@@ -349,7 +372,7 @@ function MessageView({
                     <Icon name="undo-2" size="md" />
                   </IconButton>
                 </div>
-                {!undone ? (
+                {!undone && !waiting ? (
                   <div className="text-micro mx-1.5 mb-2 rounded-md bg-bg py-1.5 font-mono leading-[1.6]">
                     {edit.lines.map((line) => (
                       <div
@@ -448,4 +471,76 @@ function CiteButton({
 
 function PanelFileMark() {
   return <Icon name="document" size="md" className="text-muted" />;
+}
+
+function WaitingFiles() {
+  const board = useChatPanelStore((state) => state.review);
+  const open = useChatPanelStore((state) => state.filesOpen);
+  const toggle = useChatPanelStore((state) => state.toggleWaitingFiles);
+  const accept = useChatPanelStore((state) => state.acceptWaitingFiles);
+  const reject = useChatPanelStore((state) => state.rejectWaitingFiles);
+  const focus = useChatPanelStore((state) => state.focusReview);
+  const openNotes = useChatPanelStore((state) => state.openNotesReview);
+  const files = waitingFiles(board);
+  if (files.length === 0) return null;
+  return (
+    <div className="mb-1 border-b border-fill">
+      <div className="flex h-[var(--row-h)] items-center gap-1 px-1.5">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={toggle}
+          className="flex h-[var(--row-h)] min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 text-left text-ui-row"
+        >
+          <Icon
+            name="chevron-right"
+            size="sm"
+            className={cn(
+              "shrink-0 text-muted",
+              open && "rotate-90"
+            )}
+          />
+          <span className="size-1.5 shrink-0 rounded-full bg-wait" />
+          <span className="truncate">{filesWaitLabel(board)}</span>
+        </button>
+        <button
+          type="button"
+          onClick={reject}
+          className="h-[var(--seg-h)] cursor-pointer rounded-full px-2 text-ui-meta hover:bg-hover"
+        >
+          Отклонить все
+        </button>
+        <button
+          type="button"
+          onClick={accept}
+          className="h-[var(--seg-h)] cursor-pointer rounded-full bg-ink px-2.5 text-ui-meta font-medium text-on-ink"
+        >
+          Принять все
+        </button>
+      </div>
+      {open ? (
+        <div className="px-1.5 pb-1.5">
+          {files.map((file) => (
+            <button
+              key={file.path}
+              type="button"
+              onClick={() => {
+                if (file.notes) {
+                  openNotes();
+                  return;
+                }
+                const id = activeChangeId(board);
+                if (id) focus(id);
+              }}
+              className="flex h-[var(--seg-h)] w-full items-center gap-2 rounded-md px-2 text-left text-ui-meta"
+            >
+              <Icon name="document" size="md" className="text-muted" />
+              <span className="min-w-0 flex-1 truncate">{file.path}</span>
+              <span className="text-subtle">{file.meta}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }

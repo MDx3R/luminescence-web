@@ -11,7 +11,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://localhost:3002",
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     locale: "ru-RU",
@@ -19,8 +19,8 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   webServer: {
-    command: "corepack pnpm dev",
-    url: "http://localhost:3000",
+    command: "node ./node_modules/next/dist/bin/next dev --port 3002",
+    url: "http://localhost:3002",
     reuseExistingServer: true,
     timeout: 120_000,
   },

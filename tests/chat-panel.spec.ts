@@ -43,7 +43,9 @@ test.describe("Правая панель чата", () => {
   test("пустой Enter не добавляет реплику", async ({ page }) => {
     const field = page.getByRole("textbox", { name: "Сообщение в чат папки" });
     await field.press("Enter");
-    await expect(page.getByText("Какие метрики подойдут")).toBeVisible();
+    await expect(
+      page.getByText("Сделай раздел 1.1 и список сценариев точнее")
+    ).toBeVisible();
     await expect(field).toHaveValue("");
   });
 

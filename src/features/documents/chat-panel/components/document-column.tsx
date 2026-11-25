@@ -9,13 +9,25 @@ import {
   FOLDER_LEAD_NAME,
   chapterSource,
   glyphIcon,
+  showsAgentDiff,
   type DocumentView,
   type SourceChip,
 } from "@/features/documents/chat-panel/model";
+import {
+  changeFaces,
+  chapterWaitLabel,
+  pendingChangeIds,
+  reviewMode,
+  reviewPosition,
+  type ChangeFace,
+} from "@/features/documents/chat-panel/review";
+import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import type { FolderDocumentText } from "@/features/documents/model";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 import { cn } from "@/lib/utils";
+import { toastDuration } from "@/stores/toast";
 
-/** Колонка документа: путь, текст без diff, островок выделения и островок папки. */
+/** Колонка документа. На кадре правок diff стоит в тексте, островок решает их. */
 export function DocumentColumn({
   folderName,
   path,
@@ -80,14 +92,7 @@ export function DocumentColumn({
           />
           <span className="truncate font-medium">{fileName}.md</span>
         </p>
-        <span
-          role="img"
-          className="ml-1.5 inline-flex text-success"
-          aria-label="Сохранено"
-          title="Сохранено"
-        >
-          <Icon name="check" size="md" />
-        </span>
+        {chapter && showsAgentDiff() ? <ChapterMark /> : <SavedMark />}
         <div className="flex-1" />
         <div
           role="radiogroup"
@@ -138,7 +143,11 @@ export function DocumentColumn({
           </pre>
         )}
       </div>
-      <FolderIsland folderName={folderName} sources={sources} />
+      {chapter && showsAgentDiff() ? (
+        <ReviewDock folderName={folderName} sources={sources} />
+      ) : (
+        <FolderIsland folderName={folderName} sources={sources} />
+      )}
     </section>
   );
 }
@@ -209,6 +218,8 @@ function ChapterArticle({
   completion?: string;
   cites: readonly string[];
 }) {
+  const board = useChatPanelStore((state) => state.review);
+  const faces = showsAgentDiff() ? changeFaces(board) : [];
   return (
     <article className="mx-auto max-w-[660px] px-10 pt-10 pb-40 text-doc-body">
       <h1 className="group relative mb-[18px] text-doc-title">
@@ -219,33 +230,28 @@ function ChapterArticle({
         <LevelMark level={2} current />
         1.1 Генерация с извлечением (RAG)
       </h2>
-      <p className="mb-3.5">
-        Большие языковые модели хорошо справляются с генерацией текста, но
-        склонны к фактическим ошибкам, когда отвечают «по памяти»{" "}
+      <p className="relative mb-3.5">
+        Большие языковые модели{" "}
+        <ChangeSpan face={faces[0]} />
+        , но склонны к фактическим ошибкам, когда отвечают «по памяти»{" "}
         <Cite n={1} name={cites[0]} />. Подход retrieval-augmented generation
-        дополняет модель поиском по внешним источникам: перед ответом система
-        извлекает релевантные фрагменты и передаёт их модели вместе с вопросом{" "}
+        дополняет модель поиском по внешним источникам: перед ответом система{" "}
+        <ChangeSpan face={faces[1]} /> и передаёт их модели вместе с вопросом{" "}
         <Cite n={2} name={cites[1]} />.
       </p>
-      <div className="relative mt-14">
-        <p className="mb-3.5">
-          <span className="bg-selection rounded-xs shadow-[0_0_0_1px_var(--color-selection)]">
-            {fragment}
-          </span>{" "}
-          Исследования последних лет показывают, что RAG заметно снижает долю
-          выдуманных фактов по сравнению с ответами без поиска{" "}
-          <Cite n={3} name={cites[2]} />.
-        </p>
-        <EditingIsland />
-      </div>
+      <p className="mb-3.5">
+        {fragment} Исследования последних лет показывают, что RAG заметно
+        снижает долю выдуманных фактов по сравнению с ответами без поиска{" "}
+        <Cite n={3} name={cites[2]} />.
+      </p>
       <h2 className="group relative mt-6 mb-2 text-doc-h2">
         <LevelMark level={2} />
         1.2 Применение в высшем образовании
       </h2>
       <p className="mb-2">Выделяют три основных сценария использования:</p>
       <ul className="mb-3.5 list-disc pl-[22px]">
-        <li>
-          ассистент по учебному курсу, отвечающий по материалам дисциплины;
+        <li className="relative">
+          ассистент по учебному курсу, <ChangeSpan face={faces[2]} />;
         </li>
         <li>
           помощь в написании курсовых и выпускных работ{" "}
@@ -274,7 +280,11 @@ function ChapterArticle({
                 role="cell"
                 className="border-r border-b border-line-strong px-2.5 py-[7px] first:border-l"
               >
-                {cell}
+                {cell === "ссылка на страницу" ? (
+                  <ChangeSpan face={faces[3]} />
+                ) : (
+                  cell
+                )}
               </div>
             ))}
           </div>
@@ -300,96 +310,250 @@ function ChapterArticle({
   );
 }
 
-function EditingIsland() {
+function SavedMark() {
+  return (
+    <span
+      role="img"
+      className="ml-1.5 inline-flex text-success"
+      aria-label="Сохранено"
+      title="Сохранено"
+    >
+      <Icon name="check" size="md" />
+    </span>
+  );
+}
+
+function ChapterMark() {
+  const board = useChatPanelStore((state) => state.review);
+  const pending = pendingChangeIds(board).length;
+  if (pending === 0) return <SavedMark />;
+  const label = chapterWaitLabel(board);
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className="ml-0.5 inline-flex size-[var(--status)] items-center justify-center"
+    >
+      <span className="size-1.5 rounded-full bg-wait" />
+    </span>
+  );
+}
+
+function ChangeSpan({ face }: { face: ChangeFace | undefined }) {
+  const clean = useChatPanelStore((state) => state.review.clean);
+  const focusReview = useChatPanelStore((state) => state.focusReview);
+  const acceptReview = useChatPanelStore((state) => state.acceptReview);
+  const rejectReview = useChatPanelStore((state) => state.rejectReview);
+  if (!face) return null;
+  if (!face.pending) return <span>{face.final}</span>;
+  return (
+    <span
+      role="group"
+      aria-label="Правка агента"
+      data-current={face.current ? "true" : undefined}
+      onClick={() => focusReview(face.id)}
+      className="group relative cursor-pointer rounded-xs"
+    >
+      <span
+        className={cn(
+          "absolute bottom-full -left-1 z-[25] hidden pb-1.5 group-hover:block",
+          face.current && !clean && "block"
+        )}
+      >
+        <span className="border-line-strong shadow-pop flex gap-0.5 rounded-full border bg-surface p-1">
+          <IconButton
+            label="Принять правку"
+            tooltip="Принять"
+            tooltipSide="top"
+            size="md"
+            className="rounded-full text-success hover:text-success"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation();
+              acceptReview(face.id);
+            }}
+          >
+            <Icon name="check" size="md" />
+          </IconButton>
+          <IconButton
+            label="Отклонить правку"
+            tooltip="Отклонить"
+            tooltipSide="top"
+            size="md"
+            className="rounded-full text-diff-del hover:text-diff-del"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation();
+              rejectReview(face.id);
+            }}
+          >
+            <Icon name="close" size="md" />
+          </IconButton>
+        </span>
+      </span>
+      {face.prefix}
+      {clean ? null : (
+        <del className="rounded-xs bg-diff-del-tint px-0.5 text-diff-del line-through decoration-diff-del/50">
+          {face.deleted}
+        </del>
+      )}
+      {face.prefix ? " " : null}
+      <ins
+        className={cn(
+          "rounded-xs no-underline",
+          clean ? "text-inherit" : "bg-success-tint px-0.5 text-diff-add"
+        )}
+      >
+        {face.inserted}
+      </ins>
+    </span>
+  );
+}
+
+function ReviewDock({
+  folderName,
+  sources,
+}: {
+  folderName: string;
+  sources: SourceChip;
+}) {
+  const board = useChatPanelStore((state) => state.review);
+  const mode = reviewMode(board);
+  return (
+    <>
+      <ReviewToast />
+      {mode === "folder" ? (
+        <FolderIsland folderName={folderName} sources={sources} />
+      ) : (
+        <ReviewIsland mode={mode} />
+      )}
+    </>
+  );
+}
+
+function ReviewToast() {
+  const toast = useChatPanelStore((state) => state.reviewToast);
+  const dismiss = useChatPanelStore((state) => state.dismissReviewToast);
+  const undo = useChatPanelStore((state) => state.undoReview);
+  useAutoDismiss(
+    toast,
+    dismiss,
+    toastDuration("bottom", Boolean(toast?.undo))
+  );
+  if (!toast) return null;
   return (
     <div
-      role="toolbar"
-      aria-label="Островок редактирования"
-      className="absolute bottom-full left-0 z-20 mb-1 flex items-center gap-0.5 rounded-[var(--radius-lg)] border border-line-strong bg-surface p-1 shadow-pop"
+      role="status"
+      className="absolute bottom-[calc(18px+var(--space-10)+var(--space-2))] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-ink px-3.5 py-2 text-ui-row whitespace-nowrap text-on-ink shadow-pop"
     >
-      <IconButton size="md" label="Быстрые действия ИИ" aria-expanded={false}>
-        <Icon name="quick-actions" size="lg" />
-      </IconButton>
-      <IconButton size="md" label="Комментарий" aria-expanded={false}>
-        <CommentMark />
-      </IconButton>
-      <Sep />
-      <IconButton size="md" label="Вставить блок" aria-expanded={false}>
-        <Icon name="plus" size="lg" />
-      </IconButton>
-      <IconButton size="md" label="тТ, стиль текста" className="w-auto px-1.5">
-        <span className="text-ui-row font-medium tracking-tight" aria-hidden>
-          <span className="text-caption">т</span>Т
-        </span>
-        <Icon name="chevron-down" size="sm" aria-hidden />
-      </IconButton>
-      <Sep />
-      <FormatButton label="Жирный · Ctrl + B">B</FormatButton>
-      <FormatButton label="Курсив · Ctrl + I" italic>
-        I
-      </FormatButton>
-      <FormatButton label="Подчёркнутый · Ctrl + U" underline>
-        U
-      </FormatButton>
-      <FormatButton label="Зачёркнутый" strike>
-        S
-      </FormatButton>
-      <FormatButton label="Код">{"{}"}</FormatButton>
-      <Sep />
-      <IconButton size="md" label="Список" className="w-auto px-1.5">
-        <Icon name="list" size="lg" />
-        <Icon name="chevron-down" size="sm" />
-      </IconButton>
-      <Sep />
-      <IconButton size="md" label="Ссылка · Ctrl + K">
-        <Icon name="link" size="lg" />
-      </IconButton>
-      <IconButton
-        size="md"
-        label="[1], ссылка на источник"
-        className="w-auto px-2"
-      >
-        <span className="text-ui-meta font-semibold">[1]</span>
-      </IconButton>
+      {toast.text}
+      {toast.undo ? (
+        <button
+          type="button"
+          onClick={undo}
+          className="cursor-pointer rounded-md px-1.5 font-medium"
+        >
+          Отменить
+        </button>
+      ) : null}
     </div>
   );
 }
 
-function FormatButton({
-  label,
-  children,
-  italic,
-  underline,
-  strike,
-}: {
-  label: string;
-  children: string;
-  italic?: boolean;
-  underline?: boolean;
-  strike?: boolean;
-}) {
+function ReviewIsland({ mode }: { mode: "pending" | "next" }) {
+  const board = useChatPanelStore((state) => state.review);
+  const stepReview = useChatPanelStore((state) => state.stepReview);
+  const toggleClean = useChatPanelStore((state) => state.toggleReviewClean);
+  const acceptChapter = useChatPanelStore((state) => state.acceptChapter);
+  const rejectChapter = useChatPanelStore((state) => state.rejectChapter);
+  const openNotes = useChatPanelStore((state) => state.openNotesReview);
+  const cleanLabel = board.clean ? "Показать пометки" : "Показать без пометок";
   return (
-    <IconButton
-      size="md"
-      label={label}
-      className={cn(
-        "text-ui-row font-medium",
-        italic && "font-serif italic",
-        underline && "underline",
-        strike && "line-through"
+    <div className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-line-strong bg-surface p-1 text-ui-row whitespace-nowrap shadow-pop">
+      <span className="inline-flex h-[var(--control-sm)] items-center gap-1.5 rounded-full pr-2.5 pl-[5px] font-medium">
+        <span className="flex size-5 items-center justify-center rounded-sm bg-accent-tint text-accent">
+          <Icon name={glyphIcon.cap} size="sm" />
+        </span>
+        {FOLDER_LEAD_NAME}
+      </span>
+      {mode === "pending" ? (
+        <>
+          <IslandSep />
+          <IconButton
+            label="Предыдущая правка"
+            tooltipSide="top"
+            size="md"
+            className="rounded-full"
+            onClick={() => stepReview(-1)}
+          >
+            <Icon name="chevron-left" size="md" />
+          </IconButton>
+          <span className="min-w-11 text-center text-muted tabular-nums">
+            {reviewPosition(board)}
+          </span>
+          <IconButton
+            label="Следующая правка"
+            tooltipSide="top"
+            size="md"
+            className="rounded-full"
+            onClick={() => stepReview(1)}
+          >
+            <Icon name="chevron-right" size="md" />
+          </IconButton>
+          <IconButton
+            label={cleanLabel}
+            tooltipSide="top"
+            size="md"
+            active={board.clean}
+            aria-pressed={board.clean}
+            className="rounded-full"
+            onClick={toggleClean}
+          >
+            <Icon name={board.clean ? "eye-off" : "eye"} size="md" />
+          </IconButton>
+          <IslandSep />
+          <button
+            type="button"
+            onClick={rejectChapter}
+            className="h-[var(--control-sm)] cursor-pointer rounded-full px-2.5 hover:bg-hover"
+          >
+            Отклонить все
+          </button>
+          <button
+            type="button"
+            onClick={acceptChapter}
+            className="h-[var(--control-sm)] cursor-pointer rounded-full bg-ink px-3 font-medium text-on-ink"
+          >
+            Принять все
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="inline-flex items-center gap-1.5 px-2 text-success">
+            <Icon name="check" size="md" aria-hidden />
+            Файл проверен
+          </span>
+          <button
+            type="button"
+            onClick={openNotes}
+            className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-1 rounded-full bg-ink px-3 font-medium text-on-ink"
+          >
+            Следующий файл
+            <Icon name="chevron-right" size="sm" aria-hidden />
+          </button>
+        </>
       )}
-    >
-      {children}
-    </IconButton>
+    </div>
   );
+}
+
+function IslandSep() {
+  return <span aria-hidden className="mx-0.5 h-[18px] w-px bg-hover" />;
 }
 
 function Sep() {
   return <span aria-hidden className="mx-0.5 h-4 w-px bg-hover" />;
-}
-
-function CommentMark() {
-  return <Icon name="comment" size="lg" />;
 }
 
 function FolderIsland({
