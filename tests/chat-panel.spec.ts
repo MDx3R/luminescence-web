@@ -1,18 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { compareWithArtboard } from "./artboard";
-
 test.describe("Оболочка документа", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/documents/chapter-1");
-  });
-
-  test("совпадает с артбордом", async ({ page }) => {
-    await compareWithArtboard(page, {
-      pageName: "chat-panel",
-      file: "ChatPanel.dc.html",
-    });
   });
 
   test("регрессия против снимка совпавшей страницы", async ({ page }) => {

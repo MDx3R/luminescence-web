@@ -1,0 +1,10 @@
+/* Холст Storybook остаётся без артборда: кадр режет Storywright по габариту. */
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+#storybook-root {
+  display: inline-block;
+  vertical-align: top;
+}

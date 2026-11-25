@@ -11,8 +11,8 @@ describe("status-indicator", () => {
     );
     expect(source).toContain("var(--status)");
     expect(source).toContain("size-[14px]");
-    expect(source).toContain("bg-wait-tint");
-    expect(source).toContain("bg-danger-tint");
-    expect(source).toContain("bg-info-tint");
+    expect(source).toContain("var(--wait-tint)");
+    expect(source).toContain("var(--danger-tint)");
+    expect(source).toContain("var(--info-tint)");
   });
 });
