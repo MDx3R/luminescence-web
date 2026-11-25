@@ -1,78 +1,46 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { EntityAvatar } from "@/components/ui/entity-avatar";
-import {
-  Menu,
-  MenuContent,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { ComposerTextarea } from "@/features/chats/components/composer-controls";
-import { draftChatHref } from "@/features/chats/draft";
-import { folderQueries } from "@/features/folders/api";
 import {
+  HomeCheckIcon,
   HomeChevronIcon,
+  HomePaperclipIcon,
   HomeSendIcon,
   HomeSparkIcon,
 } from "@/features/home/components/home-icons";
-import { canSend } from "@/features/home/feed";
+import { createdChatNotice, folderChoice } from "@/features/home/frame";
 import {
-  HOME_FOLDERS,
-  NO_FOLDER_NAME,
-  NO_FOLDER_TILE,
+  HOME_FOLDER_CHOICES,
+  HOME_FOLDER_NONE,
+  type HomeFolderChoice,
 } from "@/features/home/model";
-import {
-  MODEL_OPTIONS,
-  getModelOption,
-  isModelChoice,
-  type ModelChoice,
-} from "@/features/models/catalog";
-import { presetQueries } from "@/features/presets/api";
-import { PresetRadioItems } from "@/features/presets/components/preset-radio-items";
-import { presetOrDefault } from "@/features/presets/model";
 import { cn } from "@/lib/utils";
-
-const NO_FOLDER = "none";
+import { useToastStore } from "@/stores/toast";
 
 /**
- * Поле «С чего начнём?»: папка, пресет и модель уходят в новый чат.
- * Пустой текст не отправляется.
+ * Поле «С чего начнём?». Отправка и выбор папки — то, что делает артборд:
+ * тост и смена чипа. Скрепка, оркестратор и модель на артборде без действия.
  */
 export function HomeComposer() {
-  const router = useRouter();
-  const { data: tree } = useSuspenseQuery(folderQueries.tree());
-  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const showToast = useToastStore((state) => state.showToast);
   const [draft, setDraft] = useState("");
-  const [folderId, setFolderId] = useState<string | null>(null);
-  const [presetId, setPresetId] = useState<string | null>(null);
-  const [model, setModel] = useState<ModelChoice | null>(null);
-
-  const preset = presetOrDefault(presets, presetId);
-  const chosenModel = model ?? preset.model;
-  const ready = canSend(draft);
+  const [folderId, setFolderId] = useState(HOME_FOLDER_NONE.id);
+  const folder = folderChoice(folderId);
+  const ready = createdChatNotice(draft, folder.name) !== null;
 
   function submit() {
-    const text = draft.trim();
-    if (!text) return;
-    router.push(
-      draftChatHref(preset.id, {
-        model: chosenModel,
-        text,
-        folderId: folderId ?? undefined,
-      })
-    );
+    const notice = createdChatNotice(draft, folder.name);
+    if (!notice) return;
+    setDraft("");
+    showToast(notice, undefined, "bottom");
   }
 
   return (
@@ -81,7 +49,7 @@ export function HomeComposer() {
         event.preventDefault();
         submit();
       }}
-      className="rounded-[14px] border border-input bg-surface shadow-[0_1px_3px_rgb(31_30_29/0.12)]"
+      className="rounded-[14px] border border-input bg-surface shadow-hairline"
     >
       <label className="block px-3.5 pt-3 pb-1">
         <span className="sr-only">Сообщение агенту</span>
@@ -91,149 +59,152 @@ export function HomeComposer() {
           onSubmit={submit}
           autoFocus
           placeholder="С чего начнём? # — документ или источник"
-          className="text-[14px] leading-[1.5] placeholder:text-edge"
+          className="text-base leading-normal text-foreground placeholder:text-edge"
         />
       </label>
       <div className="flex items-center gap-1 px-2 pt-1 pb-2">
-        <FolderMenu
-          folderId={folderId}
-          folders={tree.folders}
-          onSelect={setFolderId}
-        />
+        <IconButton
+          type="button"
+          size="md"
+          label="Прикрепить файл"
+          tooltipSide="top"
+          delay={0}
+        >
+          <HomePaperclipIcon />
+        </IconButton>
+        <FolderPicker folder={folder} onSelect={setFolderId} />
         <div className="flex-1" />
-        <Menu>
-          <ComposerChip
-            render={<MenuTrigger type="button" />}
-            aria-label={`Оркестратор: ${orchestratorLabel(preset)}`}
-            tooltip="Оркестратор"
-            className="max-w-[220px] gap-1.5 rounded-full pl-[5px] text-label text-foreground"
+        {/* На артборде у этих чипов нет обработчика. */}
+        <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
+          <span
+            aria-hidden
+            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] bg-accent-soft text-[10px] font-semibold text-accent"
           >
-            <EntityAvatar
-              size="2xs"
-              initial={preset.isDefault ? "У" : preset.initial}
-              color={
-                preset.isDefault ? "var(--color-accent)" : preset.avatar.color
-              }
-              tint={
-                preset.isDefault
-                  ? "var(--color-accent-tint)"
-                  : preset.avatar.tint
-              }
-            />
-            <span className="truncate">{orchestratorLabel(preset)}</span>
-            <HomeChevronIcon className="size-3 text-subtle-foreground" />
-          </ComposerChip>
-          <MenuContent
-            side="bottom"
-            align="end"
-            aria-label="Пресет ассистента"
-            className="w-80 rounded-xl"
-          >
-            <PresetRadioItems
-              value={preset.id}
-              onSelect={(next) => {
-                setPresetId(next.id);
-                setModel(null);
-              }}
-            />
-          </MenuContent>
-        </Menu>
-        <ModelMenu model={chosenModel} onSelect={setModel} />
+            У
+          </span>
+          <span className="truncate">Универсальный</span>
+          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+        </QuietChip>
+        <QuietChip label="Модель" className="px-2 text-link">
+          <HomeSparkIcon className="size-[var(--icon-md)] shrink-0" />
+          <span>Auto</span>
+          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+        </QuietChip>
         <SendButton ready={ready} />
       </div>
     </form>
   );
 }
 
-function orchestratorLabel(preset: { isDefault?: boolean; name: string }) {
-  return preset.isDefault ? "Универсальный" : preset.name;
+function QuietChip({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        type="button"
+        delay={0}
+        className={cn(
+          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta text-foreground hover:bg-hover",
+          className
+        )}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
-function FolderMenu({
-  folderId,
-  folders,
+function FolderPicker({
+  folder,
   onSelect,
 }: {
-  folderId: string | null;
-  folders: { id: string; name: string }[];
-  onSelect: (folderId: string | null) => void;
+  folder: HomeFolderChoice;
+  onSelect: (id: string) => void;
 }) {
-  const options = HOME_FOLDERS.flatMap((item) => {
-    const folder = folders.find((candidate) => candidate.id === item.id);
-    return folder ? [{ ...item, name: folder.name }] : [];
-  });
-  const selected = options.find((folder) => folder.id === folderId);
-  const name = selected?.name ?? NO_FOLDER_NAME;
-  const tile = selected?.tile ?? NO_FOLDER_TILE;
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <Menu>
-      <ComposerChip
-        render={<MenuTrigger type="button" />}
-        aria-label={`Где создать чат: ${name}`}
-        tooltip="Где создать чат"
-        className="max-w-[220px] gap-1.5 rounded-full pl-1 text-label text-foreground"
-      >
-        <FolderTile name={name} tile={tile} />
-        <span className="truncate">{name}</span>
-        <HomeChevronIcon className="size-3 text-subtle-foreground" />
-      </ComposerChip>
-      <MenuContent
-        side="bottom"
-        align="start"
-        aria-label="Где создать чат"
-        className="w-60 rounded-xl"
-      >
-        <MenuRadioGroup
-          value={folderId ?? NO_FOLDER}
-          onValueChange={(value) =>
-            onSelect(value === NO_FOLDER ? null : value)
-          }
+    <span className="relative inline-flex">
+      <Tooltip>
+        <TooltipTrigger
+          type="button"
+          delay={0}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta text-foreground hover:bg-hover"
         >
-          <FolderOption
-            name={NO_FOLDER_NAME}
-            tile={NO_FOLDER_TILE}
-            value={NO_FOLDER}
+          <FolderMark folder={folder} />
+          <span className="truncate">{folder.name}</span>
+          <HomeChevronIcon className="size-[var(--icon-sm)] shrink-0 text-subtle-foreground" />
+        </TooltipTrigger>
+        <TooltipContent side="top">Где создать чат</TooltipContent>
+      </Tooltip>
+      {open && (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Закрыть"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-dialog cursor-default"
           />
-          {options.map((folder) => (
-            <FolderOption
-              key={folder.id}
-              value={folder.id}
-              name={folder.name}
-              tile={folder.tile}
-            />
-          ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+          <div
+            role="listbox"
+            aria-label="Где создать чат"
+            className="absolute top-[34px] left-0 z-popover w-60 rounded-xl border border-border-strong bg-surface p-1 shadow-popover"
+          >
+            {HOME_FOLDER_CHOICES.map((item) => {
+              const selected = item.id === folder.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    onSelect(item.id);
+                    setOpen(false);
+                  }}
+                  className="flex h-[var(--row-h)] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-foreground hover:bg-hover"
+                >
+                  <FolderMark folder={item} menu />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  {selected && (
+                    <HomeCheckIcon className="size-[var(--icon-md)] text-link" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </span>
   );
 }
 
-function FolderOption({
-  value,
-  name,
-  tile,
-}: {
-  value: string;
-  name: string;
-  tile: string;
-}) {
-  return (
-    <MenuRadioItem value={value}>
-      <FolderTile name={name} tile={tile} menu />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-    </MenuRadioItem>
-  );
-}
-
-/** Плитка папки: первая буква на паре токенов. У «Без папки» это «Б». */
-function FolderTile({
-  name,
-  tile,
+function FolderMark({
+  folder,
   menu = false,
 }: {
-  name: string;
-  tile: string;
+  folder: HomeFolderChoice;
   menu?: boolean;
 }) {
   return (
@@ -242,64 +213,13 @@ function FolderTile({
       className={cn(
         "inline-flex shrink-0 items-center justify-center font-semibold",
         menu
-          ? "size-[18px] rounded-sm text-[10px]"
-          : "size-4 rounded text-[9.5px]",
-        tile
+          ? "size-[var(--icon-lg)] rounded-[5px] text-[10px]"
+          : "size-[var(--icon-md)] rounded-sm text-[9.5px]"
       )}
+      style={{ backgroundColor: folder.tint, color: folder.hue }}
     >
-      {name.charAt(0)}
+      {folder.name.charAt(0)}
     </span>
-  );
-}
-
-function ModelMenu({
-  model,
-  onSelect,
-}: {
-  model: ModelChoice;
-  onSelect: (model: ModelChoice) => void;
-}) {
-  const option = getModelOption(model);
-  return (
-    <Menu>
-      <ComposerChip
-        render={<MenuTrigger type="button" />}
-        aria-label={`Модель: ${option.shortName}`}
-        tooltip="Модель"
-        className="shrink-0 rounded-full text-label text-link"
-      >
-        {model === "auto" && <HomeSparkIcon className="size-4" />}
-        <span>{option.shortName}</span>
-        <HomeChevronIcon className="size-3 text-subtle-foreground" />
-      </ComposerChip>
-      <MenuContent
-        aria-label="Модель ответа"
-        side="bottom"
-        align="end"
-        className="w-[300px] rounded-xl"
-      >
-        <MenuRadioGroup
-          value={model}
-          onValueChange={(value) => {
-            if (isModelChoice(value)) onSelect(value);
-          }}
-        >
-          {MODEL_OPTIONS.map((item) => (
-            <Fragment key={item.id}>
-              <MenuRadioItem value={item.id} className="items-start py-[7px]">
-                <span className="flex flex-1 flex-col gap-px">
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-meta text-subtle-foreground">
-                    {item.description}
-                  </span>
-                </span>
-              </MenuRadioItem>
-              {item.id === "auto" && <MenuSeparator />}
-            </Fragment>
-          ))}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
   );
 }
 
@@ -308,23 +228,17 @@ function SendButton({ ready }: { ready: boolean }) {
     <Tooltip>
       <TooltipTrigger
         type="submit"
+        delay={0}
         disabled={!ready}
         aria-label="Отправить"
         className={cn(
-          "ml-1 inline-flex size-[30px] items-center justify-center rounded-full text-background",
-          ready
-            ? "cursor-pointer bg-foreground hover:bg-foreground/85"
-            : "cursor-default bg-checkbox"
+          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full text-background",
+          ready ? "cursor-pointer bg-foreground" : "cursor-default bg-checkbox"
         )}
       >
-        <HomeSendIcon className="size-4" />
+        <HomeSendIcon className="size-[var(--icon-md)]" />
       </TooltipTrigger>
-      <TooltipContent side="top" className="flex items-center gap-1.5">
-        Отправить
-        <kbd className="inline-flex h-5 items-center rounded-full bg-white/15 px-2 font-sans text-meta font-medium text-background">
-          Enter
-        </kbd>
-      </TooltipContent>
+      <TooltipContent side="top">Отправить · Enter</TooltipContent>
     </Tooltip>
   );
 }

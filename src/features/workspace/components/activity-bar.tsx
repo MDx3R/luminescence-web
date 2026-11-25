@@ -1,15 +1,27 @@
 "use client";
 
-import { Folder, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 
-import { AgentsIcon, LibraryIcon, SourcesIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import { AccountMenu } from "@/features/profile/components/account-menu";
+import {
+  RailAgentsIcon,
+  RailFolderIcon,
+  RailLibraryIcon,
+  RailSettingsIcon,
+  RailSourcesIcon,
+} from "@/features/workspace/components/rail-icons";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
-import { isAgentsPath, isHomePath, isLibraryPath, routes } from "@/lib/routes";
+import {
+  isAgentsPath,
+  isHomePath,
+  isLibraryPath,
+  parseScreen,
+  routes,
+} from "@/lib/routes";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
 type SectionItem = {
@@ -19,18 +31,18 @@ type SectionItem = {
 };
 
 const PRIMARY_SECTIONS: SectionItem[] = [
-  { section: "folders", label: "Папки и чаты", icon: Folder },
-  { section: "agents", label: "Мои агенты", icon: AgentsIcon },
+  { section: "folders", label: "Папки и чаты", icon: RailFolderIcon },
+  { section: "agents", label: "Мои агенты", icon: RailAgentsIcon },
 ];
 
 const SOURCES_SECTION: SectionItem = {
   section: "sources",
   label: "Источники",
-  icon: SourcesIcon,
+  icon: RailSourcesIcon,
 };
 
 const barClassName =
-  "flex w-12 shrink-0 flex-col items-center gap-1 border-r border-border bg-chrome py-2.5";
+  "flex w-[var(--rail-w)] shrink-0 flex-col items-center gap-1 border-r border-border bg-chrome py-2.5";
 
 /** Пустой тулбар той же ширины, пока адрес страницы неизвестен. */
 export function ActivityBarPlaceholder() {
@@ -50,9 +62,8 @@ export function ActivityBar() {
         label="Главная"
         tooltipSide="right"
         active={onHome}
-        aria-pressed={onHome}
         aria-current={onHome ? "page" : undefined}
-        className="mt-1 mb-2"
+        className="mb-2"
         render={<Link href={routes.home} />}
       >
         <span
@@ -71,12 +82,12 @@ export function ActivityBar() {
         aria-current={inLibrary ? "page" : undefined}
         render={<Link href={routes.library} />}
       >
-        <LibraryIcon />
+        <RailLibraryIcon />
       </IconButton>
       <SectionButton item={SOURCES_SECTION} />
       <div className="flex-1" />
       <IconButton size="lg" label="Настройки" tooltipSide="right">
-        <Settings />
+        <RailSettingsIcon />
       </IconButton>
       <AccountMenu />
     </nav>
@@ -86,6 +97,9 @@ export function ActivityBar() {
 function SectionButton({ item }: { item: SectionItem }) {
   const router = useRouter();
   const pathname = usePathname();
+  const onDocument = parseScreen(pathname)?.screen === "document";
+  const leftOpen = useChatPanelStore((state) => state.leftOpen);
+  const toggleLeft = useChatPanelStore((state) => state.toggleLeft);
   const activeSection = useActiveSidebarSection();
   const openSection = useWorkspaceStore((state) => state.openSection);
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
@@ -93,13 +107,21 @@ function SectionButton({ item }: { item: SectionItem }) {
     (state) => state.lastWorkspacePath
   );
   const onAgents = isAgentsPath(pathname);
-  const active =
-    item.section === "agents" ? onAgents : activeSection === item.section;
+  const folderOnDocument = item.section === "folders" && onDocument;
+  const active = folderOnDocument
+    ? leftOpen
+    : item.section === "agents"
+      ? onAgents
+      : activeSection === item.section;
   const Icon = item.icon;
 
   // «Мои агенты» — отдельный экран. Остальные разделы только открывают сайдбар.
   // Повторный клик по уже открытому разделу его прячет.
   const handleClick = () => {
+    if (folderOnDocument) {
+      toggleLeft();
+      return;
+    }
     if (item.section === "agents") {
       if (onAgents) {
         toggleSidebar();
