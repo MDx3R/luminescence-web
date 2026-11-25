@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { documentQueries } from "@/features/documents/api";
-import { FolderDocumentScreen } from "@/features/documents/components/folder-document-screen";
+import { chatPanelQueries } from "@/features/documents/chat-panel/api";
+import { ChatPanelScreen } from "@/features/documents/chat-panel/components/chat-panel-screen";
 import { fetchFolderTree } from "@/features/folders/api";
 import { listDocuments } from "@/features/folders/tree";
 import { makeQueryClient } from "@/lib/query-client";
@@ -20,7 +21,12 @@ export async function generateStaticParams() {
 async function prefetchDocument(documentId: string): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery(documentQueries.folderDocument(documentId));
+  await Promise.all([
+    queryClient.prefetchQuery(documentQueries.folderDocument(documentId)),
+    queryClient.prefetchQuery(chatPanelQueries.thread("methodology-ideas")),
+    queryClient.prefetchQuery(chatPanelQueries.thread("topic-choice")),
+    queryClient.prefetchQuery(chatPanelQueries.sources("ml-coursework")),
+  ]);
   return dehydrate(queryClient);
 }
 
@@ -36,7 +42,7 @@ export default async function DocumentPage({
   return (
     <HydrationBoundary state={await prefetchDocument(documentId)}>
       <Suspense>
-        <FolderDocumentScreen documentId={documentId} name={document.name} />
+        <ChatPanelScreen documentId={documentId} />
       </Suspense>
     </HydrationBoundary>
   );
