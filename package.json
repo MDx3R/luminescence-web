@@ -9,6 +9,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "storybook": "storybook dev",
+    "storybook:build": "storybook build --stats-json",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
