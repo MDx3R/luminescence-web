@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { iconNames } from "@/components/icon";
+import { iconNames } from "@/components/icon-glyphs.generated";
 
 const iconsDirectory = path.resolve(
   process.cwd(),
@@ -44,13 +44,18 @@ describe("набор знаков", () => {
   });
 
   it("не зашивает заливку цветом мимо токена", () => {
-    const source = readFileSync(
+    const iconSource = readFileSync(
       path.resolve(process.cwd(), "src/components/icon.tsx"),
       "utf8"
     );
-    expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
-    expect(source).toContain("var(--accent)");
-    expect(source).toContain("var(--accent-glow)");
+    const glyphSource = readFileSync(
+      path.resolve(process.cwd(), "src/components/icon-glyphs.generated.ts"),
+      "utf8"
+    );
+    expect(iconSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    expect(glyphSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    expect(glyphSource).toContain("var(--accent)");
+    expect(glyphSource).toContain("var(--accent-glow)");
   });
 
   it("не импортирует lucide-react вне компонента знака", () => {
