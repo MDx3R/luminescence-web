@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { Tabs, TabsIconTab, TabsList, TabsTab } from "@/components/ui/tabs";
 
 const meta = {
+  title: "components/ui/Tabs",
   component: Tabs,
 } satisfies Meta<typeof Tabs>;
 
@@ -11,7 +12,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Подчёркивание: Story = {
+export const Underline: Story = {
   render: () => (
     <Tabs defaultValue="main">
       <TabsList>
@@ -22,7 +23,7 @@ export const Подчёркивание: Story = {
   ),
 };
 
-export const Знаки: Story = {
+export const Icons: Story = {
   render: () => (
     <Tabs defaultValue="all">
       <TabsList variant="icons">
@@ -37,7 +38,7 @@ export const Знаки: Story = {
   ),
 };
 
-export const Плашки: Story = {
+export const Pills: Story = {
   render: () => (
     <Tabs defaultValue="agents">
       <TabsList variant="pills">

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const meta = {
+  title: "components/ui/Dialog",
   component: Dialog,
 } satisfies Meta<typeof Dialog>;
 
@@ -11,7 +12,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Закрыто: Story = {
+export const Closed: Story = {
   render: () => (
     <Dialog>
       <button
@@ -24,7 +25,7 @@ export const Закрыто: Story = {
   ),
 };
 
-export const Открыто: Story = {
+export const Open: Story = {
   render: () => (
     <Dialog open>
       <DialogContent

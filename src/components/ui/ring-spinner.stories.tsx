@@ -15,4 +15,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Обод и дорожка как в образце StatusIndicator; диаметр 14px в системе без токена. */
-export const Работает: Story = {};
+export const Running: Story = {};

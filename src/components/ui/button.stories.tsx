@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 
 const meta = {
+  title: "components/ui/Button",
   component: Button,
 } satisfies Meta<typeof Button>;
 
@@ -11,23 +12,23 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Заливка: Story = {
+export const Primary: Story = {
   args: { variant: "primary", children: "Сохранить" },
 };
 
-export const Контур: Story = {
+export const Outline: Story = {
   args: { variant: "outline", children: "Не сейчас" },
 };
 
-export const Тихая: Story = {
+export const Ghost: Story = {
   args: { variant: "ghost", children: "Отмена" },
 };
 
-export const Опасная: Story = {
+export const Danger: Story = {
   args: { variant: "danger", children: "Удалить" },
 };
 
-export const Наведение: Story = {
+export const Hover: Story = {
   args: { variant: "outline", children: "Наведение" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -35,7 +36,7 @@ export const Наведение: Story = {
   },
 };
 
-export const Фокус: Story = {
+export const Focus: Story = {
   args: { variant: "primary", children: "Фокус" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const meta = {
+  title: "components/ui/Checkbox",
   component: Checkbox,
 } satisfies Meta<typeof Checkbox>;
 
@@ -25,14 +26,14 @@ function Строка({
   );
 }
 
-export const Покой: Story = {
+export const Rest: Story = {
   render: () => <Строка />,
 };
 
-export const Выбрано: Story = {
+export const Selected: Story = {
   render: () => <Строка checked />,
 };
 
-export const Унаследовано: Story = {
+export const Inherited: Story = {
   render: () => <Строка indeterminate />,
 };

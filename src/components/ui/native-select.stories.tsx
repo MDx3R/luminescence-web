@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { NativeSelect } from "@/components/ui/native-select";
 
 const meta = {
+  title: "components/ui/NativeSelect",
   component: NativeSelect,
   args: {
     "aria-label": "Модель",
@@ -21,4 +22,4 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Покой: Story = {};
+export const Rest: Story = {};

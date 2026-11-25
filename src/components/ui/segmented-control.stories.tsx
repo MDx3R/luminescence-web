@@ -5,6 +5,7 @@ import { userEvent, within } from "storybook/test";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 const meta = {
+  title: "components/ui/SegmentedControl",
   component: SegmentedControl,
 } satisfies Meta<typeof SegmentedControl>;
 
@@ -37,7 +38,7 @@ function Дорожка({
   );
 }
 
-export const Выбрано: Story = {
+export const Selected: Story = {
   args: {
     label: "Тип источника, подписи",
     className: "w-[420px]",
@@ -53,7 +54,7 @@ function HoverTrack() {
   return <Дорожка value={value} onValueChange={setValue} />;
 }
 
-export const Наведение: Story = {
+export const Hover: Story = {
   args: {
     label: "Тип источника, подписи",
     className: "w-[420px]",
@@ -68,7 +69,7 @@ export const Наведение: Story = {
   },
 };
 
-export const Неактивно: Story = {
+export const Disabled: Story = {
   args: {
     label: "Глубина рассуждений",
     className: "w-[420px]",
@@ -83,7 +84,7 @@ export const Неактивно: Story = {
   },
 };
 
-export const Знаки: Story = {
+export const Icons: Story = {
   args: {
     label: "Тип источника",
     className: "w-[280px]",

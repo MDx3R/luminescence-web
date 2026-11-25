@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/menu";
 
 const meta = {
+  title: "components/ui/Menu",
   component: Menu,
 } satisfies Meta<typeof Menu>;
 
@@ -71,7 +72,7 @@ function Окно() {
   );
 }
 
-export const Закрыто: Story = {
+export const Closed: Story = {
   render: () => (
     <Menu>
       <MenuTrigger className="h-[var(--row-h)] rounded-sm px-[var(--space-3)] text-ui-row">
@@ -84,7 +85,7 @@ export const Закрыто: Story = {
   ),
 };
 
-export const Открыто: Story = {
+export const Open: Story = {
   render: () => <Окно />,
   play: async () => {
     const body = within(document.body);

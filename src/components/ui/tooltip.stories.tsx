@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const meta = {
+  title: "components/ui/Tooltip",
   component: Tooltip,
 } satisfies Meta<typeof Tooltip>;
 
@@ -34,11 +35,11 @@ function Кнопка() {
   );
 }
 
-export const Закрыто: Story = {
+export const Closed: Story = {
   render: () => <Кнопка />,
 };
 
-export const Открыто: Story = {
+export const Open: Story = {
   render: () => <Кнопка />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

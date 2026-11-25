@@ -4,6 +4,7 @@ import { userEvent, within } from "storybook/test";
 import { Switch } from "@/components/ui/switch";
 
 const meta = {
+  title: "components/ui/Switch",
   component: Switch,
 } satisfies Meta<typeof Switch>;
 
@@ -26,15 +27,15 @@ function Строка({
   );
 }
 
-export const Выключено: Story = {
+export const Off: Story = {
   render: () => <Строка />,
 };
 
-export const Включено: Story = {
+export const On: Story = {
   render: () => <Строка checked />,
 };
 
-export const Наведение: Story = {
+export const Hover: Story = {
   render: () => <Строка />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

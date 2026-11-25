@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const meta = {
+  title: "components/ui/Popover",
   component: Popover,
 } satisfies Meta<typeof Popover>;
 
@@ -69,7 +70,7 @@ function Строка({
   );
 }
 
-export const Закрыто: Story = {
+export const Closed: Story = {
   render: () => (
     <Popover>
       <PopoverTrigger className="inline-flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-hover px-[var(--space-2)] text-ui-row">
@@ -84,7 +85,7 @@ export const Закрыто: Story = {
   ),
 };
 
-export const Открыто: Story = {
+export const Open: Story = {
   render: () => (
     <div className="flex w-[var(--popover-w)] flex-col gap-[var(--space-2)]">
       <p className="text-ui-meta text-subtle">Оркестратор чата</p>

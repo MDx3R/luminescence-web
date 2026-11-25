@@ -34,7 +34,7 @@ const entries = [
   },
 ];
 
-export const Закрыто: Story = {
+export const Closed: Story = {
   args: {
     title: "Чат · Выбор темы",
     plain: true,
@@ -47,7 +47,7 @@ export const Закрыто: Story = {
   },
 };
 
-export const Открыто: Story = {
+export const Open: Story = {
   args: {
     title: "Чат · Выбор темы",
     plain: true,

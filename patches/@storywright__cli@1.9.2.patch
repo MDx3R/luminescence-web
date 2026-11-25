@@ -1,0 +1,57 @@
+diff --git a/dist/chunk-62AW2YGD.js b/dist/chunk-62AW2YGD.js
+index cccb43387ebfeb59812972de13ec3be1855d1ed0..0a94ff7087416453c7cdd1ca757bed22e44c9dd3 100644
+--- a/dist/chunk-62AW2YGD.js
++++ b/dist/chunk-62AW2YGD.js
+@@ -505,6 +505,7 @@ function generateTestFile(config, options) {
+   return `import { test, expect } from '@playwright/test';
+ import { readFileSync } from 'node:fs';
+ import { initPage, stabilizePage } from '@storywright/cli/playwright/stabilize';
++import { computeStoryClip } from '../../storywright/compute-clip.mjs';
+ 
+ const targetList = JSON.parse(
+ 	readFileSync('${escapeBackslash2(options.targetStoriesPath)}', 'utf-8'),
+@@ -532,13 +533,15 @@ test.describe.parallel('visual regression testing', () => {
+ 			});
+ 
+ 			await stabilizePage(page, stabilizeOptions);
++			const clip = await computeStoryClip(page);
+ 
+ 			try {
+ 				await expect(page).toHaveScreenshot(
+ 					[story.title, \`\${story.id}.png\`],
+ 					{
+ 						animations: '${config.animations}',
+-						fullPage: ${config.fullPage},
++						fullPage: false,
++						clip,
+ 						threshold: ${config.threshold},
+ 						maxDiffPixelRatio: ${config.maxDiffPixelRatio},
+ 					},
+@@ -553,7 +556,7 @@ test.describe.parallel('visual regression testing', () => {
+ 				if (!testInfo.attachments.some(a => a.name.includes('-actual'))) {
+ 					try {
+ 						const actualPath = testInfo.outputPath(\`\${story.id}-actual.png\`);
+-						await page.screenshot({ path: actualPath, fullPage: ${config.fullPage} });
++						await page.screenshot({ path: actualPath, fullPage: false, clip });
+ 						await testInfo.attach(\`\${story.id}-actual\`, { path: actualPath, contentType: 'image/png' });
+ 					} catch {
+ 						// ignore \u2014 best effort
+@@ -982,7 +985,8 @@ export default class extends StorywrightReporter {
+   const configPath = path5.join(tmpDir, "playwright.config.ts");
+   await fs4.writeFile(configPath, playwrightConfig);
+   logger.start("Running tests...");
+-  const args = ["playwright", "test", "--config", configPath];
++  const playwrightCli = path5.join(cwd, "node_modules/@playwright/test/cli.js");
++  const args = [playwrightCli, "test", "--config", configPath];
+   if (options.updateSnapshots) {
+     args.push("--update-snapshots");
+   }
+@@ -991,7 +995,7 @@ export default class extends StorywrightReporter {
+     serverProc = await startStaticServer(storybookDir, 6007);
+   }
+   try {
+-    const result = await exec("npx", args, { cwd, inherit: true });
++    const result = await exec(process.execPath, args, { cwd, inherit: true });
+     let summary;
+     try {
+       const summaryPath = path5.join(reportDir, "summary.json");
