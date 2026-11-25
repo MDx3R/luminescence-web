@@ -41,7 +41,7 @@ async function captureArtboard(page: Page, file: string): Promise<Buffer> {
       while (current && current !== layer) {
         x += current.offsetLeft;
         y += current.offsetTop;
-        const next = current.offsetParent;
+        const next: Element | null = current.offsetParent;
         if (!(next instanceof HTMLElement)) break;
         current = next;
       }

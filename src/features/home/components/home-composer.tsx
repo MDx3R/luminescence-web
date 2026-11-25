@@ -72,7 +72,7 @@ export function HomeComposer() {
         <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
           <span
             aria-hidden
-            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] bg-accent-tint text-[10px] font-semibold text-accent"
+            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-accent-tint text-[10px] font-semibold text-accent"
           >
             У
           </span>
@@ -219,7 +219,7 @@ function FolderMark({
       className={cn(
         "inline-flex shrink-0 items-center justify-center font-semibold",
         menu
-          ? "size-[var(--icon-lg)] rounded-[5px] text-[10px]"
+          ? "size-[var(--icon-lg)] rounded-[var(--radius-check)] text-[10px]"
           : "size-[var(--icon-md)] rounded-sm text-[9.5px]"
       )}
       style={{ backgroundColor: folder.tint, color: folder.hue }}

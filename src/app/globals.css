@@ -11,6 +11,8 @@
 /*
  * Тема — tokens.json. Принятая версия ещё none, журнал впереди:
  * accent-glow пришёл из 2026-11-24.3 и уже стоит в переменной.
+ * selection и shadow-logo — из 2026-11-25.
+ * space-2.5 и spin-border — из 2026-11-25.3 и 2026-11-25.4.
  * 2026-11-25.2 дал флажку, тосту, меню и образцам окон свои токены.
  * Одно значение токена живёт в переменной с его именем.
  * Рецепт текста состоит из нескольких полей, поэтому класс text-ui
@@ -70,6 +72,7 @@
   --color-check-via: var(--check-via);
   --color-check-via-line: var(--check-via-line);
   --color-toast-dismiss: var(--toast-dismiss);
+  --color-selection: var(--selection);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -82,6 +85,7 @@
   --shadow-pop: 0 8px 24px rgba(31, 30, 29, 0.12);
   --shadow-dialog: 0 12px 32px rgba(31, 30, 29, 0.14);
   --shadow-palette: 0 24px 60px rgba(31, 30, 29, 0.2);
+  --shadow-logo: 0 0 10px rgba(91, 91, 214, 0.55);
 
   --text-doc-title: 26px;
   --text-doc-title--line-height: 1.25;
@@ -166,11 +170,14 @@
   --check-via: #eeeefb;
   --check-via-line: #b9b9ee;
   --toast-dismiss: #e8928a;
+  /* Заливка выделенной фразы, токен selection. */
+  --selection: #d9e2fb;
 
   --space-0-5: 2px;
   --space-1: 4px;
   --space-1-5: 6px;
   --space-2: 8px;
+  --space-2-5: 10px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
@@ -193,6 +200,7 @@
   --sidebar-agents: 260px;
   --status: 20px;
   --check-border: 1.5px;
+  --spin-border: 1.8px;
   --control-lg: 34px;
   --menu-pad: 5px;
   --toast-pad-x: 14px;
