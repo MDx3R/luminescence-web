@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Menu,
@@ -18,11 +19,6 @@ import { accountMenuItems, accountMenuOpen } from "@/features/profile/account";
 import { profileQueries } from "@/features/profile/api";
 import { INITIAL_AVATAR } from "@/features/profile/avatar";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
-import {
-  ProfileLogoutIcon,
-  ProfileSparkIcon,
-  ProfileUserIcon,
-} from "@/features/profile/components/profile-icons";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
@@ -98,12 +94,20 @@ export function AccountMenu() {
                 key={item.id}
                 render={<Link href={routes.profile} />}
               >
-                <ProfileUserIcon className="size-4 shrink-0 text-muted-foreground" />
+                <Icon
+                  name="circle-user"
+                  size="md"
+                  className="shrink-0 text-muted-foreground"
+                />
                 {item.label}
               </MenuLinkItem>
             ) : (
               <MenuItem key={item.id} onClick={openTariffs}>
-                <ProfileSparkIcon className="size-4 shrink-0 text-muted-foreground" />
+                <Icon
+                  name="quick-actions"
+                  size="md"
+                  className="shrink-0 text-muted-foreground"
+                />
                 {item.label}
               </MenuItem>
             )
@@ -118,7 +122,11 @@ export function AccountMenu() {
                 showToast("Вы вышли из аккаунта", undefined, "bottom")
               }
             >
-              <ProfileLogoutIcon className="size-4 shrink-0 text-muted-foreground" />
+              <Icon
+                name="arrow-left"
+                size="md"
+                className="shrink-0 text-muted-foreground"
+              />
               {item.label}
             </MenuItem>
           ))}

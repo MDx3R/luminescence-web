@@ -2,43 +2,83 @@
 @import "./document-prose.css" layer(components);
 
 /*
- * Цитата держит класс bg-highlight, но сборка отдавала стиль без этой
- * утилиты, и у mark оставался жёлтый фон браузера. Явный источник
- * проводит тот же токен --color-highlight, второй цвет не заводится.
+ * Цитата держит класс bg-highlight. Явный источник нужен: сборка
+ * иначе отдавала стиль без этой утилиты, и у mark оставался жёлтый
+ * фон браузера.
  */
 @source inline("bg-highlight");
 
 /*
- * Тема светлая. Старая шкала 10.5–14.5px остаётся у экранов, которые ещё
- * не сведены к системе. Рецепты doc-title, ui-row и ui-meta — из tokens.json
- * релиза 2026-11-24: Главная ими и рисуется. Имя --text-ui не трогаем:
- * это прежние 12.5px, а не интерфейсные 16px.
+ * Тема — только tokens.json релиза 2026-11-24.
+ * Одно значение токена живёт в переменной с его именем.
+ * Рецепт текста состоит из нескольких полей, поэтому класс text-ui
+ * собирается из --text-ui, --text-ui--line-height и --text-ui--font-weight:
+ * так Tailwind складывает кегль, интерлиньяж и насыщенность в один класс.
+ * Цветовая утилита bg-ink читает var(--ink): пространство --color-*
+ * только связывает класс с уже названной переменной и своего цвета не хранит.
+ * Чужая палитра, шкала 10.5–14.5 и чужие радиусы с тенями сброшены.
  */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
 
-  --text-micro: 10.5px;
-  --text-caption: 11px;
-  --text-meta: 11.5px;
-  --text-label: 12px;
-  --text-ui: 12.5px;
-  --text-body: 13px;
-  --text-title: 13.5px;
-  --text-heading: 14.5px;
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
 
-  /* Рецепты типографики системы. Кегль ui (16/1.5) — это text-base. */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-rail: var(--rail);
+  --color-fill: var(--fill);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-control: var(--line-control);
+  --color-scroll: var(--scroll);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-tint: var(--accent-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-cite: var(--cite);
+  --color-cite-tint: var(--cite-tint);
+  --color-wait: var(--wait);
+  --color-wait-ink: var(--wait-ink);
+  --color-wait-tint: var(--wait-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-success-mark: var(--success-mark);
+  --color-diff-del: var(--diff-del);
+  --color-diff-del-tint: var(--diff-del-tint);
+  --color-diff-add: var(--diff-add);
+  --color-highlight: var(--highlight);
+  --color-note-tint: var(--note-tint);
+  --color-note-line: var(--note-line);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --shadow-hairline: 0 1px 3px rgba(31, 30, 29, 0.12);
+  --shadow-pop: 0 8px 24px rgba(31, 30, 29, 0.12);
+  --shadow-dialog: 0 12px 32px rgba(31, 30, 29, 0.14);
+  --shadow-palette: 0 24px 60px rgba(31, 30, 29, 0.2);
+
   --text-doc-title: 26px;
   --text-doc-title--line-height: 1.25;
   --text-doc-title--font-weight: 600;
   --text-doc-title--letter-spacing: -0.01em;
-  --text-ui-row: 14px;
-  --text-ui-row--line-height: 1.4;
-  --text-ui-meta: 12px;
-  --text-ui-meta--line-height: 1.35;
-  --text-ui-title: 16px;
-  --text-ui-title--line-height: 1.4;
-  --text-ui-title--font-weight: 600;
   --text-doc-h2: 18px;
   --text-doc-h2--line-height: 1.35;
   --text-doc-h2--font-weight: 600;
@@ -48,194 +88,107 @@
   --text-table-title: 14px;
   --text-table-title--line-height: 1.5;
   --text-table-title--font-weight: 500;
-
-  --color-background: #faf9f5;
-  --color-chrome: #f4f3ee;
-  --color-surface: #ffffff;
-  /* Токен ink. */
-  --color-foreground: #43413e;
-  /* Вторичный текст: роли, иконки, подписи полей. */
-  --color-muted-foreground: #66645e;
-  /* Третичный: счётчики, время, моно-подписи групп, неактивное. */
-  --color-subtle-foreground: #75726b;
-  /* Текст второго плана в карточках: легенды, подсказки, подробности шагов. */
-  --color-body-foreground: #3d3b37;
-
-  /* Границы панелей и разделители областей. */
-  --color-border: #e8e6dc;
-  /* Границы отдельных элементов на фоне: чипы, мини-карта, кнопки в рамке. */
-  --color-border-strong: #e3e1d8;
-  --color-input: #dad8ce;
-  /* Рамка карточки под курсором: темнее рамки поля. */
-  --color-border-hover: #cfccc2;
-  --color-checkbox: #c9c6bb;
-  --color-separator: #f0eee7;
-  --color-hover: #efede6;
-  /* Вложенная подложка в карточке: подробности шага, сохранённый выбор. */
-  --color-inset: #f8f7f3;
-  /* Нажатое состояние; в макете совпадает с цветом границы панелей. */
-  --color-active: #e8e6dc;
-
-  --color-accent: #5b5bd6;
-  --color-accent-soft: #eeeefb;
-  /* Пары плиток из токенов системы: тон и насыщенный. */
-  --color-accent-tint: #e8e8fb;
-  --color-info-tint: #e5eefc;
-  --color-success-ink: #256d47;
-  --color-accent-ring: #dcdaf6;
-  /* Рамка выбранного тега и флажка «через другой пункт». */
-  --color-accent-border: #b9b9ee;
-  /* Выбранная карточка-вариант. */
-  --color-accent-surface: #f7f7fe;
-  --color-link: #4a4acf;
-
-  --color-warning: #d97706;
-  --color-warning-soft: #fcefd6;
-  --color-warning-foreground: #8a5a0b;
-  --color-danger: #c92a2a;
-  --color-danger-soft: #fbe4e1;
-  --color-danger-foreground: #a61e1e;
-  --color-danger-icon: #c2410c;
-  /* Токен success: текст «готово» и доля «Текст ответа». */
-  --color-success: #256d47;
-  --color-success-soft: #e3f4ec;
-  /* Предупреждение без тревоги: «источники не выбраны». */
-  --color-caution: #b7791f;
-  /* Запись голоса. */
-  --color-recording: #d93025;
-  --color-recording-soft: #fdf1f0;
-  --color-recording-wave: #e5a29c;
-  --color-unread: #2563eb;
-  /* Токен info: веб-шаги и доли инструментов в сведениях о генерации. */
-  --color-info: #2563eb;
-
-  /* Изменения файлов в ответе ассистента и правки в редакторе. */
-  --color-diff-panel: #fcfbf8;
-  --color-diff-added: #1e4d33;
-  --color-diff-added-soft: #eef7f1;
-  --color-diff-removed: #8f2a2a;
-  --color-diff-removed-soft: #fdf1f1;
-  --color-diff-removed-sign: #c53030;
-  --color-inline-removed: #fdecec;
-  --color-inline-added-foreground: #1e5e3c;
-  /* Правка из чата, ещё не сохранённая в версию источника. */
-  --color-chat-edit-soft: #f1f8f4;
-  --color-chat-edit-border: #9bd3b8;
-  /* Выделение в тексте и фрагмент, к которому открыт инлайн-редактор. */
-  --color-selection: #d9e2fb;
-  /* Токен highlight: совпадение в цитате. */
-  --color-highlight: #fdf0c4;
-  /* Сиреневая полоса абзаца и рамка выбранной правки агента. */
-  --color-review: #a5a5ec;
-  /* Тёмная панель оформления над выделением. */
-  --color-toolbar-raised: #33322f;
-  --color-toolbar-accent: #c9c8f5;
-  --color-toolbar-separator: #4a4844;
-  --color-toolbar-hover: rgb(255 255 255 / 0.1);
-  --color-toolbar-pressed: rgb(255 255 255 / 0.15);
-  /* Галочка в тёмном уведомлении. */
-  --color-toast-check: #9bd3b8;
-
-  /* Шаги ответа и ссылки: источники библиотеки синие, веб — бирюзовый. */
-  --color-source: var(--color-group);
-  --color-source-soft: var(--color-label-blue-soft);
-  --color-tool-soft: #e3f3f1;
-
-  --color-group: #2563eb;
-  --color-tool: #0f8a7e;
-  --color-edge: #a8a59b;
-  /* Токен scroll: бегунок полосы прокрутки. */
-  --color-scroll: #d6d3c9;
-  --color-edge-connection: #b9b6ab;
-  --color-approve-foreground: #256d47;
-
-  /* Цветные теги источников; жёлтые и красные берут warning и danger. */
-  --color-label-blue: #1d4ed8;
-  --color-label-blue-soft: #e8f0fe;
-  --color-label-blue-hover: #d6e4fd;
-  --color-label-blue-border: #b8ccf5;
-  --color-label-purple: #6b3fa0;
-  --color-label-purple-soft: #f3eefb;
-
-  --radius-card: 10px;
-  --shadow-node: 0 1px 2px rgb(31 30 29 / 0.06);
-  --shadow-popover: 0 8px 24px rgb(31 30 29 / 0.12);
-  --shadow-composer: 0 1px 3px rgb(31 30 29 / 0.05);
-  /* Токен shadow-hairline: поле ввода чата. */
-  --shadow-hairline: 0 1px 3px rgb(31 30 29 / 0.12);
-  /* Окна над полем ввода: крупнее меню. */
-  --shadow-dialog: 0 12px 32px rgb(31 30 29 / 0.14);
-  /* Тёмные панели: оформление над выделением и уведомления. */
-  --shadow-dark: 0 6px 18px rgb(31 30 29 / 0.22);
-  /* Панель просмотра справа поверх лёгкого затемнения. */
-  --shadow-sheet: -16px 0 40px rgb(31 30 29 / 0.12);
-  /* Карточка библиотеки под курсором. */
-  --shadow-card-hover: 0 2px 8px rgb(31 30 29 / 0.06);
-  /* Модальные окна поверх затемнения. */
-  --shadow-modal: 0 20px 60px rgb(31 30 29 / 0.25);
-
-  /* Слои поверх страницы: меню и подсказки открываются и из окон. */
-  --z-index-dialog: 40;
-  --z-index-popover: 50;
-  --z-index-tooltip: 60;
-  --z-index-toast: 70;
-
-  --animate-spin-fast: spin 0.9s linear infinite;
-  /* «печатает…» и запись голоса. */
-  --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
-  /* Курсор в конце пишущегося ответа. */
-  --animate-blink: blink 1s steps(2) infinite;
-
-  @keyframes pulse-soft {
-    50% {
-      opacity: 0.35;
-    }
-  }
-
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
-  }
-
-  /*
-   * Экран профиля уже собран классами h-row-h, min-h-row-h, text-ink
-   * и shadow-palette. Общие размеры в :root таких утилит не дают.
-   */
-  --color-ink: var(--color-foreground);
-  --color-on-ink: var(--color-background);
-  --spacing-row-h: var(--row-h);
-  --spacing-seg-h: var(--seg-h);
-  --shadow-palette: 0 24px 60px rgb(31 30 29 / 0.2);
+  --text-ui-title: 16px;
+  --text-ui-title--line-height: 1.4;
+  --text-ui-title--font-weight: 600;
+  --text-ui: 16px;
+  --text-ui--line-height: 1.5;
+  --text-ui--font-weight: 400;
+  --text-ui-row: 14px;
+  --text-ui-row--line-height: 1.4;
+  --text-ui-row--font-weight: 400;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 1.35;
+  --text-ui-meta--font-weight: 500;
+  --text-palette-input: 16px;
+  --text-palette-input--line-height: 1.4;
+  --text-palette-input--font-weight: 400;
+  --text-mono: 15px;
+  --text-mono--line-height: 1.6;
+  --text-mono--font-weight: 400;
+  --text-mono-sm: 10.5px;
+  --text-mono-sm--line-height: 1.2;
+  --text-mono-sm--font-weight: 500;
 }
 
-/*
- * Размеры и толщина линии из tokens.json. В @theme не кладутся: там уже
- * живут чужие --radius-* и шкала Tailwind, и одно имя перекрасило бы
- * остальные экраны.
- */
 :root {
-  --stroke-18: 1.75;
-  --stroke-16: 1.95;
-  --stroke-14: 2.25;
-  --stroke-12: 2.6;
-  --stroke-10: 3;
+  /* next/font кладёт загруженный Inter в --font-inter. Семья токена sans
+     начинается с него, дальше запасной стек из tokens.json. */
+  --sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: var(--font-jetbrains-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  --bg: #faf9f5;
+  --surface: #ffffff;
+  --rail: #f4f3ee;
+  --fill: #f0eee7;
+  --hover: #efede6;
+  --selected: #e8e6dc;
+  --line: #e8e6dc;
+  --line-strong: #e3e1d8;
+  --line-control: #dad8ce;
+  --scroll: #d6d3c9;
+  --ink: #43413e;
+  --on-ink: #faf9f5;
+  --muted: #66645e;
+  --subtle: #75726b;
+  --faint: #a8a59b;
+  --accent: #5b5bd6;
+  --accent-ink: #4a4acf;
+  --accent-tint: #e8e8fb;
+  --info: #2563eb;
+  --info-tint: #e5eefc;
+  --cite: #1d4ed8;
+  --cite-tint: #e8f0fe;
+  --wait: #d97706;
+  --wait-ink: #8a5a0b;
+  --wait-tint: #fcefd6;
+  --danger: #c2410c;
+  --danger-tint: #fbe4e1;
+  --success: #256d47;
+  --success-tint: #e3f4ec;
+  --success-mark: #9bd3b8;
+  --diff-del: #a61e1e;
+  --diff-del-tint: #fdecec;
+  --diff-add: #1e5e3c;
+  --highlight: #fdf0c4;
+  --note-tint: #fcf3dc;
+  --note-line: #e9c46a;
+
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
   --icon-lg: 18px;
   --icon-md: 16px;
   --icon-sm: 12px;
   --control-sm: 30px;
   --control-md: 32px;
   --row-h: 36px;
+  --palette-row-h: 40px;
   --zone-h: 40px;
   --seg-h: 26px;
-  --status: 20px;
   --rail-w: 48px;
   --sidebar-w: 300px;
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-pill: 999px;
+  --sidebar-sources: 280px;
+  --sidebar-agents: 260px;
+  --status: 20px;
+
+  --stroke-18: 1.75;
+  --stroke-16: 1.95;
+  --stroke-14: 2.25;
+  --stroke-12: 2.6;
+  --stroke-10: 3;
+
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
@@ -245,25 +198,18 @@
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.45;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: var(--text-ui);
+    font-weight: var(--text-ui--font-weight);
+    line-height: var(--text-ui--line-height);
     -webkit-font-smoothing: antialiased;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  /*
-   * Иконки lucide рисуем тоньше, как в макете. Правило сильнее атрибута
-   * stroke-width, поэтому толщину отдельной иконки задаёт класс stroke-*.
-   */
-  .lucide {
-    stroke-width: 1.75;
+    outline: var(--space-0-5) solid var(--accent);
+    outline-offset: var(--space-0-5);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -275,12 +221,12 @@
   }
 
   /*
-   * Одна полоса, как в системе: дорожка прозрачная, бегунок --scroll.
-   * Ширина 8px в tokens.json не названа, её оставляет bundle.css.
+   * Полоса как в bundle.css системы: дорожка прозрачная, бегунок --scroll,
+   * скругление --radius-xs. Ширина 8px в tokens.json не названа.
    */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-scroll) transparent;
+    scrollbar-color: var(--scroll) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -294,7 +240,7 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background: var(--color-scroll);
-    border-radius: 4px;
+    background: var(--scroll);
+    border-radius: var(--radius-xs);
   }
 }

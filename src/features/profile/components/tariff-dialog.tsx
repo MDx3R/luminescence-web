@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,11 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { profileQueries, useUpdateAccount } from "@/features/profile/api";
-import {
-  ProfileBackIcon,
-  ProfileCheckIcon,
-  ProfileCloseIcon,
-} from "@/features/profile/components/profile-icons";
 import { ProfileTabs } from "@/features/profile/components/profile-tabs";
 import { accountWithPlan } from "@/features/profile/model";
 import { useProfileStore } from "@/features/profile/store";
@@ -102,7 +98,7 @@ export function TariffDialog() {
               tooltipSide="bottom"
               onClick={backToPlans}
             >
-              <ProfileBackIcon />
+              <Icon name="arrow-left" size="md" />
             </IconButton>
           ) : null}
           <DialogTitle className="min-w-0 flex-1 text-ui-title text-ink">
@@ -122,7 +118,7 @@ export function TariffDialog() {
             tooltipSide="bottom"
             render={<DialogClose />}
           >
-            <ProfileCloseIcon />
+            <Icon name="close" size="md" />
           </IconButton>
         </header>
         {tariff.step === "plans" ? (
@@ -165,7 +161,11 @@ export function TariffDialog() {
                         key={line}
                         className="flex items-start gap-1.5 text-ui-row text-ink"
                       >
-                        <ProfileCheckIcon className="mt-0.5 size-4 shrink-0 text-accent" />
+                        <Icon
+                          name="check"
+                          size="md"
+                          className="mt-0.5 shrink-0 text-accent"
+                        />
                         <span>{line}</span>
                       </li>
                     ))}

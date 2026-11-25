@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, EllipsisVertical } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -9,7 +8,7 @@ import {
   useRef,
 } from "react";
 
-import { AutocompleteIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   MenuGroup,
@@ -49,7 +48,7 @@ export function Island({ children }: { children: ReactNode }) {
     <IslandAnchorContext.Provider value={ref}>
       <div
         ref={ref}
-        className="absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border-strong bg-surface p-1 text-label whitespace-nowrap shadow-popover"
+        className="border-border-strong text-label shadow-popover absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border bg-surface p-1 whitespace-nowrap"
       >
         {children}
         <IslandToast />
@@ -74,14 +73,14 @@ export function IslandLabel({
         <TooltipTrigger
           render={<span />}
           tabIndex={0}
-          className="inline-flex items-center gap-[5px] pr-2 pl-1.5 text-muted-foreground [&_svg]:size-3.5"
+          className="text-muted-foreground inline-flex items-center gap-[5px] pr-2 pl-1.5 [&_svg]:size-3.5"
         >
           {icon}
           {children}
         </TooltipTrigger>
         <TooltipContent side="top">{tooltip}</TooltipContent>
       </Tooltip>
-      <span aria-hidden className="h-[18px] w-px bg-border-strong" />
+      <span aria-hidden className="bg-border-strong h-[18px] w-px" />
     </>
   );
 }
@@ -96,9 +95,9 @@ export function IslandMoreTrigger({ label }: { label: string }) {
       render={<MenuTrigger />}
       label={label}
       tooltipSide="top"
-      className="rounded-lg data-popup-open:bg-active data-popup-open:text-foreground"
+      className="data-popup-open:bg-active data-popup-open:text-foreground rounded-lg"
     >
-      <EllipsisVertical />
+      <Icon name="ellipsis-vertical" size="md" />
     </IconButton>
   );
 }
@@ -116,7 +115,7 @@ export function AutocompleteSwitch() {
       onCheckedChange={toggleAutocomplete}
       className="py-[7px]"
     >
-      <AutocompleteIcon className="size-4 text-muted-foreground" />
+      <Icon name="sparkles" size="md" className="text-muted-foreground" />
       <MenuItemText title="Автодополнение" hint="серый текст, Tab принимает" />
     </MenuSwitchItem>
   );
@@ -166,7 +165,7 @@ export function ExportItems({
             showToast(`Скачивается · ${fileName}.${format.extension}`)
           }
         >
-          <span className="min-w-10 font-mono text-meta text-muted-foreground">
+          <span className="text-meta text-muted-foreground min-w-10 font-mono">
             .{format.extension}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
@@ -192,9 +191,9 @@ function IslandToast() {
   return (
     <div
       role="status"
-      className="absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-label whitespace-nowrap text-background shadow-dark"
+      className="bg-foreground text-label text-background shadow-dark absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg px-3.5 py-2 whitespace-nowrap"
     >
-      <Check aria-hidden className="size-3.5 stroke-[2.2] text-toast-check" />
+      <Icon name="check" size="md" className="text-toast-check" aria-hidden />
       {toast.text}
       {toast.action && (
         <button
@@ -203,7 +202,7 @@ function IslandToast() {
             toast.action?.run();
             dismissToast(toast.id);
           }}
-          className="-mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 text-label font-medium text-review"
+          className="text-label text-review -mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 font-medium"
         >
           {toast.action.label}
         </button>

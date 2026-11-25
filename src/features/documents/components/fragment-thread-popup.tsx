@@ -3,6 +3,7 @@
 import type { Editor } from "@tiptap/core";
 import { type RefObject, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { AnchoredPopup } from "@/features/documents/components/anchored-popup";
 import {
   type FragmentThread,
@@ -95,14 +96,14 @@ export function FragmentThreadPopup({
       range={thread ?? range}
       label={thread ? "Заметка" : "Новая заметка"}
       onClose={onClose}
-      className="w-[400px] rounded-xl border border-border-strong bg-surface text-body leading-[1.45] shadow-popover"
+      className="rounded-xl border-border-strong text-body shadow-popover w-[400px] border bg-surface leading-[1.45]"
     >
       {thread && thread.messages.length > 0 && (
-        <ol className="flex max-h-64 flex-col gap-2 overflow-y-auto border-b border-separator px-3.5 py-3">
+        <ol className="border-separator flex max-h-64 flex-col gap-2 overflow-y-auto border-b px-3.5 py-3">
           {thread.messages.map((message) => (
             <li key={message.id} className="text-body text-foreground">
               {message.author === "agent" && message.agent && (
-                <span className="mb-0.5 block text-meta font-medium text-link">
+                <span className="text-meta text-link mb-0.5 block font-medium">
                   @{message.agent.name}
                 </span>
               )}
@@ -119,12 +120,12 @@ export function FragmentThreadPopup({
       >
         <div className="flex flex-wrap items-start gap-1.5 px-3.5 pt-3 pb-1">
           {agent && (
-            <span className="inline-flex h-6 items-center gap-0.5 rounded-md bg-accent-tint pr-0.5 pl-2 text-body font-medium whitespace-nowrap text-link">
+            <span className="text-body text-link inline-flex h-6 items-center gap-0.5 rounded-md bg-accent-tint pr-0.5 pl-2 font-medium whitespace-nowrap">
               @{agent.name}
               <button
                 type="button"
                 aria-label={`Убрать ${agent.name}`}
-                className="inline-flex size-5 cursor-pointer items-center justify-center rounded text-link hover:bg-hover"
+                className="rounded text-link inline-flex size-5 cursor-pointer items-center justify-center hover:bg-hover"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setAgent(null)}
               >
@@ -164,17 +165,17 @@ export function FragmentThreadPopup({
                 }
               }}
               placeholder={thread ? "Ответить…" : "Написать заметку…"}
-              className="field-sizing-content max-h-28 w-full resize-none bg-transparent py-0.5 text-body text-foreground outline-none placeholder:text-subtle-foreground"
+              className="text-body text-foreground placeholder:text-subtle-foreground field-sizing-content max-h-28 w-full resize-none bg-transparent py-0.5 outline-none"
             />
           </label>
         </div>
         {mention && (
           <ul
             aria-label="Агенты"
-            className="mx-2 mb-1 flex max-h-40 flex-col overflow-y-auto rounded-lg border border-separator p-1"
+            className="border-separator mx-2 mb-1 flex max-h-40 flex-col overflow-y-auto rounded-lg border p-1"
           >
             {choices.length === 0 ? (
-              <li className="px-2 py-1.5 text-meta text-subtle-foreground">
+              <li className="text-meta text-subtle-foreground px-2 py-1.5">
                 Такого агента нет
               </li>
             ) : (
@@ -201,7 +202,7 @@ export function FragmentThreadPopup({
           </ul>
         )}
         <div className="flex items-center gap-2 pt-1.5 pr-2 pb-2 pl-3.5">
-          <span className="flex-1 text-meta text-subtle-foreground">
+          <span className="text-meta text-subtle-foreground flex-1">
             {agent ? `@${agent.name} ответит в заметке` : "@ — позвать агента"}
           </span>
           <button
@@ -209,23 +210,11 @@ export function FragmentThreadPopup({
             aria-label={agent ? "Отправить агенту" : "Сохранить заметку"}
             disabled={!draft.trim()}
             className={cn(
-              "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 text-background disabled:cursor-not-allowed disabled:opacity-40",
+              "text-background inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 disabled:cursor-not-allowed disabled:opacity-40",
               agent ? "bg-foreground" : "bg-muted-foreground"
             )}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.95"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M12 19V5M6 11l6-6 6 6" />
-            </svg>
+            <Icon name="send" size="md" />
           </button>
         </div>
       </form>

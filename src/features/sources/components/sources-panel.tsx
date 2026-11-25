@@ -1,17 +1,11 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Globe, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ComponentType, type SVGProps, useState } from "react";
+import { useState } from "react";
 
-import {
-  FileIcon,
-  FolderDocumentIcon,
-  SavedChatIcon,
-  UploadSourceIcon,
-} from "@/components/icons";
+import { Icon, type IconName } from "@/components/icon";
 import { useRenameField } from "@/components/sidebar/rename-field";
 import {
   SidebarEmpty,
@@ -40,25 +34,21 @@ import { renameTarget } from "@/stores/rename";
 
 const KIND_ICON: Record<
   SourceKind,
-  {
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
-    className: string;
-    label: string;
-  }
+  { icon: IconName; className: string; label: string }
 > = {
   file: {
-    icon: FileIcon,
+    icon: "document",
     className: "text-muted-foreground",
     label: "Загружен из файла",
   },
-  link: { icon: Globe, className: "text-tool", label: "Добавлен по ссылке" },
+  link: { icon: "globe", className: "text-tool", label: "Добавлен по ссылке" },
   chat: {
-    icon: SavedChatIcon,
+    icon: "chat",
     className: "text-accent",
     label: "Сохранён из чата",
   },
   "folder-document": {
-    icon: FolderDocumentIcon,
+    icon: "folder",
     className: "text-warning-foreground",
     label: "Сохранён из документа папки",
   },
@@ -90,10 +80,10 @@ function SourcesBrowser({ folder }: { folder: FolderRef | null }) {
       actions={
         <>
           <IconButton label="Загрузить источник">
-            <UploadSourceIcon />
+            <Icon name="upload" size="md" />
           </IconButton>
           <IconButton label="Поиск по источникам">
-            <Search />
+            <Icon name="search" size="md" />
           </IconButton>
         </>
       }
@@ -149,7 +139,6 @@ function SourceRow({ source }: { source: Source }) {
     onRename: (name) => renameSource(source.id, name),
   });
   const kind = KIND_ICON[source.kind];
-  const Icon = kind.icon;
   const description = source.origin
     ? `${kind.label} · ${source.origin}`
     : kind.label;
@@ -169,7 +158,7 @@ function SourceRow({ source }: { source: Source }) {
     return (
       <div className={rowClassName}>
         <span className="flex min-w-0 items-center gap-[7px]">
-          <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
+          <Icon name={kind.icon} size="md" className={kind.className} />
           {renameField}
         </span>
         {tags}
@@ -191,12 +180,12 @@ function SourceRow({ source }: { source: Source }) {
               aria-label={description}
               className="inline-flex shrink-0"
             >
-              <Icon aria-hidden className={cn("size-[15px]", kind.className)} />
+              <Icon name={kind.icon} size="md" className={kind.className} />
             </TooltipTrigger>
             <TooltipContent align="start">{description}</TooltipContent>
           </Tooltip>
           <span className="min-w-0 flex-1 truncate">{source.name}</span>
-          <span className="font-mono text-micro text-subtle-foreground">
+          <span className="text-micro text-subtle-foreground font-mono">
             v{source.version}
           </span>
         </span>

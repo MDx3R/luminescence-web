@@ -1,17 +1,17 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 const selectVariants = cva(
-  "w-full cursor-pointer appearance-none rounded-md border border-input bg-surface text-foreground outline-none focus-visible:border-accent focus-visible:outline-none",
+  "border-input text-foreground w-full cursor-pointer appearance-none rounded-md border bg-surface outline-none focus-visible:border-accent focus-visible:outline-none",
   {
     variants: {
       size: {
-        md: "py-[7px] pr-8 pl-[9px] text-body",
+        md: "text-body py-[7px] pr-8 pl-[9px]",
         /** Внутри строки списка: «после плана ▾». */
-        sm: "py-0.5 pr-6 pl-[7px] text-meta",
+        sm: "text-meta py-0.5 pr-6 pl-[7px]",
       },
     },
     defaultVariants: { size: "md" },
@@ -35,10 +35,12 @@ function NativeSelect({
       >
         {children}
       </select>
-      <ChevronDown
+      <Icon
+        name="chevron-down"
+        size="md"
         aria-hidden
         className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-subtle-foreground",
+          "text-subtle-foreground pointer-events-none absolute top-1/2 -translate-y-1/2",
           size === "sm" ? "right-1.5 size-3" : "right-2.5 size-3.5"
         )}
       />

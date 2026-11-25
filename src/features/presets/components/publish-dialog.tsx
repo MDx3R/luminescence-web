@@ -1,9 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { Suspense, useId, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { ChipRadioGroup } from "@/components/ui/chip-radio-group";
 import {
@@ -153,17 +153,17 @@ function PublishFields({
       }}
       className="flex min-h-0 flex-col"
     >
-      <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-separator pr-2.5 pl-5">
+      <header className="border-separator flex h-[52px] shrink-0 items-center gap-2 border-b pr-2.5 pl-5">
         <EntityAvatar
           initial={preset.initial}
           color={preset.avatar.color}
           tint={preset.avatar.tint}
         />
-        <DialogTitle className="flex-1 text-heading">
+        <DialogTitle className="text-heading flex-1">
           {published ? "Публикация пресета" : "Опубликовать пресет"}
         </DialogTitle>
         <IconButton label="Закрыть" tooltipAlign="end" render={<DialogClose />}>
-          <X />
+          <Icon name="close" size="md" />
         </IconButton>
       </header>
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-[18px]">
@@ -204,7 +204,7 @@ function PublishFields({
               <RadioCard key={option.value} value={option.value}>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-ui font-medium">{option.label}</span>
-                  <span className="text-caption leading-snug text-subtle-foreground">
+                  <span className="text-caption text-subtle-foreground leading-snug">
                     {option.description}
                   </span>
                 </span>
@@ -225,13 +225,13 @@ function PublishFields({
             onCheckedChange={(showPrompt) => update({ showPrompt })}
           />
         </label>
-        <p className="text-meta leading-snug text-subtle-foreground">
+        <p className="text-meta text-subtle-foreground leading-snug">
           Публикуется копия настроек на сегодня. Ваши следующие правки попадут в
           библиотеку только после «Обновить». Ключи интеграций и ваши источники
           не публикуются
         </p>
       </div>
-      <footer className="flex shrink-0 items-center gap-2 border-t border-separator bg-background py-3 pr-4 pl-5">
+      <footer className="border-separator bg-background flex shrink-0 items-center gap-2 border-t py-3 pr-4 pl-5">
         {published && (
           <Button
             variant="ghost"

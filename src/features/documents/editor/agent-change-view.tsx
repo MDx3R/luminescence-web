@@ -2,9 +2,9 @@
 
 import { useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { NodeViewWrapper } from "@tiptap/react";
-import { Check, X } from "lucide-react";
 import type { MouseEvent } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { agentReviewKey } from "@/features/documents/editor/agent-review";
 import { useAgentReviewActions } from "@/features/documents/editor/use-agent-review";
@@ -50,7 +50,7 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
       )}
     >
       <span className="agent-change-bar">
-        <span className="flex gap-0.5 rounded-full border border-border-strong bg-surface p-1 shadow-popover">
+        <span className="border-border-strong shadow-popover flex gap-0.5 rounded-full border bg-surface p-1">
           <IconButton
             label="Принять"
             tooltipSide="top"
@@ -62,20 +62,20 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
               accept(id);
             }}
           >
-            <Check className="stroke-[1.95]" />
+            <Icon name="check" size="md" />
           </IconButton>
           <IconButton
             label="Отклонить"
             tooltipSide="top"
             size="md"
-            className="rounded-full text-danger-foreground hover:bg-hover hover:text-danger-foreground"
+            className="text-danger-foreground hover:text-danger-foreground rounded-full hover:bg-hover"
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.stopPropagation();
               reject(id);
             }}
           >
-            <X className="stroke-[1.95]" />
+            <Icon name="close" size="md" />
           </IconButton>
         </span>
       </span>

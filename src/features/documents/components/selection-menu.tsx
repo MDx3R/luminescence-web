@@ -2,8 +2,8 @@
 
 import type { Editor, JSONContent } from "@tiptap/core";
 import { createTable } from "@tiptap/extension-table";
-import type { ReactNode } from "react";
 
+import { Icon, type IconName } from "@/components/icon";
 import { MenuContent, MenuItem } from "@/components/ui/menu";
 import { TABLE_TITLE } from "@/features/documents/editor/document-table";
 import {
@@ -12,75 +12,19 @@ import {
 } from "@/features/documents/inline-actions";
 import type { InlineActionId } from "@/features/documents/model";
 
-/** Значки быстрых действий — те же контуры, что в макете. */
-const ACTION_PATHS: Record<InlineActionId, ReactNode> = {
-  rephrase: (
-    <>
-      <path d="M20 12a8 8 0 1 1-2.3-5.6" />
-      <path d="M20 4v4.5h-4.5" />
-    </>
-  ),
-  shorten: (
-    <>
-      <path d="M5 7h14" />
-      <path d="M5 12h9" />
-      <path d="M5 17h5" />
-    </>
-  ),
-  expand: (
-    <>
-      <path d="M5 7h14" />
-      <path d="M5 12h14" />
-      <path d="M5 17h6" />
-      <path d="M17 15v6" />
-      <path d="M14 18h6" />
-    </>
-  ),
-  academic: (
-    <>
-      <path d="m3 9.5 9-4.5 9 4.5-9 4.5z" />
-      <path d="M7 11.5V16c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4.5" />
-    </>
-  ),
-  simpler: (
-    <>
-      <path d="M6 19 12 5l6 14" />
-      <path d="M8.5 14h7" />
-    </>
-  ),
-  translate: (
-    <>
-      <path d="M4 6h9" />
-      <path d="M8.5 4v2c0 4-2 7-4.5 8.5" />
-      <path d="M6.5 10c1 2 3 3.5 5.5 4.5" />
-      <path d="m13 20 4-9 4 9" />
-      <path d="M14.5 17h5" />
-    </>
-  ),
-  cite: (
-    <>
-      <path d="M12 6.5C10.5 5 8.5 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.5 0-5.5.5-7 2z" />
-      <path d="M12 6.5v14" />
-    </>
-  ),
+/** Значки быстрых действий из набора. Короче и длиннее — углы, проще — буква. */
+const ACTION_ICON: Record<InlineActionId, IconName> = {
+  rephrase: "refresh-cw",
+  shorten: "minimize-2",
+  expand: "maximize-2",
+  academic: "graduation-cap",
+  simpler: "type",
+  translate: "languages",
+  cite: "quote",
 };
 
 function ActionGlyph({ id }: { id: InlineActionId }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.95"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      {ACTION_PATHS[id]}
-    </svg>
-  );
+  return <Icon name={ACTION_ICON[id]} size="md" />;
 }
 
 /**
@@ -98,9 +42,9 @@ export function QuickActionsMenu({
     <div
       role="menu"
       aria-label="Быстрые действия ИИ"
-      className="w-[260px] rounded-card border border-border-strong bg-surface p-1.5 shadow-popover"
+      className="rounded-card border-border-strong shadow-popover w-[260px] border bg-surface p-1.5"
     >
-      <div className="flex items-center gap-1.5 px-2 pt-1.5 pb-1 text-meta text-edge">
+      <div className="text-meta text-edge flex items-center gap-1.5 px-2 pt-1.5 pb-1">
         <span
           aria-hidden
           className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] text-[9px] font-semibold"
@@ -115,11 +59,11 @@ export function QuickActionsMenu({
           key={action.id}
           type="button"
           role="menuitem"
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui hover:bg-chrome"
+          className="hover:bg-chrome flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onAction(action)}
         >
-          <span className="inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+          <span className="text-muted-foreground inline-flex size-6 shrink-0 items-center justify-center">
             <ActionGlyph id={action.id} />
           </span>
           <span className="flex-1">{action.label}</span>
@@ -259,14 +203,14 @@ export function InsertMenu({
       {INSERTS.map((item) => (
         <MenuItem
           key={item.label}
-          className="gap-2.5 rounded-lg px-2 py-1.5 data-highlighted:bg-chrome"
+          className="data-highlighted:bg-chrome gap-2.5 rounded-lg px-2 py-1.5"
           onClick={() => insertAfterBlock(editor, item.block(editor))}
         >
-          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-chrome font-mono text-[11px] font-medium text-muted-foreground">
+          <span className="bg-chrome text-muted-foreground inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] font-mono text-[11px] font-medium">
             {item.icon}
           </span>
           <span className="min-w-0 flex-1">{item.label}</span>
-          <span className="font-mono text-[11px] text-edge">{item.hint}</span>
+          <span className="text-edge font-mono text-[11px]">{item.hint}</span>
         </MenuItem>
       ))}
     </MenuContent>

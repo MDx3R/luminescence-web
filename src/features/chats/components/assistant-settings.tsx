@@ -1,10 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronDown, Plus, RotateCcw } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import { LibraryDocumentIcon, SaveAsPresetIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import { Field } from "@/components/ui/field";
@@ -55,7 +54,7 @@ export function AssistantSettings() {
         <span className="text-label text-muted-foreground">Оркестратор</span>
         <div className="flex items-center gap-0.5">
           <Menu>
-            <MenuTrigger className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-input bg-surface px-[9px] py-1.5 text-left text-body hover:bg-hover data-popup-open:border-accent">
+            <MenuTrigger className="border-input text-body flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border bg-surface px-[9px] py-1.5 text-left hover:bg-hover data-popup-open:border-accent">
               <EntityAvatar
                 size="xs"
                 initial={preset.initial}
@@ -65,9 +64,11 @@ export function AssistantSettings() {
               <span className="min-w-0 flex-1 truncate">
                 {orchestratorName(preset)}
               </span>
-              <ChevronDown
+              <Icon
+                name="chevron-down"
+                size="md"
+                className="text-subtle-foreground"
                 aria-hidden
-                className="size-3.5 text-subtle-foreground"
               />
             </MenuTrigger>
             <MenuContent
@@ -83,11 +84,11 @@ export function AssistantSettings() {
               label="Вернуть настройки пресета"
               onClick={() => applyPreset(preset)}
             >
-              <RotateCcw />
+              <Icon name="undo-2" size="md" />
             </IconButton>
           )}
           <IconButton label="Сохранить как пресет" tooltipAlign="end">
-            <SaveAsPresetIcon />
+            <Icon name="bookmark" size="md" />
           </IconButton>
         </div>
         <span
@@ -124,15 +125,15 @@ export function AssistantSettings() {
       </div>
 
       <Field label="Системный промпт">
-        <p className="rounded-md border border-border-strong bg-background px-2.5 py-2 font-mono text-meta leading-[1.6]">
+        <p className="border-border-strong bg-background text-meta rounded-md border px-2.5 py-2 font-mono leading-[1.6]">
           {preset.config.systemPrompt}
         </p>
       </Field>
 
       <Section>
-        <div className="flex items-baseline justify-between text-label text-muted-foreground">
+        <div className="text-label text-muted-foreground flex items-baseline justify-between">
           Модель по умолчанию
-          <span className="text-ui font-medium text-foreground">
+          <span className="text-foreground text-ui font-medium">
             {getModelOption(assistant.model).name}
           </span>
         </div>
@@ -152,7 +153,7 @@ export function AssistantSettings() {
                   updateAssistant({ reasoning: value });
                 }
               }}
-              className="py-[5px] text-label"
+              className="text-label py-[5px]"
             >
               {Object.entries(REASONING_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -171,7 +172,7 @@ export function AssistantSettings() {
                   updateAssistant({ context: value });
                 }
               }}
-              className="py-[5px] text-label"
+              className="text-label py-[5px]"
             >
               {Object.entries(CONTEXT_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -184,14 +185,14 @@ export function AssistantSettings() {
       </Section>
 
       <Section gap="tight">
-        <div className="flex items-center justify-between text-label text-muted-foreground">
+        <div className="text-label text-muted-foreground flex items-center justify-between">
           Инструменты
           <IconButton
             size="sm"
             label="Подключить инструмент"
             tooltipAlign="end"
           >
-            <Plus />
+            <Icon name="plus" size="md" />
           </IconButton>
         </div>
         <ul className="flex flex-col">
@@ -225,9 +226,9 @@ export function AssistantSettings() {
             {attached.map((source) => (
               <li
                 key={source.id}
-                className="flex items-center gap-[7px] rounded-md border border-separator px-2 py-1.5"
+                className="border-separator flex items-center gap-[7px] rounded-md border px-2 py-1.5"
               >
-                <LibraryDocumentIcon className="size-3.5 text-source" />
+                <Icon name="document" size="md" className="text-source" />
                 <span className="flex-1 truncate">{source.name}</span>
                 <span className="text-caption text-subtle-foreground">
                   {source.tags[0]}
@@ -258,7 +259,7 @@ function Section({
   return (
     <section
       className={cn(
-        "flex flex-col border-t border-separator pt-3",
+        "border-separator flex flex-col border-t pt-3",
         SECTION_GAP[gap]
       )}
     >
@@ -295,7 +296,7 @@ function ModelParameters({ config }: { config: AssistantConfig }) {
             id={`${fieldId}-${index}`}
             readOnly
             value={value}
-            className="px-[7px] py-[5px] font-mono text-meta"
+            className="text-meta px-[7px] py-[5px] font-mono"
           />
         </div>
       ))}
@@ -331,7 +332,7 @@ function ToolRow({
         />
         <span
           className={cn(
-            "flex-1 font-mono text-meta",
+            "text-meta flex-1 font-mono",
             !checked && "text-subtle-foreground"
           )}
         >

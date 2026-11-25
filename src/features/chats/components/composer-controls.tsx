@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowUp, Mic } from "lucide-react";
 import { type ComponentProps, type KeyboardEvent, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { HomeSendIcon } from "@/features/home/components/home-icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -40,7 +39,7 @@ export function ComposerTextarea({
         }
       }}
       className={cn(
-        "w-full resize-none bg-transparent leading-normal outline-none placeholder:text-subtle-foreground",
+        "placeholder:text-subtle-foreground w-full resize-none bg-transparent leading-normal outline-none",
         className
       )}
       {...props}
@@ -90,7 +89,7 @@ export function VoiceInputButton({
       onClick={onToggle}
       className={cn(recording && "text-recording hover:text-recording")}
     >
-      <Mic />
+      <Icon name="mic" size="md" />
     </IconButton>
   );
 }
@@ -109,9 +108,9 @@ export function SendButton({ size }: { size?: "sm" }) {
       )}
     >
       {size === "sm" ? (
-        <ArrowUp className="stroke-[2.2]" />
+        <Icon name="send" size="md" />
       ) : (
-        <HomeSendIcon className="size-4" />
+        <Icon name="send" size="md" />
       )}
     </IconButton>
   );

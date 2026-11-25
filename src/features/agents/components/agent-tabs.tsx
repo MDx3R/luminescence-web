@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
@@ -13,20 +14,6 @@ import {
   knowledgeSummary,
 } from "@/features/agents/catalog";
 import { GlyphIcon } from "@/features/agents/glyphs";
-import {
-  BookSaveIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CloseIcon,
-  FilledSparkleIcon,
-  KnowledgeLockIcon,
-  PlusSmallIcon,
-  RightsFileIcon,
-  RightsGlobeIcon,
-  RightsPenIcon,
-  RightsSearchIcon,
-  RightsTrashIcon,
-} from "@/features/agents/icons";
 import {
   AGENT_PLACEMENT_FOLDERS,
   type Agent,
@@ -59,7 +46,7 @@ export function InstructionTab({
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="flex-1 text-label font-medium">Инструкция</h2>
+          <h2 className="text-label flex-1 font-medium">Инструкция</h2>
           <span className="text-meta text-subtle-foreground">
             {agent.instruction.length} симв.
           </span>
@@ -68,9 +55,9 @@ export function InstructionTab({
             onClick={() =>
               onChange({ instruction: improveInstruction(agent.instruction) })
             }
-            className="inline-flex cursor-pointer items-center gap-1 text-label text-accent"
+            className="text-label inline-flex cursor-pointer items-center gap-1 text-accent"
           >
-            <FilledSparkleIcon />
+            <Icon name="sparkles" size="md" />
             Улучшить
           </button>
         </div>
@@ -117,9 +104,11 @@ export function InstructionTab({
           type="button"
           aria-expanded={paramsOpen}
           onClick={() => setParamsOpen((open) => !open)}
-          className="flex cursor-pointer items-center gap-1.5 text-left text-label text-muted-foreground"
+          className="text-label text-muted-foreground flex cursor-pointer items-center gap-1.5 text-left"
         >
-          <ChevronRightIcon
+          <Icon
+            name="chevron-right"
+            size="md"
             className={cn("transition-transform", paramsOpen && "rotate-90")}
           />
           Параметры генерации
@@ -188,16 +177,16 @@ function ModelCard({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-xl p-3",
+        "rounded-xl flex items-center gap-3 p-3",
         agent.auto
           ? "border border-[#dcdcf7] bg-[#f7f7fe]"
-          : "border border-border-strong bg-surface"
+          : "border-border-strong border bg-surface"
       )}
     >
       {agent.auto ? (
         <>
           <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] bg-[rgb(238,238,252)]">
-            <FilledSparkleIcon />
+            <Icon name="sparkles" size="md" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[13.5px] font-medium text-accent">Auto</span>
@@ -214,7 +203,11 @@ function ModelCard({
           <span className="flex min-w-0 flex-col">
             <span className="inline-flex items-center gap-1.5 text-[13.5px] font-medium">
               {SELECTED_MODEL.name}
-              <ChevronDownIcon className="text-subtle-foreground" />
+              <Icon
+                name="chevron-down"
+                size="md"
+                className="text-subtle-foreground"
+              />
             </span>
             <span className="text-xs text-subtle-foreground">
               {SELECTED_MODEL.detail}
@@ -259,7 +252,7 @@ function ParamField({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <label className="flex flex-col gap-1 text-caption text-subtle-foreground">
+    <label className="text-caption text-subtle-foreground flex flex-col gap-1">
       {label}
       <input
         aria-label={label}
@@ -270,7 +263,7 @@ function ParamField({
           setDraft(event.target.value);
           onChange(parseParam(event.target.value));
         }}
-        className="rounded-md border border-input bg-surface px-2 py-1.5 text-body text-foreground"
+        className="border-input text-body text-foreground rounded-md border bg-surface px-2 py-1.5"
       />
     </label>
   );
@@ -298,34 +291,30 @@ export function KnowledgeTab({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3">
-        <h2 className="flex-1 text-label font-medium">Где агент ищет</h2>
+        <h2 className="text-label flex-1 font-medium">Где агент ищет</h2>
         <span className="text-meta text-subtle-foreground">
           {knowledgeSummary(agent.knowledge)}
         </span>
       </div>
-      <ul className="overflow-hidden rounded-xl border border-border-strong">
+      <ul className="rounded-xl border-border-strong overflow-hidden border">
         {agent.knowledge.map((item) => (
           <li
             key={item.id}
-            className="group flex items-center gap-2.5 border-b border-separator px-3 py-2.5 last:border-b-0"
+            className="group border-separator flex items-center gap-2.5 border-b px-3 py-2.5 last:border-b-0"
           >
             {item.locked ? (
-              <span className="inline-flex items-center gap-1 text-subtle-foreground">
+              <span className="text-subtle-foreground inline-flex items-center gap-1">
                 <GlyphIcon glyph="folder" size={14} strokeWidth={2.25} />
-                <KnowledgeLockIcon />
+                <Icon name="lock" size="sm" />
               </span>
             ) : item.label.startsWith("#") ? (
-              <span className="inline-flex w-3.5 justify-center text-caption font-medium text-subtle-foreground">
+              <span className="text-caption text-subtle-foreground inline-flex w-3.5 justify-center font-medium">
                 #
               </span>
             ) : (
-              <BookSaveIcon
-                size={14}
-                strokeWidth={2.25}
-                className="text-subtle-foreground"
-              />
+              <Icon name="book" size="md" className="text-subtle-foreground" />
             )}
-            <span className="min-w-0 flex-1 truncate text-body">
+            <span className="text-body min-w-0 flex-1 truncate">
               {item.label}
             </span>
             {!item.locked && item.count > 0 && (
@@ -341,7 +330,7 @@ export function KnowledgeTab({
                 className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 onClick={() => remove(item.id)}
               >
-                <CloseIcon />
+                <Icon name="close" size="md" />
               </IconButton>
             )}
           </li>
@@ -349,8 +338,8 @@ export function KnowledgeTab({
       </ul>
       {available.length > 0 && (
         <Menu>
-          <MenuTrigger className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-label text-muted-foreground hover:bg-hover">
-            <PlusSmallIcon />
+          <MenuTrigger className="text-label text-muted-foreground inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-hover">
+            <Icon name="plus" size="sm" />
             Добавить области, теги или документы
           </MenuTrigger>
           <MenuContent aria-label="Знания" className="w-56">
@@ -370,11 +359,11 @@ export function KnowledgeTab({
 }
 
 const PERMISSION_ICON = {
-  search: RightsSearchIcon,
-  web: RightsGlobeIcon,
-  edit: RightsPenIcon,
-  create: RightsFileIcon,
-  del: RightsTrashIcon,
+  search: "search",
+  web: "globe",
+  edit: "pencil",
+  create: "document",
+  del: "trash-2",
 } as const;
 
 export function RightsTab({
@@ -387,22 +376,26 @@ export function RightsTab({
   const setMode = (key: PermissionKey, mode: PermissionMode) =>
     onChange({ permissions: { ...agent.permissions, [key]: mode } });
   return (
-    <ul className="overflow-hidden rounded-xl border border-border-strong">
+    <ul className="rounded-xl border-border-strong overflow-hidden border">
       {PERMISSIONS.map((permission) => {
-        const Icon = PERMISSION_ICON[permission.key];
+        const permissionIcon = PERMISSION_ICON[permission.key];
         return (
           <li
             key={permission.key}
-            className="flex flex-wrap items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0"
+            className="border-separator flex flex-wrap items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
           >
-            <Icon className="size-4 text-muted-foreground" />
-            <span className="min-w-32 flex-1 text-body">
+            <Icon
+              name={permissionIcon}
+              size="md"
+              className="text-muted-foreground"
+            />
+            <span className="text-body min-w-32 flex-1">
               {permission.label}
             </span>
             <div
               role="radiogroup"
               aria-label={permission.label}
-              className="grid grid-cols-3 gap-0.5 rounded-md bg-separator p-0.5"
+              className="bg-separator grid grid-cols-3 gap-0.5 rounded-md p-0.5"
             >
               {PERMISSION_MODES.map((mode) => {
                 const selected =
@@ -415,9 +408,9 @@ export function RightsTab({
                     aria-checked={selected}
                     onClick={() => setMode(permission.key, mode.value)}
                     className={cn(
-                      "cursor-pointer rounded-[5px] px-2.5 py-1 text-label",
+                      "text-label cursor-pointer rounded-[5px] px-2.5 py-1",
                       selected
-                        ? "bg-surface shadow-node"
+                        ? "shadow-node bg-surface"
                         : "text-muted-foreground",
                       selected && mode.value === "no" && "text-danger",
                       selected && mode.value !== "no" && "text-foreground"
@@ -452,20 +445,20 @@ export function FoldersTab({
   );
   return (
     <div className="flex flex-col gap-3">
-      <ul className="overflow-hidden rounded-xl border border-border-strong">
+      <ul className="rounded-xl border-border-strong overflow-hidden border">
         {agent.placements.map((placement) => {
           const name = placementFolderName(placement.folderId);
           return (
             <li
               key={placement.folderId}
-              className="group flex items-center gap-3 border-b border-separator px-3 py-2.5 last:border-b-0"
+              className="group border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
             >
-              <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-tint text-caption font-semibold text-accent">
+              <span className="text-caption inline-flex size-7 items-center justify-center rounded-lg bg-accent-tint font-semibold text-accent">
                 {name.slice(0, 1)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-body font-medium">{name}</span>
-                <span className="truncate text-caption text-subtle-foreground">
+                <span className="text-body truncate font-medium">{name}</span>
+                <span className="text-caption text-subtle-foreground truncate">
                   {placement.role}
                 </span>
               </span>
@@ -475,7 +468,7 @@ export function FoldersTab({
                 onClick={() =>
                   showToast(`Откроется память агента в папке «${name}»`)
                 }
-                className="cursor-pointer rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-hover"
+                className="text-xs text-muted-foreground cursor-pointer rounded-md px-2 py-1 hover:bg-hover"
               >
                 {placement.memories.length === 0
                   ? "Память пуста"
@@ -496,7 +489,7 @@ export function FoldersTab({
                   })
                 }
               >
-                <CloseIcon />
+                <Icon name="close" size="md" />
               </IconButton>
             </li>
           );
@@ -505,8 +498,8 @@ export function FoldersTab({
       <div className="flex flex-wrap items-center gap-3">
         {missing.length > 0 && (
           <Menu open={addOpen} onOpenChange={onAddOpenChange}>
-            <MenuTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-label">
-              <PlusSmallIcon />
+            <MenuTrigger className="border-border-strong text-label inline-flex cursor-pointer items-center gap-1.5 rounded-lg border bg-surface px-2.5 py-1.5">
+              <Icon name="plus" size="sm" />
               Добавить в папку
             </MenuTrigger>
             <MenuContent aria-label="Папки">
@@ -529,7 +522,7 @@ export function FoldersTab({
                     })
                   }
                 >
-                  <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent-tint text-caption font-semibold text-accent">
+                  <span className="text-caption inline-flex size-6 items-center justify-center rounded-md bg-accent-tint font-semibold text-accent">
                     {folder.name.slice(0, 1)}
                   </span>
                   {folder.name}
@@ -573,7 +566,7 @@ export function MemoryTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex items-center gap-3 rounded-xl border border-border-strong px-3 py-3">
+      <label className="rounded-xl border-border-strong flex items-center gap-3 border px-3 py-3">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-body font-medium">Помнить между чатами</span>
           <span className="text-caption text-subtle-foreground">
@@ -588,16 +581,16 @@ export function MemoryTab({
       </label>
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline">
-          <h2 className="flex-1 text-label font-medium">Что агент помнит</h2>
+          <h2 className="text-label flex-1 font-medium">Что агент помнит</h2>
           <span className="text-meta text-subtle-foreground">
             {placement.memories.length}
           </span>
         </div>
-        <ul className="overflow-hidden rounded-xl border border-border-strong">
+        <ul className="rounded-xl border-border-strong overflow-hidden border">
           {placement.memories.map((memory) => (
             <li
               key={memory.id}
-              className="group flex items-start gap-2 border-b border-separator px-3 py-2.5 last:border-b-0"
+              className="group border-separator flex items-start gap-2 border-b px-3 py-2.5 last:border-b-0"
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-body">{memory.text}</span>
@@ -619,7 +612,7 @@ export function MemoryTab({
                   })
                 }
               >
-                <CloseIcon />
+                <Icon name="close" size="md" />
               </IconButton>
             </li>
           ))}
@@ -644,7 +637,7 @@ export function MemoryTab({
                 });
                 setText("");
               }}
-              className="w-full bg-transparent text-body outline-none placeholder:text-subtle-foreground"
+              className="text-body placeholder:text-subtle-foreground w-full bg-transparent outline-none"
             />
           </li>
         </ul>

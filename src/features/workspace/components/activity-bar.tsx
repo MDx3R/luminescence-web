@@ -2,18 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ComponentType, SVGProps } from "react";
 
+import { Icon, type IconName } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import { AccountMenu } from "@/features/profile/components/account-menu";
-import {
-  RailAgentsIcon,
-  RailFolderIcon,
-  RailLibraryIcon,
-  RailSettingsIcon,
-  RailSourcesIcon,
-} from "@/features/workspace/components/rail-icons";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
 import {
   isAgentsPath,
@@ -27,22 +20,22 @@ import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 type SectionItem = {
   section: SidebarSection;
   label: string;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  icon: IconName;
 };
 
 const PRIMARY_SECTIONS: SectionItem[] = [
-  { section: "folders", label: "Папки и чаты", icon: RailFolderIcon },
-  { section: "agents", label: "Мои агенты", icon: RailAgentsIcon },
+  { section: "folders", label: "Папки и чаты", icon: "folder" },
+  { section: "agents", label: "Мои агенты", icon: "agents" },
 ];
 
 const SOURCES_SECTION: SectionItem = {
   section: "sources",
   label: "Источники",
-  icon: RailSourcesIcon,
+  icon: "sources",
 };
 
 const barClassName =
-  "flex w-[var(--rail-w)] shrink-0 flex-col items-center gap-1 border-r border-border bg-chrome py-2.5";
+  "flex w-[var(--rail-w)] shrink-0 flex-col items-center gap-1 border-r border-line bg-rail py-2.5";
 
 /** Пустой тулбар той же ширины, пока адрес страницы неизвестен. */
 export function ActivityBarPlaceholder() {
@@ -66,10 +59,7 @@ export function ActivityBar() {
         className="mb-2"
         render={<Link href={routes.home} />}
       >
-        <span
-          aria-hidden
-          className="size-3 rounded-full bg-accent shadow-[0_0_10px_rgb(91_91_214/0.55)]"
-        />
+        <Icon name="logo-dot" size="sm" />
       </IconButton>
       {PRIMARY_SECTIONS.map((item) => (
         <SectionButton key={item.section} item={item} />
@@ -82,12 +72,12 @@ export function ActivityBar() {
         aria-current={inLibrary ? "page" : undefined}
         render={<Link href={routes.library} />}
       >
-        <RailLibraryIcon />
+        <Icon name="layout-grid" size="lg" />
       </IconButton>
       <SectionButton item={SOURCES_SECTION} />
       <div className="flex-1" />
       <IconButton size="lg" label="Настройки" tooltipSide="right">
-        <RailSettingsIcon />
+        <Icon name="settings" size="lg" />
       </IconButton>
       <AccountMenu />
     </nav>
@@ -113,7 +103,9 @@ function SectionButton({ item }: { item: SectionItem }) {
     : item.section === "agents"
       ? onAgents
       : activeSection === item.section;
-  const Icon = item.icon;
+  // Открытая панель на артборде — folder-open.svg, закрытая — folder.svg.
+  const sectionIcon: IconName =
+    item.icon === "folder" && active ? "folder-open" : item.icon;
 
   // «Мои агенты» — отдельный экран. Остальные разделы только открывают сайдбар.
   // Повторный клик по уже открытому разделу его прячет.
@@ -153,7 +145,7 @@ function SectionButton({ item }: { item: SectionItem }) {
       aria-pressed={active}
       onClick={handleClick}
     >
-      <Icon />
+      <Icon name={sectionIcon} size="lg" />
     </IconButton>
   );
 }

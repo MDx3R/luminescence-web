@@ -5,7 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 
-import { FoldedDocumentIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { RemovedScreen } from "@/components/removed-screen";
 import {
   Tooltip,
@@ -200,7 +200,7 @@ function WaitingDot({ count }: { count: number }) {
       >
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-warning"
+          className="bg-warning size-1.5 shrink-0 rounded-full"
         />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
@@ -217,19 +217,7 @@ function SavedCheck() {
         aria-label="Сохранено"
         className="ml-1.5 inline-flex shrink-0 text-success"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="m5 12 4.5 4.5L19 7" />
-        </svg>
+        <Icon name="check" size="sm" />
       </TooltipTrigger>
       <TooltipContent>Сохранено</TooltipContent>
     </Tooltip>
@@ -280,7 +268,7 @@ function Breadcrumb({
         <TooltipTrigger
           render={<span />}
           tabIndex={0}
-          className="ml-1 inline-flex min-w-0 items-center truncate text-body whitespace-nowrap"
+          className="text-body ml-1 inline-flex min-w-0 items-center truncate whitespace-nowrap"
         >
           {parts.map((part, index) => (
             <span
@@ -288,12 +276,16 @@ function Breadcrumb({
               className="contents"
             >
               <span className="text-subtle-foreground">{part}</span>
-              <span aria-hidden className="mx-[7px] text-edge">
+              <span aria-hidden className="text-edge mx-[7px]">
                 /
               </span>
             </span>
           ))}
-          <FoldedDocumentIcon className="mr-[7px] size-4 shrink-0 text-muted-foreground" />
+          <Icon
+            name="document"
+            size="md"
+            className="text-muted-foreground mr-[7px] shrink-0"
+          />
           <span className="min-w-0 truncate font-medium">{name}</span>
         </TooltipTrigger>
         <TooltipContent>Путь внутри папки «{folderName}»</TooltipContent>

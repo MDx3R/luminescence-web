@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/icon";
 import type { ChatEntry } from "@/features/folders/model";
 import type { SourceSelection } from "@/features/sources/model";
 
@@ -61,6 +62,14 @@ export const CHAPTER_TABLE = {
 } as const;
 
 export type GlyphName = "cap" | "compass" | "shield" | "talk";
+
+/** Знаки агентов чата папки. Своих контуров в наборе нет. */
+export const glyphIcon = {
+  cap: "graduation-cap",
+  compass: "compass",
+  shield: "shield-check",
+  talk: "chat",
+} as const satisfies Record<GlyphName, IconName>;
 
 export type PanelCite = {
   key: string;

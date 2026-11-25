@@ -1,15 +1,14 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SourceBookIcon } from "@/features/chats/components/step-style";
 import { cn } from "@/lib/utils";
 
 /** Вместе с «Сохранить как источник» действий не больше пяти. */
@@ -53,9 +52,11 @@ export function FollowUps({
             className={followUpRowClassName(true)}
           >
             {question}
-            <ArrowRight
+            <Icon
+              name="arrow-right"
+              size="md"
+              className="ml-auto -translate-x-1 text-accent opacity-0 transition duration-150 group-hover/fu:translate-x-0 group-hover/fu:opacity-100"
               aria-hidden
-              className="ml-auto size-3.5 -translate-x-1 stroke-[2.25] text-accent opacity-0 transition duration-150 group-hover/fu:translate-x-0 group-hover/fu:opacity-100"
             />
           </button>
         </FollowUpItem>
@@ -70,10 +71,10 @@ export function FollowUps({
                   onClick={() => setSaveState("saving")}
                   className={followUpRowClassName(true)}
                 >
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-label-blue-soft text-label-blue">
-                    <SourceBookIcon className="size-3" strokeWidth={2.6} />
+                  <span className="bg-label-blue-soft text-label-blue inline-flex size-5 shrink-0 items-center justify-center rounded-md">
+                    <Icon name="sources" size="sm" />
                   </span>
-                  <span className="font-medium text-label-blue">
+                  <span className="text-label-blue font-medium">
                     Сохранить как источник
                   </span>
                 </TooltipTrigger>
@@ -94,13 +95,15 @@ export function FollowUps({
                   </>
                 ) : (
                   <>
-                    <Check
+                    <Icon
+                      name="check"
+                      size="md"
+                      className="text-success"
                       aria-hidden
-                      className="size-3.5 stroke-[2.2] text-success"
                     />
                     <span>
                       Сохранено в источники ·{" "}
-                      <span className="font-mono text-meta text-foreground">
+                      <span className="text-meta text-foreground font-mono">
                         {savableAs}
                       </span>
                     </span>
@@ -118,9 +121,9 @@ export function FollowUps({
 /** Строка дерева: 13px, приглушённый текст, подсветка не заходит на уголок. */
 function followUpRowClassName(interactive: boolean) {
   return cn(
-    "relative isolate flex min-h-[30px] w-fit max-w-full items-center gap-2 rounded-md py-1 pr-2.5 pl-6 text-left text-body leading-[1.45] text-muted-foreground before:absolute before:inset-y-0 before:right-0 before:left-[18px] before:-z-10 before:rounded-md",
+    "text-body text-muted-foreground relative isolate flex min-h-[30px] w-fit max-w-full items-center gap-2 rounded-md py-1 pr-2.5 pl-6 text-left leading-[1.45] before:absolute before:inset-y-0 before:right-0 before:left-[18px] before:-z-10 before:rounded-md",
     interactive
-      ? "group/fu cursor-pointer hover:text-foreground hover:before:bg-hover"
+      ? "group/fu hover:text-foreground cursor-pointer hover:before:bg-hover"
       : "cursor-default"
   );
 }
@@ -137,12 +140,12 @@ function FollowUpItem({
     <li className="relative">
       <span
         aria-hidden
-        className="absolute top-0 left-2 h-1/2 w-2.5 rounded-bl-lg border-b border-l border-input"
+        className="border-input absolute top-0 left-2 h-1/2 w-2.5 rounded-bl-lg border-b border-l"
       />
       {!last && (
         <span
           aria-hidden
-          className="absolute top-1/2 bottom-0 left-2 w-px bg-input"
+          className="bg-input absolute top-1/2 bottom-0 left-2 w-px"
         />
       )}
       {children}

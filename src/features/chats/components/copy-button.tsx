@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 
 /** Сколько держится отметка «Скопировано». */
@@ -45,7 +45,11 @@ export function CopyButton({
       }
       onClick={() => void copy()}
     >
-      {result === "copied" ? <Check className="text-success" /> : <Copy />}
+      {result === "copied" ? (
+        <Icon name="check" size="md" className="text-success" />
+      ) : (
+        <Icon name="copy" size="md" />
+      )}
     </IconButton>
   );
 }

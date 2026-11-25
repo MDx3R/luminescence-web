@@ -1,18 +1,9 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Link2,
-  Plus,
-  Search,
-} from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { AgentsIcon } from "@/components/icons";
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -163,7 +154,7 @@ export function AgentLibraryScreen() {
     LIBRARY_SORTS.find((item) => item.value === sort)?.label ?? "Популярные";
 
   return (
-    <main className="h-full overflow-y-auto bg-background px-12 pt-9 pb-16">
+    <main className="bg-background h-full overflow-y-auto px-12 pt-9 pb-16">
       <div className="mx-auto w-full max-w-[1120px]">
         <header className="flex items-center gap-3">
           <h1 className="text-[22px] leading-8 font-semibold">
@@ -175,25 +166,25 @@ export function AgentLibraryScreen() {
             className="h-[30px] rounded-lg px-3 font-medium"
             onClick={() => openCreate({ scope: "mine" })}
           >
-            <Plus className="size-3.5 stroke-[2.25]" />
+            <Icon name="plus" size="md" />
             Новый агент
           </Button>
         </header>
         <div className="mt-5 flex items-center gap-3">
-          <label className="flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border border-input bg-surface px-3">
-            <Search className="size-4 text-subtle-foreground" />
+          <label className="border-input flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border bg-surface px-3">
+            <Icon name="search" size="md" className="text-subtle-foreground" />
             <input
               aria-label="Поиск в библиотеке"
               value={query}
               placeholder="Название, задача или автор"
               onChange={(event) => setQuery(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-subtle-foreground"
+              className="placeholder:text-subtle-foreground min-w-0 flex-1 bg-transparent text-[13.5px] outline-none"
             />
           </label>
           <div
             role="tablist"
             aria-label="Раздел библиотеки"
-            className="flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg bg-separator p-0.5"
+            className="bg-separator flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg p-0.5"
           >
             {SECTIONS.map((item) => (
               <SectionTab
@@ -213,7 +204,11 @@ export function AgentLibraryScreen() {
           <Menu>
             <MenuTrigger className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-lg px-2 text-ui">
               {sortLabel}
-              <ChevronDown className="size-3.5 text-subtle-foreground" />
+              <Icon
+                name="chevron-down"
+                size="md"
+                className="text-subtle-foreground"
+              />
             </MenuTrigger>
             <MenuContent aria-label="Сортировка">
               {LIBRARY_SORTS.map((item) => (
@@ -255,7 +250,7 @@ export function AgentLibraryScreen() {
                 )}
               >
                 Ещё {hidden}
-                <ChevronDown className="size-3.5" />
+                <Icon name="chevron-down" size="md" />
               </button>
               {moreOpen && (
                 <CategoryMenu
@@ -306,8 +301,8 @@ function SectionTab({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md text-label",
-        selected ? "bg-surface font-medium shadow-sm" : "text-muted-foreground"
+        "text-label flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md",
+        selected ? "shadow-sm bg-surface font-medium" : "text-muted-foreground"
       )}
     >
       {label}
@@ -368,15 +363,15 @@ function CategoryMenu({
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="absolute top-9 left-0 z-popover flex max-h-[349px] w-[262px] flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-[0_8px_24px_rgba(31,30,29,0.12)]">
-      <label className="flex h-[39px] shrink-0 items-center border-b border-separator px-3">
+    <div className="z-popover rounded-xl border-border-strong absolute top-9 left-0 flex max-h-[349px] w-[262px] flex-col overflow-hidden border bg-surface shadow-[0_8px_24px_rgba(31,30,29,0.12)]">
+      <label className="border-separator flex h-[39px] shrink-0 items-center border-b px-3">
         <input
           autoFocus
           aria-label="Найти категорию"
           value={query}
           placeholder="Найти категорию"
           onChange={(event) => onQuery(event.target.value)}
-          className="w-full bg-transparent text-ui outline-none placeholder:text-subtle-foreground"
+          className="placeholder:text-subtle-foreground w-full bg-transparent text-ui outline-none"
         />
       </label>
       <div
@@ -386,7 +381,7 @@ function CategoryMenu({
       >
         {groups.map((group) => (
           <div key={group.title} className="px-1.5 py-1">
-            <div className="px-2 py-1 text-meta font-medium text-subtle-foreground">
+            <div className="text-meta text-subtle-foreground px-2 py-1 font-medium">
               {group.title}
             </div>
             {group.items.map((item) => (
@@ -398,7 +393,7 @@ function CategoryMenu({
                 aria-disabled={item.count === 0}
                 disabled={item.count === 0}
                 onClick={() => onPick(item.category)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-ui text-foreground enabled:hover:bg-hover disabled:cursor-default disabled:text-[#b8b5ab]"
+                className="text-foreground flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-ui enabled:hover:bg-hover disabled:cursor-default disabled:text-[#b8b5ab]"
               >
                 <span>{item.category}</span>
                 {item.count > 0 && (
@@ -427,24 +422,7 @@ function HaveBadge({
       title={tip}
       className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-[#e7f6ec] px-[7px] text-[11px] text-[#15803d]"
     >
-      {icon === "globe" ? (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-2.5"
-          aria-hidden
-        >
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="M3.5 12h17" />
-          <path d="M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z" />
-        </svg>
-      ) : (
-        <Check className="size-2.5 stroke-[3]" />
-      )}
+      <Icon name={icon === "globe" ? "globe" : "check"} size="sm" />
       {label}
     </span>
   );
@@ -454,106 +432,35 @@ function OfficialMark() {
   return (
     <span
       title="Шаблон Luminescence"
-      className="inline-flex size-3.5 items-center justify-center rounded-full bg-[#5B5BD6] text-white"
+      className="text-white inline-flex size-3.5 items-center justify-center rounded-full bg-[#5B5BD6]"
     >
-      <Check className="size-2.5 stroke-[3]" aria-hidden />
+      <Icon name="check" size="md" aria-hidden />
     </span>
   );
 }
 
 function AutoSpark({ size }: { size: number }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <defs>
-        <radialGradient id={id}>
-          <stop offset="0" stopColor="#8F8FEA" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#5B5BD6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="12" cy="12" r="11" fill={`url(#${id})`} />
-      <path
-        d="M14.2 2.7Q13.9 10.7 20.2 12.9Q13.4 13.7 8.9 20.1Q10.2 12.8 5.4 9.8Q11.0 9.6 14.2 2.7Z"
-        fill="#5B5BD6"
-        stroke="#5B5BD6"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="12.3" cy="11.8" r="3.2" fill="#5B5BD6" />
-    </svg>
-  );
+  return <Icon name="quick-actions" size={size <= 14 ? "sm" : "md"} />;
 }
 
 function CopiesIcon() {
-  return (
-    <svg
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5" />
-      <path d="M15.5 8.5V6.5A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2" />
-    </svg>
-  );
-}
-
-function WrenchIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-3"
-      aria-hidden
-    >
-      <path d="M14.5 5.5a4.5 4.5 0 0 0 4.9 6l-7.9 7.9a2.1 2.1 0 0 1-3-3l7.9-7.9a4.5 4.5 0 0 0-1.9-3z" />
-    </svg>
-  );
+  return <Icon name="copy" size="sm" />;
 }
 
 function TryChatIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.95"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 14.5a3 3 0 0 1-3 3H9.3l-4.5 3.2a.5.5 0 0 1-.8-.4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z" />
-      <path d="M12 7.8v6.4M8.8 11h6.4" />
-    </svg>
-  );
+  return <Icon name="chat" size="md" />;
 }
 
 function ChatBubbleIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 14.5a3 3 0 0 1-3 3H9.3l-4.5 3.2a.5.5 0 0 1-.8-.4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z" />
-    </svg>
-  );
+  return <Icon name="chat" size="sm" />;
 }
+
+const BENEFIT_ICON = {
+  doc: "file-text",
+  sliders: "sliders-horizontal",
+  book: "book",
+  brain: "lightbulb",
+} as const;
 
 function CopyBenefitIcon({
   kind,
@@ -561,65 +468,14 @@ function CopyBenefitIcon({
   kind: "doc" | "sliders" | "book" | "brain";
 }) {
   return (
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-chrome text-muted-foreground">
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.95"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        {kind === "doc" && (
-          <>
-            <path d="M7 3.5h7.5L19 8v12.5H7z" />
-            <path d="M14 3.5V8h5M10 12h6M10 15.5h6" />
-          </>
-        )}
-        {kind === "sliders" && (
-          <>
-            <path d="M5 7h9M18 7h1M5 17h3M12 17h7" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="10" cy="17" r="2" />
-          </>
-        )}
-        {kind === "book" && (
-          <>
-            <path d="M12 6.5C10.5 5 8.5 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.5 0 5.5.5 7 2 1.5-1.5 3.5-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.5 0-5.5.5-7 2z" />
-            <path d="M12 6.5v14" />
-          </>
-        )}
-        {kind === "brain" && (
-          <>
-            <path d="M12 4.5a4 4 0 0 0-4 4c-1.9.3-3.5 2-3.5 4a4 4 0 0 0 2.5 3.7A3.5 3.5 0 0 0 12 19.5a3.5 3.5 0 0 0 5-3.3 4 4 0 0 0 2.5-3.7c0-2-1.6-3.7-3.5-4a4 4 0 0 0-4-4z" />
-            <path d="M12 4.5v15" />
-          </>
-        )}
-      </svg>
+    <span className="bg-chrome text-muted-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-[8px]">
+      <Icon name={BENEFIT_ICON[kind]} size="md" />
     </span>
   );
 }
 
 function UpdateArrow() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#4A4ACF"
-      strokeWidth="1.95"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M20 12a8 8 0 1 1-2.4-5.7" />
-      <path d="M20 4.5v4h-4" />
-    </svg>
-  );
+  return <Icon name="refresh-cw" size="md" className="text-link" />;
 }
 
 function CardButton({
@@ -642,7 +498,7 @@ function CardButton({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border border-border bg-surface p-4 text-left hover:border-[#D6D3C9] hover:shadow-[0_2px_8px_rgba(31,30,29,0.06)]"
+      className="group rounded-xl border-border relative flex h-full w-full cursor-pointer flex-col gap-2 border bg-surface p-4 text-left hover:border-[#D6D3C9] hover:shadow-[0_2px_8px_rgba(31,30,29,0.06)]"
     >
       <span className="flex items-start gap-2.5">
         <span
@@ -656,7 +512,7 @@ function CardButton({
           <span className="block truncate text-[14px] font-semibold">
             {card.name}
           </span>
-          <span className="flex items-center gap-1 text-caption text-subtle-foreground">
+          <span className="text-caption text-subtle-foreground flex items-center gap-1">
             {card.author}
             {card.author === "Luminescence" && <OfficialMark />}
           </span>
@@ -667,10 +523,10 @@ function CardButton({
           <HaveBadge label="у вас" icon="check" tip={tip} />
         ) : null}
       </span>
-      <span className="line-clamp-2 text-[13px] leading-5 text-body-foreground">
+      <span className="text-body-foreground line-clamp-2 text-[13px] leading-5">
         {card.role}
       </span>
-      <span className="mt-auto flex items-center gap-2 text-caption text-subtle-foreground">
+      <span className="text-caption text-subtle-foreground mt-auto flex items-center gap-2">
         {card.model === "Auto" ? (
           <span className="inline-flex items-center gap-[5px] text-[#4A4ACF]">
             <AutoSpark size={14} />
@@ -683,7 +539,7 @@ function CardButton({
           className="inline-flex items-center gap-1"
           title={card.tools.join(", ")}
         >
-          <WrenchIcon />
+          <Icon name="settings" size="sm" />
           {card.score}
         </span>
         <span className="inline-flex items-center gap-1">
@@ -692,14 +548,14 @@ function CardButton({
         </span>
         <span className="flex-1" />
         {card.updateOnCard && (
-          <span className="inline-flex h-5 items-center rounded-full bg-accent-soft px-[7px] text-[11px] text-link group-hover:invisible">
+          <span className="bg-accent-soft text-link inline-flex h-5 items-center rounded-full px-[7px] text-[11px] group-hover:invisible">
             новая версия
           </span>
         )}
       </span>
-      <span className="absolute right-4 bottom-4 inline-flex items-center gap-1 text-caption font-medium text-link opacity-0 transition-opacity group-hover:opacity-100">
+      <span className="text-caption text-link absolute right-4 bottom-4 inline-flex items-center gap-1 font-medium opacity-0 transition-opacity group-hover:opacity-100">
         Открыть
-        <ChevronRight className="size-3 stroke-[2.6]" />
+        <Icon name="chevron-right" size="sm" />
       </span>
     </button>
   );
@@ -773,15 +629,15 @@ function LibraryDetail({
   };
 
   return (
-    <main className="h-full overflow-y-auto bg-background px-12 pt-5 pb-16">
+    <main className="bg-background h-full overflow-y-auto px-12 pt-5 pb-16">
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-5">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1 text-ui text-muted-foreground"
+            className="text-muted-foreground inline-flex cursor-pointer items-center gap-1 text-ui"
           >
-            <ArrowLeft className="size-3.5 stroke-[2.25]" />
+            <Icon name="arrow-left" size="md" />
             Библиотека
           </button>
           <div className="flex-1" />
@@ -794,7 +650,7 @@ function LibraryDetail({
               flash("Ссылка скопирована");
             }}
           >
-            <Link2 className="stroke-[1.95]" />
+            <Icon name="link" size="md" />
           </IconButton>
           {!place && (
             <IconButton
@@ -831,8 +687,8 @@ function LibraryDetail({
           </span>
           <div>
             <h1 className="text-[20px] leading-7 font-semibold">{card.name}</h1>
-            <p className="mt-1 text-body text-muted-foreground">{card.role}</p>
-            <p className="mt-2 flex flex-wrap items-center gap-1 text-caption text-subtle-foreground">
+            <p className="text-body text-muted-foreground mt-1">{card.role}</p>
+            <p className="text-caption text-subtle-foreground mt-2 flex flex-wrap items-center gap-1">
               {card.author}
               {card.author === "Luminescence" && <OfficialMark />}
               <span>· {card.category}</span>
@@ -844,7 +700,7 @@ function LibraryDetail({
           </div>
         </header>
         {place && card.updateBanner && !bannerHidden && (
-          <div className="flex flex-col items-start gap-2.5 rounded-xl border border-[#dcdcf7] bg-[#f6f6fe] px-4 py-3.5">
+          <div className="rounded-xl flex flex-col items-start gap-2.5 border border-[#dcdcf7] bg-[#f6f6fe] px-4 py-3.5">
             <div className="flex items-center gap-2">
               <UpdateArrow />
               <div className="text-[13px] leading-[1.45] font-semibold">
@@ -852,7 +708,7 @@ function LibraryDetail({
               </div>
             </div>
             <div>
-              <p className="text-[13px] leading-[1.6] text-body-foreground">
+              <p className="text-body-foreground text-[13px] leading-[1.6]">
                 Выводы теперь сверяются с задачами из введения. Агент может
                 создавать документы, но сначала спросит. Приложены требования к
                 ВКР.
@@ -869,7 +725,7 @@ function LibraryDetail({
               <button
                 type="button"
                 onClick={onHideBanner}
-                className="cursor-pointer text-ui text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground cursor-pointer text-ui"
               >
                 Не сейчас
               </button>
@@ -879,7 +735,7 @@ function LibraryDetail({
         <div
           role="tablist"
           aria-label="Карточка агента"
-          className="flex gap-[22px] border-b border-border"
+          className="border-border flex gap-[22px] border-b"
         >
           <DetailTab
             label="Обзор"
@@ -923,19 +779,19 @@ function AddMenu({
           "inline-flex cursor-pointer items-center",
           place
             ? "h-7 gap-1.5 rounded-full border border-[#E3E1D8] bg-transparent px-2 text-ui text-[#256D47]"
-            : "h-[30px] gap-1.5 rounded-lg bg-foreground px-3 text-ui font-medium text-background"
+            : "bg-foreground text-background h-[30px] gap-1.5 rounded-lg px-3 text-ui font-medium"
         )}
       >
         {place ? (
-          <Check className="size-3.5 stroke-[2.25]" />
+          <Icon name="check" size="md" />
         ) : (
-          <Plus className="size-3.5 stroke-[2.25]" />
+          <Icon name="plus" size="md" />
         )}
         {label}
-        <ChevronDown className="size-3 stroke-[2.6]" />
+        <Icon name="chevron-down" size="sm" />
       </MenuTrigger>
       <MenuContent aria-label="Куда добавить" align="end" className="w-[322px]">
-        <div className="px-2 py-1 text-caption text-subtle-foreground">
+        <div className="text-caption text-subtle-foreground px-2 py-1">
           Куда добавить
         </div>
         {FOLDERS.map((item, index) => (
@@ -943,7 +799,7 @@ function AddMenu({
             {index === 1 && (
               <>
                 <MenuSeparator />
-                <div className="px-2 py-1 text-caption text-subtle-foreground">
+                <div className="text-caption text-subtle-foreground px-2 py-1">
                   Только в папке
                 </div>
               </>
@@ -951,7 +807,7 @@ function AddMenu({
             <MenuItem onClick={() => onPick(item)}>
               {"people" in item ? (
                 <span className="inline-flex size-[26px] items-center justify-center rounded-[7px] bg-[#eeeefb] text-[#4a4acf]">
-                  <AgentsIcon className="size-3.5" strokeWidth={1.8} />
+                  <Icon name="agents" size="md" />
                 </span>
               ) : (
                 <span
@@ -973,7 +829,7 @@ function AddMenu({
           </div>
         ))}
         <MenuSeparator />
-        <div className="px-2 py-1 text-caption text-subtle-foreground">
+        <div className="text-caption text-subtle-foreground px-2 py-1">
           Память у агента начнётся с нуля
         </div>
       </MenuContent>
@@ -999,8 +855,8 @@ function DetailTab({
       className={cn(
         "-mb-px flex h-[38px] cursor-pointer items-center border-b-2 px-px text-[13px] leading-[1.45]",
         selected
-          ? "border-[#5B5BD6] font-medium text-foreground"
-          : "border-transparent text-subtle-foreground"
+          ? "text-foreground border-[#5B5BD6] font-medium"
+          : "text-subtle-foreground border-transparent"
       )}
     >
       {label}
@@ -1052,18 +908,18 @@ function Overview({
         <h2 className="text-[13px] leading-[1.45] font-semibold">
           Что получит ваша копия
         </h2>
-        <ul className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+        <ul className="rounded-xl overflow-hidden border border-[#E8E6DF] bg-surface">
           {rows.map((row) => (
             <li
               key={row.title}
-              className="flex items-start gap-3 border-b border-separator px-3.5 py-2 last:border-b-0"
+              className="border-separator flex items-start gap-3 border-b px-3.5 py-2 last:border-b-0"
             >
               <CopyBenefitIcon kind={row.kind} />
               <span>
                 <span className="block text-[13px] leading-[1.45]">
                   {row.title}
                 </span>
-                <span className="block text-[12px] leading-[1.45] text-subtle-foreground">
+                <span className="text-subtle-foreground block text-[12px] leading-[1.45]">
                   {row.text}
                 </span>
               </span>
@@ -1079,7 +935,7 @@ function Overview({
           <div
             role="tablist"
             aria-label="Период"
-            className="flex h-[26px] rounded-lg bg-separator p-0.5"
+            className="bg-separator flex h-[26px] rounded-lg p-0.5"
           >
             <PeriodTab
               label="30 дней"
@@ -1099,7 +955,7 @@ function Overview({
               key={stat.label}
               className="rounded-xl border border-[#E8E6DF] bg-surface px-3 py-2.5"
             >
-              <div className="text-[12px] leading-[1.45] text-subtle-foreground">
+              <div className="text-subtle-foreground text-[12px] leading-[1.45]">
                 {stat.label}
               </div>
               <div className="flex items-baseline gap-1.5">
@@ -1134,8 +990,8 @@ function PeriodTab({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "cursor-pointer rounded-md px-3 text-label",
-        selected ? "bg-surface font-medium shadow-sm" : "text-muted-foreground"
+        "text-label cursor-pointer rounded-md px-3",
+        selected ? "shadow-sm bg-surface font-medium" : "text-muted-foreground"
       )}
     >
       {label}
@@ -1182,15 +1038,15 @@ function UsageChart({ usage, hue }: { usage: LibraryUsage; hue: number }) {
   return (
     <div className="rounded-xl border border-[#E8E6DF] bg-surface px-3 py-3">
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-[13px] font-semibold text-foreground">
+        <span className="text-foreground text-[13px] font-semibold">
           Токены
         </span>
-        <span className="text-[12px] text-subtle-foreground">
+        <span className="text-subtle-foreground text-[12px]">
           {usage.tokens}
         </span>
       </div>
       <div className="flex gap-2">
-        <div className="flex h-[120px] flex-col justify-between text-right text-micro text-subtle-foreground">
+        <div className="text-micro text-subtle-foreground flex h-[120px] flex-col justify-between text-right">
           <span>{top}</span>
           <span>{mid}</span>
           <span>{zero}</span>
@@ -1219,7 +1075,7 @@ function UsageChart({ usage, hue }: { usage: LibraryUsage; hue: number }) {
         </div>
       </div>
       <div
-        className="mt-1 flex justify-between pl-12 text-micro text-subtle-foreground"
+        className="text-micro text-subtle-foreground mt-1 flex justify-between pl-12"
         aria-hidden
       >
         {dates.map((date) => (
@@ -1283,7 +1139,7 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
                   </div>
                 )}
                 {model.note && (
-                  <div className="mt-[5px] text-meta text-subtle-foreground">
+                  <div className="text-meta text-subtle-foreground mt-[5px]">
                     {model.note}
                   </div>
                 )}
@@ -1328,7 +1184,7 @@ function Instruction({ card }: { card: LibraryCard }) {
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-[13px] leading-[1.45] font-semibold">Модель</h2>
-        <div className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+        <div className="rounded-xl overflow-hidden border border-[#E8E6DF] bg-surface">
           <SpecRow label="Модель" value={<ModelName name={card.model} />} />
           <SpecRow label="Глубина рассуждений" value={card.depth} />
           <SpecRow label="Длинная история" value={card.history} />
@@ -1341,11 +1197,11 @@ function Instruction({ card }: { card: LibraryCard }) {
             {card.tools.length} из {card.toolTotal}
           </span>
         </h2>
-        <ul className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+        <ul className="rounded-xl overflow-hidden border border-[#E8E6DF] bg-surface">
           {card.tools.map((tool) => (
             <li
               key={tool}
-              className="box-content flex h-11 items-center border-t border-separator px-3.5 py-0 text-body first:border-t-0"
+              className="border-separator text-body box-content flex h-11 items-center border-t px-3.5 py-0 first:border-t-0"
             >
               {tool}
             </li>
@@ -1370,8 +1226,8 @@ function ModelName({ name }: { name: string }) {
 
 function SpecRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="box-content flex h-11 items-center justify-between gap-3 border-t border-separator px-3.5 py-0 first:border-t-0">
-      <span className="text-[13px] leading-[1.45] text-subtle-foreground">
+    <div className="border-separator box-content flex h-11 items-center justify-between gap-3 border-t px-3.5 py-0 first:border-t-0">
+      <span className="text-subtle-foreground text-[13px] leading-[1.45]">
         {label}
       </span>
       <span className="text-[13px] leading-[1.45] font-normal">{value}</span>
@@ -1381,7 +1237,7 @@ function SpecRow({ label, value }: { label: string; value: ReactNode }) {
 
 function InstructionBody({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-[#E8E6DF] bg-surface px-4 py-[14px] text-[13.5px] leading-[1.65] whitespace-pre-wrap text-body-foreground">
+    <div className="rounded-xl text-body-foreground border border-[#E8E6DF] bg-surface px-4 py-[14px] text-[13.5px] leading-[1.65] whitespace-pre-wrap">
       {text}
     </div>
   );

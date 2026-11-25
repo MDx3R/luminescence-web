@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Switch } from "@/components/ui/switch";
@@ -13,11 +13,6 @@ import {
   useUpdateSettings,
 } from "@/features/profile/api";
 import { avatarLetters } from "@/features/profile/avatar";
-import {
-  ProfileCameraIcon,
-  ProfileCheckIcon,
-  ProfilePencilIcon,
-} from "@/features/profile/components/profile-icons";
 import {
   applyChoice,
   savedName,
@@ -90,7 +85,7 @@ export function ProfileIdentity() {
           size="sm"
           className="absolute -right-0.5 -bottom-0.5 rounded-full border border-border-strong bg-surface"
         >
-          <ProfileCameraIcon />
+          <Icon name="image" size="md" />
         </IconButton>
       </div>
       <div className="mt-4 flex h-row-h items-center gap-1">
@@ -124,7 +119,7 @@ export function ProfileIdentity() {
               onClick={commitName}
               className="text-link"
             >
-              <ProfileCheckIcon />
+              <Icon name="check" size="md" />
             </IconButton>
           </>
         ) : (
@@ -136,7 +131,7 @@ export function ProfileIdentity() {
               size="md"
               onClick={() => beginRename(account.name)}
             >
-              <ProfilePencilIcon />
+              <Icon name="pencil" size="md" />
             </IconButton>
           </>
         )}
@@ -212,7 +207,11 @@ export function ProfileIdentity() {
                 }}
               >
                 {settings[key]}
-                <ChevronDown className="size-3 text-subtle-foreground" />
+                <Icon
+                  name="chevron-down"
+                  size="sm"
+                  className="text-subtle-foreground"
+                />
               </button>
               {open ? (
                 <div
@@ -238,7 +237,11 @@ export function ProfileIdentity() {
                       >
                         <span className="min-w-0 flex-1">{option}</span>
                         {selected ? (
-                          <ProfileCheckIcon className="size-4 shrink-0 text-link" />
+                          <Icon
+                            name="check"
+                            size="md"
+                            className="shrink-0 text-link"
+                          />
                         ) : null}
                       </button>
                     );
