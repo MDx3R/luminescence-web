@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Один вьюпорт — артборд 1440×900. Следующий экран копирует этот файл
- * и кладёт свой спек в tests/<page>.spec.ts.
+ * Вьюпорт артборда 1440×900. Сервер этого worktree — порт 3001,
+ * чтобы не задеть процесс main на 3000.
  */
 export default defineConfig({
   testDir: "tests",
@@ -11,7 +11,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://localhost:3001",
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     locale: "ru-RU",
@@ -19,8 +19,8 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   webServer: {
-    command: "corepack pnpm dev",
-    url: "http://localhost:3000",
+    command: "node ./node_modules/next/dist/bin/next dev --port 3001",
+    url: "http://localhost:3001",
     reuseExistingServer: true,
     timeout: 120_000,
   },
