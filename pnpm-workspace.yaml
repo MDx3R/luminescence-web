@@ -3,4 +3,4 @@ ignoredBuiltDependencies:
   - unrs-resolver
 
 patchedDependencies:
-  "@storywright/cli@1.9.2": patches/@storywright__cli@1.9.2.patch
+  '@storywright/cli@1.9.2': patches/@storywright__cli@1.9.2.patch

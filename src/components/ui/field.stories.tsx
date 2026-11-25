@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 const meta = {
+  title: "components/ui/Field",
   component: Field,
 } satisfies Meta<typeof Field>;
 
@@ -12,7 +13,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Заполнено: Story = {
+export const Filled: Story = {
   args: {
     label: "Название папки",
     htmlFor: "folder-name",
@@ -21,7 +22,7 @@ export const Заполнено: Story = {
   },
 };
 
-export const Фокус: Story = {
+export const Focus: Story = {
   args: {
     label: "Поиск",
     htmlFor: "folder-search",

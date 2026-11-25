@@ -16,6 +16,7 @@ function БезПодсказки(Story: () => ReactNode) {
 }
 
 const meta = {
+  title: "components/ui/IconButton",
   component: IconButton,
   decorators: [БезПодсказки],
   args: {
@@ -28,20 +29,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Покой: Story = {};
+export const Rest: Story = {};
 
-export const Наведение: Story = {
+export const Hover: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.hover(canvas.getByRole("button", { name: "Поиск" }));
   },
 };
 
-export const Выбрано: Story = {
+export const Selected: Story = {
   args: { active: true },
 };
 
-export const Фокус: Story = {
+export const Focus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.tab();
@@ -49,10 +50,10 @@ export const Фокус: Story = {
   },
 };
 
-export const Тулбар: Story = {
+export const Toolbar: Story = {
   args: { size: "lg" },
 };
 
-export const ТулбарВыбрано: Story = {
+export const ToolbarSelected: Story = {
   args: { size: "lg", active: true },
 };

@@ -14,7 +14,11 @@
     "visual:update": "node storywright/run-owned-visual.mjs --update",
     "visual:test": "node storywright/run-owned-visual.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "icons:glyphs":
+      "node scripts/generate-icon-glyphs.mjs && node scripts/generate-icon-stories.mjs",
+    "icons:baselines": "node storywright/sync-icon-baselines.mjs",
+    "icons:test": "node storywright/run-icon-tests.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

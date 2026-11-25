@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 
 const meta = {
+  title: "components/ui/EntityAvatar",
   component: EntityAvatar,
   args: {
     initial: "А",
@@ -16,9 +17,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Агент: Story = {};
+export const Agent: Story = {};
 
-export const Папка: Story = {
+export const Folder: Story = {
   args: {
     initial: "М",
     color: "var(--info)",

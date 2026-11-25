@@ -1,10 +1,14 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { iconNames } from "@/components/icon";
-import { designSystemIconNames } from "@/components/icon-names";
+import { iconNames } from "@/components/icon-glyphs.generated";
+
+const iconsDirectory = path.resolve(
+  process.cwd(),
+  "../luminescence-design/design-system/project/assets/Icons"
+);
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
@@ -20,23 +24,38 @@ function sourceFiles(dir: string): string[] {
   return found;
 }
 
-const sortIconNames = (names: readonly string[]) =>
-  [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-
 describe("набор знаков", () => {
-  it("совпадает со снимком имён Icons дизайн-системы", () => {
-    expect(designSystemIconNames).toHaveLength(99);
-    expect(sortIconNames(iconNames)).toEqual(sortIconNames(designSystemIconNames));
+  it("резолвит каждое имя в файл Icons", () => {
+    for (const name of iconNames) {
+      const file = path.join(iconsDirectory, `${name}.svg`);
+      expect(path.basename(file)).toBe(`${name}.svg`);
+      expect(existsSync(file)).toBe(true);
+    }
+  });
+
+  it("не содержит имени вне файлов Icons", () => {
+    const files = readdirSync(iconsDirectory)
+      .filter((entry) => entry.endsWith(".svg"))
+      .map((entry) => entry.slice(0, -".svg".length))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    expect([...iconNames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(
+      files
+    );
   });
 
   it("не зашивает заливку цветом мимо токена", () => {
-    const source = readFileSync(
+    const iconSource = readFileSync(
       path.resolve(process.cwd(), "src/components/icon.tsx"),
       "utf8"
     );
-    expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
-    expect(source).toContain("var(--accent)");
-    expect(source).toContain("var(--accent-glow)");
+    const glyphSource = readFileSync(
+      path.resolve(process.cwd(), "src/components/icon-glyphs.generated.ts"),
+      "utf8"
+    );
+    expect(iconSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    expect(glyphSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    expect(glyphSource).toContain("var(--accent)");
+    expect(glyphSource).toContain("var(--accent-glow)");
   });
 
   it("не импортирует lucide-react вне компонента знака", () => {

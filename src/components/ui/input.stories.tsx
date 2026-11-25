@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { Input } from "@/components/ui/input";
 
 const meta = {
+  title: "components/ui/Input",
   component: Input,
   args: { "aria-label": "Название папки" },
 } satisfies Meta<typeof Input>;
@@ -12,15 +13,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Заполнено: Story = {
+export const Filled: Story = {
   args: { defaultValue: "ML-курсовая", className: "w-[320px]" },
 };
 
-export const Пусто: Story = {
+export const Empty: Story = {
   args: { placeholder: "Найти в папке", className: "w-[320px]" },
 };
 
-export const Фокус: Story = {
+export const Focus: Story = {
   args: { placeholder: "Найти в папке", className: "w-[320px]" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

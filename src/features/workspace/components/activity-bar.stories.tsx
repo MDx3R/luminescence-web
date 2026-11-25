@@ -13,6 +13,7 @@ function onPath(pathname: string) {
 }
 
 const meta = {
+  title: "features/workspace/components/ActivityBar",
   component: ActivityBar,
 } satisfies Meta<typeof ActivityBar>;
 
@@ -20,10 +21,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Главная: Story = {
+export const Home: Story = {
   decorators: [onPath("/")],
 };
 
-export const Документ: Story = {
+export const Document: Story = {
   decorators: [onPath("/documents/chapter-1")],
 };

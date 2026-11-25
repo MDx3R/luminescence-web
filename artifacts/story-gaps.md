@@ -1,32 +1,36 @@
-# Storywright: пробелы по дизайн-системе
+# Story gaps
 
-Здесь только варианты из `luminescence-design/design-system/project/components`, которые в web ещё не вынесены в отдельную сторью или не собираются из существующих частей.
+Компоненты системы из `luminescence-design/design-system/project/components`, которых в web пока нет как переиспользуемой реализации на нескольких экранах. Стори для них не добавляли.
 
-## Composer (главная и чат)
+| Компонент системы | Примечание |
+| --- | --- |
+| Activity | Отдельного модуля нет; роль закрывает `ActivityBar` |
+| AgentCard | Карточка только в библиотеке агентов |
+| AgentPicker | Только в сценариях создания агента |
+| Ask | Состояние страницы чата, не выделенный компонент |
+| Chart | Нет в `src/` |
+| Citation | Разметка в сообщениях чата |
+| CommandPalette | Нет в `src/` |
+| Comment | Контур комментариев в редакторе |
+| Composer | Полный `Composer` чата не вынесен; частично `HomeComposer`, `SideComposer` |
+| Cover | Нет в `src/` |
+| Document | Экран документа, не атом |
+| EditingIsland | Острова только в экране документа |
+| FolderPicker | Нет в `src/` |
+| FolderSettings | Нет в `src/` |
+| Island | Острова документа |
+| Kbd | Разметка `kbd`, отдельного компонента нет |
+| ListRow | Строка закрыта в `folders-panel` |
+| Message | Разметка в `features/chats/components` |
+| ModelPicker | Только меню модели в чате |
+| Panel | Оболочка сайдбара, не атом |
+| Participants | Нет в `src/` |
+| Permission | Нет в `src/` |
+| Picker | Обобщённый пикер не вынесен |
+| Rail | В web — `ActivityBar` (есть стори) |
+| Sidebar | Оболочка `workspace` |
+| SourcePicker | Пикер в features/sources и чате |
+| Tile | Нет отдельного компонента |
+| WorkspaceHeader | Нет в `src/` |
 
-| Состояние в системе | В web | Стори |
-|---|---|---|
-| Покой (пустое поле) | `HomeComposer` | `features/home/HomeComposer/Rest` |
-| Покой с текстом | `HomeComposer` | `features/home/HomeComposer/WithDraft`, `SendReady` |
-| Запись голоса | `VoiceRecorder` в чате, не на главной | нет |
-| Список `#` (источники) | `HashMentionList` в `Composer` | нет: нужен изолированный кадр поповера |
-| Список `@` (агенты в тексте) | нет на главной; в чате частично | нет |
-| Полоса «Сейчас работают» | нет | нет |
-| Полоса «Правки» | нет | нет |
-
-## AgentPicker
-
-| Состояние | Стори |
-|---|---|
-| Закрытый чип | `features/chats/AgentPicker/ChipRest` |
-| Открытое меню с выбором | `features/chats/AgentPicker/MenuOpen` (сборка из `EntityAvatar`, без живого `PresetMenu`) |
-| Строка поиска с фильтром | нет |
-| Подвал «Библиотека агентов» | нет |
-
-## Прочее
-
-| Компонент | Заметка |
-|---|---|
-| Rail / Activity | сторис есть с русскими id; в набор owned-visual не входит, пока не переименованы |
-| Toast | в системе есть; сторис на main с русскими id |
-| Chip (отдельно от Composer) | `ComposerChip` не вынесен в атомарную сторью |
+Компоненты с существующими стори (боевые, несколько экранов): Button, IconButton, Icon, Field, Input, Textarea, Checkbox, Switch, Radio, Tabs, Menu, Popover, Dialog, Tooltip, ContextMenu, NativeSelect, StatusIndicator, EntityAvatar, Spinner, RingSpinner, Toast, ChipRadioGroup, SegmentedControl, RadioCard, MoreToggle, ToolbarDivider, ResizeHandle, NewBadge, ActivityBar, SidebarToggle, HomeComposer (часть Composer).

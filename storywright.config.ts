@@ -8,7 +8,7 @@ export default defineConfig({
   browsers: ["chromium"],
   browserOptions: {
     chromium: {
-      viewport: { width: 1440, height: 900 },
+      viewport: { width: 1280, height: 720 },
       deviceScaleFactor: 1,
     },
   },
