@@ -1,15 +1,43 @@
 /** Агент вместо пресета: личная коллекция или агент одной папки. */
 
+/**
+ * Палитра плитки. Бирюзовый, малиновый и фиолетовый в токене не названы,
+ * поэтому стоят на ближайшей паре статуса. Зелёный и янтарный артборда
+ * тоже не равны --success и --wait.
+ */
 export const AGENT_HUES = [
-  { label: "Индиго", color: "#5B5BD6", tint: "#EEEEFB" },
-  { label: "Бирюзовый", color: "#0E7490", tint: "#E0F2F7" },
-  { label: "Зелёный", color: "#15803D", tint: "#E7F6EC" },
-  { label: "Янтарный", color: "#B45309", tint: "#FEF3E2" },
-  { label: "Терракота", color: "#C2410C", tint: "#FBEFE7" },
-  { label: "Малиновый", color: "#BE185D", tint: "#FCE7F3" },
-  { label: "Фиолетовый", color: "#7C3AED", tint: "#F3E8FF" },
-  { label: "Графит", color: "#475569", tint: "#EEF0F3" },
+  { label: "Индиго", color: "var(--accent)", tint: "var(--accent-tint)" },
+  { label: "Бирюзовый", color: "var(--info)", tint: "var(--info-tint)" },
+  { label: "Зелёный", color: "var(--success)", tint: "var(--success-tint)" },
+  { label: "Янтарный", color: "var(--wait)", tint: "var(--wait-tint)" },
+  { label: "Терракота", color: "var(--danger)", tint: "var(--danger-tint)" },
+  { label: "Малиновый", color: "var(--danger)", tint: "var(--danger-tint)" },
+  { label: "Фиолетовый", color: "var(--accent)", tint: "var(--accent-tint)" },
+  { label: "Графит", color: "var(--muted)", tint: "var(--fill)" },
 ] as const;
+
+/** Папка и агент кадра «Агенты папки». */
+export const FOLDER_AGENTS_FOLDER_ID = "ml-coursework";
+export const FOLDER_AGENTS_AGENT_ID = "analyst";
+
+/** Строка сайдбара папки на артборде и агент того же кадра. */
+export const FOLDER_AGENT_SEED = {
+  an: "analyst",
+  nk: "norm",
+  mt: "methodologist",
+} as const;
+
+export function folderAgentId(seed: string): string | null {
+  if (!Object.hasOwn(FOLDER_AGENT_SEED, seed)) return null;
+  return FOLDER_AGENT_SEED[seed as keyof typeof FOLDER_AGENT_SEED];
+}
+
+export function folderAgentSeed(agentId: string): string | null {
+  const found = Object.entries(FOLDER_AGENT_SEED).find(
+    ([, id]) => id === agentId
+  );
+  return found?.[0] ?? null;
+}
 
 export type AgentHue = (typeof AGENT_HUES)[number];
 

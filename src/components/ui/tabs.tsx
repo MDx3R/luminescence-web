@@ -26,7 +26,7 @@ const tabsListVariants = cva("flex", {
   variants: {
     variant: {
       /** Текстовые вкладки с подчёркиванием, как в инспекторе агента. */
-      underline: "flex-wrap border-b border-border px-2.5",
+      underline: "flex-wrap border-b border-line px-2.5",
       /** Ряд вкладок-иконок в шапке панели. */
       icons: "flex-nowrap gap-0.5",
       /** Разделы экрана в шапке: выбранный подсвечен фоном. */
@@ -51,14 +51,14 @@ function TabsList({
 }
 
 const tabsTabVariants = cva(
-  "cursor-pointer whitespace-nowrap text-muted-foreground aria-selected:text-foreground",
+  "cursor-pointer whitespace-nowrap text-muted aria-selected:text-ink",
   {
     variants: {
       variant: {
         underline:
-          "-mb-px border-b-[1.5px] border-transparent px-[5px] py-2 text-label aria-selected:border-foreground",
+          "-mb-px border-b-[1.5px] border-transparent px-[5px] py-2 text-ui-meta aria-selected:border-foreground",
         pills:
-          "rounded-md px-2.5 py-[5px] text-body hover:bg-hover aria-selected:bg-hover",
+          "rounded-md px-2.5 py-[5px] text-ui hover:bg-hover aria-selected:bg-hover",
       },
     },
     defaultVariants: { variant: "underline" },
@@ -96,7 +96,7 @@ function TabsIconTab({
         aria-label={label}
         className={cn(
           iconButtonVariants(),
-          "aria-selected:bg-active aria-selected:text-foreground"
+          "aria-selected:bg-selected aria-selected:text-ink"
         )}
       >
         {children}

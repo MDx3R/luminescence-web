@@ -63,6 +63,8 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
   useRememberWorkspacePath();
 
   useEffect(() => {
+    // На /agents агент папки — состояние страницы, его не сбрасывают.
+    if (isAgentsPath(pathname)) return;
     closeFolderAgent();
   }, [pathname, closeFolderAgent]);
 

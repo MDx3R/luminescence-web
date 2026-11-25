@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 
-import { MineAgentsScreen } from "@/features/agents/components/agent-screen";
+import { AgentsRoute } from "@/features/agents/components/agent-screen";
 
-/** Экран «Мои агенты»: коллекция слева, настройка выбранного агента справа. */
+/** Агенты папки, моя коллекция и публикация — состояния одного адреса. */
 export default function AgentsPage() {
   return (
     <Suspense>
-      <MineAgentsScreen />
+      <AgentsRoute />
     </Suspense>
   );
 }

@@ -11,7 +11,7 @@ function Dialog(props: DialogPrimitive.Root.Props) {
 /** Окно поверх экрана с затемнением; ширину и раскладку задаёт className. */
 function DialogContent({
   className,
-  backdropClassName = "bg-foreground/30",
+  backdropClassName = "bg-ink/30",
   ...props
 }: DialogPrimitive.Popup.Props & {
   /** Затемнение только этого окна. У остальных остаётся общий слой. */
@@ -20,12 +20,12 @@ function DialogContent({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
-        className={cn("fixed inset-0 z-dialog", backdropClassName)}
+        className={cn("fixed inset-0 z-50", backdropClassName)}
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-dialog flex max-h-[calc(100%-40px)] max-w-[calc(100%-40px)] -translate-1/2 flex-col overflow-hidden rounded-[14px] bg-surface shadow-modal outline-none",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg bg-surface shadow-dialog outline-none",
           className
         )}
         {...props}
@@ -38,11 +38,11 @@ function DialogContent({
 function DialogSheet({ className, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-dialog bg-foreground/15" />
+      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ink/15" />
       <DialogPrimitive.Popup
         data-slot="dialog-sheet"
         className={cn(
-          "fixed inset-y-0 right-0 z-dialog flex max-w-full flex-col border-l border-border-strong bg-surface shadow-sheet outline-none",
+          "fixed inset-y-0 right-0 z-50 flex max-w-full flex-col border-l border-line-strong bg-surface shadow-dialog outline-none",
           className
         )}
         {...props}

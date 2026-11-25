@@ -167,7 +167,7 @@ function CreateForm({
           type="button"
           disabled={!role.trim()}
           onClick={() => setComposed(true)}
-          className="text-label inline-flex w-fit cursor-pointer items-center gap-1.5 text-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="text-ui-meta inline-flex w-fit cursor-pointer items-center gap-1.5 text-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Icon name="sparkles" size="md" />
           {composed
@@ -176,7 +176,7 @@ function CreateForm({
         </button>
         <Field label="Категория">
           <Menu>
-            <MenuTrigger className="border-border-strong text-label inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5">
+            <MenuTrigger className="border-line-strong text-ui-meta inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5">
               <Icon name="tag" size="md" />
               {category}
               <Icon name="chevron-down" size="md" />
@@ -237,12 +237,12 @@ function CreateForm({
                   basisName === row.name && "bg-hover"
                 )}
               >
-                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-tint text-[13px] font-semibold text-accent">
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-tint text-ui-row font-semibold text-accent">
                   {row.letter}
                 </span>
                 <span className="min-w-0">
-                  <span className="text-label block truncate">{row.name}</span>
-                  <span className="text-caption text-subtle-foreground block truncate">
+                  <span className="text-ui-meta block truncate">{row.name}</span>
+                  <span className="text-ui-meta text-subtle block truncate">
                     {row.role}
                   </span>
                 </span>
@@ -360,7 +360,7 @@ function PublishForm({
                 { value: "all", label: "В библиотеке" },
               ]}
             />
-            <p className="text-caption text-subtle-foreground">
+            <p className="text-ui-meta text-subtle">
               {visibility === "all"
                 ? "Агента найдут в библиотеке по названию и категории"
                 : "Агента откроют только по ссылке"}
@@ -368,7 +368,7 @@ function PublishForm({
           </Field>
           <Field label="Категория">
             <Menu>
-              <MenuTrigger className="border-border-strong text-label inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5">
+              <MenuTrigger className="border-line-strong text-ui-meta inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5">
                 {category}
                 <Icon name="chevron-down" size="md" />
               </MenuTrigger>
@@ -382,10 +382,10 @@ function PublishForm({
             </Menu>
           </Field>
           <div>
-            <h3 className="text-label mb-2 font-medium">
+            <h3 className="text-ui-meta mb-2 font-medium">
               Что получит тот, кто добавит агента
             </h3>
-            <ul className="rounded-xl border-border-strong overflow-hidden border">
+            <ul className="rounded-xl border-line-strong overflow-hidden border">
               <PublishRow
                 icon={
                   <PublishIconTile
@@ -403,7 +403,7 @@ function PublishForm({
               />
               <PublishRow
                 icon={
-                  <PublishIconTile className="bg-chrome text-muted-foreground">
+                  <PublishIconTile className="bg-chrome text-muted">
                     <Icon name="file-text" size="md" />
                   </PublishIconTile>
                 }
@@ -412,7 +412,7 @@ function PublishForm({
               />
               <PublishRow
                 icon={
-                  <PublishIconTile className="bg-chrome text-muted-foreground">
+                  <PublishIconTile className="bg-chrome text-muted">
                     <Icon name="sliders-horizontal" size="md" />
                   </PublishIconTile>
                 }
@@ -420,12 +420,12 @@ function PublishForm({
                 detail="Как настройки по умолчанию — у каждого свои"
               />
               <li className="flex items-center gap-3 px-3 py-2.5">
-                <PublishIconTile className="bg-chrome text-muted-foreground">
+                <PublishIconTile className="bg-chrome text-muted">
                   <Icon name="book" size="md" />
                 </PublishIconTile>
                 <span className="min-w-0 flex-1">
-                  <span className="text-body block">Свои знания</span>
-                  <span className="text-caption text-subtle-foreground block">
+                  <span className="text-ui block">Свои знания</span>
+                  <span className="text-ui-meta text-subtle block">
                     {shareKnowledge
                       ? `Приложены · ${extra} док.`
                       : `Не прикладываются · ${extra} документов остаются у вас`}
@@ -440,8 +440,8 @@ function PublishForm({
             </ul>
           </div>
           <div>
-            <h3 className="text-label mb-2 font-medium">Остаётся у вас</h3>
-            <ul className="rounded-xl border-border-strong text-body overflow-hidden border">
+            <h3 className="text-ui-meta mb-2 font-medium">Остаётся у вас</h3>
+            <ul className="rounded-xl border-line-strong text-ui overflow-hidden border">
               <StayRow
                 title="Память"
                 detail="У нового владельца память начнётся с нуля"
@@ -458,17 +458,17 @@ function PublishForm({
           </div>
         </div>
         <aside className="rounded-xl bg-inset p-3">
-          <p className="text-caption text-subtle-foreground mb-2">
+          <p className="text-ui-meta text-subtle mb-2">
             Так увидят в библиотеке
           </p>
-          <div className="rounded-xl border-border-strong border bg-surface p-3">
+          <div className="rounded-xl border-line-strong border bg-surface p-3">
             <div className="flex items-center gap-2">
               <AgentMark glyph={agent.glyph} hue={agent.hue} />
               <span>
-                <span className="text-body block font-medium">
+                <span className="text-ui block font-medium">
                   {agent.name}
                 </span>
-                <span className="text-caption text-subtle-foreground">
+                <span className="text-ui-meta text-subtle">
                   Дмитрий К.
                 </span>
               </span>
@@ -479,14 +479,14 @@ function PublishForm({
                 ваш
               </span>
             </div>
-            <p className="text-label text-muted-foreground mt-2">
+            <p className="text-ui-meta text-muted mt-2">
               {agent.role}
             </p>
-            <div className="text-caption text-subtle-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="text-ui-meta text-subtle mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span
                 className={cn(
                   "inline-flex items-center gap-1",
-                  agent.auto && "text-link"
+                  agent.auto && "text-accent-ink"
                 )}
               >
                 {agent.auto && <Icon name="sparkles" size="sm" />}
@@ -505,14 +505,14 @@ function PublishForm({
               </span>
               <Link
                 href={routes.library}
-                className="text-link inline-flex items-center gap-0.5 font-medium"
+                className="text-accent-ink inline-flex items-center gap-0.5 font-medium"
               >
                 Открыть
                 <Icon name="chevron-right" size="md" aria-hidden />
               </Link>
             </div>
           </div>
-          <p className="text-caption text-subtle-foreground mt-3 leading-snug">
+          <p className="text-ui-meta text-subtle mt-3 leading-snug">
             Кто добавит агента, получит свою копию. Новые версии придут к нему
             предложением обновиться.
           </p>
@@ -546,7 +546,7 @@ function PublishIconTile({
   return (
     <span
       className={cn(
-        "inline-flex size-[28px] shrink-0 items-center justify-center rounded-[8px]",
+        "inline-flex size-[28px] shrink-0 items-center justify-center rounded-md",
         className
       )}
       style={style}
@@ -569,8 +569,8 @@ function PublishRow({
     <li className="border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="text-body block">{title}</span>
-        <span className="text-caption text-subtle-foreground block">
+        <span className="text-ui block">{title}</span>
+        <span className="text-ui-meta text-subtle block">
           {detail}
         </span>
       </span>
@@ -606,12 +606,12 @@ function enabledToolCount(agent: Agent): number {
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
     <li className="border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
-      <PublishIconTile className="bg-chrome text-muted-foreground">
+      <PublishIconTile className="bg-chrome text-muted">
         <Icon name="lock" size="md" />
       </PublishIconTile>
       <span className="min-w-0 flex-1">
         <span className="block">{title}</span>
-        <span className="text-caption text-subtle-foreground block">
+        <span className="text-ui-meta text-subtle block">
           {detail}
         </span>
       </span>
@@ -670,24 +670,24 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
             <Icon name="close" size="md" />
           </IconButton>
         </div>
-        <p className="text-body mt-2">
+        <p className="text-ui mt-2">
           Отметьте, что взять из новой версии. Остальное останется как у вас.
         </p>
-        <div className="mt-3 flex flex-col gap-1 rounded-[10px] border border-[#e4e4fa] bg-[#f6f6fe] px-3.5 py-3">
-          <p className="text-label text-link font-medium">
+        <div className="mt-3 flex flex-col gap-1 rounded-lg border border-accent-tint bg-accent-tint px-3.5 py-3">
+          <p className="text-ui-meta text-accent-ink font-medium">
             Что нового · {UPDATE_NOTE.by}
           </p>
-          <p className="text-body leading-[1.55]">{UPDATE_NOTE.text}</p>
+          <p className="text-ui leading-[1.55]">{UPDATE_NOTE.text}</p>
         </div>
       </header>
       <div className="px-5 py-3">
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-label font-medium">
+          <h3 className="text-ui-meta font-medium">
             Изменения · {UPDATE_CHANGES.length}
           </h3>
           <button
             type="button"
-            className="text-label cursor-pointer text-accent"
+            className="text-ui-meta cursor-pointer text-accent"
             onClick={() =>
               setPick(
                 Object.fromEntries(
@@ -719,28 +719,28 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                     aria-label={change.title}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="text-body block font-medium">
+                    <span className="text-ui block font-medium">
                       {change.title}
                     </span>
                     {change.what && (
-                      <span className="text-label text-muted-foreground block">
+                      <span className="text-ui-meta text-muted block">
                         {change.what}
                       </span>
                     )}
                     {change.from && (
-                      <span className="text-caption text-subtle-foreground inline-flex items-center gap-1">
+                      <span className="text-ui-meta text-subtle inline-flex items-center gap-1">
                         {change.from}
                         <Icon name="arrow-right" size="md" />
                         {change.to}
                       </span>
                     )}
                     {change.conflict && on && agent.instructionEdited && (
-                      <span className="text-caption text-caution block">
+                      <span className="text-ui-meta text-caution block">
                         Вы меняли инструкцию — ваши правки заменятся
                       </span>
                     )}
                     {change.conflict && !on && agent.instructionEdited && (
-                      <span className="text-caption text-subtle-foreground block">
+                      <span className="text-ui-meta text-subtle block">
                         Останется ваша инструкция
                       </span>
                     )}
@@ -749,7 +749,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                 {change.diff && (
                   <button
                     type="button"
-                    className="text-caption mt-1 ml-6 cursor-pointer text-accent"
+                    className="text-ui-meta mt-1 ml-6 cursor-pointer text-accent"
                     onClick={() =>
                       setOpenDiff((current) => ({
                         ...current,
@@ -761,7 +761,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                   </button>
                 )}
                 {change.diff && openDiff[change.key] && (
-                  <ul className="text-label mt-1 ml-6 flex flex-col gap-1">
+                  <ul className="text-ui-meta mt-1 ml-6 flex flex-col gap-1">
                     {change.diff.map((line) => (
                       <li
                         key={line.text}
@@ -782,7 +782,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
         </ul>
       </div>
       <footer className="border-separator flex items-center justify-end gap-2 border-t px-5 py-3">
-        <p className="text-caption text-subtle-foreground mr-auto inline-flex items-center gap-1.5">
+        <p className="text-ui-meta text-subtle mr-auto inline-flex items-center gap-1.5">
           <Icon name="lock" size="md" />
           Память, папки и чаты не меняются
         </p>
