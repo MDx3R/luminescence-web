@@ -34,13 +34,6 @@ export const Paused: Story = {
 
 export const Done: Story = {
   args: { kind: "done", label: "Готово" },
-  decorators: [
-    (Story) => (
-      <div className="flex h-6 items-center pb-1">
-        <Story />
-      </div>
-    ),
-  ],
 };
 
 type TimeStory = StoryObj<typeof StatusTime>;

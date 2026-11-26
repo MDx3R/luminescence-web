@@ -10,6 +10,6 @@ describe("Menu", () => {
   test("menu", async () => {
     await Open.run();
     await userEvent.hover(page.getByRole("menuitem", { name: "Закрепить" }));
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot("Menu/menu");
+    await expect(page.getByRole("menu")).toMatchScreenshot("Menu/menu");
   });
 });

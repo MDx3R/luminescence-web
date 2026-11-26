@@ -76,7 +76,7 @@ function Tile({
   if (!unread) return tile;
 
   return (
-    <span className="relative inline-flex">
+    <span className="relative flex">
       {tile}
       <span
         aria-hidden

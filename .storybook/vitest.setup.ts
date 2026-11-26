@@ -7,7 +7,7 @@ const annotations = setProjectAnnotations([projectAnnotations]);
 
 async function ensureDesignFonts() {
   await document.fonts.ready;
-  const sample = "Сохранить Аналитик литературы";
+  const sample = "Сохранить Аналитик литературы 12:40";
   const loads: Promise<FontFace[]>[] = [];
   for (const size of [10.5, 12, 14, 16, 18, 20]) {
     for (const weight of [400, 500, 600]) {
@@ -22,6 +22,14 @@ async function ensureDesignFonts() {
     }
   }
   await Promise.all(loads);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const loaded = [...document.fonts].some(
+      (face) => face.family === "Inter" && face.status === "loaded"
+    );
+    if (loaded && document.fonts.check("400 14px Inter", sample)) break;
+    await document.fonts.load("400 14px Inter", sample);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 beforeAll(async () => {

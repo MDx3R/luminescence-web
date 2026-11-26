@@ -6,7 +6,7 @@ function ToolbarDivider({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "mx-[var(--space-1)] h-[var(--status)] w-px shrink-0 bg-line-strong",
+        "mx-[var(--space-1)] inline-block h-[var(--status)] w-px shrink-0 bg-line-strong",
         className
       )}
     />

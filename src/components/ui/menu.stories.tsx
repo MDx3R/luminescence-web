@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
 import { userEvent, within } from "storybook/test";
 
 import { Icon } from "@/components/icon";
@@ -46,35 +45,27 @@ function Пункт({
 }
 
 function MenuPreview() {
-  const [portalRoot, setPortalRoot] = useState<HTMLDivElement | null>(null);
-
   return (
-    <div ref={setPortalRoot} className="relative h-[246px] w-[302px]">
-      <Menu open>
-        <MenuTrigger
-          aria-label="Меню"
-          className="block size-0 overflow-hidden p-0"
+    <Menu open>
+      <MenuTrigger
+        aria-label="Меню"
+        className="block size-0 overflow-hidden p-0"
+      />
+      <MenuContent sideOffset={0}>
+        <Пункт icon="pencil" label="Переименовать" />
+        <Пункт icon="pin" label="Закрепить" />
+        <Пункт icon="folder" label="Переместить в папку…" />
+        <Пункт icon="link" label="Скопировать ссылку" />
+        <MenuSeparator />
+        <Пункт
+          icon="panel-left"
+          label="Свернуть боковую панель"
+          shortcut="Ctrl + \"
         />
-        <MenuContent
-          sideOffset={0}
-          container={portalRoot}
-          className="w-[302px]"
-        >
-          <Пункт icon="pencil" label="Переименовать" />
-          <Пункт icon="pin" label="Закрепить" />
-          <Пункт icon="folder" label="Переместить в папку…" />
-          <Пункт icon="link" label="Скопировать ссылку" />
-          <MenuSeparator />
-          <Пункт
-            icon="panel-left"
-            label="Свернуть боковую панель"
-            shortcut="Ctrl + \"
-          />
-          <MenuSeparator />
-          <Пункт icon="close" label="Удалить" danger />
-        </MenuContent>
-      </Menu>
-    </div>
+        <MenuSeparator />
+        <Пункт icon="close" label="Удалить" danger />
+      </MenuContent>
+    </Menu>
   );
 }
 

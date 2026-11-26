@@ -11,10 +11,4 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Rest: Story = {
-  render: () => (
-    <div className="flex h-[var(--control-sm)] items-center">
-      <ToolbarDivider />
-    </div>
-  ),
-};
+export const Rest: Story = {};

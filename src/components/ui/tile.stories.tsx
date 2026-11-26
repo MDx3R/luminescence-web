@@ -6,13 +6,6 @@ import { Tile, type TileSize } from "@/components/ui/tile";
 const meta = {
   title: "components/Tile",
   component: Tile,
-  decorators: [
-    (Story) => (
-      <div className="flex">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof Tile>;
 
 export default meta;
