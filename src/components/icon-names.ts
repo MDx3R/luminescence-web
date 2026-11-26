@@ -1,6 +1,6 @@
 /**
  * Имена .svg из assets/Icons системы (без расширения).
- * Снимок списка из MDx3R/luminescence-design; в CI соседнего репозитория нет.
+ * Снимок списка из MDx3R/luminescence-design.
  */
 export const designSystemIconNames = [
   "agents",

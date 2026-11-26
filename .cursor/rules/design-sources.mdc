@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Система и макеты
 
-Вид продукта задаёт репозиторий [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design). Ссылаются только на GitHub: путь к локальному каталогу не пишут ни в правилах, ни в конфиге, ни в коде. Снимок системы в этот репозиторий не копируют; shots системы тоже не коммитят — против них только сверяют, а в baseline лежит наш рендер по правилу `design-shots-verification.mdc`.
+Вид продукта задаёт репозиторий [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design). Снимок системы в этот репозиторий не копируют; shots системы тоже не коммитят — против них только сверяют, а в baseline лежит наш рендер по правилу `design-shots-verification.mdc`.
 
 Система — `design-system/project/`: `README.md`, `tokens.json`, `components/` и знаки в `assets/Icons/`. Экран — `project/<Screen>.dc.html`, один артборд 1440×900. `project/<Screen>Notes.dc.html` объясняет решение и в интерфейс не входит.
 
