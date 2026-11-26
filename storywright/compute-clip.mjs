@@ -1,18 +1,17 @@
 /**
- * Кадр стори: габарит содержимого с одинаковым полем со всех сторон, без прилипания к (0,0).
+ * Габарит кадра стори: видимое содержимое storybook-root и порталов,
+ * плюс поле из токена --space-4. Обрезка во вьюпорте, без сдвига body.
  *
  * @param {import('@playwright/test').Page} page
  */
-export async function prepareStoryShot(page) {
-  const pad = await page.evaluate(() => {
+export async function computeStoryClip(page) {
+  return page.evaluate(() => {
     const raw = getComputedStyle(document.documentElement)
       .getPropertyValue("--space-4")
       .trim();
     const parsed = Number.parseFloat(raw);
-    return Number.isFinite(parsed) ? parsed : 16;
-  });
+    const pad = Number.isFinite(parsed) ? parsed : 16;
 
-  const box = await page.evaluate(() => {
     /** @param {Element} el */
     const isVisible = (el) => {
       if (!(el instanceof HTMLElement)) return false;
@@ -39,6 +38,7 @@ export async function prepareStoryShot(page) {
 
     const root = document.getElementById("storybook-root");
     if (root) {
+      add(root);
       for (const el of root.querySelectorAll("*")) add(el);
     }
 
@@ -57,7 +57,7 @@ export async function prepareStoryShot(page) {
     }
 
     if (rects.length === 0) {
-      return { minX: 0, minY: 0, maxX: 32, maxY: 32 };
+      return { x: 0, y: 0, width: 64, height: 64 };
     }
 
     let minX = Infinity;
@@ -72,31 +72,14 @@ export async function prepareStoryShot(page) {
       maxY = Math.max(maxY, rect.bottom);
     }
 
-    return { minX, minY, maxX, maxY };
+    const x = Math.max(0, Math.floor(minX - pad));
+    const y = Math.max(0, Math.floor(minY - pad));
+    const width = Math.ceil(maxX + pad) - x;
+    const height = Math.ceil(maxY + pad) - y;
+
+    return { x, y, width, height };
   });
-
-  const width = Math.max(1, Math.ceil(box.maxX - box.minX + 2 * pad));
-  const height = Math.max(1, Math.ceil(box.maxY - box.minY + 2 * pad));
-  const shiftX = pad - box.minX;
-  const shiftY = pad - box.minY;
-
-  await page.setViewportSize({
-    width: Math.max(width, 64),
-    height: Math.max(height, 64),
-  });
-
-  await page.evaluate(
-    ({ shiftX, shiftY }) => {
-      document.documentElement.style.overflow = "hidden";
-      document.documentElement.style.background = "var(--bg)";
-      document.body.style.margin = "0";
-      document.body.style.padding = "0";
-      document.body.style.background = "var(--bg)";
-      document.body.style.transform = `translate(${shiftX}px, ${shiftY}px)`;
-      document.body.style.transformOrigin = "0 0";
-    },
-    { shiftX, shiftY },
-  );
-
-  return { x: 0, y: 0, width, height };
 }
+
+/** @param {import('@playwright/test').Page} page */
+export const prepareStoryShot = computeStoryClip;

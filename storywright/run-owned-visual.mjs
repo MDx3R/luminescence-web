@@ -92,7 +92,7 @@ const freezeTime = freezeMatch?.[1] ?? "2026-10-25T14:10:00+03:00";
 const spec = `import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { initPage, stabilizePage } from './stabilize.js';
-import { prepareStoryShot } from './compute-clip.mjs';
+import { computeStoryClip } from './compute-clip.mjs';
 
 const targetList = JSON.parse(
 \treadFileSync('${targetPath.replaceAll("\\", "/")}', 'utf-8'),
@@ -116,7 +116,7 @@ test.describe.parallel('owned visual regression', () => {
 \t\t\t});
 
 \t\t\tawait stabilizePage(page, stabilizeOptions);
-\t\t\tconst clip = await prepareStoryShot(page);
+\t\t\tconst clip = await computeStoryClip(page);
 
 \t\t\tawait expect(page).toHaveScreenshot(baselineById[story.id], {
 \t\t\t\tanimations: 'disabled',
@@ -143,11 +143,18 @@ cpSync(
 
 const snapshots = path.join(tmp, "snapshots");
 mkdirSync(snapshots, { recursive: true });
+/** @param {{ title: string; id: string }} story */
+const legacyBaselineRel = (story) => `${story.title}/${story.id}-chromium.png`;
+
 for (const story of stories) {
   const rel = baselineRel(story);
-  const from = path.join(root, ".storywright/baselines", rel);
   const to = path.join(snapshots, rel);
-  if (existsSync(from)) {
+  const candidates = [
+    path.join(root, ".storywright/baselines", rel),
+    path.join(root, ".storywright/baselines", legacyBaselineRel(story)),
+  ];
+  const from = candidates.find((candidate) => existsSync(candidate));
+  if (from) {
     mkdirSync(path.dirname(to), { recursive: true });
     copyFileSync(from, to);
   }

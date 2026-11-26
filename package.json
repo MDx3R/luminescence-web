@@ -58,6 +58,11 @@
     "vitest": "^5.0.5"
   },
   "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "patchedDependencies": {
+      "@storywright/cli@1.9.2": "patches/@storywright__cli@1.9.2.patch"
+    }
+  },
   "engines": {
     "node": ">=22"
   }

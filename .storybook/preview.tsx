@@ -9,12 +9,14 @@ const preview: Preview = {
   decorators: [
     (Story) => (
       <Providers>
-        <Story />
+        <div className="inline-block w-fit max-w-full align-top">
+          <Story />
+        </div>
       </Providers>
     ),
   ],
   parameters: {
-    layout: "centered",
+    layout: "fullscreen",
   },
 };
 
