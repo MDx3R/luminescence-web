@@ -1,69 +1,41 @@
 ---
-description: Структура Storybook, стори и документации общих компонентов
+description: Структура Storybook и стори для сверки по shots системы и фиксации производных состояний
 globs: [".storybook/**", "**/*.stories.tsx", "**/*.mdx", "src/stories/**"]
 alwaysApply: false
 ---
 
 # Storybook
 
-Общий компонент нескольких экранов имеет стори и документацию. Компонент одного экрана стори не получает: его снимает Playwright на странице 1440×900.
+Общий компонент нескольких экранов имеет стори и документацию. Компонент одного экрана без папки в `shots/components` стори для design-VRT не получает: его кадр снимает Playwright на странице 1440×900.
 
-## Дерево каталогов
+Алгоритм эталона, сверки и фиксации — `design-shots-verification.mdc`.
+
+## Дерево и пути
 
 ```
-my-frontend-app/
-  .storybook/main.ts
-  .storybook/preview.ts
-  .storybook/manager.ts          — опционально
-  storywright.config.ts
-  .storywright/baselines/chromium/ui-button--primary.png
-  .storywright/actual/             — в gitignore
-  .storywright/diff/               — в gitignore
-  .storywright/report/             — в gitignore
-  src/
-    components/ui/Button.tsx
-    components/ui/Button.stories.tsx
-    components/ui/Button.mdx       — опционально, см. ниже
-    components/ui/index.ts
-    stories/Introduction.mdx       — только общие страницы
-    stories/Tokens.mdx
+.storywright/baselines/components/Button/fill.png
+.storywright/baselines/components/Icon/18-ui-folder.png
+src/components/ui/button.stories.tsx   → title: components/Button
 ```
 
-В этом репозитории корень — `luminescence-web/`, компоненты лежат в `src/components/` и `src/features/<имя>/components/`; правило раскладки то же: стори и опциональный MDX рядом с файлом компонента.
-
-## `.storybook`
-
-- `main.ts` — сборщик, список аддонов, маски путей к `*.stories.tsx`.
-- `preview.ts` (или `preview.tsx`) — декораторы, тема, глобальные стили, параметры кадра.
-- `manager.ts` — опционально: тема панели Storybook.
-
-Кадр стори снимается по габариту компонента с небольшим полем вокруг; пустой холст 1440×900 для кнопки, поля и меню не задают. Размер артборда 1440×900 остаётся у Playwright для целой страницы.
+Имя папки baseline и `title` стори совпадают с папкой в `shots/components` репозитория [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design). Путь `components/ui/Button` и суффикс `-chromium` для design-backed сторей не используют.
 
 ## Стори рядом с кодом
 
-Файлы именуют так: `Button.tsx`, `Button.stories.tsx`, при необходимости `Button.mdx`, реэкспорт в `index.ts`.
+`Button.stories.tsx`, при необходимости `Button.mdx`.
 
-В `Button.stories.tsx`:
+Для компонента с shots в системе действует правило «один PNG — одна стори»: `parameters.designShot` совпадает с `data-shot` в preview и с именем файла без `.png`, а разметка стори повторяет фрагмент preview для этого `data-shot`. Идентификаторы экспортов пишут латиницей; если id из системы не годится в имя экспорта, экспорт получает техническое имя, а связь держит `designShot`. Интерактив задаёт `play()` только там, где без него не воспроизвести состояние: hover, focus, открытие.
 
-- `Meta` задаёт `title`, общие `args` и `component`.
-- Состояния — именованные экспорты на английском: `Primary`, `Disabled`, `WithIcon`, `Loading`. Русские идентификаторы кейсов (`Основной`, `Загрузка`) запрещены.
-- В `args` те же поля, что компонент получает на странице. Состояния, которых нет в макете, не добавляют.
-- Интерактив сценарий — `play()`.
+После зелёной сверки базового состояния добавляют производные состояния, которых в системе может не быть, но которые нужны продукту; каждое получает свою стори и свой baseline.
 
-`src/stories/` хранит только общие страницы документации: `Introduction.mdx`, `Tokens.mdx`. Стори отдельных компонентов в этот каталог не кладут.
+**Icon** — только кадры из manifest, а не матрица 99 знаков пакета.
 
-## Документация
+Стори без записи в `src/testing/design-shots-manifest.json` закрытием design-VRT не считаются.
 
-У каждого компонента, для которого есть стори, документация обязательна: Autodocs из типов пропсов и JSDoc.
+## `.storybook`
 
-Если компоненту нужны правила UX (например, «не ставь две Danger рядом», таблица сочетаний вариантов), рядом кладут `Button.mdx`: проза, таблицы, живые блоки Autodocs (`Canvas`, `Controls`). Без отдельного MDX достаточно Autodocs, когда правил UX нет.
+`preview.tsx` и head держат токены, Inter как в системе и замороженное время; содержимое обёрнуто в `inline-block w-fit` при `layout: "fullscreen"`, лишнего padding на корне нет, потому что поле даёт clip съёмки. Размер component-shot не задают ни viewport 1440×900, ни 320×240.
 
-## Аддоны
+## Документация и аддоны
 
-Обязательный набор — Essentials (Controls, Actions, Viewport), `@storybook/addon-a11y`, `@storybook/addon-interactions`. `@storybook/addon-vitest` подключают для прогона `play()` в Vitest.
-
-Аддон макетов Designs/Figma подключают только когда соответствующий пакет уже записан в `package.json`; в правиле и в `main.ts` аддон не выдумывают.
-
-## Связь со Storywright
-
-Визуальные эталоны и прогон описаны в `storywright.mdc`. Baseline в `.storywright/baselines/` коммитится; `actual`, `diff`, `report` — нет.
+Autodocs из типов и JSDoc обязателен, MDX добавляют при правилах UX. Аддоны — Essentials, a11y, interactions, vitest для `play()`. Designs и Figma только если пакет уже есть в `package.json`.

@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Дизайн-система
 
-Система и макеты лежат в соседнем репозитории `../luminescence-design` (https://github.com/MDx3R/luminescence-design), а не в этом дереве.
+Система и макеты лежат в репозитории [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design). Относительный путь к соседнему каталогу в правилах, конфиге и коде не пишут.
 
 - `design-system/project/README.md` — принципы, голос и текст, цвет, типографика, компоновка. Читать перед новым экраном.
 - `design-system/project/tokens.json` — все значения: цвета, отступы, радиусы, тени, размеры, толщины линий. Значения в коде брать из токенов. Если нужного токена нет, не вводить новое значение молча: отметить в итоговом ответе.

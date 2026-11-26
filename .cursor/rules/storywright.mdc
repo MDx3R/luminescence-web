@@ -1,15 +1,29 @@
 ---
-description: Как сторей фиксировать состояния общего компонента из макета и ловить его визуальную регрессию
-globs: [".storybook/**", "**/*.stories.tsx", "storywright.config.ts"]
+description: Визуальная регрессия компонентов — сверка с shots системы по пикселям, baseline это наш рендер
+globs: [".storybook/**", "**/*.stories.tsx", "storywright.config.ts", "storywright/**", ".storywright/**", "src/visual-regression.test.ts"]
 alwaysApply: false
 ---
 
 # Storywright
 
-Компонент, который стоит на нескольких экранах, имеет стори. Компонент одного экрана стори не получает: его кадр снимает Playwright на странице. Стори показывает компонент из макета, а не всю дизайн-систему и не страницу.
+Общий компонент нескольких экранов закрывает Storybook и сверка с shots дизайн-системы. Алгоритм и порядок шагов — в `design-shots-verification.mdc`; здесь технические опоры.
 
-В стори есть те состояния, которые у компонента есть на артбордах: покой, загрузка, ошибка, пусто, переполнение, открыто и закрыто, выбрано и не выбрано. Состояния, которого нет в макете, не добавляют. Интерактивное состояние задаёт `play()`. В `args` те же поля, что компонент получает на странице.
+## Путь эталона
 
-Стек — Storybook на Vite, `@storybook/addon-vitest`, `@storywright/cli`. Кадр стори снимается по габариту компонента с небольшим полем вокруг; пустой холст страницы для кнопки, поля и меню не является эталоном. Артборд 1440×900 — только у Playwright-спеки страницы. Анимации выключены, время заморожено, локаль `ru-RU`, пояс `Europe/Moscow`. Baseline лежит в `.storywright/baselines` и коммитится. `.storywright/tmp/` и `.storywright/report/` в git не входят. Проект `storybook` в Vitest не включает обычные тесты модулей.
+Baseline лежит в `.storywright/baselines/components/<Name>/<id>.png`, где `<Name>` — папка в `shots/components` из [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design), а `<id>` — `data-shot`. Baseline — наш рендер, зафиксированный **после** того, как diff с shot системы стал пустым. До этой сверки baseline не создают: иначе в git попадёт браузерный снимок, который никто не проверял.
 
-Прогон: собрать Storybook, затем `pnpm exec storywright test`. Diff читают по кропу. `regression` чинят, `intentional` подтверждает человек, `ambiguous` останавливает работу. `storywright update` запускают после подтверждения человека. Падение `play()` по таймауту — поломка сценария, baseline из-за него не обновляют. Необъяснённый diff блокирует сдачу.
+Суффикс `-chromium` и промежуточные короткие имена для design-backed сторей не используют.
+
+## Съёмка
+
+`@storywright/cli` с clip по `[data-shot]` и `--space-4` (`storywright/compute-clip.mjs`), как в `scripts/shots.mjs` системы. В [`storywright.config.ts`](storywright.config.ts) стоят `threshold: 0`, `maxDiffPixelRatio: 0`, `fullPage: false`, замороженное время и локаль `ru-RU`. Артборд 1440×900 остаётся только у Playwright-спеки страницы.
+
+## Прогон
+
+Список тестов — `src/testing/design-shots-manifest.json`, а не урезанный `DEFAULT_FILTERS`. Локальный фильтр по `<Name>` допустим при разработке, в CI идёт полный manifest. Сборка Storybook, подъём статики и `pnpm run visual:test` — штатный Storywright CLI; обходные скрипты под Windows в репозитории не держат.
+
+## Расхождения
+
+Diff разбирают по кропу: `regression` чинят в вёрстке или стори, `intentional` возможен только после обновления shots в системе и повторной пиксельной сверки, `ambiguous` останавливает работу. Shot системы под браузер не подгоняют. `.storywright/tmp/`, `actual/`, `diff/` и `report/` в git не входят.
+
+Фиксацию нового baseline запускают только после пустого diff с системой: тогда сохраняется наш рендер, а не наоборот.
