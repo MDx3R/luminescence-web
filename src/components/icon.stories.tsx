@@ -11,6 +11,14 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+export const Logo: Story = {
+  args: { name: "logo-dot", size: "sm" },
+};
+
+export const Blob: Story = {
+  args: { name: "quick-actions", size: "md" },
+};
+
 export const agents_sm: Story = {
   args: { name: "agents", size: "sm", className: "text-muted" },
 };

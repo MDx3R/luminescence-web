@@ -4,12 +4,16 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { baselineRel } from "./baseline-path.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -60,6 +64,13 @@ if (stories.length === 0) {
   process.exit(1);
 }
 
+const baselineById = Object.fromEntries(
+  stories.map((story) => [
+    story.id,
+    baselineRel(story).split("/").filter(Boolean),
+  ]),
+);
+
 const tmp = path.join(root, ".storywright/tmp");
 mkdirSync(tmp, { recursive: true });
 const targetPath = path.join(tmp, "target-stories-0.json");
@@ -79,93 +90,21 @@ const freezeMatch = config.match(/freezeTime:\s*"([^"]+)"/);
 const freezeTime = freezeMatch?.[1] ?? "2026-10-25T14:10:00+03:00";
 
 const spec = `import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { initPage, stabilizePage } from './stabilize.js';
+import { prepareStoryShot } from './compute-clip.mjs';
 
 const targetList = JSON.parse(
 \treadFileSync('${targetPath.replaceAll("\\", "/")}', 'utf-8'),
 );
+
+const baselineById = ${JSON.stringify(baselineById)} as Record<string, string[]>;
 
 const stabilizeOptions = {
 \tfreezeTime: '${freezeTime}',
 \tseed: 1,
 \tdisableAnimations: true,
 };
-
-async function computeStoryClip(page: Page) {
-\treturn page.evaluate(() => {
-\t\tconst raw = getComputedStyle(document.documentElement)
-\t\t\t.getPropertyValue('--space-4')
-\t\t\t.trim();
-\t\tconst parsed = Number.parseFloat(raw);
-\t\tconst pad = Number.isFinite(parsed) ? parsed : 16;
-
-\t\tconst isVisible = (el: Element) => {
-\t\t\tif (!(el instanceof HTMLElement)) return false;
-\t\t\tconst style = getComputedStyle(el);
-\t\t\tif (
-\t\t\t\tstyle.display === 'none' ||
-\t\t\t\tstyle.visibility === 'hidden' ||
-\t\t\t\tNumber.parseFloat(style.opacity) === 0
-\t\t\t) {
-\t\t\t\treturn false;
-\t\t\t}
-\t\t\tconst rect = el.getBoundingClientRect();
-\t\t\treturn rect.width > 0 || rect.height > 0;
-\t\t};
-
-\t\tconst rects: DOMRect[] = [];
-
-\t\tconst add = (el: Element) => {
-\t\t\tif (!isVisible(el)) return;
-\t\t\trects.push(el.getBoundingClientRect());
-\t\t};
-
-\t\tconst root = document.getElementById('storybook-root');
-\t\tif (root) {
-\t\t\tadd(root);
-\t\t\tfor (const el of root.querySelectorAll('*')) add(el);
-\t\t}
-
-\t\tconst portalSelectors = [
-\t\t\t'[role="dialog"]',
-\t\t\t'[role="menu"]',
-\t\t\t'[role="tooltip"]',
-\t\t\t'[data-state="open"]',
-\t\t];
-\t\tfor (const selector of portalSelectors) {
-\t\t\tfor (const el of document.querySelectorAll(selector)) {
-\t\t\t\tif (root?.contains(el)) continue;
-\t\t\t\tadd(el);
-\t\t\t\tfor (const child of el.querySelectorAll('*')) add(child);
-\t\t\t}
-\t\t}
-
-\t\tif (rects.length === 0) {
-\t\t\treturn { x: 0, y: 0, width: 64, height: 64 };
-\t\t}
-
-\t\tlet minX = Infinity;
-\t\tlet minY = Infinity;
-\t\tlet maxX = -Infinity;
-\t\tlet maxY = -Infinity;
-
-\t\tfor (const rect of rects) {
-\t\t\tminX = Math.min(minX, rect.left);
-\t\t\tminY = Math.min(minY, rect.top);
-\t\t\tmaxX = Math.max(maxX, rect.right);
-\t\t\tmaxY = Math.max(maxY, rect.bottom);
-\t\t}
-
-\t\tconst x = Math.max(0, Math.floor(minX - pad));
-\t\tconst y = Math.max(0, Math.floor(minY - pad));
-\t\tconst width = Math.ceil(maxX + pad) - x;
-\t\tconst height = Math.ceil(maxY + pad) - y;
-
-\t\treturn { x, y, width, height };
-\t});
-}
 
 test.describe.parallel('owned visual regression', () => {
 \tfor (const story of Object.values(targetList.entries)) {
@@ -177,18 +116,15 @@ test.describe.parallel('owned visual regression', () => {
 \t\t\t});
 
 \t\t\tawait stabilizePage(page, stabilizeOptions);
-\t\t\tconst clip = await computeStoryClip(page);
+\t\t\tconst clip = await prepareStoryShot(page);
 
-\t\t\tawait expect(page).toHaveScreenshot(
-\t\t\t\t[story.title, \`\${story.id}.png\`],
-\t\t\t\t{
-\t\t\t\t\tanimations: 'disabled',
-\t\t\t\t\tfullPage: false,
-\t\t\t\t\tclip,
-\t\t\t\t\tthreshold: 0,
-\t\t\t\t\tmaxDiffPixelRatio: 0,
-\t\t\t\t},
-\t\t\t);
+\t\t\tawait expect(page).toHaveScreenshot(baselineById[story.id], {
+\t\t\t\tanimations: 'disabled',
+\t\t\t\tfullPage: false,
+\t\t\t\tclip,
+\t\t\t\tthreshold: 0,
+\t\t\t\tmaxDiffPixelRatio: 0,
+\t\t\t});
 \t\t});
 \t}
 });
@@ -197,15 +133,25 @@ test.describe.parallel('owned visual regression', () => {
 writeFileSync(path.join(tmp, "storywright-0.spec.ts"), spec);
 
 cpSync(
+  path.join(root, "storywright/compute-clip.mjs"),
+  path.join(tmp, "compute-clip.mjs"),
+);
+cpSync(
   path.join(root, "node_modules/@storywright/cli/dist/playwright/stabilize.js"),
   path.join(tmp, "stabilize.js"),
 );
 
 const snapshots = path.join(tmp, "snapshots");
 mkdirSync(snapshots, { recursive: true });
-cpSync(path.join(root, ".storywright/baselines"), snapshots, {
-  recursive: true,
-});
+for (const story of stories) {
+  const rel = baselineRel(story);
+  const from = path.join(root, ".storywright/baselines", rel);
+  const to = path.join(snapshots, rel);
+  if (existsSync(from)) {
+    mkdirSync(path.dirname(to), { recursive: true });
+    copyFileSync(from, to);
+  }
+}
 
 const configPath = path.join(tmp, "playwright.config.ts");
 writeFileSync(
@@ -216,7 +162,7 @@ export default defineConfig({
 \ttestDir: '${tmp.replaceAll("\\", "/")}',
 \ttestMatch: 'storywright-0.spec.ts',
 \tsnapshotDir: '${snapshots.replaceAll("\\", "/")}',
-\tsnapshotPathTemplate: '{snapshotDir}/{arg}-{projectName}{ext}',
+\tsnapshotPathTemplate: '{snapshotDir}/{arg}{ext}',
 \ttimeout: 60000,
 \t${update ? "updateSnapshots: 'all'," : ""}
 \texpect: {
@@ -241,7 +187,7 @@ export default defineConfig({
 \t\t\tname: 'chromium',
 \t\t\tuse: {
 \t\t\t\tbrowserName: 'chromium',
-\t\t\t\tviewport: { width: 1280, height: 720 },
+\t\t\t\tviewport: { width: 320, height: 240 },
 \t\t\t\tdeviceScaleFactor: 1,
 \t\t\t},
 \t\t},
@@ -294,12 +240,22 @@ if (status !== 0) {
 if (update) {
   const baselines = path.join(root, ".storywright/baselines");
   for (const story of stories) {
-    const rel = path.join(story.title, `${story.id}-chromium.png`);
+    const rel = baselineRel(story);
     const from = path.join(snapshots, rel);
     if (!existsSync(from)) continue;
     const to = path.join(baselines, rel);
     mkdirSync(path.dirname(to), { recursive: true });
     copyFileSync(from, to);
+
+    const legacyDir = path.join(baselines, story.title);
+    if (existsSync(legacyDir)) {
+      const prefix = `${story.id}`;
+      for (const file of readdirSync(legacyDir)) {
+        if (file.startsWith(prefix) && file.endsWith(".png")) {
+          rmSync(path.join(legacyDir, file), { force: true });
+        }
+      }
+    }
   }
   console.log(`updated ${stories.length} baseline(s)`);
 }
