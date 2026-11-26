@@ -11,8 +11,8 @@
     "test": "vitest run",
     "storybook": "storybook dev",
     "storybook:build": "storybook build --stats-json",
-    "visual:update": "node storywright/run-owned-visual.mjs --update",
-    "visual:test": "node storywright/run-owned-visual.mjs",
+    "visual:update": "node node_modules/@storywright/cli/bin/storywright.mjs update",
+    "visual:test": "node node_modules/@storywright/cli/bin/storywright.mjs test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

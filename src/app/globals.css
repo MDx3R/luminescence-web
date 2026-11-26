@@ -218,6 +218,21 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Текстовая кнопка — те же правила, что bundle.css `.button` в design-system. */
+@layer components {
+  .ui-text-button {
+    height: var(--row-h);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    /* Как .button в bundle.css: кегль и интерлиньяж, семейство с кнопки (font: inherit). */
+    font-size: var(--text-ui-row);
+    line-height: var(--text-ui-row--line-height);
+  }
+}
+
 @layer base {
   html,
   body {

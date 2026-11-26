@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { StatusIndicator } from "@/components/ui/status-indicator";
+import { StatusTime } from "@/components/ui/status-time";
 
 const meta = {
   title: "components/ui/StatusIndicator",
@@ -25,4 +26,19 @@ export const Running: Story = {
 
 export const New: Story = {
   args: { kind: "unread", label: "Новое" },
+};
+
+export const Paused: Story = {
+  args: { kind: "paused", label: "Пауза" },
+};
+
+export const Done: Story = {
+  args: { kind: "done", label: "Готово" },
+};
+
+type TimeStory = StoryObj<typeof StatusTime>;
+
+export const Time: TimeStory = {
+  render: (args) => <StatusTime {...args} />,
+  args: { children: "12:40" },
 };

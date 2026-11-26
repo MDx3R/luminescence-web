@@ -1,7 +1,14 @@
+import { Icon } from "@/components/icon";
 import { RingSpinner } from "@/components/ui/ring-spinner";
 import { cn } from "@/lib/utils";
 
-export type StatusIndicatorKind = "waiting" | "error" | "running" | "unread";
+export type StatusIndicatorKind =
+  | "waiting"
+  | "error"
+  | "running"
+  | "unread"
+  | "paused"
+  | "done";
 
 const disc =
   "inline-flex size-[var(--status)] shrink-0 items-center justify-center rounded-full";
@@ -21,6 +28,17 @@ function StatusIndicator({
   if (kind === "running") {
     return (
       <RingSpinner label={label} className={cn("size-[14px]", className)} />
+    );
+  }
+
+  if (kind === "done") {
+    return (
+      <Icon
+        name="check"
+        size="md"
+        label={label}
+        className={cn("text-success", className)}
+      />
     );
   }
 
@@ -68,6 +86,20 @@ function StatusIndicator({
               <path d="M12 6v2.6M12 15.4v2.6M6 12h2.6M15.4 12h2.6" />
               <path d="m7.2 7.2 1.8 1.8M15 15l1.8 1.8M16.8 7.2l-1.8 1.8M9 15l-1.8 1.8" />
             </g>
+          </svg>
+        );
+      case "paused":
+        return (
+          <svg viewBox="0 0 30 30" className="size-full" aria-hidden>
+            <circle cx="15" cy="15" r="13" fill="var(--fill)" />
+            <path
+              d="M9 6v12M15 6v12"
+              transform="translate(3 3)"
+              fill="none"
+              stroke="var(--subtle)"
+              strokeWidth={stroke}
+              strokeLinecap="round"
+            />
           </svg>
         );
     }

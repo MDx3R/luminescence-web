@@ -28,6 +28,9 @@
 # production
 /build
 
+# локальные заметки, CDP-дампы и Windows-обходы Storywright
+/artifacts/
+
 # misc
 .DS_Store
 *.pem

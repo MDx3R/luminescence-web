@@ -4,11 +4,12 @@ export default defineConfig({
   storybook: {
     staticDir: "storybook-static",
     buildCommand: "corepack pnpm exec storybook build --stats-json",
+    url: "http://127.0.0.1:6017",
   },
   browsers: ["chromium"],
   browserOptions: {
     chromium: {
-      viewport: { width: 1280, height: 720 },
+      viewport: { width: 1680, height: 1200 },
       deviceScaleFactor: 1,
     },
   },
