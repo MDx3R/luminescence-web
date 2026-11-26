@@ -42,7 +42,7 @@ export function HomeScreen() {
   }
 
   return (
-    <div className="text-base h-full overflow-y-auto bg-bg text-ink">
+    <div className="h-full overflow-y-auto bg-bg text-ui text-ink">
       {/* 196px и 720px на артборде есть, токена у оптического центра и колонки нет. */}
       <div className="mx-auto w-[720px] pt-[196px] pb-12">
         {newsVisible && (
@@ -74,7 +74,7 @@ function NewsBanner({
 }) {
   return (
     <div className="mb-[18px] flex justify-center">
-      <span className="inline-flex h-[var(--seg-h)] max-w-full items-center gap-1.5 rounded-full bg-fill pr-1 pl-2.5 text-ui-meta text-muted">
+      <span className="inline-flex h-[var(--seg-h)] max-w-full items-center gap-1.5 rounded-full bg-fill pr-1 pl-2.5 text-ui-meta font-normal text-muted">
         <button
           type="button"
           onClick={onRead}

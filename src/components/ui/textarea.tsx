@@ -13,7 +13,7 @@ function Textarea({
       rows={rows}
       data-slot="textarea"
       className={cn(
-        "w-full min-w-0 resize-none rounded-sm border border-line-control bg-surface px-[var(--space-3)] py-[var(--space-2)] text-ui text-ink outline-none placeholder:text-faint",
+        "w-full min-w-0 resize-none rounded-sm border border-line-control bg-surface px-[var(--space-3)] py-[var(--space-2)] text-ui text-ink placeholder:text-faint",
         className
       )}
       {...props}

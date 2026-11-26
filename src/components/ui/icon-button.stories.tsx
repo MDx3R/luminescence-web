@@ -54,6 +54,23 @@ export const Toolbar: Story = {
   args: { size: "lg" },
 };
 
+export const ToolbarHover: Story = {
+  args: { size: "lg" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(canvas.getByRole("button", { name: "Поиск" }));
+  },
+};
+
 export const ToolbarSelected: Story = {
   args: { size: "lg", active: true },
+};
+
+export const ToolbarFocus: Story = {
+  args: { size: "lg" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Поиск" })).toHaveFocus();
+  },
 };

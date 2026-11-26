@@ -1,27 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Toaster } from "@/components/ui/toaster";
-import { useToastStore } from "@/stores/toast";
+import { Toast } from "@/components/ui/toaster";
 
 const meta = {
-  title: "components/Toaster",
-  component: Toaster,
-} satisfies Meta<typeof Toaster>;
+  title: "components/Toast",
+  component: Toast,
+} satisfies Meta<typeof Toast>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Success: Story = {
-  play: async () => {
-    useToastStore.getState().showToast("Чат создан в «Статья в журнал»");
+export const ChatCreated: Story = {
+  args: {
+    text: "Чат создан в «Статья в журнал»",
   },
 };
 
-export const Undo: Story = {
-  play: async () => {
-    useToastStore
-      .getState()
-      .showToast("Документ удалён", { label: "Отменить", onSelect: () => {} });
+export const DocumentDeleted: Story = {
+  args: {
+    text: "Документ удалён",
+    action: { label: "Отменить", onSelect: () => {} },
   },
 };

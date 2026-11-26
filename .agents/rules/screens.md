@@ -46,7 +46,8 @@ MUST NOT get their own route.
 
 A page is not handed over until the live screen at 1440×900 has been compared
 with the artboard. Canvas zoom and the comment column are out of scope. Every
-discrepancy gets exactly one verdict:
+discrepancy MUST first be assigned a taxonomy class (`DS-*`, `WEB-*`, `H-*`,
+`P-1` — see `visual-regression.md`) before receiving a verdict:
 
 | Verdict       | Action                                                |
 | ------------- | ----------------------------------------------------- |

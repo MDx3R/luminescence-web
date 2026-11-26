@@ -53,7 +53,7 @@ export function HomeComposer() {
           onSubmit={submit}
           autoFocus
           placeholder="С чего начнём? # — документ или источник"
-          className="text-base leading-normal text-ink placeholder:text-faint"
+          className="p-[var(--space-0-5)] text-ui text-ink placeholder:text-faint"
         />
       </label>
       <div className="flex items-center gap-1 px-2 pt-1 pb-2">
@@ -63,6 +63,7 @@ export function HomeComposer() {
           label="Прикрепить файл"
           tooltipSide="top"
           delay={0}
+          className="[&_svg]:size-[var(--icon-md)]"
         >
           <Icon name="paperclip" size="md" />
         </IconButton>
@@ -113,7 +114,7 @@ function QuietChip({
         type="button"
         delay={0}
         className={cn(
-          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta text-ink hover:bg-hover",
+          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta font-normal text-ink hover:bg-hover",
           className
         )}
       >
@@ -151,7 +152,7 @@ function FolderPicker({
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta text-ink hover:bg-hover"
+          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta font-normal text-ink hover:bg-hover"
         >
           <FolderMark folder={folder} />
           <span className="truncate">{folder.name}</span>
@@ -238,10 +239,8 @@ function SendButton({ ready }: { ready: boolean }) {
         disabled={!ready}
         aria-label="Отправить"
         className={cn(
-          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full",
-          ready
-            ? "cursor-pointer bg-ink text-on-ink"
-            : "cursor-default text-faint"
+          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full text-on-ink",
+          ready ? "cursor-pointer bg-ink" : "cursor-default bg-line-check"
         )}
       >
         <Icon name="send" size="md" />

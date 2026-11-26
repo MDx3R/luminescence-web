@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { userEvent, within } from "storybook/test";
 
 import { Icon } from "@/components/icon";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Menu,
   MenuContent,
@@ -38,37 +40,41 @@ function Пункт({
         className={danger ? "text-danger" : "text-muted"}
       />
       <span className="min-w-0 flex-1">{label}</span>
-      {shortcut ? (
-        <span className="inline-flex h-[var(--status)] items-center rounded-full bg-hover px-[var(--space-2)] text-ui-meta text-muted">
-          {shortcut}
-        </span>
-      ) : null}
+      {shortcut ? <Kbd>{shortcut}</Kbd> : null}
     </MenuItem>
   );
 }
 
-function Окно() {
+function MenuPreview() {
+  const [portalRoot, setPortalRoot] = useState<HTMLDivElement | null>(null);
+
   return (
-    <Menu open>
-      <MenuTrigger
-        aria-label="Меню"
-        className="block size-0 overflow-hidden p-0"
-      />
-      <MenuContent>
-        <Пункт icon="pencil" label="Переименовать" />
-        <Пункт icon="pin" label="Закрепить" />
-        <Пункт icon="folder" label="Переместить в папку…" />
-        <Пункт icon="link" label="Скопировать ссылку" />
-        <MenuSeparator />
-        <Пункт
-          icon="panel-left"
-          label="Свернуть боковую панель"
-          shortcut="Ctrl + \"
+    <div ref={setPortalRoot} className="relative h-[246px] w-[302px]">
+      <Menu open>
+        <MenuTrigger
+          aria-label="Меню"
+          className="block size-0 overflow-hidden p-0"
         />
-        <MenuSeparator />
-        <Пункт icon="close" label="Удалить" danger />
-      </MenuContent>
-    </Menu>
+        <MenuContent
+          sideOffset={0}
+          container={portalRoot}
+          className="w-[302px]"
+        >
+          <Пункт icon="pencil" label="Переименовать" />
+          <Пункт icon="pin" label="Закрепить" />
+          <Пункт icon="folder" label="Переместить в папку…" />
+          <Пункт icon="link" label="Скопировать ссылку" />
+          <MenuSeparator />
+          <Пункт
+            icon="panel-left"
+            label="Свернуть боковую панель"
+            shortcut="Ctrl + \"
+          />
+          <MenuSeparator />
+          <Пункт icon="close" label="Удалить" danger />
+        </MenuContent>
+      </Menu>
+    </div>
   );
 }
 
@@ -86,7 +92,7 @@ export const Closed: Story = {
 };
 
 export const Open: Story = {
-  render: () => <Окно />,
+  render: () => <MenuPreview />,
   play: async () => {
     const body = within(document.body);
     await userEvent.hover(body.getByRole("menuitem", { name: "Закрепить" }));

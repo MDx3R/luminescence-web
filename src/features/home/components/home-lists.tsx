@@ -11,7 +11,7 @@ import type { HomeRecentRow, HomeWaitRow } from "@/features/home/model";
 
 const RECENT_ICON = {
   chat: "chat",
-  run: "chat-graph",
+  run: "chat",
   document: "document",
 } as const satisfies Record<HomeRecentRow["kind"], IconName>;
 
@@ -92,7 +92,7 @@ export function RecentList({
                 </StatusMark>
               )}
               <span className="min-w-2 flex-1" />
-              <span className="shrink-0 text-ui-meta whitespace-nowrap text-subtle">
+              <span className="shrink-0 text-ui-meta font-normal whitespace-nowrap text-subtle">
                 {item.folderName} · {item.when}
               </span>
             </button>

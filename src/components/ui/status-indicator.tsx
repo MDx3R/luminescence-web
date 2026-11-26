@@ -32,7 +32,7 @@ function StatusIndicator({
         name="check"
         size="md"
         label={label}
-        className={cn("text-success", className)}
+        className={cn("inline align-baseline text-success", className)}
       />
     );
   }

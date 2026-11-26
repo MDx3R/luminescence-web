@@ -18,7 +18,8 @@ type MenuContentProps = MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
     "anchor" | "side" | "align" | "sideOffset" | "alignOffset"
-  >;
+  > &
+  Pick<MenuPrimitive.Portal.Props, "container">;
 
 function MenuContent({
   className,
@@ -27,10 +28,11 @@ function MenuContent({
   align = "start",
   sideOffset = 8,
   alignOffset = 0,
+  container,
   ...props
 }: MenuContentProps) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal container={container}>
       <MenuPrimitive.Positioner
         anchor={anchor}
         side={side}

@@ -55,8 +55,15 @@ third release on the same day. A canvas-only commit does not open a release.
 
 - MUST search `design-system/project/components/<Name>/` before creating a
   component, and MUST reuse the system component when it exists.
-- Icons MUST come from `assets/Icons/`. MUST NOT draw a substitute when a
+- Screen-level components without a reference folder in `shots/components/`
+  (`P-1`, e.g., `HomeComposer`) MUST NOT get a separate VRT baseline in
+  `.storybook/baselines/`; they are verified as part of the 1440×900 screen in
+  Playwright and checked against the artboard's tokens and styles.
+- Icons MUST come from `assets/Icons/*.svg`. MUST NOT draw a substitute when a
   suitable sign exists.
+- **Single icon rendering method:** icons MUST render as inline `<svg>` with
+  stroke width from the `stroke-<size>` token. CSS `mask` and `vector-effect`
+  MUST NOT be used.
 
 ## Copy
 

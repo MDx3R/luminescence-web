@@ -101,13 +101,48 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 - CI runs `pnpm run visual:test` in its own job against the committed
   `.storybook/baselines/` without needing access to `MDx3R/luminescence-design`.
 
+## VRT policy
+
+A primitive's variation matrix is NOT repeated in this repository when the
+design system already captures it. Every retained VRT case MUST have an explicit
+reason stated as the defect class it catches.
+
+| Level              | Scope & components                                             | Rule                                                                                                                                                             |
+| ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Primitives**  | `Tile`, `Icon`, `Kbd`, `Rail`, `StatusIndicator`               | `Tile`: minimal set; `Icon`: one case per breakage class and `stroke-<size>` + unit test for glyph parity; `Kbd`, `Rail`, `StatusIndicator`: one case per state. |
+| **B. Interactive** | `Button`, `IconButton`, `Menu`, `Popover`, `Tooltip`, `Toast`  | Cover all states defined in `preview.html`.                                                                                                                      |
+| **C. Screens**     | Full 1440×900 pages (including `P-1` single-screen components) | Verified via Playwright against `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005` / 0.5%).                                                              |
+
+## Discrepancy taxonomy
+
+Every visual diff MUST be classified before deciding on an action:
+
+| Code    | Scope                                                                                        | Resolution                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DS-1`  | Token value or CSS variable divergence in `luminescence-design` (`tokens.json` / system CSS) | Fix in `MDx3R/luminescence-design`.                                                        |
+| `DS-2`  | Component markup or styling defect in `design-system/project/components/<Name>/preview.html` | Fix in `MDx3R/luminescence-design`.                                                        |
+| `DS-3`  | Outdated or inconsistent reference PNG in `shots/components/<Name>/` or `shots/artboards/`   | Fix in `MDx3R/luminescence-design`.                                                        |
+| `DS-4`  | Icon SVG asset defect in `design-system/project/assets/Icons/*.svg`                          | Fix in `MDx3R/luminescence-design`.                                                        |
+| `DS-5`  | Screen artboard (`project/<Screen>.dc.html`) discrepancy against DS components or tokens     | Fix in `MDx3R/luminescence-design`.                                                        |
+| `DS-6`  | Missing token, state, or component variant in `luminescence-design`                          | Fix in `MDx3R/luminescence-design`.                                                        |
+| `WEB-1` | Live component markup, class, token, or style regression in `src/` against DS `preview.html` | Fix in `luminescence-web` (`src/`).                                                        |
+| `WEB-2` | Story, test, font/CSS setup, or interaction harness defect in `luminescence-web`             | Fix in `luminescence-web` (`*.stories.tsx`, `*.visual.test.tsx`, `.storybook/`).           |
+| `H-1`   | Rendering environment difference (font rasterization, anti-aliasing, subpixel rounding)      | Diagnose harness/font setup; escalate if unresolvable at `threshold: 0`.                   |
+| `H-2`   | Capture framing, viewport, timing, or animation artifact in the test harness                 | Fix capture setup in `luminescence-web` test/story harness.                                |
+| `P-1`   | Screen-only component without a `shots/components/` folder (e.g. `HomeComposer`)             | No `.storybook/baselines/` VRT; verify in 1440×900 Playwright page spec & artboard tokens. |
+
+A `DS-*` discrepancy MUST be resolved via a commit in
+`MDx3R/luminescence-design` (and then copied into `.storybook/baselines/` or
+`tests/artboards/`), NEVER by editing or regenerating the baseline in
+`luminescence-web`.
+
 ## Verdicts
 
-| Verdict       | Action                                                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `regression`  | Fix the component or the story.                                                                                                          |
-| `intentional` | Only after the system shot is updated in `MDx3R/luminescence-design`, copied to `.storybook/baselines/`, and the comparison is repeated. |
-| `ambiguous`   | Stop work.                                                                                                                               |
+| Verdict       | Action                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `regression`  | Fix the component or the story (`WEB-*`, `H-2`).                                                                                                  |
+| `intentional` | Only after the system shot is updated in `MDx3R/luminescence-design` (`DS-*`), copied to `.storybook/baselines/`, and the comparison is repeated. |
+| `ambiguous`   | Stop work.                                                                                                                                        |
 
 A red diff is fixed in our code; the system shot MUST NOT be bent towards the
 browser. A red diff without a named declaration behind the fix is not a fix: it

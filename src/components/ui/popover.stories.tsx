@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { Tile } from "@/components/ui/tile";
 
 const meta = {
   title: "components/Popover",
@@ -22,84 +22,55 @@ const rows = [
     letter: "А",
     name: "Аналитик",
     selected: true,
-    tile: "bg-accent-tint text-accent-ink",
+    color: "var(--accent-ink)",
+    tint: "var(--accent-tint)",
   },
   {
     letter: "Р",
     name: "Редактор",
     selected: false,
-    tile: "bg-info-tint text-info",
+    color: "var(--info)",
+    tint: "var(--info-tint)",
   },
   {
     letter: "Н",
     name: "Научный руководитель",
     selected: false,
-    tile: "bg-cite-tint text-cite",
+    color: "var(--cite)",
+    tint: "var(--cite-tint)",
   },
 ];
 
-function Строка({
-  letter,
-  name,
-  selected,
-  tile,
-}: {
-  letter: string;
-  name: string;
-  selected: boolean;
-  tile: string;
-}) {
-  return (
-    <div
-      className={
-        selected
-          ? "flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-selected px-[var(--space-2)] text-ui-row"
-          : "flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row"
-      }
-    >
-      <span
-        className={cn(
-          "inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] text-mono-sm font-semibold",
-          tile
-        )}
-      >
-        {letter}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-    </div>
-  );
-}
-
-export const Closed: Story = {
+export const ChatOrchestrator: Story = {
   render: () => (
-    <Popover>
-      <PopoverTrigger className="inline-flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-hover px-[var(--space-2)] text-ui-row">
-        Аналитик
-      </PopoverTrigger>
-      <PopoverContent className="w-[var(--popover-w)] p-[var(--space-1)]">
-        {rows.map((row) => (
-          <Строка key={row.name} {...row} />
-        ))}
-      </PopoverContent>
-    </Popover>
-  ),
-};
-
-export const Open: Story = {
-  render: () => (
-    <div className="flex w-[var(--popover-w)] flex-col gap-[var(--space-2)]">
-      <p className="text-ui-meta text-subtle">Оркестратор чата</p>
-      <Popover open>
-        <PopoverTrigger className="inline-flex h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-sm bg-hover px-[var(--space-2)] text-left text-ui-row font-medium">
-          <span className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-accent-tint text-mono-sm font-semibold text-accent-ink">
+    <div className="w-[var(--popover-w)]">
+      <Popover>
+        <PopoverTrigger
+          aria-expanded="true"
+          aria-label="Оркестратор Аналитик, сменить"
+          className="inline-flex h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-[7px] bg-hover px-[var(--space-2)] text-left text-ui-row font-medium text-ink"
+        >
+          <Tile size={18} color="var(--accent-ink)" tint="var(--accent-tint)">
             А
-          </span>
-          <span className="min-w-0 flex-1">Аналитик</span>
+          </Tile>
+          <span className="min-w-0 flex-1 truncate">Аналитик</span>
           <Icon name="chevron-down" size="sm" className="text-subtle" />
         </PopoverTrigger>
         <PopoverContent className="w-[var(--popover-w)] p-[var(--space-1)]">
           {rows.map((row) => (
-            <Строка key={row.name} {...row} />
+            <div
+              key={row.name}
+              className={
+                row.selected
+                  ? "flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-selected px-[var(--space-2)] text-ui-row"
+                  : "flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row"
+              }
+            >
+              <Tile size={18} color={row.color} tint={row.tint}>
+                {row.letter}
+              </Tile>
+              <span className="min-w-0 flex-1 truncate">{row.name}</span>
+            </div>
           ))}
         </PopoverContent>
       </Popover>
