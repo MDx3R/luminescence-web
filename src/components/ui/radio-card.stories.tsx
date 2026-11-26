@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card";
 
 const meta = {
-  title: "components/ui/RadioCard",
+  title: "components/RadioCard",
   component: RadioCard,
 } satisfies Meta<typeof RadioCard>;
 

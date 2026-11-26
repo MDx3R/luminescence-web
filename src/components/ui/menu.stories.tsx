@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/menu";
 
 const meta = {
-  title: "components/ui/Menu",
+  title: "components/Menu",
   component: Menu,
 } satisfies Meta<typeof Menu>;
 

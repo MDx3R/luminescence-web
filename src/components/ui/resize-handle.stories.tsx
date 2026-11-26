@@ -4,7 +4,7 @@ import { Group, Panel } from "react-resizable-panels";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 
 const meta = {
-  title: "components/ui/ResizeHandle",
+  title: "components/ResizeHandle",
   component: ResizeHandle,
 } satisfies Meta<typeof ResizeHandle>;
 

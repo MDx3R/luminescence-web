@@ -4,7 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { Input } from "@/components/ui/input";
 
 const meta = {
-  title: "components/ui/Input",
+  title: "components/Input",
   component: Input,
   args: { "aria-label": "Название папки" },
 } satisfies Meta<typeof Input>;

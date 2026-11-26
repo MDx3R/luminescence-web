@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { useToastStore } from "@/stores/toast";
 
 const meta = {
-  title: "components/ui/Toaster",
+  title: "components/Toaster",
   component: Toaster,
 } satisfies Meta<typeof Toaster>;
 

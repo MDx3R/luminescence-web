@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AgentMark } from "@/features/agents/glyphs";
 
 const meta = {
-  title: "features/agents/AgentMarkWithName",
+  title: "features/AgentMarkWithName",
   parameters: { layout: "centered" },
 } satisfies Meta;
 
@@ -16,7 +16,7 @@ export const Rest: Story = {
   render: () => (
     <div className="flex h-[var(--row-h)] max-w-[280px] items-center gap-2 px-2">
       <AgentMark glyph="book" hue={210} size="sm" />
-      <span className="min-w-0 flex-1 truncate text-sm text-ink">
+      <span className="text-sm min-w-0 flex-1 truncate text-ink">
         Универсальный
       </span>
     </div>

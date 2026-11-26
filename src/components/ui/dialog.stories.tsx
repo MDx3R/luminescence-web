@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const meta = {
-  title: "components/ui/Dialog",
+  title: "components/Dialog",
   component: Dialog,
 } satisfies Meta<typeof Dialog>;
 

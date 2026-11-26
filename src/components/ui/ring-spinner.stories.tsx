@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RingSpinner } from "@/components/ui/ring-spinner";
 
 const meta = {
-  title: "components/ui/RingSpinner",
+  title: "components/RingSpinner",
   component: RingSpinner,
   args: {
     label: "Работает",

@@ -16,7 +16,7 @@ function БезПодсказки(Story: () => ReactNode) {
 }
 
 const meta = {
-  title: "components/ui/IconButton",
+  title: "components/IconButton",
   component: IconButton,
   decorators: [БезПодсказки],
   args: {

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Spinner } from "@/components/ui/spinner";
 
 const meta = {
-  title: "components/ui/Spinner",
+  title: "components/Spinner",
   component: Spinner,
   args: { label: "Выполняется", className: "text-accent" },
 } satisfies Meta<typeof Spinner>;

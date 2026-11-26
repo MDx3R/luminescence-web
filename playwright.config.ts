@@ -6,10 +6,18 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "tests",
+  snapshotDir: "tests/artboards",
+  snapshotPathTemplate: "{snapshotDir}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
   reporter: "list",
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.005,
+      animations: "disabled",
+    },
+  },
   use: {
     baseURL: "http://localhost:3000",
     viewport: { width: 1440, height: 900 },

@@ -15,7 +15,7 @@ function RingSpinner({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        "box-border inline-block size-[11px] shrink-0 animate-spin-fast rounded-full border-[length:var(--spin-border)] border-line-control border-t-accent",
+        "animate-spin-fast box-border inline-block size-[11px] shrink-0 rounded-full border-[length:var(--spin-border)] border-line-control border-t-accent",
         className
       )}
     />

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MoreToggle } from "@/components/ui/more-toggle";
 
 const meta = {
-  title: "components/ui/MoreToggle",
+  title: "components/MoreToggle",
   component: MoreToggle,
   args: { hidden: 3, open: false, onToggle: () => {} },
 } satisfies Meta<typeof MoreToggle>;

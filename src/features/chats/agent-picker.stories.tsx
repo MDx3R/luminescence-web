@@ -4,7 +4,7 @@ import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 
 const meta = {
-  title: "features/chats/AgentPicker",
+  title: "features/AgentPicker",
   parameters: { layout: "centered" },
 } satisfies Meta;
 
@@ -19,12 +19,7 @@ export const ChipRest: Story = {
       type="button"
       className="inline-flex h-7 max-w-[220px] items-center gap-1.5 rounded-full pr-2 pl-[5px] text-ui-meta text-ink hover:bg-hover"
     >
-      <EntityAvatar
-        size="2xs"
-        initial="У"
-        color="#B45309"
-        tint="#FDF0E1"
-      />
+      <EntityAvatar size="2xs" initial="У" color="#B45309" tint="#FDF0E1" />
       <span className="truncate">Универсальный</span>
       <Icon
         name="chevron-down"
@@ -84,7 +79,7 @@ function MenuRow({
         tint="#FDF0E1"
       />
       <div className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">
+        <span className="text-sm block truncate font-medium text-ink">
           {name}
         </span>
         <span className="block truncate text-ui-meta text-subtle">{role}</span>

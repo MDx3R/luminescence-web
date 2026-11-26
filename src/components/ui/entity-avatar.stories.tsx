@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 
 const meta = {
-  title: "components/ui/EntityAvatar",
+  title: "components/EntityAvatar",
   component: EntityAvatar,
   args: {
     initial: "А",

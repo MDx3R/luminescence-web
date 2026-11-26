@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Textarea } from "@/components/ui/textarea";
 
 const meta = {
-  title: "components/ui/Textarea",
+  title: "components/Textarea",
   component: Textarea,
   args: {
     "aria-label": "Описание",

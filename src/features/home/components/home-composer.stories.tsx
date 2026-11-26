@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HomeComposer } from "@/features/home/components/home-composer";
 
 const meta = {
-  title: "features/home/HomeComposer",
+  title: "features/HomeComposer",
   component: HomeComposer,
   parameters: {
     layout: "padded",

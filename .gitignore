@@ -16,10 +16,7 @@
 /playwright-report/
 /blob-report/
 /storybook-static/
-/.storywright/actual/
-/.storywright/diff/
-/.storywright/report/
-/.storywright/tmp/
+/.vitest/
 
 # next.js
 /.next/

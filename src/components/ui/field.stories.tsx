@@ -5,7 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 const meta = {
-  title: "components/ui/Field",
+  title: "components/Field",
   component: Field,
 } satisfies Meta<typeof Field>;
 

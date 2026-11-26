@@ -89,7 +89,7 @@ function MarkdownSource({ editor }: { editor: Editor }) {
           });
         }}
         spellCheck={false}
-        className="field-sizing-content w-full resize-none bg-transparent font-mono text-body leading-[1.75] break-words whitespace-pre-wrap outline-none"
+        className="text-body field-sizing-content w-full resize-none bg-transparent font-mono leading-[1.75] break-words whitespace-pre-wrap outline-none"
       />
     </label>
   );

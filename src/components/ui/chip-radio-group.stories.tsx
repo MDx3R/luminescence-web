@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChipRadioGroup } from "@/components/ui/chip-radio-group";
 
 const meta = {
-  title: "components/ui/ChipRadioGroup",
+  title: "components/ChipRadioGroup",
   component: ChipRadioGroup,
   args: {
     label: "Категория",

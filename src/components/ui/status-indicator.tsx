@@ -3,12 +3,7 @@ import { RingSpinner } from "@/components/ui/ring-spinner";
 import { cn } from "@/lib/utils";
 
 export type StatusIndicatorKind =
-  | "waiting"
-  | "error"
-  | "running"
-  | "unread"
-  | "paused"
-  | "done";
+  "waiting" | "error" | "running" | "unread" | "paused" | "done";
 
 const disc =
   "inline-flex size-[var(--status)] shrink-0 items-center justify-center rounded-full";

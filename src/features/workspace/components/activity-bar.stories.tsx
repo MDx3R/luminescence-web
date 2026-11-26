@@ -13,7 +13,7 @@ function onPath(pathname: string) {
 }
 
 const meta = {
-  title: "features/workspace/components/ActivityBar",
+  title: "features/ActivityBar",
   component: ActivityBar,
 } satisfies Meta<typeof ActivityBar>;
 

@@ -11,10 +11,7 @@ function StatusTime({
   return (
     <time
       dateTime={children}
-      className={cn(
-        "text-ui-meta tabular-nums text-faint",
-        className
-      )}
+      className={cn("text-ui-meta text-faint tabular-nums", className)}
     >
       {children}
     </time>

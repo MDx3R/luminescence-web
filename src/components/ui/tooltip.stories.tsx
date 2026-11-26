@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const meta = {
-  title: "components/ui/Tooltip",
+  title: "components/Tooltip",
   component: Tooltip,
 } satisfies Meta<typeof Tooltip>;
 

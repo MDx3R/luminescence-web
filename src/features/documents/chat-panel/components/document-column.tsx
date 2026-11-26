@@ -229,7 +229,7 @@ function ChapterArticle({
       </p>
       <div className="relative mt-14">
         <p className="mb-3.5">
-          <span className="bg-selection rounded-xs shadow-[0_0_0_1px_var(--color-selection)]">
+          <span className="rounded-xs bg-selection shadow-[0_0_0_1px_var(--color-selection)]">
             {fragment}
           </span>{" "}
           Исследования последних лет показывают, что RAG заметно снижает долю

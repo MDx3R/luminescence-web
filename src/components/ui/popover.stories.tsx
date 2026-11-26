@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const meta = {
-  title: "components/ui/Popover",
+  title: "components/Popover",
   component: Popover,
 } satisfies Meta<typeof Popover>;
 

@@ -6,8 +6,8 @@ test.describe("Главная", () => {
     await page.goto("/");
   });
 
-  test("регрессия против снимка совпавшей страницы", async ({ page }) => {
-    await expect(page).toHaveScreenshot("home.png", {
+  test("регрессия против эталона артборда Home", async ({ page }) => {
+    await expect(page).toHaveScreenshot("Home.png", {
       animations: "disabled",
     });
   });

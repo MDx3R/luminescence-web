@@ -21,11 +21,11 @@ describe("набор знаков", () => {
   it("не зашивает заливку цветом мимо токена", () => {
     const iconSource = readFileSync(
       path.resolve(process.cwd(), "src/components/icon.tsx"),
-      "utf8",
+      "utf8"
     );
     const glyphSource = readFileSync(
       path.resolve(process.cwd(), "src/components/icon-glyphs.ts"),
-      "utf8",
+      "utf8"
     );
     expect(iconSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
     expect(glyphSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);

@@ -4,7 +4,7 @@ import { Icon } from "@/components/icon";
 import { Tabs, TabsIconTab, TabsList, TabsTab } from "@/components/ui/tabs";
 
 const meta = {
-  title: "components/ui/Tabs",
+  title: "components/Tabs",
   component: Tabs,
 } satisfies Meta<typeof Tabs>;
 

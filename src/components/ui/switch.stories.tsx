@@ -4,7 +4,7 @@ import { userEvent, within } from "storybook/test";
 import { Switch } from "@/components/ui/switch";
 
 const meta = {
-  title: "components/ui/Switch",
+  title: "components/Switch",
   component: Switch,
 } satisfies Meta<typeof Switch>;
 

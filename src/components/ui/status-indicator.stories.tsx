@@ -4,7 +4,7 @@ import { StatusIndicator } from "@/components/ui/status-indicator";
 import { StatusTime } from "@/components/ui/status-time";
 
 const meta = {
-  title: "components/ui/StatusIndicator",
+  title: "components/StatusIndicator",
   component: StatusIndicator,
 } satisfies Meta<typeof StatusIndicator>;
 

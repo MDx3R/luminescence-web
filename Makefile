@@ -1,9 +1,8 @@
 PNPM = corepack pnpm
-STORYWRIGHT = node node_modules/@storywright/cli/bin/storywright.mjs
 
 .DEFAULT_GOAL := dev
 
-.PHONY: dev test lint typecheck check storybook storybook-build storywright playwright
+.PHONY: dev test lint typecheck check storybook storybook-build visual playwright
 
 # Локальная разработка Next.js (порт 3000)
 dev:
@@ -32,9 +31,9 @@ storybook:
 storybook-build:
 	$(PNPM) run storybook:build
 
-# Визуальные эталоны Storywright (локальный CLI)
-storywright:
-	$(STORYWRIGHT) test
+# Визуальная регрессия компонентов Storybook (Vitest Browser Mode + Playwright)
+visual:
+	$(PNPM) run visual:test
 
 # E2E и снимки страниц 1440×900 (playwright.config.ts)
 playwright:

@@ -26,7 +26,7 @@ export function AnswerBody({
         block.kind === "code" ? (
           <pre
             key={index}
-            className="rounded-[10px] border border-border bg-surface px-3.5 py-3 font-mono text-label leading-[1.65] break-words whitespace-pre-wrap"
+            className="border-border text-label rounded-[10px] border bg-surface px-3.5 py-3 font-mono leading-[1.65] break-words whitespace-pre-wrap"
           >
             {block.text}
           </pre>
@@ -47,7 +47,7 @@ export function AnswerBody({
             {message.status === "streaming" && index === lastIndex && (
               <span
                 aria-hidden
-                className="ml-0.5 inline-block h-3.5 w-[7px] animate-blink bg-foreground align-[-2px]"
+                className="animate-blink bg-foreground ml-0.5 inline-block h-3.5 w-[7px] align-[-2px]"
               />
             )}
           </p>

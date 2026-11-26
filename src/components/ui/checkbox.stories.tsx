@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const meta = {
-  title: "components/ui/Checkbox",
+  title: "components/Checkbox",
   component: Checkbox,
 } satisfies Meta<typeof Checkbox>;
 

@@ -10,14 +10,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Дизайн-система
 
-Система и макеты лежат в репозитории [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design).
+Вид продукта задаёт репозиторий [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design): его `design-system/project/` и артборды `project/`. Принятую версию держит `design-system.version`.
 
-- `design-system/project/README.md` — принципы, голос и текст, цвет, типографика, компоновка. Читать перед новым экраном.
-- `design-system/project/tokens.json` — все значения: цвета, отступы, радиусы, тени, размеры, толщины линий. Значения в коде брать из токенов. Если нужного токена нет, не вводить новое значение молча: отметить в итоговом ответе.
-- `design-system/project/components/<Имя>/README.md` и `preview.html` — правила компонента и эталонная разметка. Перед созданием компонента проверить, нет ли его уже.
-- `design-system/project/assets/Icons/` — иконки. Свои не рисовать, если есть подходящая.
-- `project/<Screen>.dc.html` — артборд экрана. `project/<Screen>Notes.dc.html` в вёрстку не входит.
+Обязательные правила проекта лежат в `.agents/rules/` и являются единственным источником истины:
 
-Правила текста и клавиш: интерфейс на русском; сочетания клавиш словами через « + » («Ctrl + K»), без значков ⌘ ⌥ ⇧ ⌫. В коде токены темы живут в `src/app/globals.css` и совпадают с `tokens.json` принятой версии. Расхождение чинят в задаче, которая это место показывает.
-
-Журнал релизов — `CHANGELOG.md` того репозитория. Какая версия принята этой вёрсткой, записано одной строкой в `design-system.version` (`none`, пока ни один релиз не принят).
+- `engineering-standards.md` — пирамида тестов, штатные инструменты без костылей и патчей, единые конвенции и YAGNI.
+- `design-system.md` — токены, принятая версия, компоненты, знаки, текст.
+- `screens.md` — сборка экрана по артборду и вердикты расхождений.
+- `visual-regression.md` — сверка компонента с shots системы.
+- `testing.md` — что закрывает Vitest и Playwright.
+- `code-style.md` — TypeScript, React, модули.
+- `data.md` — Query, Zustand, время, моки.

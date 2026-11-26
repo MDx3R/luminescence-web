@@ -4,6 +4,7 @@ import { userEvent, within } from "storybook/test";
 import { ContextMenu } from "@/components/ui/context-menu";
 
 const meta = {
+  title: "components/ContextMenu",
   component: ContextMenu,
 } satisfies Meta<typeof ContextMenu>;
 

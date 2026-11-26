@@ -188,14 +188,14 @@ function SourceTitle({
 
   return (
     <>
-      <h1 className="min-w-0 truncate text-title font-semibold">
+      <h1 className="text-title min-w-0 truncate font-semibold">
         {source.name}
       </h1>
       <Tooltip>
         <TooltipTrigger
           render={<span />}
           tabIndex={0}
-          className="ml-2 shrink-0 rounded bg-separator px-[7px] py-px text-caption text-muted-foreground"
+          className="rounded bg-separator text-caption text-muted-foreground ml-2 shrink-0 px-[7px] py-px"
         >
           {origin.label}
         </TooltipTrigger>
@@ -206,9 +206,9 @@ function SourceTitle({
           <TooltipTrigger
             render={<span />}
             tabIndex={0}
-            className="ml-2 inline-flex shrink-0 items-center gap-[5px] text-meta text-warning-foreground"
+            className="text-meta text-warning-foreground ml-2 inline-flex shrink-0 items-center gap-[5px]"
           >
-            <span aria-hidden className="size-[7px] rounded-full bg-warning" />
+            <span aria-hidden className="bg-warning size-[7px] rounded-full" />
             не сохранено
           </TooltipTrigger>
           <TooltipContent>

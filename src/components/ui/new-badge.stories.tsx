@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { NewBadge } from "@/components/ui/new-badge";
 
 const meta = {
-  title: "components/ui/NewBadge",
+  title: "components/NewBadge",
   component: NewBadge,
 } satisfies Meta<typeof NewBadge>;
 

@@ -5,7 +5,7 @@ import { userEvent, within } from "storybook/test";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 const meta = {
-  title: "components/ui/SegmentedControl",
+  title: "components/SegmentedControl",
   component: SegmentedControl,
 } satisfies Meta<typeof SegmentedControl>;
 

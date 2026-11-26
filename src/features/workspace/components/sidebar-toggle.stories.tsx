@@ -4,7 +4,7 @@ import { SidebarToggle } from "@/features/workspace/components/sidebar-toggle";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 const meta = {
-  title: "features/workspace/components/SidebarToggle",
+  title: "features/SidebarToggle",
   component: SidebarToggle,
 } satisfies Meta<typeof SidebarToggle>;
 
