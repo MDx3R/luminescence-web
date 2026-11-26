@@ -1,5 +1,3 @@
-/** Сгенерировано scripts/generate-icon-glyphs.mjs — не править вручную. */
-
 export const iconNames = [
   "agents",
   "align-left",

@@ -8,7 +8,7 @@ import {
   strokeGlyphInners,
   type IconName,
   type IconSize,
-} from "@/components/icon-glyphs.generated";
+} from "@/components/icon-glyphs";
 import { cn } from "@/lib/utils";
 
 export { iconNames, type IconName, type IconSize };

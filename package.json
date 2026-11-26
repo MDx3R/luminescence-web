@@ -14,11 +14,7 @@
     "visual:update": "node storywright/run-owned-visual.mjs --update",
     "visual:test": "node storywright/run-owned-visual.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "icons:glyphs":
-      "node scripts/generate-icon-glyphs.mjs && node scripts/generate-icon-stories.mjs",
-    "icons:baselines": "node storywright/sync-icon-baselines.mjs",
-    "icons:test": "node storywright/run-icon-tests.mjs"
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -54,8 +50,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "eslint-config-prettier": "^10.1.8",
-    "pixelmatch": "^8.0.0",
-    "pngjs": "^7.0.0",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "storybook": "10.6.9",

@@ -1,4 +1,3 @@
-/** Сгенерировано scripts/generate-icon-stories.mjs — не править вручную. */
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Icon } from "@/components/icon";

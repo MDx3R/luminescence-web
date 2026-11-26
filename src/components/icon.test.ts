@@ -1,14 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
-
-import { iconNames } from "@/components/icon-glyphs.generated";
-
-const iconsDirectory = path.resolve(
-  process.cwd(),
-  "../luminescence-design/design-system/project/assets/Icons"
-);
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
@@ -25,32 +18,14 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("набор знаков", () => {
-  it("резолвит каждое имя в файл Icons", () => {
-    for (const name of iconNames) {
-      const file = path.join(iconsDirectory, `${name}.svg`);
-      expect(path.basename(file)).toBe(`${name}.svg`);
-      expect(existsSync(file)).toBe(true);
-    }
-  });
-
-  it("не содержит имени вне файлов Icons", () => {
-    const files = readdirSync(iconsDirectory)
-      .filter((entry) => entry.endsWith(".svg"))
-      .map((entry) => entry.slice(0, -".svg".length))
-      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    expect([...iconNames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))).toEqual(
-      files
-    );
-  });
-
   it("не зашивает заливку цветом мимо токена", () => {
     const iconSource = readFileSync(
       path.resolve(process.cwd(), "src/components/icon.tsx"),
-      "utf8"
+      "utf8",
     );
     const glyphSource = readFileSync(
-      path.resolve(process.cwd(), "src/components/icon-glyphs.generated.ts"),
-      "utf8"
+      path.resolve(process.cwd(), "src/components/icon-glyphs.ts"),
+      "utf8",
     );
     expect(iconSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
     expect(glyphSource).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
