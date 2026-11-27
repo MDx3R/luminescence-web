@@ -5,7 +5,10 @@ function ToolbarDivider({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("mx-1 h-5 w-px shrink-0 bg-border-strong", className)}
+      className={cn(
+        "mx-[var(--space-1)] inline-block h-[var(--status)] w-px shrink-0 bg-line-strong",
+        className
+      )}
     />
   );
 }

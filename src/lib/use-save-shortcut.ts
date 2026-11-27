@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent } from "react";
 
 /**
- * Ctrl+S (⌘S) сохраняет открытую сущность вместо страницы. Клавиша
+ * Ctrl + S сохраняет открытую сущность вместо страницы. Клавиша
  * определяется по коду, поэтому сочетание работает в любой раскладке.
  */
 export function useSaveShortcut(save: () => void) {

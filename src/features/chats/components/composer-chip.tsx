@@ -27,7 +27,7 @@ export function ComposerChip({
       <TooltipTrigger
         render={render}
         className={cn(
-          "inline-flex h-7 min-w-0 cursor-pointer items-center gap-[5px] rounded-md px-2 text-label whitespace-nowrap hover:bg-hover data-popup-open:bg-active [&_svg]:shrink-0",
+          "text-label data-popup-open:bg-active inline-flex h-7 min-w-0 cursor-pointer items-center gap-[5px] rounded-md px-2 whitespace-nowrap hover:bg-hover [&_svg]:shrink-0",
           className
         )}
         {...props}

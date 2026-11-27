@@ -72,7 +72,7 @@ export function RenameField({
         }
       }}
       className={cn(
-        "-mx-1 h-[22px] min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1 py-0 text-ui text-foreground outline-none",
+        "text-foreground -mx-1 h-[22px] min-w-0 flex-1 rounded-[5px] border border-accent bg-surface px-1 py-0 text-ui outline-none",
         className
       )}
     />

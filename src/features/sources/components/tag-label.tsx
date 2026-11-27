@@ -14,7 +14,7 @@ export function TagLabel({ tag }: { tag: string }) {
   return (
     <span
       className={cn(
-        "rounded-[3px] px-[5px] font-mono text-micro",
+        "text-micro rounded-[3px] px-[5px] font-mono",
         TAG_TONE_CLASS[tagTone(tag)]
       )}
     >

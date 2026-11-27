@@ -1,9 +1,7 @@
 import { create } from "zustand";
 
 type CreateTarget =
-  | { scope: "mine" }
-  | { scope: "folder"; folderId: string }
-  | null;
+  { scope: "mine" } | { scope: "folder"; folderId: string } | null;
 
 type AgentUiState = {
   mineId: string;

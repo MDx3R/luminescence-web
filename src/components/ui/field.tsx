@@ -18,15 +18,15 @@ type FieldProps = {
 };
 
 const LABEL_CLASS_NAME: Record<FieldSize, string> = {
-  default: "text-label text-muted-foreground",
-  compact: "text-meta text-muted-foreground",
-  mono: "font-mono text-caption text-subtle-foreground",
+  default: "text-ui-meta text-subtle",
+  compact: "text-ui-meta text-muted",
+  mono: "font-mono text-ui-meta text-subtle",
 };
 
 const GAP_CLASS_NAME: Record<FieldSize, string> = {
-  default: "gap-[5px]",
-  compact: "gap-[3px]",
-  mono: "gap-1.5",
+  default: "gap-[var(--space-1)]",
+  compact: "gap-[var(--space-1)]",
+  mono: "gap-[var(--space-1-5)]",
 };
 
 /** Подпись над полем настроек правой панели. */

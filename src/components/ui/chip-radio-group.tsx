@@ -32,7 +32,7 @@ function ChipRadioGroup<Value extends string>({
         <Radio.Root
           key={option.value}
           value={option.value}
-          className="cursor-pointer rounded-full border border-border-strong bg-surface px-2.5 py-[3px] text-label text-foreground hover:bg-hover data-checked:border-foreground data-checked:bg-foreground data-checked:text-background"
+          className="cursor-pointer rounded-full border border-line-strong bg-surface px-[var(--space-2)] py-[var(--space-0-5)] text-ui-meta text-ink hover:bg-hover data-checked:border-ink data-checked:bg-ink data-checked:text-on-ink"
         >
           {option.label}
         </Radio.Root>
