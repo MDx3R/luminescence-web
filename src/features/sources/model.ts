@@ -1,6 +1,12 @@
 /** Откуда источник попал в библиотеку. */
 export type SourceKind = "file" | "link" | "chat" | "folder-document";
 
+/** База знаний есть только в колонке источников документа. */
+export type KnowledgeBase = {
+  id: string;
+  name: string;
+};
+
 /** Источник библиотеки: каждое сохранение создаёт новую версию. */
 export type Source = {
   id: string;
@@ -11,6 +17,12 @@ export type Source = {
    * «ML-курсовая». У сохранённого из чата не указывается.
    */
   origin?: string;
+  /** Короткий код плитки файла или ссылки в списке («PDF», «DOC», «CSV»). */
+  ext?: string;
+  /** Строка метаданных под заголовком источника. */
+  meta?: string;
+  /** Состояние индексации или чтения файла. */
+  status?: "indexing" | "error";
   version: number;
   tags: string[];
   /** Папки, к которым подключён источник; пусто — только в библиотеке. */
@@ -24,6 +36,8 @@ export type Source = {
 export type KnowledgeScope = {
   id: string;
   name: string;
+  /** Цвет маркера области в списке зон. */
+  color?: string;
   /** Источник входит в область, если у него есть любой из этих тегов… */
   anyOf: string[];
   /** …и нет ни одного из этих. */

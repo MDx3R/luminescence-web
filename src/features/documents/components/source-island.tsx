@@ -16,20 +16,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { ComposerChip } from "@/features/chats/components/composer-chip";
-import {
   AutocompleteSwitch,
   EXPORT_FORMATS,
   ExportItems,
   Island,
-  IslandLabel,
   IslandMoreTrigger,
   MenuItemText,
-  islandChipClassName,
   useIslandAnchor,
 } from "@/features/documents/components/island";
 import { ScopeTagsPopover } from "@/features/documents/components/scope-tags-popover";
@@ -59,17 +51,12 @@ export function SourceIsland({
 
   return (
     <Island>
-      <IslandLabel
-        icon={<Icon name="sources" size="md" />}
-        tooltip="Источник библиотеки · правки сохраняются вручную"
-      >
-        Источник
-      </IslandLabel>
       <ScopeTagsPopover
         sourceId={source.id}
         tags={source.tags}
         suggestedScopeIds={suggestedScopeIds}
       />
+      <span aria-hidden className="h-[18px] w-px bg-hover" />
       <VersionsPopover />
       <SaveButton onSave={onSave} />
       <Menu>
@@ -121,27 +108,26 @@ function SaveButton({ onSave }: { onSave: () => void }) {
   const current = useSourceStore((state) => state.versions[0]?.number ?? 0);
   const label = dirty
     ? `Сохранить как версию v${current + 1} · Ctrl+S`
-    : `Сохранено: все изменения в v${current}`;
+    : "Нет несохранённых правок";
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        aria-label={label}
-        aria-disabled={!dirty}
-        onClick={() => {
-          if (dirty) onSave();
-        }}
-        className={cn(
-          "text-label ml-0.5 h-[30px] rounded-lg px-3 font-medium",
-          dirty
-            ? "bg-foreground text-background hover:bg-foreground/85 cursor-pointer"
-            : "text-subtle-foreground cursor-default"
-        )}
-      >
-        {dirty ? "Сохранить" : "Сохранено"}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
+    <IconButton
+      size="sm"
+      label={label}
+      tooltipSide="top"
+      aria-disabled={!dirty}
+      onClick={() => {
+        if (dirty) onSave();
+      }}
+      className={cn(
+        "size-[30px] rounded-full",
+        dirty
+          ? "text-ink"
+          : "cursor-default text-faint hover:bg-transparent hover:text-faint"
+      )}
+    >
+      <Icon name="save" size="md" />
+    </IconButton>
   );
 }
 
@@ -159,21 +145,16 @@ function VersionsPopover() {
 
   return (
     <Popover>
-      <ComposerChip
+      <IconButton
         render={<PopoverTrigger />}
-        aria-label={`История версий: ${label}`}
+        size="sm"
+        label={`История версий: ${label}`}
         tooltip="История версий"
-        className={cn(islandChipClassName, "text-foreground")}
+        tooltipSide="top"
+        className="size-[30px] rounded-full"
       >
-        <Icon name="clock" size="md" className="text-muted-foreground" />
-        <span className="text-meta font-mono">{label}</span>
-        <Icon
-          name="chevron-down"
-          size="sm"
-          className="text-muted-foreground"
-          aria-hidden
-        />
-      </ComposerChip>
+        <Icon name="clock" size="md" />
+      </IconButton>
       <PopoverContent
         anchor={anchor}
         side="top"

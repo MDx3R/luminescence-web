@@ -3,7 +3,7 @@
 import type { Editor } from "@tiptap/core";
 import type { ReactNode, RefObject } from "react";
 
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TocMenu } from "@/features/documents/components/toc-menu";
@@ -28,6 +28,8 @@ export function DocumentHeader({
   editor,
   children,
   panelName,
+  panelIcon = "panel-right",
+  panelLabelOverride,
   scrollRef,
 }: {
   editor: Editor | null;
@@ -35,16 +37,21 @@ export function DocumentHeader({
   children: ReactNode;
   /** Чем назван чат справа в подсказке: «чат папки», «чат». */
   panelName: string;
+  /** Значок правой кнопки шапки (для источника — настройки). */
+  panelIcon?: IconName;
+  /** Подпись правой кнопки, если отличается от «Показать/Скрыть <panelName>». */
+  panelLabelOverride?: string;
   scrollRef: RefObject<HTMLElement | null>;
 }) {
   const view = useDocumentStore((state) => state.view);
   const setView = useDocumentStore((state) => state.setView);
   const panelOpen = useDocumentStore((state) => state.panelOpen);
   const togglePanel = useDocumentStore((state) => state.togglePanel);
-  const panelLabel = `${panelOpen ? "Скрыть" : "Показать"} ${panelName}`;
+  const panelLabel =
+    panelLabelOverride ?? `${panelOpen ? "Скрыть" : "Показать"} ${panelName}`;
 
   return (
-    <header className="bg-background flex h-12 shrink-0 items-center gap-1 border-b border-hover px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-bg px-2">
       <SidebarToggle />
       {children}
       <div className="flex-1" />
@@ -65,7 +72,7 @@ export function DocumentHeader({
         aria-pressed={panelOpen}
         onClick={togglePanel}
       >
-        <Icon name="panel-right" size="md" />
+        <Icon name={panelIcon} size="md" />
       </IconButton>
     </header>
   );

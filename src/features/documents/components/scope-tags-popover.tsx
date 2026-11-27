@@ -57,14 +57,44 @@ export function ScopeTagsPopover({
         render={<PopoverTrigger />}
         aria-label={`Области знаний и теги: ${label}`}
         tooltip="Области знаний и теги"
-        className={cn(islandChipClassName, "text-foreground")}
+        className={cn(islandChipClassName, "text-ink")}
       >
-        <Icon name="layers" size="md" className="text-source" />
-        <span className="max-w-[190px] truncate">{label}</span>
+        <Icon name="sources" size="md" className="text-cite" />
+        <span className="max-w-[190px] truncate">
+          {inScopes.length === 0 && tags.length === 0 ? (
+            "Без областей и тегов"
+          ) : (
+            <>
+              {inScopes.slice(0, 2).map((scope, index) => (
+                <span key={scope.id} className="text-cite">
+                  {index > 0 ? ", " : ""}
+                  {scope.name}
+                </span>
+              ))}
+              {inScopes.length < 2 && tags.length > 0 && (
+                <span className="text-accent-ink">
+                  {inScopes.length > 0 ? " " : ""}
+                  {tags
+                    .slice(0, 2 - inScopes.length)
+                    .map((tag) => `#${tag}`)
+                    .join(" ")}
+                  {inScopes.length + tags.length > 2
+                    ? ` +${inScopes.length + tags.length - 2}`
+                    : ""}
+                </span>
+              )}
+              {inScopes.length >= 2 && inScopes.length + tags.length > 2 && (
+                <span className="text-cite">
+                  {` +${inScopes.length + tags.length - 2}`}
+                </span>
+              )}
+            </>
+          )}
+        </span>
         <Icon
           name="chevron-down"
           size="sm"
-          className="text-muted-foreground"
+          className="text-muted"
           aria-hidden
         />
       </ComposerChip>

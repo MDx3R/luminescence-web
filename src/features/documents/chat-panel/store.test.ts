@@ -12,6 +12,9 @@ describe("стор панели документа", () => {
     useChatPanelStore.setState({
       folderId: "ml-coursework",
       leftOpen: true,
+      column: "folder",
+      sourceZone: "sources",
+      selectedSourceId: "rag-systematic-review",
       rightOpen: true,
       zone: "chats",
       chatsExpanded: false,
@@ -99,5 +102,16 @@ describe("стор панели документа", () => {
     useChatPanelStore.getState().openChat("topic-choice");
     useChatPanelStore.getState().showFolder("ml-coursework", "rag-higher-ed");
     expect(useChatPanelStore.getState().activeChatId).toBe("topic-choice");
+  });
+
+  it("источники открывают свою колонку и не уводят с документа", () => {
+    useChatPanelStore.getState().toggleSources();
+    expect(useChatPanelStore.getState().column).toBe("sources");
+    expect(useChatPanelStore.getState().sourceZone).toBe("sources");
+    useChatPanelStore.getState().setSourceZone("bases");
+    expect(useChatPanelStore.getState().sourceZone).toBe("bases");
+    useChatPanelStore.getState().toggleLeft();
+    expect(useChatPanelStore.getState().column).toBe("folder");
+    expect(useChatPanelStore.getState().leftOpen).toBe(true);
   });
 });

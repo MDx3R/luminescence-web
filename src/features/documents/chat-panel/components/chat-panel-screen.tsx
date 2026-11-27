@@ -22,6 +22,7 @@ import {
   locateEntry,
 } from "@/features/folders/tree";
 import { sourceQueries } from "@/features/sources/api";
+import { SourceColumn } from "@/features/sources/components/source-column";
 import { getNow } from "@/lib/clock";
 import { useToastStore } from "@/stores/toast";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -48,6 +49,9 @@ export function ChatPanelScreen({ documentId }: { documentId: string }) {
     chatPanelQueries.sources(folderId)
   ).data;
   const leftOpen = useChatPanelStore((state) => state.leftOpen);
+  const column = useChatPanelStore((state) => state.column);
+  const sourceZone = useChatPanelStore((state) => state.sourceZone);
+  const selectedSourceId = useChatPanelStore((state) => state.selectedSourceId);
   const rightOpen = useChatPanelStore((state) => state.rightOpen);
   const zone = useChatPanelStore((state) => state.zone);
   const chatsExpanded = useChatPanelStore((state) => state.chatsExpanded);
@@ -65,6 +69,8 @@ export function ChatPanelScreen({ documentId }: { documentId: string }) {
   const toggleLeft = useChatPanelStore((state) => state.toggleLeft);
   const toggleRight = useChatPanelStore((state) => state.toggleRight);
   const setZone = useChatPanelStore((state) => state.setZone);
+  const setSourceZone = useChatPanelStore((state) => state.setSourceZone);
+  const selectSource = useChatPanelStore((state) => state.selectSource);
   const toggleChatsExpanded = useChatPanelStore(
     (state) => state.toggleChatsExpanded
   );
@@ -131,7 +137,16 @@ export function ChatPanelScreen({ documentId }: { documentId: string }) {
 
   return (
     <div className="flex h-full min-w-0">
-      {leftOpen ? (
+      {leftOpen && column === "sources" ? (
+        <SourceColumn
+          folderId={location.folder.id}
+          zone={sourceZone}
+          selectedId={selectedSourceId}
+          onZone={setSourceZone}
+          onSelect={selectSource}
+        />
+      ) : null}
+      {leftOpen && column === "folder" ? (
         <FolderPanel
           folder={location.folder}
           now={getNow()}

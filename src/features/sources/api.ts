@@ -1,10 +1,19 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import type { KnowledgeScope, Source } from "@/features/sources/model";
+import type {
+  KnowledgeBase,
+  KnowledgeScope,
+  Source,
+} from "@/features/sources/model";
 import { removeFromCachedList } from "@/lib/cached-list";
 import { respond } from "@/mocks/respond";
-import { KNOWLEDGE_SCOPES, LIBRARY_TAGS, SOURCES } from "@/mocks/sources";
+import {
+  KNOWLEDGE_BASES,
+  KNOWLEDGE_SCOPES,
+  LIBRARY_TAGS,
+  SOURCES,
+} from "@/mocks/sources";
 
 export function fetchSources(): Promise<Source[]> {
   return respond(SOURCES);
@@ -16,6 +25,10 @@ function fetchKnowledgeScopes(): Promise<KnowledgeScope[]> {
 
 function fetchLibraryTags(): Promise<string[]> {
   return respond(LIBRARY_TAGS);
+}
+
+function fetchKnowledgeBases(): Promise<KnowledgeBase[]> {
+  return respond(KNOWLEDGE_BASES);
 }
 
 export const sourceQueries = {
@@ -34,6 +47,11 @@ export const sourceQueries = {
     queryOptions({
       queryKey: [...sourceQueries.all(), "tags"],
       queryFn: fetchLibraryTags,
+    }),
+  bases: () =>
+    queryOptions({
+      queryKey: [...sourceQueries.all(), "bases"],
+      queryFn: fetchKnowledgeBases,
     }),
 };
 
