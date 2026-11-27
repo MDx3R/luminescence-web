@@ -47,7 +47,7 @@ export function SideMessage({
         )}
       </header>
       {searching ? (
-        <p className="flex items-center gap-2 text-ui text-muted-foreground">
+        <p className="text-muted-foreground flex items-center gap-2 text-ui">
           <Spinner className="text-accent" />
           {config.searching}
         </p>

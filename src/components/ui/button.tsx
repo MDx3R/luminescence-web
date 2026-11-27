@@ -4,19 +4,22 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+  "ui-text-button shrink-0 cursor-pointer whitespace-nowrap outline-offset-2 hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
-        /** Главное действие карточки: «Выполнить», «Одобрить». */
-        primary: "bg-foreground text-background hover:bg-foreground/85",
-        outline:
-          "border border-input bg-surface text-foreground hover:bg-hover",
-        ghost: "text-muted-foreground hover:bg-hover hover:text-foreground",
+        /** Заливка: одно главное действие. */
+        primary: "bg-ink text-on-ink hover:bg-ink",
+        /** Контур: второе действие. */
+        outline: "border-line-strong bg-surface",
+        /** Тихая: отмена и второстепенное. */
+        ghost: "bg-transparent",
+        /** Опасная: удаление, без заливки. */
+        danger: "bg-transparent text-danger hover:bg-transparent",
       },
       size: {
-        sm: "h-[26px] px-2.5 text-label",
-        md: "px-3 py-[5px] text-ui",
+        sm: "h-[var(--seg-h)] px-[var(--space-2)] text-ui-meta",
+        md: "",
       },
     },
     defaultVariants: { variant: "outline", size: "md" },

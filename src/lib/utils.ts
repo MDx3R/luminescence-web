@@ -2,8 +2,8 @@ import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /**
- * tailwind-merge должен знать кегли из @theme, иначе примет text-ui-row
- * за цвет и выбросит его рядом с text-on-ink. То же с text-ui-meta.
+ * tailwind-merge должен знать свои размеры шрифта из @theme, иначе примет
+ * text-caption за цвет и выбросит его рядом с text-foreground.
  */
 const twMerge = extendTailwindMerge({
   extend: {
@@ -14,10 +14,20 @@ const twMerge = extendTailwindMerge({
         "meta",
         "label",
         "ui",
+        "ui-title",
         "ui-row",
         "ui-meta",
-        "ui-title",
+        "ui-tooltip",
+        "ui-xs",
+        "body-sm",
+        "hero-title",
+        "palette-input",
         "doc-title",
+        "doc-h2",
+        "doc-body",
+        "table-title",
+        "mono",
+        "mono-sm",
         "body",
         "title",
         "heading",

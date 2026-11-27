@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -16,22 +15,19 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { accountMenuItems, accountMenuOpen } from "@/features/profile/account";
-import { profileQueries } from "@/features/profile/api";
-import { INITIAL_AVATAR } from "@/features/profile/avatar";
 import { AvatarFace } from "@/features/profile/components/avatar-face";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
+import { DEMO_ACCOUNT } from "@/mocks/account";
 import { useToastStore } from "@/stores/toast";
 
 /** Аватар внизу тулбара: профиль, тариф и выход. */
 export function AccountMenu() {
   const pathname = usePathname();
-  const { data: account } = useQuery(profileQueries.account());
-  const name = account?.name ?? "";
-  const email = account?.email ?? "";
-  const avatar = account?.avatar ?? INITIAL_AVATAR;
-  const plan = account?.plan ?? "free";
+  const name = useProfileStore((state) => state.name);
+  const avatar = useProfileStore((state) => state.avatar);
+  const plan = useProfileStore((state) => state.tariff.plan);
   const openTariffs = useProfileStore((state) => state.openTariffs);
   const showToast = useToastStore((state) => state.showToast);
   const [open, setOpen] = useState(false);
@@ -62,7 +58,7 @@ export function AccountMenu() {
       >
         <span
           aria-hidden
-          className="inline-flex size-6 items-center justify-center rounded-full bg-active text-caption font-semibold text-muted-foreground"
+          className="inline-flex size-6 items-center justify-center rounded-full bg-selected text-[11px] font-semibold text-muted"
         >
           {name.trim().charAt(0) || "Д"}
         </span>
@@ -74,15 +70,15 @@ export function AccountMenu() {
         sideOffset={8}
         className="w-[248px] rounded-[12px] p-1"
       >
-        <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pt-2 pb-2.5">
+        <div className="border-separator mb-1 flex items-center gap-2.5 border-b px-2 pt-2 pb-2.5">
           <AvatarFace avatar={avatar} name={name} size="menu" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-body font-medium">{name}</span>
-            <span className="truncate text-label text-subtle-foreground">
-              {email}
+            <span className="text-label text-subtle-foreground truncate">
+              {DEMO_ACCOUNT.email}
             </span>
           </span>
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-caption font-medium text-muted-foreground">
+          <span className="bg-separator text-caption text-muted-foreground inline-flex h-5 shrink-0 items-center rounded-full px-[7px] font-medium">
             {planName}
           </span>
         </div>
@@ -97,7 +93,7 @@ export function AccountMenu() {
                 <Icon
                   name="circle-user"
                   size="md"
-                  className="shrink-0 text-muted-foreground"
+                  className="text-muted-foreground shrink-0"
                 />
                 {item.label}
               </MenuLinkItem>
@@ -106,7 +102,7 @@ export function AccountMenu() {
                 <Icon
                   name="quick-actions"
                   size="md"
-                  className="shrink-0 text-muted-foreground"
+                  className="text-muted-foreground shrink-0"
                 />
                 {item.label}
               </MenuItem>
@@ -125,7 +121,7 @@ export function AccountMenu() {
               <Icon
                 name="arrow-left"
                 size="md"
-                className="shrink-0 text-muted-foreground"
+                className="text-muted-foreground shrink-0"
               />
               {item.label}
             </MenuItem>

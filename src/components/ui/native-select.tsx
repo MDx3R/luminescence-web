@@ -5,13 +5,13 @@ import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 const selectVariants = cva(
-  "border-input text-foreground w-full cursor-pointer appearance-none rounded-md border bg-surface outline-none focus-visible:border-accent focus-visible:outline-none",
+  "w-full cursor-pointer appearance-none rounded-sm border border-line-control bg-surface text-ink outline-none",
   {
     variants: {
       size: {
-        md: "text-body py-[7px] pr-8 pl-[9px]",
+        md: "h-[var(--row-h)] pr-[var(--space-8)] pl-[var(--space-3)] text-ui",
         /** Внутри строки списка: «после плана ▾». */
-        sm: "text-meta py-0.5 pr-6 pl-[7px]",
+        sm: "h-[var(--seg-h)] pr-[var(--space-6)] pl-[var(--space-2)] text-ui-meta",
       },
     },
     defaultVariants: { size: "md" },
@@ -40,8 +40,8 @@ function NativeSelect({
         size="md"
         aria-hidden
         className={cn(
-          "text-subtle-foreground pointer-events-none absolute top-1/2 -translate-y-1/2",
-          size === "sm" ? "right-1.5 size-3" : "right-2.5 size-3.5"
+          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-subtle",
+          size === "sm" ? "right-[var(--space-1-5)]" : "right-[var(--space-2)]"
         )}
       />
     </div>

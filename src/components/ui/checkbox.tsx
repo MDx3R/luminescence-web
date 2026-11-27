@@ -6,15 +6,15 @@ import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 /**
- * Флажок 14px. Промежуточное состояние значит «включено через другой пункт»:
- * например, документ попал в выбор через область знаний.
+ * Флажок выбора. Промежуточное состояние значит «уже входит через область
+ * или тег»: галочка акцентом на светлой заливке, не свой выбор.
  */
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "group/checkbox border-checkbox data-indeterminate:border-accent-border data-indeterminate:bg-accent-soft inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-[3px] border-[1.5px] bg-surface data-checked:border-accent data-checked:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-60",
+        "group/checkbox inline-flex size-[var(--icon-md)] shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-check)] border-[length:var(--check-border)] border-line-check bg-surface data-checked:border-accent data-checked:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-60 data-indeterminate:border-check-via-line data-indeterminate:bg-check-via",
         className
       )}
       {...props}
@@ -22,13 +22,15 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       <CheckboxPrimitive.Indicator className="flex items-center justify-center">
         <Icon
           name="check"
-          size="md"
-          className="hidden text-surface group-data-checked/checkbox:block"
+          size="sm"
+          className="hidden text-surface group-data-checked/checkbox:block group-data-indeterminate/checkbox:hidden"
           aria-hidden
         />
-        <span
+        <Icon
+          name="check"
+          size="sm"
+          className="hidden text-accent group-data-indeterminate/checkbox:block"
           aria-hidden
-          className="hidden h-0.5 w-1.5 rounded-full bg-accent group-data-indeterminate/checkbox:block"
         />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

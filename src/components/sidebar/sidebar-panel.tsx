@@ -37,7 +37,7 @@ export function SidebarPanel({
 
 export function SidebarGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="px-2.5 pb-1 font-mono text-caption text-subtle-foreground">
+    <div className="text-caption text-subtle-foreground px-2.5 pb-1 font-mono">
       {children}
     </div>
   );
@@ -49,7 +49,7 @@ export function SidebarEmpty({
   children?: ReactNode;
 }) {
   return (
-    <div className="px-2.5 py-1.5 text-label text-subtle-foreground">
+    <div className="text-label text-subtle-foreground px-2.5 py-1.5">
       {children}
     </div>
   );

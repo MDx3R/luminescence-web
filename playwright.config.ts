@@ -1,17 +1,28 @@
 import { defineConfig } from "@playwright/test";
 
+const port = process.env.PORT ?? "3000";
+const baseURL = `http://localhost:${port}`;
+
 /**
- * Кадр профиля — артборд 1440×900. Сервер этого worktree слушает 3010,
- * чтобы не задеть эталон Главной на 3000.
+ * Один вьюпорт — артборд 1440×900. Следующий экран копирует этот файл
+ * и кладёт свой спек в tests/<page>.spec.ts.
  */
 export default defineConfig({
   testDir: "tests",
+  snapshotDir: "tests/artboards",
+  snapshotPathTemplate: "{snapshotDir}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
   reporter: "list",
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.005,
+      animations: "disabled",
+    },
+  },
   use: {
-    baseURL: "http://localhost:3010",
+    baseURL,
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     locale: "ru-RU",
@@ -19,8 +30,8 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   webServer: {
-    command: "corepack pnpm dev --port 3010",
-    url: "http://localhost:3010",
+    command: `corepack pnpm exec next dev -p ${port}`,
+    url: baseURL,
     reuseExistingServer: true,
     timeout: 120_000,
   },
