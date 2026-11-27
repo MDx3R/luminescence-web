@@ -18,12 +18,12 @@ test.describe("Источники", () => {
     });
   });
 
-  test("переключение зон меняет список колонки источников", async ({ page }) => {
+  test("переключение зон меняет список колонки источников", async ({
+    page,
+  }) => {
     const column = page.getByRole("complementary", { name: "Источники" });
     await column.getByRole("button", { name: "Области" }).click();
-    await expect(
-      column.getByRole("button", { name: /^Теория/ })
-    ).toBeVisible();
+    await expect(column.getByRole("button", { name: /^Теория/ })).toBeVisible();
 
     await column.getByRole("button", { name: "Базы знаний" }).click();
     await expect(

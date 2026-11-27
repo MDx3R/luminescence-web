@@ -95,7 +95,10 @@ function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
   const inScopes = scopesOfTags(source.tags, scopes);
 
   useEffect(() => {
-    useWorkspaceStore.setState({ sidebarSection: "sources", sidebarOpen: true });
+    useWorkspaceStore.setState({
+      sidebarSection: "sources",
+      sidebarOpen: true,
+    });
   }, []);
 
   const blocks = parseSourceBlocks(text.markdown);
@@ -119,7 +122,7 @@ function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
         </DocumentHeader>
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto px-[max(48px,calc((100%-720px)/2))] pt-10 pb-[120px]"
+          className="min-h-0 flex-1 overflow-y-auto px-[max(48px,calc((100%-720px)/2))] pt-[41px] pb-[120px]"
         >
           <h1 className="mb-[10px] text-doc-title text-ink">
             {withoutExtension(source.name)}
@@ -222,11 +225,7 @@ function SourceTitle({ source }: { source: Source }) {
       <span aria-hidden className="mx-2 text-faint">
         /
       </span>
-      <Icon
-        name="document"
-        size="lg"
-        className="mr-2 shrink-0 text-muted"
-      />
+      <Icon name="document" size="lg" className="mr-2 shrink-0 text-muted" />
       <span className="truncate font-medium text-ink">{source.name}</span>
       {dirty ? (
         <Tooltip>

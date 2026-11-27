@@ -46,7 +46,7 @@ export function SourcesPanel() {
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
 
   return (
-    <div className="flex h-full min-w-0 flex-col border-r border-line bg-bg">
+    <div className="flex h-full min-w-0 flex-col bg-bg">
       <div className="flex h-[var(--rail-w)] shrink-0 items-center gap-[var(--space-0-5)] pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-ui-title text-ink">
           Источники
@@ -105,7 +105,9 @@ export function SourcesPanel() {
           </span>
         </div>
         {zone === "sources" &&
-          sources.map((source) => <SourceRow key={source.id} source={source} />)}
+          sources.map((source) => (
+            <SourceRow key={source.id} source={source} />
+          ))}
         {zone === "areas" &&
           scopes.map((scope) => (
             <ZoneItemRow
@@ -161,7 +163,11 @@ export function SourcesPanel() {
                 setSelectedFilter(selectedFilter === base.id ? null : base.id)
               }
               leading={
-                <Icon name="library" size="md" className="shrink-0 text-muted" />
+                <Icon
+                  name="library"
+                  size="md"
+                  className="shrink-0 text-muted"
+                />
               }
               actionLabel={`Действия с базой ${base.name}`}
             />
@@ -189,8 +195,8 @@ function SourceRow({ source }: { source: Source }) {
         >
           <SourceTile source={source} />
           {source.status === "indexing" && (
-            <span className="inline-flex shrink-0 pt-[5px]">
-              <RingSpinner />
+            <span className="inline-flex shrink-0 pt-[3px]">
+              <RingSpinner className="size-4" />
             </span>
           )}
           {source.status === "error" && (

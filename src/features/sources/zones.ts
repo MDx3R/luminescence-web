@@ -5,7 +5,7 @@ export const sourceColumnZones = [
   { id: "areas", label: "Области", icon: "sources" },
   { id: "tags", label: "Теги", icon: "hash" },
   { id: "bases", label: "Базы знаний", icon: "database" },
-  { id: "sources", label: "Источники", icon: "library" },
+  { id: "sources", label: "Источники", icon: "list" },
 ] as const satisfies readonly {
   id: string;
   label: string;

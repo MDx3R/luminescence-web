@@ -167,7 +167,7 @@ export function createDocumentStore(init: DocumentStoreInit) {
               sent: { ...state.sent, [chat.id]: outgoing },
               chatSettings: { ...state.chatSettings, [chat.id]: state.draft },
               draft: DEFAULT_SETTINGS,
-              panelOpen: true,
+              panelOpen: init.panelOpen ?? true,
             };
           }
           return {
