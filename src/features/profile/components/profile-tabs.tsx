@@ -13,17 +13,22 @@ export function ProfileTabs<Value extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   label: string;
   value: Value;
   options: readonly TabOption<Value>[];
   onChange: (value: Value) => void;
+  className?: string;
 }) {
   return (
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-0.5 rounded-lg bg-separator p-0.5"
+      className={cn(
+        "flex gap-0.5 rounded-md bg-fill p-0.5",
+        className
+      )}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -34,8 +39,8 @@ export function ProfileTabs<Value extends string>({
             role="tab"
             aria-selected={selected}
             className={cn(
-              "h-seg-h min-w-0 flex-1 cursor-pointer rounded-md px-2 text-ui-meta text-muted-foreground",
-              selected && "bg-surface text-ink"
+              "h-seg-h min-w-0 flex-1 cursor-pointer rounded-md px-2 text-ui-meta whitespace-nowrap text-muted",
+              selected && "bg-surface text-ink shadow-hairline"
             )}
             onClick={() => onChange(option.value)}
           >

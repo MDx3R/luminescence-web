@@ -3,6 +3,7 @@ import {
   HydrationBoundary,
   type DehydratedState,
 } from "@tanstack/react-query";
+import { Suspense } from "react";
 
 import { profileQueries } from "@/features/profile/api";
 import { ProfileScreen } from "@/features/profile/components/profile-screen";
@@ -28,7 +29,9 @@ async function prefetchProfile(): Promise<DehydratedState> {
 export default async function ProfilePage() {
   return (
     <HydrationBoundary state={await prefetchProfile()}>
-      <ProfileScreen />
+      <Suspense>
+        <ProfileScreen />
+      </Suspense>
     </HydrationBoundary>
   );
 }

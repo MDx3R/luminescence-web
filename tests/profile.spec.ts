@@ -1,24 +1,16 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-const artboardPng = path.resolve(
-  process.cwd(),
-  "../luminescence-design/exports/Профиль@1x.png"
-);
 
 test.describe("Профиль", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/profile");
   });
 
-  test("кадр сравнивается с PNG артборда", () => {
-    test.skip(
-      !existsSync(artboardPng),
-      "Нет чистого PNG 1× «Профиль@1x.png» в luminescence-design/exports."
-    );
+  test("кадр сравнивается с PNG артборда", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Дмитрий" })).toBeVisible();
+    await expect(page).toHaveScreenshot("Profile.png", {
+      animations: "disabled",
+    });
   });
 
   test("начальный кадр: аккаунт подсвечен, меню и окна закрыты", async ({
@@ -148,10 +140,6 @@ test.describe("Профиль", () => {
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    test.skip(
-      true,
-      "Ссылка «Главная» на рельсе worktree несёт aria-pressed. Axe считает это critical. Рельс в этой задаче не перевёрстывался."
-    );
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"

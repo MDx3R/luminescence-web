@@ -12,7 +12,7 @@ import {
   useUpdateAccount,
   useUpdateSettings,
 } from "@/features/profile/api";
-import { avatarLetters } from "@/features/profile/avatar";
+import { AvatarFace } from "@/features/profile/components/avatar-face";
 import {
   applyChoice,
   savedName,
@@ -71,24 +71,29 @@ export function ProfileIdentity() {
 
   return (
     <aside aria-label="Профиль" className="flex min-w-0 flex-col">
-      <div className="relative w-fit">
+      <div className="relative size-20">
         <button
           type="button"
           aria-label="Сменить аватар"
-          className="inline-flex cursor-pointer items-center justify-center rounded-full border-0 bg-accent-tint p-4 text-doc-title text-accent"
+          className="cursor-pointer rounded-full border-0 bg-transparent p-0"
         >
-          {avatarLetters(account.avatar, account.name)}
+          <AvatarFace
+            avatar={account.avatar}
+            name={account.name}
+            size="profile"
+          />
         </button>
         <IconButton
           label="Сменить аватар"
           tooltipSide="right"
+          tooltipSideOffset={8}
           size="sm"
-          className="absolute -right-0.5 -bottom-0.5 rounded-full border border-border-strong bg-surface"
+          className="absolute -right-0.5 -bottom-0.5 size-7 rounded-full border border-line-strong bg-surface hover:bg-surface [&_svg]:size-4"
         >
           <Icon name="image" size="md" />
         </IconButton>
       </div>
-      <div className="mt-4 flex h-row-h items-center gap-1">
+      <div className="mt-4 flex h-9 items-center gap-1">
         {editing ? (
           <>
             <input
@@ -106,18 +111,18 @@ export function ProfileIdentity() {
                   cancelRename();
                 }
               }}
-              className="h-row-h min-w-10 border-0 bg-transparent text-doc-title text-ink outline-none"
+              className="h-9 max-w-[230px] min-w-10 flex-[0_1_auto] border-0 bg-transparent p-0 text-doc-title text-ink caret-accent outline-none"
             />
             <IconButton
               label="Сохранить"
               tooltip="Сохранить · Enter"
               tooltipSide="top"
-              size="md"
+              size="sm"
               disabled={nextName === null}
               // Trigger забирает disabled и не ставит его на кнопку.
               render={<button type="button" disabled={nextName === null} />}
               onClick={commitName}
-              className="text-link"
+              className="text-accent-ink"
             >
               <Icon name="check" size="md" />
             </IconButton>
@@ -128,7 +133,7 @@ export function ProfileIdentity() {
             <IconButton
               label="Изменить имя"
               tooltipSide="top"
-              size="md"
+              size="sm"
               onClick={() => beginRename(account.name)}
             >
               <Icon name="pencil" size="md" />
@@ -136,46 +141,46 @@ export function ProfileIdentity() {
           </>
         )}
       </div>
-      <p className="mt-0.5 text-base text-subtle-foreground">{account.email}</p>
-      <div className="mt-2 flex items-center gap-2 text-ui-meta text-subtle-foreground">
+      <p className="mt-0.5 text-ui text-subtle">{account.email}</p>
+      <div className="mt-2.5 flex items-center gap-2 text-ui-meta font-normal text-subtle">
         <span
           className={cn(
-            "inline-flex items-center rounded-full px-2",
+            "inline-flex h-[22px] items-center rounded-full px-[9px] font-medium",
             account.plan === "free"
-              ? "bg-separator text-muted-foreground"
-              : "bg-accent-tint text-link"
+              ? "bg-line text-muted"
+              : "bg-accent-tint text-accent-ink"
           )}
         >
           {planById(account.plan).name}
         </span>
         <span>{account.memberSince}</span>
       </div>
-      <div className="mt-5 flex flex-col gap-2">
+      <div className="mt-[18px] flex flex-col gap-2.5">
         {account.usage.map((row) => (
           <div key={row.label}>
             <div className="flex items-baseline gap-1.5 text-ui-row">
               <span className="min-w-0 flex-1 text-ink">{row.label}</span>
-              <span className="text-subtle-foreground tabular-nums">
-                {row.value}
-              </span>
+              <span className="text-subtle tabular-nums">{row.value}</span>
             </div>
-            {/* Высота space-1, зазор space-1.5. Радиуса 2px нет: pill на этой высоте даёт те же торцы. */}
-            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-hover">
+            {/* Высота space-1, зазор space-1.5. */}
+            <div className="mt-1.5 h-1 overflow-hidden rounded-[2px] bg-hover">
               <div
                 className={cn(
-                  "h-full",
-                  row.tone === "warning" ? "bg-warning" : "bg-accent"
+                  "h-full rounded-[2px]",
+                  row.tone === "warning" ? "bg-wait" : "bg-accent"
                 )}
                 style={{ width: `${row.percent}%` }}
               />
             </div>
           </div>
         ))}
-        <p className="text-ui-meta text-subtle-foreground">{account.renewal}</p>
+        <p className="text-ui-meta font-normal text-subtle">
+          {account.renewal}
+        </p>
         <Button
           variant={action.tone === "primary" ? "primary" : "outline"}
           className={cn(
-            "h-row-h w-full px-3 text-ui-row",
+            "h-9 w-full rounded-md border-0 px-3 text-ui-row",
             action.tone === "primary" && "bg-ink text-on-ink hover:bg-ink"
           )}
           onClick={openTariffs}
@@ -183,22 +188,22 @@ export function ProfileIdentity() {
           {action.label}
         </Button>
       </div>
-      <div className="my-5 border-t border-separator" />
-      <h2 className="mb-2 text-ui-meta text-subtle-foreground">Общие</h2>
+      <div className="mt-5 mb-3.5 h-px bg-hover" />
+      <h2 className="mb-2 text-ui-meta text-subtle">Общие</h2>
       <div ref={settingsRef} className="flex flex-col">
         {SETTING_KEYS.map((key) => {
           const open = openSetting === key;
           return (
             <div
               key={key}
-              className="relative flex min-h-row-h items-center gap-2"
+              className="relative flex min-h-9 items-center gap-2"
             >
-              <span className="min-w-0 flex-1 text-base text-ink">
+              <span className="min-w-0 flex-1 text-ui text-ink">
                 {settings.labels[key]}
               </span>
               <button
                 type="button"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 text-ui-row text-ink hover:bg-hover"
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-0 text-ui-row text-ink hover:text-ink"
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => toggleSetting(key)}
@@ -206,18 +211,21 @@ export function ProfileIdentity() {
                   if (event.key === "Escape") closeSetting();
                 }}
               >
+                {settings[key] === "Auto" && (
+                  <Icon name="quick-actions" size="md" />
+                )}
                 {settings[key]}
                 <Icon
                   name="chevron-down"
                   size="sm"
-                  className="text-subtle-foreground"
+                  className="text-subtle"
                 />
               </button>
               {open ? (
                 <div
                   role="listbox"
                   aria-label={settings.labels[key]}
-                  className="absolute top-full right-0 z-popover mt-1 min-w-full rounded-xl border border-border-strong bg-surface p-1 shadow-popover"
+                  className="absolute top-full right-0 z-50 mt-1 w-[220px] rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
                 >
                   {settings.choices[key].map((option) => {
                     const selected = option === settings[key];
@@ -240,7 +248,7 @@ export function ProfileIdentity() {
                           <Icon
                             name="check"
                             size="md"
-                            className="shrink-0 text-link"
+                            className="shrink-0 text-accent-ink"
                           />
                         ) : null}
                       </button>
@@ -252,13 +260,15 @@ export function ProfileIdentity() {
           );
         })}
         {settings.notices.map((notice) => (
-          <div key={notice.key} className="flex min-h-row-h items-center gap-2">
-            <span className="min-w-0 flex-1 text-base text-ink">
+          <div key={notice.key} className="flex min-h-9 items-center gap-2">
+            <span className="min-w-0 flex-1 text-ui text-ink">
               {notice.label}
             </span>
             <Switch
               checked={settings[notice.key]}
               aria-label={notice.label}
+              className="h-[18px] w-[30px] bg-line-control"
+              thumbClassName="size-3.5 shadow-[0_1px_2px_rgb(31_30_29/0.2)]"
               onCheckedChange={() =>
                 updateSettings((current) => toggleNotice(current, notice.key))
               }

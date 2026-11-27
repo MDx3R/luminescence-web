@@ -44,7 +44,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <CreateDialog />
       <PublishDialog />
       <AgentDialogs />
-      <TariffDialog />
+      <Suspense>
+        <TariffDialog />
+      </Suspense>
       <Toaster />
     </div>
   );
