@@ -13,9 +13,51 @@ import type {
   DocumentView,
   PanelZone,
 } from "@/features/documents/chat-panel/model";
+import {
+  INITIAL_REVIEW,
+  NOTES_OPEN_TOAST,
+  type ReviewBoard,
+  decideAllFiles,
+  decideChange,
+  decideChapter,
+  focusChange,
+  stepChange,
+  toggleClean,
+} from "@/features/documents/chat-panel/review";
 import type { SourceColumnZone } from "@/features/sources/zones";
 
 export type CreatedChat = { id: string; name: string };
+
+let reviewToastSeq = 0;
+
+type ReviewStep = { board: ReviewBoard; toast: string } | null;
+
+function flashReview(
+  set: (partial: Partial<ChatPanelState>) => void,
+  text: string,
+  undo: ReviewBoard | null
+) {
+  reviewToastSeq += 1;
+  set({
+    reviewToast: { id: reviewToastSeq, text, undo: undo !== null },
+    reviewUndo: undo,
+  });
+}
+
+function applyReview(
+  set: (partial: Partial<ChatPanelState>) => void,
+  previous: ReviewBoard,
+  step: ReviewStep
+) {
+  if (!step) return;
+  reviewToastSeq += 1;
+  set({
+    review: step.board,
+    filesOpen: false,
+    reviewToast: { id: reviewToastSeq, text: step.toast, undo: true },
+    reviewUndo: previous,
+  });
+}
 
 type ChatPanelState = {
   folderId: string;
@@ -38,6 +80,11 @@ type ChatPanelState = {
   citationKey: string | null;
   revertedEdits: Record<string, boolean>;
   openSubfolders: string[];
+  review: ReviewBoard;
+  /** Раскрытый список файлов над полем ввода. */
+  filesOpen: boolean;
+  reviewToast: { id: number; text: string; undo: boolean } | null;
+  reviewUndo: ReviewBoard | null;
   toggleLeft: () => void;
   toggleSources: () => void;
   setSourceZone: (zone: SourceColumnZone) => void;
@@ -55,6 +102,19 @@ type ChatPanelState = {
   toggleCitation: (key: string) => void;
   toggleEditRevert: (editId: string) => void;
   toggleSubfolder: (id: string) => void;
+  focusReview: (id: string) => void;
+  stepReview: (delta: number) => void;
+  toggleReviewClean: () => void;
+  acceptReview: (id: string) => void;
+  rejectReview: (id: string) => void;
+  acceptChapter: () => void;
+  rejectChapter: () => void;
+  acceptWaitingFiles: () => void;
+  rejectWaitingFiles: () => void;
+  toggleWaitingFiles: () => void;
+  openNotesReview: () => void;
+  undoReview: () => void;
+  dismissReviewToast: (id: number) => void;
   createChat: (folderName: string) => string;
   /** Другая папка начинает со своего чата, не с ленты курсовой. */
   showFolder: (folderId: string, chatId: string | null) => void;
@@ -79,6 +139,10 @@ export const useChatPanelStore = create<ChatPanelState>()((set, get) => ({
   citationKey: INITIAL_CITATION_KEY,
   revertedEdits: {},
   openSubfolders: ["chapters"],
+  review: INITIAL_REVIEW,
+  filesOpen: false,
+  reviewToast: null,
+  reviewUndo: null,
   toggleLeft: () =>
     set((state) => {
       if (state.leftOpen && state.column === "sources") {
@@ -149,6 +213,55 @@ export const useChatPanelStore = create<ChatPanelState>()((set, get) => ({
         ? state.openSubfolders.filter((item) => item !== id)
         : [...state.openSubfolders, id],
     })),
+  focusReview: (id) =>
+    set((state) => ({ review: focusChange(state.review, id) })),
+  stepReview: (delta) =>
+    set((state) => ({ review: stepChange(state.review, delta) })),
+  toggleReviewClean: () =>
+    set((state) => ({ review: toggleClean(state.review) })),
+  acceptReview: (id) => {
+    const board = get().review;
+    applyReview(set, board, decideChange(board, id, "ok"));
+  },
+  rejectReview: (id) => {
+    const board = get().review;
+    applyReview(set, board, decideChange(board, id, "no"));
+  },
+  acceptChapter: () => {
+    const board = get().review;
+    applyReview(set, board, decideChapter(board, "ok"));
+  },
+  rejectChapter: () => {
+    const board = get().review;
+    applyReview(set, board, decideChapter(board, "no"));
+  },
+  acceptWaitingFiles: () => {
+    const board = get().review;
+    applyReview(set, board, decideAllFiles(board, "ok"));
+  },
+  rejectWaitingFiles: () => {
+    const board = get().review;
+    applyReview(set, board, decideAllFiles(board, "no"));
+  },
+  toggleWaitingFiles: () => set((state) => ({ filesOpen: !state.filesOpen })),
+  openNotesReview: () => flashReview(set, NOTES_OPEN_TOAST, null),
+  undoReview: () =>
+    set((state) =>
+      state.reviewUndo
+        ? {
+            review: state.reviewUndo,
+            reviewUndo: null,
+            reviewToast: null,
+            filesOpen: false,
+          }
+        : state
+    ),
+  dismissReviewToast: (id) =>
+    set((state) =>
+      state.reviewToast?.id === id
+        ? { reviewToast: null, reviewUndo: null }
+        : state
+    ),
   createChat: (folderName) => {
     const name = nextCreatedChatName(get().createdChats.length);
     const id = `local-${get().createdChats.length + 1}`;
