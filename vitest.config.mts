@@ -22,6 +22,19 @@ export default defineConfig({
       {
         extends: true,
         plugins: [tailwindcss()],
+        optimizeDeps: {
+          include: [
+            "@base-ui/react/checkbox",
+            "@base-ui/react/dialog",
+            "@base-ui/react/menu",
+            "@base-ui/react/popover",
+            "@base-ui/react/radio",
+            "@base-ui/react/radio-group",
+            "@base-ui/react/switch",
+            "@base-ui/react/tabs",
+            "@base-ui/react/tooltip",
+          ],
+        },
         resolve: {
           alias: {
             "next/link": path.resolve(rootDir, ".storybook/next-link.tsx"),
@@ -33,6 +46,7 @@ export default defineConfig({
         },
         test: {
           name: "visual",
+          fileParallelism: false,
           include: ["src/**/*.visual.test.tsx"],
           setupFiles: [".storybook/vitest.setup.ts"],
           browser: {

@@ -7,7 +7,7 @@ test.describe("Оболочка документа", () => {
   });
 
   test("регрессия против снимка совпавшей страницы", async ({ page }) => {
-    await expect(page).toHaveScreenshot("chat-panel.png", {
+    await expect(page).toHaveScreenshot("ChatPanel.png", {
       animations: "disabled",
     });
   });
