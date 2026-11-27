@@ -37,7 +37,7 @@ type SegmentedControlProps<Value extends string> = {
 };
 
 const segmentClassName =
-  "cursor-pointer rounded-[5px] text-muted-foreground data-pressed:bg-surface data-pressed:text-foreground data-pressed:shadow-node";
+  "cursor-pointer rounded-sm text-muted hover:text-ink data-pressed:bg-surface data-pressed:text-ink data-pressed:shadow-hairline";
 
 /** Переключатель из двух-трёх равных вариантов; один выбран всегда. */
 function SegmentedControl<Value extends string>({
@@ -62,10 +62,8 @@ function SegmentedControl<Value extends string>({
         onValueChange(next);
       }}
       className={cn(
-        "bg-separator gap-0.5 rounded-md p-0.5",
-        iconOnly
-          ? "inline-flex rounded-[7px]"
-          : "grid auto-cols-fr grid-flow-col",
+        "flex gap-[var(--space-0-5)] rounded-md bg-fill p-[var(--space-0-5)]",
+        iconOnly ? "inline-flex" : "grid auto-cols-fr grid-flow-col",
         className
       )}
     >
@@ -83,27 +81,27 @@ function SegmentedControl<Value extends string>({
               "truncate",
               option.disabled && "pointer-events-none opacity-40",
               option.description
-                ? "text-foreground flex flex-col items-start px-2.5 py-1.5 text-left"
+                ? "flex flex-col items-start px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ink"
                 : size === "md"
-                  ? "px-2.5 py-1 text-ui"
-                  : "text-meta p-1",
+                  ? "h-[var(--seg-h)] justify-center px-[var(--space-2)] text-ui-row"
+                  : "h-[var(--seg-h)] justify-center px-[var(--space-1-5)] text-ui-meta",
               itemClassName
             )}
           >
             {option.description ? (
               <>
-                <span className="text-ui font-medium">{option.label}</span>
-                <span className="text-caption text-subtle-foreground">
+                <span className="text-ui-row font-medium">{option.label}</span>
+                <span className="text-ui-meta text-subtle">
                   {option.description}
                 </span>
               </>
             ) : (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-[var(--space-1-5)]">
                 {option.label}
                 {option.count !== undefined && (
                   <>
                     {/* Пробел нужен в доступном имени: «Пресеты 5». */}{" "}
-                    <span className="text-caption text-subtle-foreground">
+                    <span className="text-ui-meta text-subtle">
                       {option.count}
                     </span>
                   </>
@@ -131,7 +129,7 @@ function IconSegment<Value extends string>({
         aria-label={option.label}
         className={cn(
           segmentClassName,
-          "inline-flex h-6 w-7 items-center justify-center"
+          "inline-flex h-[var(--seg-h)] min-w-[var(--control-sm)] flex-1 items-center justify-center"
         )}
       >
         <Icon name={icon} size="md" />

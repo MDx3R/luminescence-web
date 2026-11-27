@@ -7,14 +7,15 @@ const entityAvatarVariants = cva(
   {
     variants: {
       size: {
-        "2xs": "size-[18px] rounded-[5px] text-micro",
-        xs: "size-5 rounded-[5px] text-caption",
-        sm: "size-[22px] rounded-md text-caption",
-        md: "size-6 rounded-md text-label",
-        lg: "size-[26px] rounded-md text-label",
-        xl: "size-8 rounded-lg text-heading",
+        "2xs":
+          "size-[var(--icon-lg)] rounded-[var(--radius-check)] text-mono-sm",
+        xs: "size-5 rounded-[var(--radius-check)] text-ui-meta",
+        sm: "text-caption size-[22px] rounded-md",
+        md: "text-label size-6 rounded-md",
+        lg: "text-label size-[26px] rounded-md",
+        xl: "text-heading size-8 rounded-lg",
         /** Карточка библиотеки. */
-        card: "size-[30px] rounded-[7px] text-body",
+        card: "text-body size-[30px] rounded-[7px]",
         /** Заголовок просмотра карточки библиотеки. */
         "3xl": "size-[38px] rounded-[9px] text-[15px]",
       },

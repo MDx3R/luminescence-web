@@ -26,7 +26,7 @@ export function MessageFeed() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {messages.length === 0 ? (
-        <p className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle-foreground">
+        <p className="text-subtle-foreground mx-auto max-w-[720px] px-6 pt-24 text-center text-ui">
           Спросите что-нибудь: ассистент ответит по вашим источникам и покажет,
           как искал ответ.
         </p>

@@ -1,0 +1,75 @@
+---
+trigger: always_on
+description: How a screen is built from its artboard and when it may be handed over — markup, semantics, comparison verdicts and closing evidence
+---
+
+# Screens
+
+An artboard is `project/<Screen>.dc.html` in
+[MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design) at
+1440×900. The live page is `src/` on Next.js. Visual values come from
+`design-system.md`; data lives by `data.md`.
+
+## Routes
+
+Addresses come from `src/lib/routes.ts`; a new screen adds its path there
+rather than inlining a string in a component.
+
+| Address          | Screen   |
+| ---------------- | -------- |
+| `/`              | Home     |
+| `/chats/:id`     | Chat     |
+| `/documents/:id` | Document |
+| `/sources/:id`   | Source   |
+| `/library`       | Library  |
+| `/agents`        | Agents   |
+| `/profile`       | Profile  |
+
+Ask, Confirm, Edits and the chat side panel are states of these pages. They
+MUST NOT get their own route.
+
+## Markup
+
+- A screen of the accepted version contains the artboard markup and nothing
+  beyond it. An own control, label, state, route, breakpoint or animation MUST
+  NOT be added.
+- An adaptive layout at 375 or 768 that the artboard does not show MUST NOT be
+  invented: record the gap and ask.
+- The "Почему так" column of `<Screen>Notes.dc.html` MUST NOT be transferred
+  into the interface.
+- Semantics MUST be real: a button is `button`, a link is a link, a field is
+  bound to its label, and an icon without text has an accessible name.
+- Focus MUST be visible.
+- Colour MUST NOT be the only carrier of status.
+
+## Comparison verdicts
+
+A page is not handed over until the live screen at 1440×900 has been compared
+with the artboard. Canvas zoom and the comment column are out of scope. Every
+discrepancy MUST first be assigned a taxonomy class (`DS-*`, `WEB-*`, `H-*`,
+`P-1` — see `visual-regression.md`) before receiving a verdict:
+
+| Verdict       | Action                                                |
+| ------------- | ----------------------------------------------------- |
+| `regression`  | Fix it. This is the only verdict that allows an edit. |
+| `intentional` | A human confirms it.                                  |
+| `ambiguous`   | Stop work.                                            |
+
+One edit carries one reason. A neighbouring block that drifted from the
+artboard after a fix is itself a `regression`.
+
+An edit that fixes a `regression` MUST NOT change the API of a shared
+component with shots in the system; such a change starts the algorithm in
+`visual-regression.md`.
+
+## Closing evidence
+
+| Scope                          | Evidence                  |
+| ------------------------------ | ------------------------- |
+| Function, rule, store          | Vitest — `testing.md`     |
+| Artboard match, scenario, a11y | Playwright — `testing.md` |
+| Shared component with shots    | `visual-regression.md`    |
+
+The 1440×900 screen is verified by eye and by its Playwright page spec against
+the committed artboard baseline in `tests/artboards/<Screen>.png`
+(`maxDiffPixelRatio: 0.005`).

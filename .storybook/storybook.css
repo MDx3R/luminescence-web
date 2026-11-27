@@ -1,0 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --font-inter: "Inter";
+  --font-jetbrains-mono: "JetBrains Mono";
+}
+
+/* Холст без лишних отступов: поле `--space-4` и `--bg` задаёт контейнер `vrt-stage`. */
+body {
+  margin: 0;
+  background: #ffffff;
+}
+
+#storybook-root {
+  display: inline-block;
+  vertical-align: top;
+}

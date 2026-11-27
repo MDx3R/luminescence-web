@@ -3,11 +3,16 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+const importPlugin = nextVitals.find((item) => item.plugins?.import)?.plugins
+  ?.import;
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
   {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    plugins: importPlugin ? { import: importPlugin } : {},
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-unused-vars": [
@@ -47,7 +52,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    ".design-ref/**",
+    "storybook-static/**",
+    "artifacts/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".vitest/**",
   ]),
 ]);
 

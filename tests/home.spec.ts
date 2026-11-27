@@ -1,24 +1,15 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-const artboardPng = path.resolve(
-  process.cwd(),
-  "../luminescence-design/exports/Главная@1x.png"
-);
 
 test.describe("Главная", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
   });
 
-  test("кадр сравнивается с PNG артборда", () => {
-    test.skip(
-      !existsSync(artboardPng),
-      "Нет чистого PNG 1× «Главная@1x.png» в luminescence-design/exports. В дизайн-репозитории нет CLI экспорта, а снимок холста в этом проходе не получен."
-    );
+  test("регрессия против эталона артборда Home", async ({ page }) => {
+    await expect(page).toHaveScreenshot("Home.png", {
+      animations: "disabled",
+    });
   });
 
   test("пустой Enter не создаёт чат, текст с Enter показывает тост", async ({
