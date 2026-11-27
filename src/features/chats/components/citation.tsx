@@ -9,7 +9,7 @@ import type { CitedSource } from "@/features/chats/model";
 import { cn } from "@/lib/utils";
 
 const citationClassName =
-  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-label-blue-soft px-1 align-[1px] font-sans text-caption leading-none font-semibold text-label-blue";
+  "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-cite-tint px-1 align-[1px] font-sans text-ui-xs leading-none font-semibold text-cite";
 
 /**
  * Номер ссылки в тексте: подсказка с источником. В ответе чата клик
@@ -30,11 +30,11 @@ export function CitationButton({
   return (
     <Tooltip>
       <TooltipTrigger
-        aria-label={label}
+        aria-label={`${citation}: ${label}`}
         onClick={onClick}
         className={cn(
           citationClassName,
-          "hover:bg-label-blue-hover mx-px",
+          "mx-px hover:bg-info-tint",
           onClick && "cursor-pointer"
         )}
       >

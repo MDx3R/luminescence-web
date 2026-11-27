@@ -41,31 +41,31 @@ export function ReasoningBlock({
   const now = liveStepLabel(message);
 
   return (
-    <div className="rounded-xl border-border flex flex-col border bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
+    <div className="flex flex-col rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="rounded-xl text-body hover:bg-background flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-left"
+        className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-ui hover:bg-bg"
       >
         <Icon
           name="chevron-right"
           size="md"
           aria-hidden
           className={cn(
-            "text-muted-foreground size-3 shrink-0 stroke-[2.6]",
+            "size-3 shrink-0 stroke-[2.6] text-muted",
             open && "rotate-90"
           )}
         />
         {streaming ? (
           <>
             <Spinner className="size-3 text-accent" />
-            <span className="text-foreground">{now}</span>
+            <span className="text-ink">{now}</span>
           </>
         ) : (
           <span className="font-medium">Рассуждения и действия</span>
         )}
-        <span className="text-edge">{tail ?? describeSteps(message)}</span>
+        <span className="text-subtle">{tail ?? describeSteps(message)}</span>
         <span className="flex-1" />
         <span className="flex shrink-0 gap-1" aria-hidden>
           {reasoningMarks(message).map((mark) => {
@@ -86,7 +86,7 @@ export function ReasoningBlock({
         </span>
       </button>
       {open && (
-        <ol className="border-separator flex flex-col gap-0.5 border-t px-2 pt-1 pb-2.5">
+        <ol className="flex flex-col gap-0.5 border-t border-line px-2 pt-1 pb-2.5">
           {message.steps.map((step, index) => {
             const visual = stepVisual(step);
             const style = STEP_STYLE[visual];
@@ -96,14 +96,14 @@ export function ReasoningBlock({
                 {index < message.steps.length - 1 && (
                   <span
                     aria-hidden
-                    className="bg-border absolute top-8 bottom-[-4px] left-5 w-px"
+                    className="absolute top-8 bottom-[-4px] left-5 w-px bg-line"
                   />
                 )}
                 <button
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setOpenStep(expanded ? null : index)}
-                  className="hover:bg-chrome flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 text-left"
+                  className="flex w-full cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 text-left hover:bg-hover"
                 >
                   <Tooltip>
                     <TooltipTrigger
@@ -132,19 +132,19 @@ export function ReasoningBlock({
                     </TooltipContent>
                   </Tooltip>
                   <span className="flex min-w-0 flex-1 flex-col gap-px pt-0.5">
-                    <span className="text-body font-medium">
+                    <span className="text-ui-row font-medium">
                       {stepTitle(step)}
                     </span>
-                    <span className="text-subtle-foreground text-ui leading-normal">
+                    <span className="text-ui-meta leading-normal text-subtle">
                       {step.summary}
                     </span>
                   </span>
-                  <span className="text-label text-edge shrink-0 pt-0.5 tabular-nums">
+                  <span className="shrink-0 pt-0.5 text-ui-meta text-faint tabular-nums">
                     {formatSeconds(step.durationMs)}
                   </span>
                 </button>
                 {expanded && (
-                  <pre className="bg-chrome text-meta text-muted-foreground mt-0.5 mr-2 mb-1.5 ml-11 rounded-md px-3 py-2.5 font-mono leading-[1.6] break-words whitespace-pre-wrap">
+                  <pre className="mt-0.5 mr-2 mb-1.5 ml-11 rounded-md bg-hover px-3 py-2.5 font-mono text-ui-meta leading-[1.6] break-words whitespace-pre-wrap text-muted">
                     {step.detail}
                   </pre>
                 )}

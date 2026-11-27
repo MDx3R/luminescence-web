@@ -26,14 +26,14 @@ export function AnswerBody({
         block.kind === "code" ? (
           <pre
             key={index}
-            className="border-border text-label rounded-[10px] border bg-surface px-3.5 py-3 font-mono leading-[1.65] break-words whitespace-pre-wrap"
+            className="rounded-[10px] border border-line bg-surface px-3.5 py-3 font-mono text-ui-meta leading-[1.65] break-words whitespace-pre-wrap"
           >
             {block.text}
           </pre>
         ) : block.kind === "quote" ? (
           <blockquote
             key={index}
-            className="border-l-2 border-border-strong py-1 pl-4 text-ink"
+            className="border-l-2 border-line-strong py-1 pl-4 text-ink"
           >
             {block.text}
           </blockquote>
@@ -54,7 +54,7 @@ export function AnswerBody({
             {message.status === "streaming" && index === lastIndex && (
               <span
                 aria-hidden
-                className="animate-blink bg-foreground ml-0.5 inline-block h-3.5 w-[7px] align-[-2px]"
+                className="animate-blink ml-0.5 inline-block h-3.5 w-[7px] bg-ink align-[-2px]"
               />
             )}
           </p>

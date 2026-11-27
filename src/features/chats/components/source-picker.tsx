@@ -47,19 +47,21 @@ export function SourcePicker({
       ) : (
         <ComposerChip
           render={<PopoverTrigger />}
-          aria-label={library ? "Где искать" : `Источники: ${summary.label}`}
+          aria-label={
+            library ? "Все источники, где искать" : `Источники: ${summary.label}`
+          }
           tooltip={tooltip}
           className={cn(
             "rounded-full",
-            summary.empty ? "text-caution" : "text-muted-foreground"
+            summary.empty ? "text-wait-ink" : "text-muted"
           )}
         >
-          <Icon name="sources" size="md" className="text-muted-foreground" />
+          <Icon name="sources" size="md" className="text-muted" />
           <span className="truncate">{label}</span>
           <Icon
             name="chevron-down"
             size="sm"
-            className="text-subtle-foreground"
+            className="text-subtle"
             aria-hidden
           />
         </ComposerChip>

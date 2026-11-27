@@ -3,7 +3,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 
 import { Icon } from "@/components/icon";
-
 import {
   allowConfirmation,
   currentConfirmation,
@@ -65,12 +64,12 @@ export function ConfirmationCard() {
       onKeyDown={onKeyDown}
     >
       <div className="flex items-center gap-1.5">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-[var(--space-2-5)]">
           <span
             aria-hidden
-            className="bg-warning size-1.5 shrink-0 rounded-full"
+            className="size-1.5 shrink-0 rounded-full bg-wait"
           />
-          <span className="text-subtle-foreground text-ui-meta">
+          <span className="text-ui-meta text-subtle">
             Нужно разрешение
           </span>
         </span>
@@ -84,7 +83,7 @@ export function ConfirmationCard() {
             >
               <Icon name="chevron-left" size="sm" />
             </PagerButton>
-            <span className="text-subtle-foreground text-ui-meta tabular-nums">
+            <span className="text-ui-meta text-subtle tabular-nums">
               {step + 1} из {asks.confirmations.length}
             </span>
             <PagerButton
@@ -104,7 +103,7 @@ export function ConfirmationCard() {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
           <h2 className="text-ui-title">{confirmation.title}</h2>
           {confirmation.subtitle && (
-            <span className="text-subtle-foreground text-ui-row">
+            <span className="text-ui-row text-subtle">
               {confirmation.subtitle}
             </span>
           )}
@@ -113,16 +112,16 @@ export function ConfirmationCard() {
               {confirmation.files.map((file) => (
                 <div
                   key={file.name}
-                  className="h-row-h flex items-center gap-2 rounded-lg px-2 text-ui-row"
+                  className="flex h-[var(--row-h)] items-center gap-2 rounded-lg px-2 text-ui-row"
                 >
                   <Icon
                     name="document"
                     size="md"
-                    className="text-muted-foreground"
+                    className="text-muted"
                     aria-hidden
                   />
                   <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                  <span className="text-subtle-foreground">{file.meta}</span>
+                  <span className="text-subtle">{file.meta}</span>
                 </div>
               ))}
             </div>
@@ -138,7 +137,7 @@ export function ConfirmationCard() {
         >
           <span
             aria-hidden
-            className="text-edge mt-0.5 inline-flex size-5 shrink-0 items-center justify-center"
+            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-faint"
           >
             <Icon name="pencil" size="md" />
           </span>
@@ -157,7 +156,7 @@ export function ConfirmationCard() {
             }}
             placeholder="Или скажите, что сделать иначе…"
             aria-label="Свой вариант"
-            className="text-base placeholder:text-edge min-h-6 min-w-0 flex-1 resize-none border-0 bg-transparent text-ink outline-none"
+            className="min-h-6 min-w-0 flex-1 resize-none border-0 bg-transparent text-ui text-ink outline-none placeholder:text-faint"
           />
         </label>
         <div className={cn("flex gap-1.5", filled && "ml-auto")}>
@@ -165,7 +164,7 @@ export function ConfirmationCard() {
             <button
               type="button"
               onClick={() => setAsks(replyInWords(asks))}
-              className="h-row-h border-border-strong inline-flex cursor-pointer items-center rounded-lg border bg-surface px-3 text-ui-row text-ink hover:bg-hover"
+              className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-ui-row text-ink hover:bg-hover"
             >
               Ответить
             </button>
@@ -174,7 +173,7 @@ export function ConfirmationCard() {
               <button
                 type="button"
                 onClick={() => setAsks(rejectConfirmation(asks))}
-                className="h-row-h text-muted-foreground inline-flex cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-ui-row hover:bg-hover"
+                className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-ui-row text-muted hover:bg-hover"
               >
                 Отклонить
               </button>
@@ -182,8 +181,8 @@ export function ConfirmationCard() {
                 type="button"
                 onClick={() => setAsks(allowConfirmation(asks))}
                 className={cn(
-                  "h-row-h inline-flex cursor-pointer items-center rounded-lg border border-transparent px-3 text-ui-row font-medium text-on-ink",
-                  confirmation.danger ? "bg-danger-icon" : "bg-ink"
+                  "inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-transparent px-3 text-ui-row font-medium text-on-ink",
+                  confirmation.danger ? "bg-danger" : "bg-ink"
                 )}
               >
                 {confirmation.allowLabel}
@@ -213,7 +212,7 @@ function PagerButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="size-icon-md text-muted-foreground disabled:text-edge [&_svg]:size-icon-sm inline-flex cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 hover:bg-hover hover:text-ink disabled:cursor-default disabled:hover:bg-transparent"
+      className="inline-flex size-[var(--icon-md)] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent [&_svg]:size-[var(--icon-sm)]"
     >
       {children}
     </button>
@@ -230,10 +229,10 @@ function ConfirmationTile({ icon }: { icon: "web" | "delete" }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-lg",
         danger
-          ? "bg-danger-soft text-danger-icon"
-          : "bg-label-blue-soft text-label-blue"
+          ? "bg-danger-tint text-danger"
+          : "bg-cite-tint text-cite"
       )}
     >
       {danger ? (
@@ -264,7 +263,7 @@ export function ConfirmationDecisions({
           return (
             <div
               key={decision.confirmationId}
-              className="text-muted-foreground flex items-center gap-2 text-ui-row"
+              className="flex items-center gap-2 text-ui-row text-muted"
             >
               {allowed ? (
                 <Icon
@@ -277,7 +276,7 @@ export function ConfirmationDecisions({
                 <Icon
                   name="close"
                   size="md"
-                  className="text-subtle-foreground"
+                  className="text-subtle"
                   aria-hidden
                 />
               )}
@@ -286,8 +285,8 @@ export function ConfirmationDecisions({
           );
         })}
       </div>
-      {middle && <p className="text-base">{middle}</p>}
-      {closing && <p className="text-base">{closing}</p>}
+      {middle && <p className="text-ui">{middle}</p>}
+      {closing && <p className="text-ui">{closing}</p>}
     </div>
   );
 }

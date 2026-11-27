@@ -40,7 +40,7 @@ export function SourceChips({
         hidden={hidden}
         open={open}
         onToggle={toggle}
-        className="border-border text-label text-muted-foreground hover:bg-chrome h-7 rounded-full border-solid bg-surface px-2.5 py-0"
+        className="h-7 rounded-full border-solid border-line bg-surface px-2.5 py-0 text-ui-meta text-muted hover:bg-hover"
       />
     </div>
   );
@@ -58,12 +58,12 @@ function SourcePill({
     <Tooltip>
       <TooltipTrigger
         render={
-          <span className="border-border text-label text-foreground hover:bg-chrome inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border bg-surface pr-2.5 pl-[5px]" />
+          <span className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border border-line bg-surface pr-2.5 pl-[5px] text-ui-meta text-ink hover:bg-hover" />
         }
       >
         <CitationNumber citation={citation} />
         <span className="truncate">{source.name}</span>
-        <span className="text-edge shrink-0 whitespace-nowrap">
+        <span className="shrink-0 whitespace-nowrap text-subtle">
           {source.location}
         </span>
       </TooltipTrigger>

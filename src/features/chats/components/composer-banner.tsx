@@ -22,20 +22,20 @@ export function ComposerBanner({
         <div
           role="status"
           aria-label="Сейчас работают"
-          className="border-border border-b px-3.5 py-3"
+          className="border-b border-line px-3.5 py-3"
         >
           <div className="flex items-center gap-2">
             <EntityAvatar
               size="2xs"
               initial={worker.initial}
-              color="var(--color-warning-foreground)"
-              tint="var(--color-warning-soft)"
+              color="var(--wait-ink)"
+              tint="var(--wait-tint)"
             />
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="text-ui font-medium whitespace-nowrap">
                 {worker.name}
               </span>
-              <span className="text-subtle-foreground truncate text-ui-meta">
+              <span className="truncate text-ui-meta text-subtle">
                 {worker.task}
               </span>
             </span>
@@ -44,7 +44,7 @@ export function ComposerBanner({
         </div>
       )}
       {edits && (
-        <div className="border-border flex items-center gap-2 border-b px-3.5 py-3">
+        <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
           <button
             type="button"
             aria-expanded={false}
@@ -54,12 +54,12 @@ export function ComposerBanner({
             <Icon
               name="chevron-right"
               size="sm"
-              className="text-subtle-foreground"
+              className="text-subtle"
               aria-hidden
             />
             <span
               aria-hidden
-              className="bg-warning size-1.5 shrink-0 rounded-full"
+              className="size-1.5 shrink-0 rounded-full bg-wait"
             />
             <span>{edits.label}</span>
           </button>

@@ -39,7 +39,7 @@ export function ComposerTextarea({
         }
       }}
       className={cn(
-        "placeholder:text-subtle-foreground w-full resize-none bg-transparent leading-normal outline-none",
+        "w-full resize-none bg-transparent leading-normal outline-none placeholder:text-faint",
         className
       )}
       {...props}
@@ -103,7 +103,7 @@ export function SendButton({ size }: { size?: "sm" }) {
       label="Отправить"
       tooltipSide="top"
       className={cn(
-        "bg-foreground text-background hover:bg-foreground/85 hover:text-background",
+        "bg-ink text-on-ink hover:bg-ink/85 hover:text-on-ink",
         size === "sm" ? "[&_svg]:size-3.5" : "rounded-full"
       )}
     >

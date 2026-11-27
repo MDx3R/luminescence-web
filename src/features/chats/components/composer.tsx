@@ -104,14 +104,14 @@ export function Composer() {
   }
 
   return (
-    <div className="shrink-0 px-6 pb-4">
+    <div className="shrink-0 px-6 pb-[18px]">
       <form
         ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
-        className="relative mx-auto"
+        className="relative mx-auto max-w-[720px]"
       >
         {query !== null && (
           <HashMentionList
@@ -122,7 +122,7 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <div className="rounded-xl border-input border bg-surface shadow-hairline">
+        <div className="rounded-xl border border-line-control bg-surface shadow-hairline">
           {!voice.recording && (
             <ComposerBanner worker={composerWorker} edits={composerEdits} />
           )}
@@ -132,14 +132,14 @@ export function Composer() {
               <div
                 ref={mirrorRef}
                 aria-hidden
-                className="text-base pointer-events-none absolute inset-0 overflow-hidden font-sans break-words whitespace-pre-wrap text-ink"
+                className="pointer-events-none absolute inset-0 overflow-hidden font-sans text-ui break-words whitespace-pre-wrap text-ink"
               >
                 {segments.map((segment, index) => (
                   <span
                     key={index}
                     className={cn(
                       segment.mention &&
-                        "bg-label-blue-soft text-label-blue rounded-[4px] shadow-[0_0_0_1px_var(--color-label-blue-soft)]"
+                        "rounded-[4px] bg-cite-tint text-cite shadow-[0_0_0_1px_var(--cite-tint)]"
                     )}
                   >
                     {segment.text}
@@ -158,7 +158,7 @@ export function Composer() {
                     mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
                   }
                 }}
-                className="text-base placeholder:text-edge relative font-sans text-transparent caret-ink"
+                className="relative font-sans text-ui text-transparent caret-ink placeholder:text-faint"
               />
             </div>
           </label>

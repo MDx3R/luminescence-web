@@ -44,9 +44,8 @@ export function PresetMenu({
     >
       <ComposerChip
         render={<MenuTrigger />}
-        aria-label={`Оркестратор: ${name}`}
         tooltip="Оркестратор"
-        className="text-foreground max-w-[220px] gap-1.5 rounded-full pr-2 pl-[5px]"
+        className="max-w-[220px] gap-1.5 rounded-full pr-2 pl-[5px] text-ink"
       >
         <EntityAvatar
           size="2xs"
@@ -58,13 +57,13 @@ export function PresetMenu({
         {modified && (
           <span
             aria-hidden
-            className="bg-warning size-1.5 shrink-0 rounded-full"
+            className="size-1.5 shrink-0 rounded-full bg-wait"
           />
         )}
         <Icon
           name="chevron-down"
           size="sm"
-          className="text-subtle-foreground"
+          className="text-subtle"
           aria-hidden
         />
       </ComposerChip>

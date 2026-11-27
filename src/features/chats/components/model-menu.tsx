@@ -34,7 +34,7 @@ export function ModelMenu() {
         tooltip="Модель ответа"
         className={cn(
           "shrink-0 rounded-full font-medium",
-          model === "auto" ? "text-link" : "text-foreground"
+          model === "auto" ? "text-accent-ink" : "text-ink"
         )}
       >
         {model === "auto" && <Icon name="quick-actions" size="md" />}
@@ -42,7 +42,7 @@ export function ModelMenu() {
         <Icon
           name="chevron-down"
           size="sm"
-          className="text-subtle-foreground"
+          className="text-subtle"
           aria-hidden
         />
       </ComposerChip>

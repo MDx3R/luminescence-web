@@ -25,20 +25,20 @@ export function UserMessageBubble({
       <div
         role="group"
         aria-label="Ваши ответы"
-        className="rounded-xl bg-separator flex w-full max-w-[80%] flex-col self-end p-2"
+        className="flex w-full max-w-[80%] flex-col self-end rounded-xl bg-fill p-2"
       >
         {message.asks.map((ask, index) => (
           <div
             key={ask.prompt}
-            className="group hover:bg-active relative flex flex-col gap-0.5 rounded-lg py-1.5 pr-8 pl-2"
+            className="group relative flex flex-col gap-0.5 rounded-lg py-1.5 pr-8 pl-2 hover:bg-selected"
           >
-            <span className="text-label text-subtle-foreground">
+            <span className="text-ui-meta text-subtle">
               {ask.prompt}
             </span>
             <span
               className={cn(
-                "text-base",
-                ask.skipped && "text-subtle-foreground"
+                "text-ui",
+                ask.skipped && "text-subtle"
               )}
             >
               {ask.skipped ? "Пропущено · решит агент" : ask.text}
@@ -63,18 +63,18 @@ export function UserMessageBubble({
   return (
     <div
       className={cn(
-        "bg-separator flex flex-col gap-1.5 self-end",
+        "flex flex-col gap-1.5 self-end bg-fill",
         compact
-          ? "rounded-xl text-body max-w-[92%] px-3 py-[9px] leading-normal"
-          : "rounded-xl text-base max-w-[80%] px-4 py-3"
+          ? "max-w-[92%] rounded-xl px-3 py-[9px] text-body-sm leading-normal"
+          : "max-w-[80%] rounded-[var(--radius-xl)] px-3.5 py-2.5 text-ui"
       )}
     >
       {message.quote && (
-        <blockquote className="border-accent-border flex flex-col gap-0.5 border-l-2 py-0.5 pl-[9px]">
-          <span className="text-caption text-muted-foreground font-mono">
+        <blockquote className="flex flex-col gap-0.5 border-l-2 border-accent py-0.5 pl-[9px]">
+          <span className="font-mono text-ui-xs text-muted">
             {message.quote.path}
           </span>
-          <span className="text-label text-body-foreground">
+          <span className="text-ui-meta text-ink">
             {message.quote.text}
           </span>
         </blockquote>

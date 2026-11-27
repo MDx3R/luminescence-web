@@ -29,12 +29,12 @@ export function MessageFeed() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {messages.length === 0 ? (
-        <p className="text-subtle-foreground mx-auto max-w-[720px] px-6 pt-24 text-center text-ui">
+        <p className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle">
           Спросите что-нибудь: ассистент ответит по вашим источникам и покажет,
           как искал ответ.
         </p>
       ) : (
-        <div className="mx-auto flex flex-col gap-8 px-6 pt-4 pb-6">
+        <div className="mx-auto flex max-w-[768px] flex-col gap-7 p-6">
           {messages.map((message, index) =>
             message.role === "user" ? (
               <UserMessageBubble

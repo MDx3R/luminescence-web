@@ -21,14 +21,14 @@ export function AskSlot({
   children: ReactNode;
 }) {
   return (
-    <div className="shrink-0 px-6 pb-4">
+    <div className="shrink-0 px-6 pb-[18px]">
       <div
         ref={cardRef}
         role={role}
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="border-input mx-auto max-w-[720px] rounded-[14px] border bg-surface shadow-hairline outline-none"
+        className="mx-auto max-w-[720px] rounded-[var(--radius-xl)] border border-line-control bg-surface p-4 text-ink shadow-hairline outline-none"
       >
         {children}
       </div>

@@ -94,18 +94,18 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
   };
 
   return (
-    <header className="text-subtle-foreground flex items-center gap-2 text-ui">
+    <header className="flex items-center gap-2 text-ui-row text-subtle">
       <EntityAvatar
         size="xs"
-        className="text-micro rounded-[6px]"
+        className="rounded-[6px] text-ui-xs"
         initial={face.initial}
         color={face.color}
         tint={face.tint}
       />
-      <span className="text-foreground font-semibold">{face.name}</span>
+      <span className="font-semibold text-ink">{face.name}</span>
       <Tooltip>
         <TooltipTrigger
-          render={<span className="text-subtle-foreground" />}
+          render={<span className="text-subtle" />}
           tabIndex={0}
         >
           {model.shortName}
@@ -115,7 +115,7 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
         </TooltipContent>
       </Tooltip>
       {message.status === "done" && (
-        <span className="text-edge">
+        <span className="text-subtle">
           · {formatClock(message.completedAt)} ·{" "}
           {formatWholeSeconds(answerDuration(message))}
         </span>

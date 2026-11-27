@@ -1,27 +1,25 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-function artboardPng(name: string) {
-  return path.resolve(
-    process.cwd(),
-    "../luminescence-design/exports",
-    `${name}@1x.png`
-  );
-}
 
 test.describe("Чат", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/chats/bibliography-format");
   });
 
-  test("кадр сравнивается с PNG артборда", () => {
-    test.skip(
-      !existsSync(artboardPng("Чат")),
-      "Нет чистого PNG 1× «Чат@1x.png» в luminescence-design/exports."
-    );
+  test("регрессия против эталона артборда ChatDS", async ({ page }) => {
+    await page.getByRole("button", { name: "Настройки чата" }).click();
+    await page
+      .getByRole("button", { name: /Рассуждения и действия/ })
+      .first()
+      .click();
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll(".overflow-y-auto")) {
+        el.scrollTop = 0;
+      }
+    });
+    await expect(page).toHaveScreenshot("ChatDS.png", {
+      animations: "disabled",
+    });
   });
 
   test("пустой Enter не пишет в ленту, текст с Enter отправляется", async ({
@@ -65,7 +63,7 @@ test.describe("Чат", () => {
     await page.getByRole("tab", { name: "Знания" }).click();
     await expect(page.getByRole("button", { name: "Изменить" })).toBeVisible();
 
-    await page.getByRole("button", { name: /Оркестратор:/ }).click();
+    await page.locator("form").getByRole("button", { name: "Универсальный" }).click();
     await expect(
       page.getByRole("menuitem", { name: /Библиотека агентов/ })
     ).toBeVisible();
@@ -89,10 +87,6 @@ test.describe("Чат", () => {
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    test.skip(
-      true,
-      "Токен faint #A8A59B на фоне bg и surface даёт контраст около 2.3–2.5. Axe считает это serious, а токен так и задуман для плейсхолдера и дат. Цвет темы ради кадра не менялся."
-    );
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"
@@ -106,11 +100,10 @@ test.describe("Вопрос агента", () => {
     await page.goto("/chats/rag-literature-review");
   });
 
-  test("кадр сравнивается с PNG артборда", () => {
-    test.skip(
-      !existsSync(artboardPng("Вопрос агента")),
-      "Нет чистого PNG 1× «Вопрос агента@1x.png» в luminescence-design/exports."
-    );
+  test("регрессия против эталона артборда Ask", async ({ page }) => {
+    await expect(page).toHaveScreenshot("Ask.png", {
+      animations: "disabled",
+    });
   });
 
   test("короткая реплика без кнопок копирования и сведений", async ({
@@ -133,10 +126,6 @@ test.describe("Вопрос агента", () => {
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    test.skip(
-      true,
-      "Токен faint #A8A59B на фоне bg и surface даёт контраст около 2.3–2.5. Axe считает это serious, а токен так и задуман для плейсхолдера и дат. Цвет темы ради кадра не менялся."
-    );
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"
@@ -158,12 +147,11 @@ test.describe("Подтверждение действия", () => {
     ).toHaveCount(0);
   });
 
-  test("кадр сравнивается с PNG артборда", async ({ page }) => {
+  test("регрессия против эталона артборда Confirm", async ({ page }) => {
     await page.goto("/chats/fresh-papers-cleanup");
-    test.skip(
-      !existsSync(artboardPng("Подтверждение действия")),
-      "Нет чистого PNG 1× «Подтверждение действия@1x.png» в luminescence-design/exports."
-    );
+    await expect(page).toHaveScreenshot("Confirm.png", {
+      animations: "disabled",
+    });
   });
 
   test("Enter разрешает и показывает следующий запрос", async ({ page }) => {
@@ -224,10 +212,6 @@ test.describe("Подтверждение действия", () => {
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    test.skip(
-      true,
-      "Токен faint #A8A59B на фоне bg и surface даёт контраст около 2.3–2.5. Axe считает это serious, а токен так и задуман для плейсхолдера и дат. Цвет темы ради кадра не менялся."
-    );
     await page.goto("/chats/fresh-papers-cleanup");
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(

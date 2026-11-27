@@ -15,7 +15,7 @@ export function ChatPanel() {
   return (
     <aside
       aria-label="Настройки чата"
-      className="border-border flex h-full shrink-0 flex-col border-l bg-surface text-ink"
+      className="flex h-full w-[340px] shrink-0 flex-col border-l border-line bg-surface text-ink"
     >
       <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-4">
         <span className="min-w-0 flex-1 truncate text-ui-title">

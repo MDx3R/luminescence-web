@@ -63,30 +63,33 @@ export function ChatHeaderFrame({
   onTogglePanel?: () => void;
 }) {
   return (
-    <header className="bg-background flex h-12 shrink-0 items-center gap-1 border-b border-hover px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-bg px-2">
       <SidebarToggle />
-      <div className="text-base flex min-w-0 flex-1 items-center gap-2 pl-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1 text-ui">
         {title ? (
           <>
-            <span className="text-subtle-foreground shrink-0">
+            <span className="shrink-0 text-subtle">
               {folderName}
             </span>
-            <span aria-hidden className="text-edge shrink-0">
+            <span aria-hidden className="shrink-0 text-faint">
               /
             </span>
-            <Icon name="chat" size="lg" className="text-muted-foreground" />
+            <Icon name="chat" size="lg" className="text-muted" />
             <h1 className="min-w-0 truncate font-medium">{title}</h1>
             {status === "waiting" ? (
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <span className="size-status inline-flex shrink-0 items-center justify-center" />
+                    <span
+                      role="img"
+                      className="inline-flex size-[var(--status)] shrink-0 items-center justify-center"
+                    />
                   }
                   aria-label={statusReason ?? "Ждёт вас"}
                 >
                   <span
                     aria-hidden
-                    className="bg-warning size-1.5 rounded-full"
+                    className="size-1.5 rounded-full bg-wait"
                   />
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
@@ -97,7 +100,7 @@ export function ChatHeaderFrame({
               status && (
                 <Tooltip>
                   <TooltipTrigger
-                    render={<span className="inline-flex shrink-0" />}
+                    render={<span role="img" className="inline-flex shrink-0" />}
                     aria-label={chatStatusLabel(status)}
                   >
                     <ChatStatusIcon status={status} />
