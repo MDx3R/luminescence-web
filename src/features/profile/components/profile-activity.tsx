@@ -1,5 +1,9 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
+import { profileQueries } from "@/features/profile/api";
 import { HoverTip } from "@/features/profile/components/hover-tip";
-import { PROFILE_ACTIVITY } from "@/features/profile/statistics";
 import { cn } from "@/lib/utils";
 
 const LEVEL = [
@@ -14,23 +18,24 @@ const DAYS = ["Пн", "", "Ср", "", "Пт", "", ""];
 
 /** Год активности: тише летом и по выходным, как в макете. */
 export function ProfileActivity() {
-  const activity = PROFILE_ACTIVITY;
+  const { data: activity } = useQuery(profileQueries.activity());
+  if (!activity) return null;
 
   return (
     <section aria-label="Активность">
-      <div className="text-meta text-subtle-foreground mb-2 flex font-medium">
+      <div className="mb-2 flex text-ui-meta text-subtle">
         <h2 className="flex-1 font-medium">Активность</h2>
         <span className="font-normal">{activity.summary}</span>
       </div>
-      <div className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 pt-3.5 pb-3">
+      <div className="rounded-lg border border-line bg-surface px-3.5 pt-3.5 pb-3">
         <div className="flex justify-center gap-2">
-          <div className="text-micro text-subtle-foreground grid grid-rows-7 gap-[3px] pt-4 leading-[11px]">
+          <div className="grid grid-rows-7 gap-[3px] pt-4 text-ui-xs font-normal leading-[11px] text-subtle">
             {DAYS.map((day, index) => (
               <span key={index}>{day}</span>
             ))}
           </div>
           <div>
-            <div className="text-caption text-subtle-foreground grid h-4 auto-cols-[11px] grid-flow-col gap-[3px] whitespace-nowrap">
+            <div className="grid h-4 auto-cols-[11px] grid-flow-col gap-[3px] text-ui-xs font-normal leading-[11px] text-subtle whitespace-nowrap">
               {activity.months.map((month, index) => (
                 <span key={index} className="min-w-0 overflow-visible">
                   {month}
@@ -47,7 +52,7 @@ export function ProfileActivity() {
                   key={index}
                   tip={cell.tip}
                   className={cn(
-                    "hover:outline-link size-[11px] min-w-0 rounded-[2px] hover:outline-[1.5px] hover:outline-offset-1 hover:outline-solid",
+                    "size-[11px] min-w-0 rounded-[2px] hover:outline-[1.5px] hover:outline-offset-1 hover:outline-accent-ink hover:outline-solid",
                     LEVEL[cell.level]
                   )}
                 />
@@ -55,7 +60,7 @@ export function ProfileActivity() {
             </div>
           </div>
         </div>
-        <div className="text-caption text-subtle-foreground mt-2.5 flex items-center justify-end gap-[3px]">
+        <div className="mt-2.5 flex items-center justify-end gap-[3px] text-ui-meta font-normal text-subtle">
           <span className="mr-1">Меньше</span>
           {LEVEL.map((level) => (
             <span

@@ -20,7 +20,7 @@ describe("меню аккаунта", () => {
       "profile",
       "logout",
     ]);
-    expect(accountMenuItems("teams").map((item) => item.id)).toEqual([
+    expect(accountMenuItems("enterprise").map((item) => item.id)).toEqual([
       "profile",
       "logout",
     ]);

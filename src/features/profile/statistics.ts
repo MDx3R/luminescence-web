@@ -330,7 +330,7 @@ function buildStatistics(period: ProfilePeriod): ProfileStatistics {
       series: messages,
     },
     {
-      label: "Запуски графов",
+      label: "Запуски агентов",
       value: formatGrouped(sum(runs)),
       delta: "+31%",
       series: runs,
@@ -419,16 +419,20 @@ function buildStatistics(period: ProfilePeriod): ProfileStatistics {
     ],
     runFacts: [
       {
-        label: "Среднее время запуска",
+        label: "Среднее время",
         value: period === "days" ? "4 мин 20 с" : "5 мин 05 с",
       },
       {
-        label: "Агенты ждали вашего ответа",
-        value: period === "days" ? "в среднем 12 мин" : "в среднем 18 мин",
+        label: "Токенов на запуск",
+        value: formatTokens(
+          runTotal === 0 ? 0 : Math.round(tokenTotal / runTotal)
+        ),
       },
       {
-        label: "Чаще всего",
-        value: `Курсовая работа (стандарт) · ${Math.round(runTotal * 0.45)}`,
+        label: "Запусков в день",
+        value: (runTotal / (period === "days" ? 30 : 365))
+          .toFixed(1)
+          .replace(".", ","),
       },
     ],
   };
@@ -511,3 +515,8 @@ function buildActivity(): ProfileActivity {
 }
 
 export const PROFILE_ACTIVITY = buildActivity();
+
+/** Тот же снимок, что читает запрос. Страница константу не импортирует. */
+export function profileActivity(): ProfileActivity {
+  return PROFILE_ACTIVITY;
+}

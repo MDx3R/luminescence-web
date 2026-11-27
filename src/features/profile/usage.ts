@@ -1,5 +1,5 @@
 import { formatGrouped } from "@/features/profile/format";
-import type { Billing, PlanId } from "@/features/profile/tariff";
+import type { PlanId } from "@/features/profile/tariff";
 import { planById, planPrice } from "@/features/profile/tariff";
 
 export type UsageTone = "accent" | "warning";
@@ -20,9 +20,9 @@ type UsageNumbers = {
 /** Потолки полосок. У Teams сообщения и запуски как у Pro, выше только источники. */
 const LIMITS: Record<PlanId, UsageNumbers> = {
   free: { messages: 500, runs: 10, sources: 1 },
-  plus: { messages: 2500, runs: 100, sources: 10 },
+  plus: { messages: 2000, runs: 50, sources: 5 },
   pro: { messages: 5000, runs: 200, sources: 20 },
-  teams: { messages: 5000, runs: 200, sources: 50 },
+  enterprise: { messages: 5000, runs: 200, sources: 50 },
 };
 
 /**
@@ -33,7 +33,7 @@ const USED: Record<PlanId, UsageNumbers> = {
   free: { messages: 462, runs: 8, sources: 0.6 },
   plus: { messages: 1284, runs: 8, sources: 0.6 },
   pro: { messages: 1284, runs: 8, sources: 0.6 },
-  teams: { messages: 1284, runs: 8, sources: 0.6 },
+  enterprise: { messages: 1284, runs: 8, sources: 0.6 },
 };
 
 function meter(
@@ -60,16 +60,17 @@ export function profileUsage(plan: PlanId): UsageMeter[] {
   const limits = LIMITS[plan];
   return [
     meter("Сообщения", used.messages, limits.messages),
-    meter("Запуски графов", used.runs, limits.runs),
+    meter("Запуски агентов", used.runs, limits.runs),
     meter("Источники", used.sources, limits.sources, "ГБ"),
   ];
 }
 
-export function renewalLabel(plan: PlanId, billing: Billing): string {
+/** Дата списания на странице. Год в окне тарифов на эту строку не влияет. */
+export function renewalLabel(plan: PlanId): string {
   if (plan === "free") return "Лимиты обновятся 1 декабря";
-  const price = planPrice(planById(plan), billing);
-  if (!price) return "Следующее списание 3 декабря";
-  return `Следующее списание 3 декабря · ${price}`;
+  if (plan === "enterprise") return "Договор с организацией";
+  const price = planPrice(planById(plan), "month");
+  return `Следующее списание 3 декабря · ${price} в месяц`;
 }
 
 export function subscriptionAction(plan: PlanId): {
