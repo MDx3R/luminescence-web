@@ -3,10 +3,7 @@ import { defineConfig } from "@playwright/test";
 const port = process.env.PORT ?? "3000";
 const baseURL = `http://localhost:${port}`;
 
-/**
- * Вьюпорт артборда 1440×900. Сервер этого worktree — порт 3020,
- * чтобы не задеть чужой процесс на 3000.
- */
+/** Вьюпорт артборда 1440×900; порт задаётся через PORT (по умолчанию 3000). */
 export default defineConfig({
   testDir: "tests",
   snapshotDir: "tests/artboards",

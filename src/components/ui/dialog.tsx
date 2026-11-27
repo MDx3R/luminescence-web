@@ -11,7 +11,7 @@ function Dialog(props: DialogPrimitive.Root.Props) {
 /** Окно поверх экрана с затемнением; ширину и раскладку задаёт className. */
 function DialogContent({
   className,
-  backdropClassName = "bg-foreground/30",
+  backdropClassName = "bg-ink/30",
   ...props
 }: DialogPrimitive.Popup.Props & {
   /** Затемнение только этого окна. У остальных остаётся общий слой. */

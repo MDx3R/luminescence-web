@@ -42,6 +42,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  folderAgentId,
+  folderAgentSeed,
+} from "@/features/agents/model";
 import { draftChatHref } from "@/features/chats/draft";
 import { groupOrchestratorPresets } from "@/features/chats/preset-groups";
 import {
@@ -145,16 +149,17 @@ import {
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { getNow } from "@/lib/clock";
 import { formatCount } from "@/lib/plural";
-import { routes } from "@/lib/routes";
+import { isAgentsPath, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DOCUMENT_FORMS } from "@/lib/word-forms";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
+import { useAgentUiStore } from "@/stores/agent-ui";
 import { renameTarget, useRenameStore } from "@/stores/rename";
 import { useToastStore } from "@/stores/toast";
 import { useWorkspaceStore } from "@/stores/workspace";
 
 const rowClassName =
-  "flex h-[30px] w-full min-w-0 cursor-pointer items-center gap-[7px] rounded-md px-2 text-left text-ui text-foreground hover:bg-hover aria-[current=page]:bg-active data-[menu=true]:bg-active";
+  "flex h-[var(--control-sm)] w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-ink hover:bg-hover aria-[current=page]:bg-selected data-[menu=true]:bg-selected";
 
 /** Правый клик по подложке меню закрывает его и имя не пишет. */
 function menuBackdropSaves(reason: string, event: Event): boolean {
@@ -204,6 +209,9 @@ export function FoldersPanel() {
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
   const pathname = usePathname();
   const router = useRouter();
+  const agentPlace = useAgentUiStore((state) => state.place);
+  const openedFolderAgent = useAgentUiStore((state) => state.folderAgent);
+  const showFolderAgents = useAgentUiStore((state) => state.showFolder);
   const [overrideId, setOverrideId] = useState<string | null>(null);
   const [seenPath, setSeenPath] = useState(pathname);
   if (pathname !== seenPath) {
@@ -691,8 +699,19 @@ export function FoldersPanel() {
                 <AgentRow
                   key={agent.id}
                   agent={agent}
-                  selected={rowIsCurrent(currentRow, "agent", agent.id)}
-                  onPick={() => choose("agent", agent.id)}
+                  selected={
+                    rowIsCurrent(currentRow, "agent", agent.id) ||
+                    (agentPlace === "folder" &&
+                      openedFolderAgent?.folderId === folderId &&
+                      folderAgentSeed(openedFolderAgent.agentId) === agent.id)
+                  }
+                  onPick={() => {
+                    choose("agent", agent.id);
+                    const agentId = folderAgentId(agent.id);
+                    if (!agentId) return;
+                    showFolderAgents(folderId, agentId);
+                    if (!isAgentsPath(pathname)) router.push(routes.agents);
+                  }}
                   onRename={(next) =>
                     setAgents((current) => ({
                       ...current,

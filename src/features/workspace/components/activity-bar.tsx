@@ -6,6 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Rail, railVariants } from "@/components/ui/rail";
+import {
+  FOLDER_AGENTS_AGENT_ID,
+  FOLDER_AGENTS_FOLDER_ID,
+} from "@/features/agents/model";
 import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import { AccountMenu } from "@/features/profile/components/account-menu";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
@@ -16,6 +20,7 @@ import {
   parseScreen,
   routes,
 } from "@/lib/routes";
+import { useAgentUiStore } from "@/stores/agent-ui";
 import { type SidebarSection, useWorkspaceStore } from "@/stores/workspace";
 
 type SectionItem = {
@@ -102,6 +107,9 @@ function SectionButton({ item }: { item: SectionItem }) {
     (state) => state.lastWorkspacePath
   );
   const onAgents = isAgentsPath(pathname);
+  const agentPlace = useAgentUiStore((state) => state.place);
+  const showMine = useAgentUiStore((state) => state.showMine);
+  const showFolder = useAgentUiStore((state) => state.showFolder);
   const folderOnDocument = item.section === "folders" && onDocument;
   const sourcesOnDocument =
     onDocument &&
@@ -113,14 +121,15 @@ function SectionButton({ item }: { item: SectionItem }) {
     : sourcesOnDocument
       ? true
       : item.section === "agents"
-        ? onAgents
-        : activeSection === item.section;
+        ? onAgents && agentPlace !== "folder"
+        : onAgents && item.section === "folders" && agentPlace === "folder"
+          ? true
+          : activeSection === item.section;
   // Открытая панель на артборде — folder-open.svg, закрытая — folder.svg.
   const sectionIcon: IconName =
     item.icon === "folder" && active ? "folder-open" : item.icon;
 
-  // «Мои агенты» — отдельный экран. Остальные разделы только открывают сайдбар.
-  // Повторный клик по уже открытому разделу его прячет.
+  // «Мои агенты» — экран /agents. Повторный клик по открытому разделу его прячет.
   const handleClick = () => {
     if (item.section === "sources" && onDocument) {
       toggleSources();
@@ -131,12 +140,23 @@ function SectionButton({ item }: { item: SectionItem }) {
       return;
     }
     if (item.section === "agents") {
+      if (onAgents && agentPlace === "folder") {
+        showMine();
+        openSection("agents");
+        return;
+      }
       if (onAgents) {
         toggleSidebar();
         return;
       }
+      showMine();
       openSection("agents");
       router.push(routes.agents);
+      return;
+    }
+    if (onAgents && item.section === "folders") {
+      showFolder(FOLDER_AGENTS_FOLDER_ID, FOLDER_AGENTS_AGENT_ID);
+      openSection("folders");
       return;
     }
     if (onAgents) {
