@@ -86,6 +86,10 @@ export function AgentsSidebar() {
             <h2 className="text-ui flex-1 truncate font-semibold">
               Мои агенты
             </h2>
+            <AddMenu
+              folderAgents={folderOnly}
+              onCreate={() => openCreate({ scope: "mine" })}
+            />
             <IconButton
               label="Найти агента"
               className="[&_svg]:size-[var(--icon-lg)]"
@@ -93,10 +97,6 @@ export function AgentsSidebar() {
             >
               <Icon name="search" size="md" />
             </IconButton>
-            <AddMenu
-              folderAgents={folderOnly}
-              onCreate={() => openCreate({ scope: "mine" })}
-            />
           </>
         )}
       </header>

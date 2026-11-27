@@ -67,7 +67,7 @@ export function InstructionTab({
           value={agent.instruction}
           placeholder="Кто он, что делает, как отвечает, на что опирается"
           onChange={(event) => onChange({ instruction: event.target.value })}
-          className="min-h-36 resize-y leading-relaxed"
+          className="min-h-[168px] resize-y text-ui leading-normal"
         />
       </section>
       <section className="flex flex-col gap-3">
@@ -175,22 +175,20 @@ function ModelCard({
   return (
     <div
       className={cn(
-        "rounded-xl flex items-center gap-3 p-3",
-        agent.auto
-          ? "border border-accent-tint bg-accent-tint"
-          : "border border-line-strong bg-surface"
+        "flex items-center gap-3 rounded-lg border bg-surface p-3",
+        agent.auto ? "border-accent-tint" : "border-line-strong"
       )}
     >
       {agent.auto ? (
         <>
-          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm bg-surface">
-            <Icon name="sparkles" size="md" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-ui-row font-medium text-accent-ink">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="inline-flex items-center gap-2 text-ui-row font-medium text-accent-ink">
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent-tint text-accent-ink">
+                <Icon name="sparkles" size="md" />
+              </span>
               Auto
             </span>
-            <span className="text-ui-meta text-ink">
+            <span className="text-ui-meta text-subtle">
               Модель подбирается под каждый запрос
             </span>
           </span>

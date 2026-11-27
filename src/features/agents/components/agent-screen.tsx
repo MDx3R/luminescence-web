@@ -186,7 +186,7 @@ function AgentEditor({
         <span className="flex-1" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full flex-col px-6 pt-7 pb-24">
+        <div className="flex w-full flex-col px-[max(48px,calc((100%-720px)/2))] pt-7 pb-24">
           <AgentHeading agent={draft} onChange={patch} />
           {place === "mine" && hasLibraryUpdate(agent) && (
             <UpdateBanner
@@ -197,32 +197,32 @@ function AgentEditor({
               onUpdate={() => openUpdate(agent.id)}
             />
           )}
-          <Tabs value={tab} onValueChange={setTab} className="mt-6">
+          <Tabs value={tab} onValueChange={setTab} className="mt-[22px]">
             <TabsList
               aria-label="Настройки агента"
-              className="gap-6 border-hover px-0"
+              className="w-full flex-nowrap gap-[2px] rounded-md border-0 bg-fill p-[2px]"
             >
               {tabs.map((item) => (
                 <TabsTab
                   key={item.value}
                   value={item.value}
-                  className="h-[var(--row-h)] border-b-2! px-px! py-0! text-ui-row! aria-selected:border-accent!"
+                  className="h-[var(--seg-h)] flex-1 rounded-sm border-0 px-1.5 py-0 text-ui-meta text-muted hover:text-ink aria-selected:bg-surface aria-selected:font-medium aria-selected:text-ink aria-selected:shadow-hairline"
                 >
                   {item.label}
                 </TabsTab>
               ))}
             </TabsList>
-            <TabsPanel value="instruction" className="pt-5">
+            <TabsPanel value="instruction" className="pt-[18px]">
               <InstructionTab agent={draft} onChange={patch} />
             </TabsPanel>
-            <TabsPanel value="knowledge" className="pt-5">
+            <TabsPanel value="knowledge" className="pt-[18px]">
               <KnowledgeTab agent={draft} onChange={patch} />
             </TabsPanel>
-            <TabsPanel value="rights" className="pt-5">
+            <TabsPanel value="rights" className="pt-[18px]">
               <RightsTab agent={draft} onChange={patch} />
             </TabsPanel>
             {place === "mine" && (
-              <TabsPanel value="folders" className="pt-5">
+              <TabsPanel value="folders" className="pt-[18px]">
                 <FoldersTab
                   agent={draft}
                   onChange={patch}
@@ -232,7 +232,7 @@ function AgentEditor({
               </TabsPanel>
             )}
             {place === "folder" && folderId && (
-              <TabsPanel value="memory" className="pt-5">
+              <TabsPanel value="memory" className="pt-[18px]">
                 <MemoryTab agent={draft} folderId={folderId} onChange={patch} />
               </TabsPanel>
             )}
@@ -255,15 +255,15 @@ function AgentEditor({
           <Button
             variant={dirty ? "primary" : "ghost"}
             className={cn(
-              "h-[var(--control-sm)] gap-1.5 rounded-full px-2.5 text-ui",
+              "size-[var(--control-sm)] rounded-full p-0",
               !dirty && "text-faint disabled:opacity-100"
             )}
+            aria-label="Сохранить"
             disabled={!dirty}
-            title={dirty ? undefined : "Нет несохранённых правок"}
+            title={dirty ? "Сохранить" : "Нет несохранённых правок"}
             onClick={save}
           >
             <Icon name="save" size="md" />
-            Сохранить
           </Button>
           <AgentMoreMenu
             agent={draft}
@@ -445,18 +445,18 @@ function UpdateBanner({
   onUpdate: () => void;
 }) {
   return (
-    <div className="rounded-xl mt-5 flex items-center gap-3 border border-accent-tint bg-accent-tint px-3.5 py-3 text-left">
-      <Icon name="refresh-cw" size="md" className="shrink-0 text-accent" />
+    <div className="mt-5 flex items-center gap-3 rounded-lg border border-accent-tint bg-accent-tint/40 px-3.5 py-3 text-left">
+      <Icon name="refresh-cw" size="md" className="shrink-0 text-accent-ink" />
       <span className="min-w-0 flex-1">
-        <span className="block text-ui font-medium">Вышла новая версия</span>
-        <span className="block text-ui-meta text-muted">{note}</span>
+        <span className="block text-ui font-semibold">Вышла новая версия</span>
+        <span className="block text-ui-row text-ink">{note}</span>
       </span>
-      <Button variant="ghost" className="shrink-0" onClick={onLater}>
+      <Button variant="ghost" className="shrink-0 text-muted" onClick={onLater}>
         Не сейчас
       </Button>
       <Button
         variant="primary"
-        className="h-8 shrink-0 rounded-lg px-3"
+        className="h-8 shrink-0 rounded-md px-3"
         onClick={onUpdate}
       >
         Обновить
@@ -565,10 +565,11 @@ function VersionButton({ version }: { version: number }) {
   return (
     <Popover>
       <PopoverTrigger
+        aria-label="История версий"
         title="История версий"
-        className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-ui hover:bg-hover"
+        className="inline-flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
       >
-        <Icon name="clock" size="md" />v{version}
+        <Icon name="clock" size="md" />
       </PopoverTrigger>
       <PopoverContent aria-label="История версий" side="top" className="w-56">
         <p className="text-ui-meta font-medium">История версий</p>

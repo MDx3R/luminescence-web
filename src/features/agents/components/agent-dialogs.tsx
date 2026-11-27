@@ -1,7 +1,6 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { type CSSProperties, type ReactNode, Suspense, useState } from "react";
 
 import { Icon } from "@/components/icon";
@@ -45,7 +44,6 @@ import {
   type PublicationVisibility,
   hueOf,
 } from "@/features/agents/model";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { useToastStore } from "@/stores/toast";
@@ -339,47 +337,49 @@ function PublishForm({
 
   return (
     <>
-      <header className="flex items-center px-5 pt-4">
-        <DialogTitle className="text-heading flex-1">
+      <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-[22px]">
+        <DialogTitle className="flex-1 text-ui-row font-semibold">
           {published ? "Что видят в библиотеке" : "Публикация агента"}
         </DialogTitle>
         <IconButton label="Закрыть" render={<DialogClose />}>
           <Icon name="close" size="md" />
         </IconButton>
       </header>
-      <div className="grid gap-6 px-5 py-4 md:grid-cols-[1fr_240px]">
-        <div className="flex flex-col gap-4">
+      <div className="grid gap-6 px-[22px] pt-1 pb-5 md:grid-cols-[1fr_312px]">
+        <div className="flex flex-col gap-[18px]">
           <Field label="Доступ">
-            <SegmentedControl
-              label="Доступ"
-              size="md"
-              value={visibility}
-              onValueChange={setVisibility}
-              options={[
-                { value: "link", label: "По ссылке" },
-                { value: "all", label: "В библиотеке" },
-              ]}
-            />
+            <div className="flex items-center gap-2">
+              <SegmentedControl
+                label="Доступ"
+                size="md"
+                value={visibility}
+                onValueChange={setVisibility}
+                options={[
+                  { value: "link", label: "По ссылке" },
+                  { value: "all", label: "В библиотеке" },
+                ]}
+              />
+              {visibility === "all" && (
+                <Menu>
+                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta text-ink">
+                    {category}
+                    <Icon name="chevron-down" size="md" className="text-subtle" />
+                  </MenuTrigger>
+                  <MenuContent className="max-h-56 overflow-y-auto">
+                    {AGENT_CATEGORIES.map((item) => (
+                      <MenuItem key={item} onClick={() => setCategory(item)}>
+                        {item}
+                      </MenuItem>
+                    ))}
+                  </MenuContent>
+                </Menu>
+              )}
+            </div>
             <p className="text-ui-meta text-subtle">
               {visibility === "all"
                 ? "Агента найдут в библиотеке по названию и категории"
                 : "Агента откроют только по ссылке"}
             </p>
-          </Field>
-          <Field label="Категория">
-            <Menu>
-              <MenuTrigger className="border-line-strong text-ui-meta inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5">
-                {category}
-                <Icon name="chevron-down" size="md" />
-              </MenuTrigger>
-              <MenuContent className="max-h-56 overflow-y-auto">
-                {AGENT_CATEGORIES.map((item) => (
-                  <MenuItem key={item} onClick={() => setCategory(item)}>
-                    {item}
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
           </Field>
           <div>
             <h3 className="text-ui-meta mb-2 font-medium">
@@ -472,10 +472,8 @@ function PublishForm({
                   Дмитрий К.
                 </span>
               </span>
-              <span
-                className="text-micro ml-auto rounded-full px-1.5 font-medium"
-                style={{ backgroundColor: hue.tint, color: hue.color }}
-              >
+              <span className="ml-auto inline-flex h-5 items-center gap-1 rounded-full bg-success-tint px-[7px] text-ui-xs font-medium text-success">
+                <Icon name="globe" size="sm" className="size-2.5" aria-hidden />
                 ваш
               </span>
             </div>
@@ -503,13 +501,6 @@ function PublishForm({
                 <Icon name="copy" size="md" aria-hidden />
                 {agent.publication?.adds ?? 0}
               </span>
-              <Link
-                href={routes.library}
-                className="text-accent-ink inline-flex items-center gap-0.5 font-medium"
-              >
-                Открыть
-                <Icon name="chevron-right" size="md" aria-hidden />
-              </Link>
             </div>
           </div>
           <p className="text-ui-meta text-subtle mt-3 leading-snug">

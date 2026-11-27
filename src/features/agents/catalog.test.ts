@@ -24,19 +24,10 @@ describe("filterMineAgents", () => {
       "statistician",
       "reviewer",
       "tutor",
-      "analyst",
-      "norm",
-      "methodologist",
     ]);
     expect(
       filterMineAgents(AGENTS, "own", "").map((agent) => agent.name)
-    ).toEqual([
-      "Научный редактор",
-      "Статистик",
-      "Аналитик литературы",
-      "Нормоконтролёр",
-      "Методолог",
-    ]);
+    ).toEqual(["Научный редактор", "Статистик"]);
     expect(
       filterMineAgents(AGENTS, "library", "реп").map((agent) => agent.id)
     ).toEqual(["tutor"]);
@@ -49,14 +40,12 @@ describe("groupByCategory", () => {
     expect(groups.map((group) => group.category)).toEqual([
       "Исследование",
       "Учёба",
-      "Проверка",
       "Математика",
       "Письмо",
     ]);
     expect(groups[0]?.agents.map((agent) => agent.name)).toEqual([
       "Научный руководитель",
       "Рецензент ВАК",
-      "Аналитик литературы",
     ]);
   });
 });
