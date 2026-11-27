@@ -27,15 +27,15 @@ export function ChatPending({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <p
           role="status"
-          className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle-foreground"
+          className="text-subtle-foreground mx-auto max-w-[720px] px-6 pt-24 text-center text-ui"
         >
           Загрузка чата…
         </p>
       </div>
       <div className="shrink-0 pr-8 pb-[18px] pl-6">
-        <div className="mx-auto max-w-[720px] rounded-[14px] border border-input bg-surface shadow-hairline">
+        <div className="border-input mx-auto max-w-[720px] rounded-[14px] border bg-surface shadow-hairline">
           <div className="px-3.5 pt-2.5 pb-1">
-            <p className="min-h-[42px] font-sans text-[14px] leading-[1.5] text-edge">
+            <p className="text-edge min-h-[42px] font-sans text-[14px] leading-[1.5]">
               Спросите что-нибудь… # — документ или источник
             </p>
           </div>

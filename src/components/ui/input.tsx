@@ -12,7 +12,7 @@ function Input({
       type={type}
       data-slot="input"
       className={cn(
-        "w-full min-w-0 rounded-md border border-input bg-surface px-[9px] py-[7px] text-body text-foreground outline-none placeholder:text-subtle-foreground focus-visible:border-accent focus-visible:outline-none",
+        "h-[var(--row-h)] w-full min-w-0 rounded-sm border border-line-control bg-surface px-[var(--space-3)] text-ui text-ink outline-none placeholder:text-faint",
         className
       )}
       {...props}

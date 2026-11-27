@@ -40,7 +40,7 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "flex flex-col rounded-xl border border-border-strong bg-surface shadow-dialog outline-none",
+            "flex flex-col rounded-lg border border-line-strong bg-surface shadow-pop outline-none",
             className
           )}
           {...props}
@@ -53,7 +53,7 @@ function PopoverContent({
 function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
-      className={cn("text-body font-semibold", className)}
+      className={cn("text-ui-row font-medium", className)}
       {...props}
     />
   );

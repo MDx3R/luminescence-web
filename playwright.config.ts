@@ -1,17 +1,25 @@
 import { defineConfig } from "@playwright/test";
 
-/**
- * Вьюпорт артборда 1440×900. Сервер этого worktree — порт 3001,
- * чтобы не задеть процесс main на 3000.
- */
+const port = process.env.PORT ?? "3000";
+const baseURL = `http://localhost:${port}`;
+
+/** Вьюпорт артборда 1440×900; порт задаётся через PORT (по умолчанию 3000). */
 export default defineConfig({
   testDir: "tests",
+  snapshotDir: "tests/artboards",
+  snapshotPathTemplate: "{snapshotDir}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
   reporter: "list",
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.005,
+      animations: "disabled",
+    },
+  },
   use: {
-    baseURL: "http://localhost:3001",
+    baseURL,
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     locale: "ru-RU",
@@ -19,8 +27,8 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   webServer: {
-    command: "node ./node_modules/next/dist/bin/next dev --port 3001",
-    url: "http://localhost:3001",
+    command: `corepack pnpm exec next dev -p ${port}`,
+    url: baseURL,
     reuseExistingServer: true,
     timeout: 120_000,
   },

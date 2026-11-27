@@ -26,11 +26,11 @@ const tabsListVariants = cva("flex", {
   variants: {
     variant: {
       /** Текстовые вкладки с подчёркиванием, как в инспекторе агента. */
-      underline: "flex-wrap border-b border-line px-2.5",
+      underline: "flex-wrap border-b border-line px-[var(--space-2)]",
       /** Ряд вкладок-иконок в шапке панели. */
-      icons: "flex-nowrap gap-0.5",
+      icons: "flex-nowrap gap-[var(--space-0-5)]",
       /** Разделы экрана в шапке: выбранный подсвечен фоном. */
-      pills: "flex-nowrap gap-0.5",
+      pills: "flex-nowrap gap-[var(--space-0-5)]",
     },
   },
   defaultVariants: { variant: "underline" },
@@ -56,9 +56,9 @@ const tabsTabVariants = cva(
     variants: {
       variant: {
         underline:
-          "-mb-px border-b-[1.5px] border-transparent px-[5px] py-2 text-ui-meta aria-selected:border-foreground",
+          "-mb-px border-b-[length:var(--check-border)] border-transparent px-[var(--space-1)] py-[var(--space-2)] text-ui-meta aria-selected:border-ink",
         pills:
-          "rounded-md px-2.5 py-[5px] text-ui hover:bg-hover aria-selected:bg-hover",
+          "rounded-md px-[var(--space-2)] py-[var(--space-1)] text-ui-row hover:bg-hover aria-selected:bg-hover",
       },
     },
     defaultVariants: { variant: "underline" },

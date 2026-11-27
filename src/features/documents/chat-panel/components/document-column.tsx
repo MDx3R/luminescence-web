@@ -123,7 +123,7 @@ export function DocumentColumn({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {view === "source" ? (
-          <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-[15px] leading-[1.6] whitespace-pre-wrap text-ink">
+          <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-mono whitespace-pre-wrap text-ink">
             {chapter ? chapterSource(text.markdown) : text.markdown}
           </pre>
         ) : chapter && fragment ? (
@@ -229,7 +229,7 @@ function ChapterArticle({
       </p>
       <div className="relative mt-14">
         <p className="mb-3.5">
-          <span className="bg-selection rounded-xs shadow-[0_0_0_1px_var(--color-selection)]">
+          <span className="rounded-xs bg-selection shadow-[0_0_0_1px_var(--color-selection)]">
             {fragment}
           </span>{" "}
           Исследования последних лет показывают, что RAG заметно снижает долю

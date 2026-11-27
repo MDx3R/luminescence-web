@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { Icon, type IconName } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { Rail, railVariants } from "@/components/ui/rail";
 import {
   FOLDER_AGENTS_AGENT_ID,
   FOLDER_AGENTS_FOLDER_ID,
@@ -39,8 +40,7 @@ const SOURCES_SECTION: SectionItem = {
   icon: "sources",
 };
 
-const barClassName =
-  "flex w-[var(--rail-w)] shrink-0 flex-col items-center gap-1 border-r border-line bg-rail py-2.5";
+const barClassName = railVariants({ variant: "bar" });
 
 /** Пустой тулбар той же ширины, пока адрес страницы неизвестен. */
 export function ActivityBarPlaceholder() {
@@ -54,7 +54,7 @@ export function ActivityBar() {
   const onHome = isHomePath(pathname);
 
   return (
-    <nav aria-label="Основные разделы" className={barClassName}>
+    <Rail aria-label="Основные разделы">
       <IconButton
         size="lg"
         label="Главная"
@@ -64,7 +64,10 @@ export function ActivityBar() {
         className="mb-2"
         render={<Link href={routes.home} />}
       >
-        <Icon name="logo-dot" size="sm" />
+        <span
+          aria-hidden
+          className="size-[var(--icon-sm)] rounded-full bg-accent shadow-logo"
+        />
       </IconButton>
       {PRIMARY_SECTIONS.map((item) => (
         <SectionButton key={item.section} item={item} />
@@ -85,7 +88,7 @@ export function ActivityBar() {
         <Icon name="settings" size="lg" />
       </IconButton>
       <AccountMenu />
-    </nav>
+    </Rail>
   );
 }
 

@@ -58,7 +58,7 @@ export function AccountMenu() {
       >
         <span
           aria-hidden
-          className="text-caption inline-flex size-6 items-center justify-center rounded-full bg-selected font-semibold text-muted"
+          className="inline-flex size-6 items-center justify-center rounded-full bg-selected text-[11px] font-semibold text-muted"
         >
           {name.trim().charAt(0) || "Д"}
         </span>

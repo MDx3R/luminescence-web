@@ -1112,7 +1112,7 @@ function CommandPalette({
                       <span className="min-w-0 truncate">
                         {marked.pre}
                         {marked.hit && (
-                          <mark className="rounded-[3px] bg-[#FDF0C4] text-inherit">
+                          <mark className="rounded-[3px] bg-highlight text-inherit">
                             {marked.hit}
                           </mark>
                         )}
@@ -2952,7 +2952,7 @@ function AgentCreateDialog({
               const trimmed = name.trim();
               if (!trimmed) return;
               onCreate({
-                id: `agent-${Date.now()}`,
+                id: `agent-${getNow()}`,
                 name: trimmed,
                 category,
                 ...createdAgentFace(icon),
