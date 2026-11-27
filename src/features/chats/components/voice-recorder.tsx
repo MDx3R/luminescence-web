@@ -24,15 +24,15 @@ export function VoiceRecorder({
   const seconds = useElapsedSeconds();
 
   return (
-    <div className="mx-2.5 mt-0.5 flex items-center gap-2.5 rounded-lg bg-recording-soft py-1.5 pr-1.5 pl-2.5">
+    <div className="bg-recording-soft mx-2.5 mt-0.5 flex items-center gap-2.5 rounded-lg py-1.5 pr-1.5 pl-2.5">
       <span
         aria-hidden
-        className="size-2 shrink-0 animate-pulse-soft rounded-full bg-recording"
+        className="animate-pulse-soft bg-recording size-2 shrink-0 rounded-full"
       />
       {/* Озвучивается только начало записи, а не каждая секунда. */}
       <span
         role="status"
-        className="text-label whitespace-nowrap text-danger-foreground"
+        className="text-label text-danger-foreground whitespace-nowrap"
       >
         Слушаю
         <span aria-hidden> · {formatTimer(seconds)}</span>
@@ -44,7 +44,7 @@ export function VoiceRecorder({
         {WAVE.map((height, index) => (
           <span
             key={index}
-            className="w-0.5 shrink-0 animate-pulse-soft rounded-[1px] bg-recording-wave"
+            className="animate-pulse-soft bg-recording-wave w-0.5 shrink-0 rounded-[1px]"
             style={{
               height,
               animationDelay: `${((index * 7) % 10) / 10}s`,
@@ -55,14 +55,14 @@ export function VoiceRecorder({
       <button
         type="button"
         onClick={onCancel}
-        className="h-[26px] cursor-pointer rounded-md px-2 text-label text-muted-foreground hover:bg-hover"
+        className="text-label text-muted-foreground h-[26px] cursor-pointer rounded-md px-2 hover:bg-hover"
       >
         Отмена
       </button>
       <button
         type="button"
         onClick={onDone}
-        className="h-[26px] cursor-pointer rounded-md bg-foreground px-2.5 text-label font-medium text-background hover:bg-foreground/85"
+        className="bg-foreground text-label text-background hover:bg-foreground/85 h-[26px] cursor-pointer rounded-md px-2.5 font-medium"
       >
         Готово
       </button>

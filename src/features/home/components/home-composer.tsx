@@ -53,7 +53,7 @@ export function HomeComposer() {
           onSubmit={submit}
           autoFocus
           placeholder="С чего начнём? # — документ или источник"
-          className="text-base leading-normal text-ink placeholder:text-faint"
+          className="p-[var(--space-0-5)] text-ui text-ink placeholder:text-faint"
         />
       </label>
       <div className="flex items-center gap-1 px-2 pt-1 pb-2">
@@ -63,16 +63,17 @@ export function HomeComposer() {
           label="Прикрепить файл"
           tooltipSide="top"
           delay={0}
+          className="[&_svg]:size-[var(--icon-md)]"
         >
           <Icon name="paperclip" size="md" />
         </IconButton>
         <FolderPicker folder={folder} onSelect={setFolderId} />
         <div className="flex-1" />
         {/* На артборде у этих чипов нет обработчика. */}
-        <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
+        <QuietChip label="Оркестратор" className="pr-2 pl-[var(--menu-pad)]">
           <span
             aria-hidden
-            className="bg-accent-soft inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[5px] text-[10px] font-semibold text-accent"
+            className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-check-via text-[10px] font-semibold text-accent"
           >
             У
           </span>
@@ -113,7 +114,7 @@ function QuietChip({
         type="button"
         delay={0}
         className={cn(
-          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta text-ink hover:bg-hover",
+          "inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full text-ui-meta font-normal text-ink hover:bg-hover",
           className
         )}
       >
@@ -151,7 +152,7 @@ function FolderPicker({
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta text-ink hover:bg-hover"
+          className="inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-full px-2 text-ui-meta font-normal text-ink hover:bg-hover"
         >
           <FolderMark folder={folder} />
           <span className="truncate">{folder.name}</span>
@@ -175,7 +176,7 @@ function FolderPicker({
           <div
             role="listbox"
             aria-label="Где создать чат"
-            className="z-popover absolute top-[34px] left-0 w-60 rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
+            className="z-popover absolute top-[var(--control-lg)] left-0 w-[var(--popover-w)] rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
           >
             {HOME_FOLDER_CHOICES.map((item) => {
               const selected = item.id === folder.id;
@@ -219,7 +220,7 @@ function FolderMark({
       className={cn(
         "inline-flex shrink-0 items-center justify-center font-semibold",
         menu
-          ? "size-[var(--icon-lg)] rounded-[5px] text-[10px]"
+          ? "size-[var(--icon-lg)] rounded-[var(--radius-check)] text-[10px]"
           : "size-[var(--icon-md)] rounded-sm text-[9.5px]"
       )}
       style={{ backgroundColor: folder.tint, color: folder.hue }}
@@ -238,10 +239,8 @@ function SendButton({ ready }: { ready: boolean }) {
         disabled={!ready}
         aria-label="Отправить"
         className={cn(
-          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full",
-          ready
-            ? "cursor-pointer bg-ink text-on-ink"
-            : "cursor-default text-faint"
+          "ml-1 inline-flex size-[var(--control-sm)] items-center justify-center rounded-full text-on-ink",
+          ready ? "cursor-pointer bg-ink" : "cursor-default bg-line-check"
         )}
       >
         <Icon name="send" size="md" />

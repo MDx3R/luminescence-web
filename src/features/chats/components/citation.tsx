@@ -34,7 +34,7 @@ export function CitationButton({
         onClick={onClick}
         className={cn(
           citationClassName,
-          "mx-px hover:bg-label-blue-hover",
+          "hover:bg-label-blue-hover mx-px",
           onClick && "cursor-pointer"
         )}
       >

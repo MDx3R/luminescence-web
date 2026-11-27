@@ -427,7 +427,7 @@ function CiteButton({
         <span
           role="dialog"
           aria-label={cite.name}
-          className="absolute bottom-[calc(100%+6px)] left-0 z-30 w-max max-w-[280px] rounded-[var(--radius-lg)] border border-line-strong bg-surface p-3 text-left shadow-pop"
+          className="absolute bottom-[calc(100%+var(--space-1-5))] left-0 z-30 w-max max-w-[280px] rounded-[var(--radius-lg)] border border-line-strong bg-surface p-3 text-left shadow-pop"
         >
           <span className="flex items-start gap-2 text-ui-row font-medium">
             <span className="inline-flex h-5 items-center rounded-sm bg-cite-tint px-1 font-mono text-mono-sm text-cite">

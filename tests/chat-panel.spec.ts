@@ -1,24 +1,15 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const artboardPng = path.resolve(
-  process.cwd(),
-  "../luminescence-design/exports/Правая панель чата@1x.png"
-);
-
-test.describe("Правая панель чата", () => {
+test.describe("Оболочка документа", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/documents/chapter-1");
   });
 
-  test("кадр сравнивается с PNG артборда", () => {
-    test.skip(
-      !existsSync(artboardPng),
-      "Нет чистого PNG 1× «Правая панель чата@1x.png» в luminescence-design/exports. Экспорт есть только в меню холста, в этом проходе снимок не снимался."
-    );
+  test("регрессия против снимка совпавшей страницы", async ({ page }) => {
+    await expect(page).toHaveScreenshot("ChatPanel.png", {
+      animations: "disabled",
+    });
   });
 
   test("Enter на кнопке панели прячет и возвращает папку", async ({ page }) => {

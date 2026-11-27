@@ -85,12 +85,14 @@ function ContextMenu({
           <ContextMenuPrimitive.Popup
             aria-label={title}
             className={cn(
-              "border-border-strong shadow-popover flex flex-col border bg-surface outline-none",
-              plain ? "rounded-xl w-[232px] p-[5px]" : "rounded-card w-60 p-1"
+              "flex flex-col rounded-lg border border-line-strong bg-surface shadow-pop outline-none",
+              plain
+                ? "w-[232px] p-[var(--menu-pad)]"
+                : "w-[var(--popover-w)] p-[var(--space-1)]"
             )}
           >
             {!plain && (
-              <div className="text-caption text-subtle-foreground truncate px-2 py-[5px]">
+              <div className="truncate px-[var(--space-2)] py-[var(--space-1)] text-ui-meta text-subtle">
                 {title}
               </div>
             )}
@@ -114,7 +116,7 @@ function ContextMenu({
 
 function ContextMenuItem({
   entry,
-  plain = false,
+  plain: _plain = false,
 }: {
   entry: Exclude<ContextMenuEntry, { kind: "separator" }>;
   plain?: boolean;
@@ -124,12 +126,12 @@ function ContextMenuItem({
       {entry.icon && <RowMenuGlyph name={entry.icon} />}
       <span className="min-w-0 flex-1 truncate">{entry.label}</span>
       {entry.shortcut && (
-        <span className="text-meta text-subtle-foreground whitespace-nowrap">
+        <span className="text-ui-meta whitespace-nowrap text-subtle">
           {entry.shortcut}
         </span>
       )}
       {entry.hint && (
-        <span className="text-micro text-subtle-foreground font-mono whitespace-nowrap">
+        <span className="font-mono text-ui-meta whitespace-nowrap text-subtle">
           {entry.hint}
         </span>
       )}
@@ -143,8 +145,8 @@ function ContextMenuItem({
       disabled={entry.disabled}
       onClick={entry.onSelect}
       className={cn(
-        "data-disabled:text-subtle-foreground data-disabled:cursor-default",
-        entry.danger && (plain ? "text-danger-icon" : "text-danger")
+        "data-disabled:cursor-default data-disabled:text-subtle",
+        entry.danger && "text-danger"
       )}
     >
       {content}

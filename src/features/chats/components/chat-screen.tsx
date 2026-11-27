@@ -147,7 +147,7 @@ function ChatNotice({
     <p
       role={status === "error" ? "alert" : "status"}
       className={cn(
-        "mx-auto w-full px-6 pt-4 text-base",
+        "text-body mx-auto w-full max-w-[720px] px-6 pt-4",
         status === "error" ? "text-danger-icon" : "text-warning-foreground"
       )}
     >

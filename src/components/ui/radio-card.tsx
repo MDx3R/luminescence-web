@@ -48,14 +48,14 @@ function RadioCard<Value extends string>({
     <Radio.Root
       value={value}
       className={cn(
-        "group/radio-card flex min-w-0 cursor-pointer items-start gap-[9px] rounded-card border border-border bg-surface px-3 py-2.5 text-left data-checked:border-accent data-checked:bg-accent-surface",
+        "group/radio-card flex min-w-0 cursor-pointer items-start gap-[var(--space-2)] rounded-lg border border-line bg-surface px-[var(--space-3)] py-[var(--space-2)] text-left data-checked:border-accent data-checked:bg-accent-tint",
         dashed && "border-dashed",
         className
       )}
     >
       <span
         aria-hidden
-        className="mt-0.5 size-[15px] shrink-0 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-checkbox)] group-data-checked/radio-card:shadow-[inset_0_0_0_4px_var(--color-accent)]"
+        className="mt-[var(--space-0-5)] size-[var(--icon-md)] shrink-0 rounded-full bg-surface shadow-[inset_0_0_0_var(--check-border)_var(--line-control)] group-data-checked/radio-card:shadow-[inset_0_0_0_var(--space-1)_var(--ink)]"
       />
       {children}
     </Radio.Root>

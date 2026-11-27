@@ -35,7 +35,7 @@ export function MoreToggle({
       aria-expanded={open}
       onClick={onToggle}
       className={cn(
-        "shrink-0 cursor-pointer rounded border border-dashed border-input px-1.5 py-0.5 text-meta text-muted-foreground hover:bg-hover",
+        "shrink-0 cursor-pointer rounded-sm border border-dashed border-line-control px-[var(--space-1-5)] py-[var(--space-0-5)] text-ui-meta text-muted hover:bg-hover",
         className
       )}
     >

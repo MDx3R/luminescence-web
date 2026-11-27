@@ -11,7 +11,7 @@ export function SidebarToggle() {
 
   return (
     <IconButton
-      label={sidebarOpen ? "Скрыть боковую панель" : "Показать боковую панель"}
+      label={sidebarOpen ? "Скрыть панель" : "Показать панель"}
       aria-pressed={sidebarOpen}
       onClick={toggleSidebar}
     >

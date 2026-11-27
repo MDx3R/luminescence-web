@@ -8,12 +8,12 @@ export function RemovedScreen({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-11 shrink-0 items-center border-b border-border px-4">
-        <h1 className="truncate text-title font-semibold text-subtle-foreground">
+      <header className="border-border flex h-11 shrink-0 items-center border-b px-4">
+        <h1 className="text-title text-subtle-foreground truncate font-semibold">
           {title}
         </h1>
       </header>
-      <p className="p-6 text-center text-ui text-subtle-foreground">{note}</p>
+      <p className="text-subtle-foreground p-6 text-center text-ui">{note}</p>
     </div>
   );
 }

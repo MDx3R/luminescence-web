@@ -20,27 +20,29 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
 }
 
 type TooltipContentProps = TooltipPrimitive.Popup.Props &
-  Pick<TooltipPrimitive.Positioner.Props, "side" | "align" | "sideOffset">;
+  Pick<TooltipPrimitive.Positioner.Props, "side" | "align" | "sideOffset"> &
+  Pick<TooltipPrimitive.Portal.Props, "container">;
 
 function TooltipContent({
   className,
   side = "bottom",
   align = "center",
   sideOffset = 6,
+  container,
   ...props
 }: TooltipContentProps) {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={container}>
       <TooltipPrimitive.Positioner
         side={side}
         align={align}
         sideOffset={sideOffset}
-        className="z-tooltip"
+        className="z-tooltip flex"
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            "max-w-xs rounded-md bg-ink px-2 py-1 text-ui-meta leading-tight font-medium text-on-ink",
+            "inline-flex max-w-xs items-center gap-[var(--space-1-5)] rounded-sm bg-ink px-[var(--space-2)] py-[var(--space-1)] text-ui-tooltip whitespace-nowrap text-on-ink",
             className
           )}
           {...props}
