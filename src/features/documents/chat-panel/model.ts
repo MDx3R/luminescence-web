@@ -297,7 +297,7 @@ export function chapterSource(markdown: string): string {
   return markdown.replace(last, `${table}${last}`);
 }
 
-/** Начальный кадр правки агента в тексте не показывает. */
+/** Кадр «Правки» показывает правки агента прямо в тексте главы. */
 export function showsAgentDiff(): boolean {
-  return false;
+  return true;
 }
