@@ -111,6 +111,18 @@ describe("answer summary", () => {
 
   it("flattens the answer for copying", () => {
     expect(answerPlainText(streaming)).toContain("NeurIPS 2020 [1], поэтому");
+    expect(answerPlainText(done)).toContain(
+      "п. 5.6 — вид содержания и средство доступа: «Текст : электронный»"
+    );
+  });
+
+  it("quotes the GOST clause between the paragraphs", () => {
+    expect(done.blocks.map((block) => block.kind)).toEqual([
+      "paragraph",
+      "quote",
+      "code",
+      "paragraph",
+    ]);
   });
 });
 

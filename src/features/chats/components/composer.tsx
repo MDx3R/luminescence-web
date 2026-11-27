@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { ToolbarDivider } from "@/components/ui/toolbar-divider";
 import { transcribeVoice } from "@/features/chats/api";
+import { ComposerBanner } from "@/features/chats/components/composer-banner";
 import {
   ComposerTextarea,
   SendButton,
@@ -39,6 +40,8 @@ export const COMPOSER_INPUT_ID = "chat-composer-input";
  */
 export function Composer() {
   const draft = useChatStore((state) => state.draft);
+  const composerWorker = useChatStore((state) => state.composerWorker);
+  const composerEdits = useChatStore((state) => state.composerEdits);
   const setDraft = useChatStore((state) => state.setDraft);
   const appendToDraft = useChatStore((state) => state.appendToDraft);
   const send = useChatStore((state) => state.send);
@@ -101,7 +104,7 @@ export function Composer() {
   }
 
   return (
-    <div className="shrink-0 pr-8 pb-[18px] pl-6">
+    <div className="shrink-0 px-6 pb-[18px]">
       <form
         ref={formRef}
         onSubmit={(event) => {
@@ -119,21 +122,24 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <div className="border-input rounded-[14px] border bg-surface shadow-hairline">
+        <div className="rounded-xl border border-line-control bg-surface shadow-hairline">
+          {!voice.recording && (
+            <ComposerBanner worker={composerWorker} edits={composerEdits} />
+          )}
           <label className="block px-3.5 pt-2.5 pb-1">
             <span className="sr-only">Сообщение агенту</span>
             <div className="relative">
               <div
                 ref={mirrorRef}
                 aria-hidden
-                className="text-foreground pointer-events-none absolute inset-0 overflow-hidden font-sans text-[14px] leading-[1.5] break-words whitespace-pre-wrap"
+                className="pointer-events-none absolute inset-0 overflow-hidden font-sans text-ui break-words whitespace-pre-wrap text-ink"
               >
                 {segments.map((segment, index) => (
                   <span
                     key={index}
                     className={cn(
                       segment.mention &&
-                        "bg-label-blue-soft text-label-blue rounded-[4px] shadow-[0_0_0_1px_var(--color-label-blue-soft)]"
+                        "rounded-[4px] bg-cite-tint text-cite shadow-[0_0_0_1px_var(--cite-tint)]"
                     )}
                   >
                     {segment.text}
@@ -152,7 +158,7 @@ export function Composer() {
                     mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
                   }
                 }}
-                className="caret-foreground placeholder:text-edge relative font-sans text-[14px] leading-[1.5] text-transparent"
+                className="relative font-sans text-ui text-transparent caret-ink placeholder:text-faint"
               />
             </div>
           </label>

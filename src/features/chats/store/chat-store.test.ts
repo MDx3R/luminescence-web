@@ -80,15 +80,11 @@ describe("chat store", () => {
     expect(store.getState().sources.tags).not.toContain("препринт");
   });
 
-  it("opens the map for an answer", () => {
+  it("remembers an answer without opening settings", () => {
     const store = createChatStore(transcript, universal);
-    store.getState().setPanelTab("assistant");
-    store.getState().togglePanel();
     store.getState().showOnMap("a2");
-    expect(store.getState()).toMatchObject({
-      mapMessageId: "a2",
-      panelOpen: true,
-      panelTab: "map",
-    });
+    expect(store.getState().mapMessageId).toBe("a2");
+    expect(store.getState().panelOpen).toBe(false);
+    expect(store.getState().panelTab).toBe("model");
   });
 });

@@ -1,9 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Group, Panel } from "react-resizable-panels";
 
-import { ResizeHandle } from "@/components/ui/resize-handle";
 import { chatQueries } from "@/features/chats/api";
 import { composerSlot } from "@/features/chats/asks";
 import { ChatHeader } from "@/features/chats/components/chat-header";
@@ -102,39 +100,26 @@ function ChatLayout({
   const waitingForPerson = slot !== "composer";
 
   return (
-    <Group orientation="horizontal" className="h-full">
-      <Panel id="chat" minSize={480}>
-        <div className="flex h-full min-w-0 flex-col">
-          <ChatHeader
-            title={title}
-            folderName={folderName}
-            status={waitingForPerson ? "waiting" : status}
-            statusReason={
-              slot === "confirm"
-                ? "Ждёт вашего решения"
-                : slot === "question"
-                  ? "Ждёт вашего ответа"
-                  : statusReason
-            }
-          />
-          <ChatNotice status={status} statusReason={statusReason} />
-          <MessageFeed />
-          <ChatComposer />
-        </div>
-      </Panel>
-      {panelOpen && <ResizeHandle />}
-      {panelOpen && (
-        <Panel
-          id="chat-panel"
-          defaultSize={360}
-          minSize={320}
-          maxSize={440}
-          groupResizeBehavior="preserve-pixel-size"
-        >
-          <ChatPanel />
-        </Panel>
-      )}
-    </Group>
+    <div className="flex h-full min-w-0 text-ink">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
+        <ChatHeader
+          title={title}
+          folderName={folderName}
+          status={waitingForPerson ? "waiting" : status}
+          statusReason={
+            slot === "confirm"
+              ? "Ждёт вашего решения"
+              : slot === "question"
+                ? "Ждёт вашего ответа"
+                : statusReason
+          }
+        />
+        <ChatNotice status={status} statusReason={statusReason} />
+        <MessageFeed />
+        <ChatComposer />
+      </div>
+      {panelOpen && <ChatPanel />}
+    </div>
   );
 }
 
@@ -162,8 +147,8 @@ function ChatNotice({
     <p
       role={status === "error" ? "alert" : "status"}
       className={cn(
-        "text-body mx-auto w-full max-w-[720px] px-6 pt-4",
-        status === "error" ? "text-danger-icon" : "text-warning-foreground"
+        "mx-auto w-full max-w-[720px] px-6 pt-4 text-ui",
+        status === "error" ? "text-danger" : "text-wait-ink"
       )}
     >
       {text}

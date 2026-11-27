@@ -1,347 +1,380 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { type ReactNode, useId } from "react";
+import { useRef } from "react";
 
 import { Icon } from "@/components/icon";
-import { Checkbox } from "@/components/ui/checkbox";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
-import { Field } from "@/components/ui/field";
-import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { PresetOptions } from "@/features/chats/components/preset-options";
+import { SourcePicker } from "@/features/chats/components/source-picker";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
-import { getModelOption } from "@/features/models/catalog";
+import {
+  getModelOption,
+  isModelChoice,
+  MODEL_OPTIONS,
+} from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import {
-  type AssistantConfig,
-  CONTEXT_LABEL,
+  type ContextStrategy,
   isContextStrategy,
   isReasoningDepth,
   presetOrDefault,
   REASONING_LABEL,
+  type ReasoningDepth,
 } from "@/features/presets/model";
-import { ALWAYS_ON_TOOL, ASSISTANT_TOOLS } from "@/features/presets/tools";
 import { sourceQueries } from "@/features/sources/api";
+import { useSelectionSummary } from "@/features/sources/components/source-picker";
 import { formatParameter } from "@/lib/format";
+import { formatCount } from "@/lib/plural";
 import { cn } from "@/lib/utils";
+import { SOURCE_FORMS } from "@/lib/word-forms";
+
+const CONTEXT_SHORT: Record<ContextStrategy, string> = {
+  summarize: "Сжимать",
+  "sliding-window": "Окно",
+};
+
+const CONTEXT_TIP: Record<ContextStrategy, string> = {
+  summarize: "Старые сообщения пересказываются кратко",
+  "sliding-window": "Видны только последние сообщения",
+};
 
 /**
- * Ассистент чата: начинается с пресета и правится как угодно. Поведения,
- * интеграций, бюджета и таймаута у ассистента чата нет.
+ * Колонка «Настройки чата»: оркестратор и вкладки «Модель» и «Знания».
+ * Инструкцию агента здесь не правят — она живёт на странице агента.
+ * Карточка Auto на холсте несёт цвета без токена, поэтому остаётся
+ * обычной карточкой surface.
  */
 export function AssistantSettings() {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
-  const { data: sources } = useSuspenseQuery(sourceQueries.list());
   const assistant = useChatStore((state) => state.assistant);
-  const attachedIds = useChatStore((state) => state.attachedSourceIds);
+  const tab = useChatStore((state) => state.panelTab);
+  const setTab = useChatStore((state) => state.setPanelTab);
   const applyPreset = useChatStore((state) => state.applyPreset);
-  const updateAssistant = useChatStore((state) => state.updateAssistant);
-  const toggleTool = useChatStore((state) => state.toggleTool);
-  const fieldId = useId();
-
-  // Пресет могли удалить, пока чат открыт: тогда сравниваем с пресетом по умолчанию.
   const preset = presetOrDefault(presets, assistant.presetId);
   const changes = assistantChanges(assistant, preset);
-  const attached = sources.filter((source) => attachedIds.includes(source.id));
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-3.5 pb-5 text-ui">
-      <div className="flex flex-col gap-[5px]">
-        <span className="text-label text-muted-foreground">Оркестратор</span>
-        <div className="flex items-center gap-0.5">
-          <Menu>
-            <MenuTrigger className="border-input text-body flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border bg-surface px-[9px] py-1.5 text-left hover:bg-hover data-popup-open:border-accent">
-              <EntityAvatar
-                size="xs"
-                initial={preset.initial}
-                color={preset.avatar.color}
-                tint={preset.avatar.tint}
-              />
-              <span className="min-w-0 flex-1 truncate">
-                {orchestratorName(preset)}
-              </span>
-              <Icon
-                name="chevron-down"
-                size="md"
-                className="text-subtle-foreground"
-                aria-hidden
-              />
-            </MenuTrigger>
-            <MenuContent
-              aria-label="Оркестратор"
-              sideOffset={4}
-              className="w-(--anchor-width) p-1"
-            >
-              <PresetOptions />
-            </MenuContent>
-          </Menu>
-          {changes.length > 0 && (
-            <IconButton
-              label="Вернуть настройки пресета"
+    <div className="flex min-h-0 flex-1 flex-col text-ink">
+      <div className="px-4 pt-1 pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <EntityAvatar
+            size="xl"
+            className="size-9 rounded-[10px] text-[15px]"
+            initial={preset.initial}
+            color={preset.avatar.color}
+            tint={preset.avatar.tint}
+          />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Menu>
+              <MenuTrigger className="inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-ui-row font-semibold text-ink hover:bg-fill">
+                <span className="truncate">{orchestratorName(preset)}</span>
+                <Icon
+                  name="chevron-down"
+                  size="sm"
+                  className="text-subtle"
+                  aria-hidden
+                />
+              </MenuTrigger>
+              <MenuContent aria-label="Агенты" className="p-1">
+                <PresetOptions />
+              </MenuContent>
+            </Menu>
+            <span className="truncate px-1.5 text-ui-meta text-subtle">
+              {preset.role}
+            </span>
+          </div>
+        </div>
+        {changes.length > 0 && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-wait-tint p-2 text-ui-meta text-wait-ink">
+            <span
+              aria-hidden
+              className="size-1.5 shrink-0 rounded-full bg-wait"
+            />
+            <span className="min-w-0 flex-1">
+              Изменено: {changes.join(", ")}
+            </span>
+            <button
+              type="button"
               onClick={() => applyPreset(preset)}
+              className="shrink-0 cursor-pointer rounded-md border-0 bg-surface px-2 py-1 text-ui-meta text-wait-ink"
             >
-              <Icon name="undo-2" size="md" />
-            </IconButton>
-          )}
-          <IconButton label="Сохранить как пресет" tooltipAlign="end">
-            <Icon name="bookmark" size="md" />
-          </IconButton>
-        </div>
-        <span
-          className={cn(
-            "text-meta",
-            changes.length > 0
-              ? "text-warning-foreground"
-              : "text-subtle-foreground"
-          )}
+              Вернуть
+            </button>
+          </div>
+        )}
+      </div>
+      <div
+        role="tablist"
+        aria-label="Разделы настроек"
+        className="flex gap-4 border-b border-line px-4"
+      >
+        <SettingsTab
+          selected={tab === "model"}
+          onSelect={() => setTab("model")}
         >
-          {changes.length > 0
-            ? `Изменено относительно пресета: ${changes.join(", ")}`
-            : "Совпадает с пресетом"}
+          Модель
+        </SettingsTab>
+        <SettingsTab selected={tab === "know"} onSelect={() => setTab("know")}>
+          Знания
+        </SettingsTab>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {tab === "know" ? <KnowledgeTab /> : <ModelTab />}
+      </div>
+    </div>
+  );
+}
+
+function SettingsTab({
+  selected,
+  onSelect,
+  children,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onSelect}
+      className={cn(
+        "relative h-[var(--row-h)] cursor-pointer border-0 bg-transparent p-0 text-ui-row text-subtle hover:text-ink",
+        selected && "font-medium text-ink"
+      )}
+    >
+      {children}
+      {selected && (
+        <span
+          aria-hidden
+          className="absolute inset-x-0 -bottom-px h-0.5 rounded-sm bg-accent"
+        />
+      )}
+    </button>
+  );
+}
+
+function ModelTab() {
+  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const assistant = useChatStore((state) => state.assistant);
+  const updateAssistant = useChatStore((state) => state.updateAssistant);
+  const generationOpen = useChatStore((state) => state.generationOpen);
+  const toggleGeneration = useChatStore((state) => state.toggleGeneration);
+  const preset = presetOrDefault(presets, assistant.presetId);
+  const auto = assistant.model === "auto";
+  const option = getModelOption(assistant.model);
+  const config = preset.config;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {auto ? (
+            <span className="inline-flex items-center gap-1.5 text-ui-row font-medium text-accent-ink">
+              <Icon name="quick-actions" size="md" />
+              Auto
+            </span>
+          ) : (
+            <span className="text-ui-row font-medium">{option.name}</span>
+          )}
+          <span className="text-ui-meta text-subtle">
+            {auto ? "Модель подбирается под каждый запрос" : option.description}
+          </span>
         </span>
+        <Switch
+          checked={auto}
+          onCheckedChange={(checked) =>
+            updateAssistant({ model: checked ? "auto" : "sonnet-5.5" })
+          }
+          aria-label="Auto: выбирать модель автоматически"
+        />
       </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <Field label="Имя" htmlFor={`${fieldId}-name`} className="gap-1">
-          <Input
-            id={`${fieldId}-name`}
-            value={assistant.name}
-            onChange={(event) => updateAssistant({ name: event.target.value })}
-            className="px-2 py-1.5 text-ui"
-          />
-        </Field>
-        <Field label="Роль" htmlFor={`${fieldId}-role`} className="gap-1">
-          <Input
-            id={`${fieldId}-role`}
-            value={assistant.role}
-            onChange={(event) => updateAssistant({ role: event.target.value })}
-            className="px-2 py-1.5 text-ui"
-          />
-        </Field>
-      </div>
-
-      <Field label="Системный промпт">
-        <p className="border-border-strong bg-background text-meta rounded-md border px-2.5 py-2 font-mono leading-[1.6]">
-          {preset.config.systemPrompt}
-        </p>
-      </Field>
-
-      <Section>
-        <div className="text-label text-muted-foreground flex items-baseline justify-between">
-          Модель по умолчанию
-          <span className="text-foreground text-ui font-medium">
-            {getModelOption(assistant.model).name}
-          </span>
-        </div>
-        <ModelParameters config={preset.config} />
-        <div className="grid grid-cols-2 gap-2">
-          <Field
-            label="Рассуждения"
-            htmlFor={`${fieldId}-reasoning`}
-            size="compact"
-          >
-            <NativeSelect
-              id={`${fieldId}-reasoning`}
-              value={assistant.reasoning}
-              onChange={(event) => {
-                const { value } = event.target;
-                if (isReasoningDepth(value)) {
-                  updateAssistant({ reasoning: value });
-                }
+      {!auto && (
+        <div role="listbox" aria-label="Модель" className="flex flex-col">
+          {MODEL_OPTIONS.filter((item) => item.id !== "auto").map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={item.id === assistant.model}
+              onClick={() => {
+                if (isModelChoice(item.id)) updateAssistant({ model: item.id });
               }}
-              className="text-label py-[5px]"
+              className={cn(
+                "cursor-pointer rounded-lg border-0 bg-transparent px-2 py-2 text-left text-ui-row hover:bg-hover",
+                item.id === assistant.model && "bg-fill"
+              )}
             >
-              {Object.entries(REASONING_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Контекст" htmlFor={`${fieldId}-context`} size="compact">
-            <NativeSelect
-              id={`${fieldId}-context`}
-              value={assistant.context}
-              onChange={(event) => {
-                const { value } = event.target;
-                if (isContextStrategy(value)) {
-                  updateAssistant({ context: value });
-                }
-              }}
-              className="text-label py-[5px]"
-            >
-              {Object.entries(CONTEXT_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
+              {item.name}
+            </button>
+          ))}
         </div>
-      </Section>
-
-      <Section gap="tight">
-        <div className="text-label text-muted-foreground flex items-center justify-between">
-          Инструменты
-          <IconButton
+      )}
+      <fieldset className="flex flex-col gap-1.5 border-0 p-0">
+        <legend className="text-ui-meta text-muted">
+          Глубина рассуждений
+        </legend>
+        <div
+          role="radiogroup"
+          aria-label="Глубина рассуждений"
+          className="flex gap-0.5 rounded-lg bg-fill p-0.5"
+        >
+          {(Object.entries(REASONING_LABEL) as [ReasoningDepth, string][]).map(
+            ([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={assistant.reasoning === value}
+                disabled={auto}
+                onClick={() => {
+                  if (isReasoningDepth(value)) {
+                    updateAssistant({ reasoning: value });
+                  }
+                }}
+                className={cn(
+                  "h-[var(--seg-h)] flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted capitalize hover:text-ink disabled:cursor-default",
+                  assistant.reasoning === value &&
+                    "bg-surface font-medium text-ink shadow-hairline"
+                )}
+              >
+                {label}
+              </button>
+            )
+          )}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-1.5 border-0 p-0">
+        <legend className="text-ui-meta text-muted">
+          Длинная история
+        </legend>
+        <div
+          role="radiogroup"
+          aria-label="Длинная история"
+          className="flex gap-0.5 rounded-lg bg-fill p-0.5"
+        >
+          {(Object.entries(CONTEXT_SHORT) as [ContextStrategy, string][]).map(
+            ([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={assistant.context === value}
+                title={CONTEXT_TIP[value]}
+                onClick={() => {
+                  if (isContextStrategy(value)) {
+                    updateAssistant({ context: value });
+                  }
+                }}
+                className={cn(
+                  "h-[var(--seg-h)] flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted hover:text-ink",
+                  assistant.context === value &&
+                    "bg-surface font-medium text-ink shadow-hairline"
+                )}
+              >
+                {label}
+              </button>
+            )
+          )}
+        </div>
+      </fieldset>
+      <div className="border-t border-line pt-4">
+        <button
+          type="button"
+          aria-expanded={generationOpen}
+          onClick={toggleGeneration}
+          className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-ui-row text-muted hover:text-ink"
+        >
+          <Icon
+            name="chevron-right"
             size="sm"
-            label="Подключить инструмент"
-            tooltipAlign="end"
-          >
-            <Icon name="plus" size="md" />
-          </IconButton>
-        </div>
-        <ul className="flex flex-col">
-          {preset.config.tools.map((tool) => {
-            const enabled = !assistant.disabledTools.includes(tool);
-            return (
-              <ToolRow
-                key={tool}
-                name={tool}
-                description={ASSISTANT_TOOLS[tool]}
-                checked={enabled}
-                onToggle={() => toggleTool(tool)}
-              />
-            );
-          })}
-          <ToolRow
-            name={ALWAYS_ON_TOOL.id}
-            description={ALWAYS_ON_TOOL.description}
-            checked
-            disabled
+            aria-hidden
+            className={cn(generationOpen && "rotate-90")}
           />
-        </ul>
-      </Section>
+          Параметры генерации
+        </button>
+        {generationOpen && (
+          <dl className="mt-3 grid grid-cols-2 gap-3">
+            <Param
+              label="Температура"
+              value={formatParameter(config.temperature)}
+            />
+            <Param label="Top-p" value={formatParameter(config.topP)} />
+            <Param label="Top-k" value={config.topK ?? "—"} />
+            <Param label="Макс. токенов" value={config.maxTokens ?? "авто"} />
+            <Param label="Seed" value={config.seed ?? "—"} />
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}
 
-      {attached.length > 0 && (
-        <Section gap="snug">
-          <span className="text-label text-muted-foreground">
-            Прикреплено к чату
+function Param({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="text-ui-meta text-muted">{label}</dt>
+      <dd className="text-ui">{value}</dd>
+    </div>
+  );
+}
+
+function KnowledgeTab() {
+  const anchor = useRef<HTMLDivElement>(null);
+  const selection = useChatStore((state) => state.sources);
+  const attachedIds = useChatStore((state) => state.attachedSourceIds);
+  const { data: sources } = useSuspenseQuery(sourceQueries.list());
+  const summary = useSelectionSummary(selection);
+  const attached = sources.filter((source) => attachedIds.includes(source.id));
+  const where = summary.library
+    ? formatCount(sources.length, SOURCE_FORMS)
+    : summary.tooltip;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-ui-meta text-muted">Где искать</span>
+        <div
+          ref={anchor}
+          className="flex items-center gap-2.5 rounded-xl border border-line bg-surface py-2.5 pr-2.5 pl-3"
+        >
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-cite-tint text-cite">
+            <Icon name="sources" size="md" />
           </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-ui-row font-medium">
+              {summary.library ? "Все источники" : summary.label}
+            </span>
+            <span className="text-ui-meta text-subtle">{where}</span>
+          </span>
+          <SourcePicker anchor={anchor} side="bottom" trigger="edit" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="flex items-baseline justify-between">
+          <span className="text-ui-meta text-muted">Файлы чата</span>
+          {attached.length > 0 && (
+            <span className="text-ui-meta text-faint">{attached.length}</span>
+          )}
+        </span>
+        {attached.length > 0 && (
           <ul className="flex flex-col gap-1.5">
             {attached.map((source) => (
-              <li
-                key={source.id}
-                className="border-separator flex items-center gap-[7px] rounded-md border px-2 py-1.5"
-              >
-                <Icon name="document" size="md" className="text-source" />
-                <span className="flex-1 truncate">{source.name}</span>
-                <span className="text-caption text-subtle-foreground">
-                  {source.tags[0]}
+              <li key={source.id} className="min-w-0">
+                <span className="block truncate text-ui-row font-medium">
+                  {source.name}
                 </span>
               </li>
             ))}
           </ul>
-        </Section>
-      )}
-    </div>
-  );
-}
-
-const SECTION_GAP = {
-  normal: "gap-2.5",
-  snug: "gap-1.5",
-  tight: "gap-1",
-} as const;
-
-/** Блок панели, отделённый линией сверху. */
-function Section({
-  gap = "normal",
-  children,
-}: {
-  gap?: "normal" | "snug" | "tight";
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className={cn(
-        "border-separator flex flex-col border-t pt-3",
-        SECTION_GAP[gap]
-      )}
-    >
-      {children}
-    </section>
-  );
-}
-
-/**
- * Параметры модели из пресета. В чате пока только показываются: правка
- * параметров появится вместе с вкладкой «Промпт и модель».
- */
-function ModelParameters({ config }: { config: AssistantConfig }) {
-  const fieldId = useId();
-  const parameters = [
-    ["Температура", formatParameter(config.temperature)],
-    ["Top-p", formatParameter(config.topP)],
-    ["Top-k", config.topK ?? "—"],
-    ["Макс. токенов", config.maxTokens ?? "авто"],
-    ["Seed", config.seed ?? "—"],
-  ] as const;
-
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {parameters.map(([label, value], index) => (
-        <div key={label} className="flex flex-col gap-[3px]">
-          <label
-            htmlFor={`${fieldId}-${index}`}
-            className="text-meta text-muted-foreground"
-          >
-            {label}
-          </label>
-          <Input
-            id={`${fieldId}-${index}`}
-            readOnly
-            value={value}
-            className="text-meta px-[7px] py-[5px] font-mono"
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ToolRow({
-  name,
-  description,
-  checked,
-  disabled = false,
-  onToggle,
-}: {
-  name: string;
-  description: string;
-  checked: boolean;
-  disabled?: boolean;
-  onToggle?: () => void;
-}) {
-  return (
-    <li>
-      <label
-        className={cn(
-          "flex items-center gap-2 px-0.5 py-1",
-          disabled ? "cursor-default" : "cursor-pointer"
         )}
-      >
-        <Checkbox
-          checked={checked}
-          disabled={disabled}
-          onCheckedChange={onToggle}
-        />
-        <span
-          className={cn(
-            "text-meta flex-1 font-mono",
-            !checked && "text-subtle-foreground"
-          )}
-        >
-          {name}
-        </span>
-        <span className="text-caption text-subtle-foreground">
-          {description}
-        </span>
-      </label>
-    </li>
+      </div>
+    </div>
   );
 }

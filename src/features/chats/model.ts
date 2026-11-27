@@ -40,6 +40,7 @@ export type AnswerInline = string | { citation: number };
 
 export type AnswerBlock =
   | { kind: "paragraph"; content: AnswerInline[] }
+  | { kind: "quote"; text: string }
   | { kind: "code"; text: string };
 
 /** Статья расхода токенов: что именно попало во вход или выход. */
@@ -135,6 +136,11 @@ export type AssistantMessage = AssistantMessageBase &
         followUps: string[];
         /** Имя файла, если ответ можно сохранить как источник. */
         savableAs?: string;
+        /**
+         * Реплика уже написана, но агент ждёт решения. Кнопок копирования,
+         * повтора и сведений под ней нет.
+         */
+        awaitingUser?: boolean;
       }
     | {
         status: "streaming";
@@ -184,6 +190,10 @@ export type ActionConfirmation = {
   /** Как решение называется в ленте: «Поиск в интернете». */
   label: string;
   files?: ConfirmationFile[];
+  /**
+   * В данных макета Confirm строка есть, в разметке карточки её нет.
+   * Поле хранит текст, карточка его не показывает.
+   */
   note?: string;
 };
 
@@ -215,12 +225,28 @@ export type AgentQuestion = {
 
 export type ChatMessage = UserMessage | AssistantMessage;
 
+/** Кто сейчас работает над чатом: полоса над полем ввода. */
+export type ComposerWorker = {
+  name: string;
+  task: string;
+  initial: string;
+};
+
+/** Свёрнутые правки над полем. Подпись на артборде — «2 файла». */
+export type ComposerEdits = {
+  label: string;
+};
+
 export type ChatTranscript = {
   chatId: string;
   presetId: string;
   sources: SourceSelection;
   /** Источники библиотеки, прикреплённые ко всему чату. */
   attachedSourceIds: string[];
+  /** Полоса «сейчас работают» над текстом поля. */
+  composerWorker?: ComposerWorker;
+  /** Полоса правок над текстом поля. */
+  composerEdits?: ComposerEdits;
   messages: ChatMessage[];
   /** Запросы разрешения по очереди. Пока они есть, поля ввода нет. */
   confirmations?: ActionConfirmation[];

@@ -39,19 +39,22 @@ import { toggleInSet } from "@/lib/toggle";
  */
 export function AssistantMessageView({
   message,
+  reasoningTail,
 }: {
   message: AssistantMessage;
+  /** Хвост строки рассуждений, когда ход уже длиннее исходных шагов. */
+  reasoningTail?: string | null;
 }) {
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
     <article aria-label="Ответ ассистента" className="flex flex-col gap-3.5">
       <MessageHeader message={message} />
-      <ReasoningBlock message={message} />
+      <ReasoningBlock message={message} tail={reasoningTail} />
       <AnswerBody message={message} />
       {message.edits && <AnswerEdits edits={message.edits} />}
       <SourceChips message={message} />
-      {message.status === "done" && (
+      {message.status === "done" && !message.awaitingUser && (
         <FinishedAnswerFooter
           message={message}
           onAsk={(question) => {
@@ -91,18 +94,18 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
   };
 
   return (
-    <header className="text-subtle-foreground flex items-center gap-2 text-ui">
+    <header className="flex items-center gap-2 text-ui-row text-subtle">
       <EntityAvatar
         size="xs"
-        className="text-micro rounded-[6px]"
+        className="rounded-[6px] text-ui-xs"
         initial={face.initial}
         color={face.color}
         tint={face.tint}
       />
-      <span className="text-foreground font-semibold">{face.name}</span>
+      <span className="font-semibold text-ink">{face.name}</span>
       <Tooltip>
         <TooltipTrigger
-          render={<span className="text-subtle-foreground" />}
+          render={<span className="text-subtle" />}
           tabIndex={0}
         >
           {model.shortName}
@@ -112,7 +115,7 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
         </TooltipContent>
       </Tooltip>
       {message.status === "done" && (
-        <span className="text-edge">
+        <span className="text-subtle">
           · {formatClock(message.completedAt)} ·{" "}
           {formatWholeSeconds(answerDuration(message))}
         </span>

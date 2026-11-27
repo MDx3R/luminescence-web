@@ -9,15 +9,18 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuLinkItem,
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
+import { LibraryOriginIcon } from "@/features/agents/glyphs";
 import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { PresetOptions } from "@/features/chats/components/preset-options";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
+import { routes } from "@/lib/routes";
 
 /** Оркестратор в поле ввода; точка — его настройки изменены в этом чате. */
 export function PresetMenu({
@@ -41,9 +44,8 @@ export function PresetMenu({
     >
       <ComposerChip
         render={<MenuTrigger />}
-        aria-label={`Оркестратор: ${name}`}
         tooltip="Оркестратор"
-        className="text-foreground max-w-[220px] gap-1.5 rounded-full pr-2 pl-[5px]"
+        className="max-w-[220px] gap-1.5 rounded-full pr-2 pl-[5px] text-ink"
       >
         <EntityAvatar
           size="2xs"
@@ -55,13 +57,13 @@ export function PresetMenu({
         {modified && (
           <span
             aria-hidden
-            className="bg-warning size-1.5 shrink-0 rounded-full"
+            className="size-1.5 shrink-0 rounded-full bg-wait"
           />
         )}
         <Icon
           name="chevron-down"
           size="sm"
-          className="text-subtle-foreground"
+          className="text-subtle"
           aria-hidden
         />
       </ComposerChip>
@@ -90,7 +92,14 @@ export function PresetMenu({
         </div>
         <div className="px-1.5 pb-1.5">
           <MenuSeparator />
-          <MenuItem onClick={() => openPanel("assistant")}>
+          <MenuLinkItem href={routes.library}>
+            <span className="text-muted-foreground inline-flex w-6 justify-center">
+              <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
+            </span>
+            <span className="flex-1">Библиотека агентов</span>
+            <span className="text-edge text-ui-meta">{presets.length}</span>
+          </MenuLinkItem>
+          <MenuItem onClick={() => openPanel("model")}>
             <span className="text-muted-foreground inline-flex w-6 justify-center">
               <Icon name="sliders-horizontal" size="md" />
             </span>
