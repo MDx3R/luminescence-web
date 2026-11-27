@@ -2,8 +2,9 @@
 
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/core";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
+import { Icon } from "@/components/icon";
 import { RemovedScreen } from "@/components/removed-screen";
 import {
   Tooltip,
@@ -15,10 +16,8 @@ import type { FileEdit } from "@/features/chats/model";
 import { documentQueries } from "@/features/documents/api";
 import { DocumentHeader } from "@/features/documents/components/document-header";
 import { DocumentLayout } from "@/features/documents/components/document-layout";
-import { DocumentSurface } from "@/features/documents/components/document-surface";
 import type { SideChatConfig } from "@/features/documents/components/side-chat/model";
 import { SideChatPanel } from "@/features/documents/components/side-chat/side-chat-panel";
-import { useInlineConfig } from "@/features/documents/components/side-chat/use-side-chat";
 import { SourceIsland } from "@/features/documents/components/source-island";
 import { chatEditKey } from "@/features/documents/editor/chat-edit";
 import { useDocumentEditor } from "@/features/documents/editor/use-document-editor";
@@ -41,9 +40,12 @@ import {
 } from "@/features/folders/tree";
 import { presetQueries } from "@/features/presets/api";
 import { sourceQueries } from "@/features/sources/api";
-import type { Source, SourceKind } from "@/features/sources/model";
+import type { Source } from "@/features/sources/model";
+import { scopesOfTags } from "@/features/sources/scope-tags";
+import { withoutExtension } from "@/features/sources/selection";
 import { getNow } from "@/lib/clock";
 import { useSaveShortcut } from "@/lib/use-save-shortcut";
+import { useWorkspaceStore } from "@/stores/workspace";
 
 /** Сколько недавних чатов предлагает панель источника. */
 const RECENT_CHATS = 3;
@@ -62,7 +64,7 @@ export function SourceScreen({ sourceId }: { sourceId: string }) {
   return (
     <DocumentStoreProvider
       key={sourceId}
-      init={{ chatId: text.savedFromChatId ?? null }}
+      init={{ chatId: text.savedFromChatId ?? null, panelOpen: false }}
     >
       <SourceStoreProvider versions={text.versions}>
         <SourceLayout text={text} source={source} />
@@ -74,7 +76,9 @@ export function SourceScreen({ sourceId }: { sourceId: string }) {
 function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { data: tree } = useSuspenseQuery(folderQueries.tree());
+  const { data: scopes } = useSuspenseQuery(sourceQueries.scopes());
   const autocomplete = useDocumentStore((state) => state.autocomplete);
+  const view = useDocumentStore((state) => state.view);
   const markEdited = useSourceStore((state) => state.markEdited);
   const setChatEdit = useSourceStore((state) => state.setChatEdit);
   const editor = useDocumentEditor({
@@ -88,10 +92,13 @@ function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
   });
   const save = useSave(editor);
   const config = useSourceChatConfig(text, tree, editor);
-  const inline = useInlineConfig(config, {
-    quotePath: source.name,
-    defaultQuestion: "Проверь этот фрагмент по методичке кафедры",
-  });
+  const inScopes = scopesOfTags(source.tags, scopes);
+
+  useEffect(() => {
+    useWorkspaceStore.setState({ sidebarSection: "sources", sidebarOpen: true });
+  }, []);
+
+  const blocks = parseSourceBlocks(text.markdown);
 
   return (
     <DocumentLayout
@@ -101,15 +108,68 @@ function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
         aria-label="Источник"
         className="relative flex h-full min-w-0 flex-col bg-surface"
       >
-        <DocumentHeader editor={editor} panelName="чат" scrollRef={scrollRef}>
-          <SourceTitle source={source} tree={tree} text={text} />
-        </DocumentHeader>
-        <DocumentSurface
+        <DocumentHeader
           editor={editor}
-          text={text}
-          inline={inline}
+          panelName="чат"
+          panelIcon="sliders-horizontal"
+          panelLabelOverride="Настройки источника"
           scrollRef={scrollRef}
-        />
+        >
+          <SourceTitle source={source} />
+        </DocumentHeader>
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto px-[max(48px,calc((100%-720px)/2))] pt-10 pb-[120px]"
+        >
+          <h1 className="mb-[10px] text-doc-title text-ink">
+            {withoutExtension(source.name)}
+          </h1>
+          <div className="mb-6 flex flex-wrap items-center gap-1.5 text-ui-row text-subtle">
+            {source.meta && <span>{source.meta}</span>}
+            {(inScopes.length > 0 || source.tags.length > 0) && source.meta && (
+              <span
+                aria-hidden
+                className="size-[3px] rounded-full bg-line-check"
+              />
+            )}
+            {inScopes.map((scope) => (
+              <span
+                key={scope.id}
+                className="inline-flex h-6 items-center rounded-pill bg-cite-tint px-[9px] text-ui-meta font-normal text-cite"
+              >
+                {scope.name}
+              </span>
+            ))}
+            {source.tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex h-6 items-center rounded-pill bg-accent-tint px-[9px] text-ui-meta font-normal text-accent-ink"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+          {view === "visual" ? (
+            blocks.map((block, index) =>
+              block.kind === "h2" ? (
+                <h2
+                  key={index}
+                  className="mt-[26px] mb-2 text-doc-h2 tracking-[-0.005em] text-ink"
+                >
+                  {block.text}
+                </h2>
+              ) : (
+                <p key={index} className="mb-3.5 text-doc-body text-ink">
+                  {block.text}
+                </p>
+              )
+            )
+          ) : (
+            <pre className="m-0 font-mono text-mono whitespace-pre-wrap text-ink">
+              {text.markdown}
+            </pre>
+          )}
+        </div>
         <SourceIsland
           source={source}
           suggestedScopeIds={text.suggestedScopeIds}
@@ -118,6 +178,20 @@ function SourceLayout({ text, source }: { text: SourceText; source: Source }) {
       </main>
     </DocumentLayout>
   );
+}
+
+function parseSourceBlocks(
+  markdown: string
+): { kind: "h2" | "p"; text: string }[] {
+  return markdown
+    .split(/\n\n+/)
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk.length > 0 && !chunk.startsWith("# "))
+    .map((chunk) =>
+      chunk.startsWith("## ")
+        ? { kind: "h2", text: chunk.slice(3).trim() }
+        : { kind: "p", text: chunk }
+    );
 }
 
 /** Сохранение версии: кнопкой островка и по Ctrl+S. */
@@ -139,84 +213,50 @@ function useSave(editor: Editor | null): () => void {
   return save;
 }
 
-/** Откуда источник: подпись рядом с названием и подсказка к ней. */
-function originOf(
-  kind: SourceKind,
-  origin: string | undefined,
-  savedFromChat: string | undefined
-): { label: string; tooltip: string } {
-  switch (kind) {
-    case "chat":
-      return {
-        label: "из чата",
-        tooltip: savedFromChat
-          ? `Сохранён из чата «${savedFromChat}»`
-          : "Сохранён из ответа в чате",
-      };
-    case "file":
-      return {
-        label: origin ?? "файл",
-        tooltip: "Загружен из файла · оригинал можно скачать",
-      };
-    case "link":
-      return {
-        label: "ссылка",
-        tooltip: `${origin ?? "Страница"} · проверяется раз в неделю, при изменении создаётся новая версия`,
-      };
-    case "folder-document":
-      return {
-        label: "из документа",
-        tooltip: `Сохранён из документа папки ${origin ?? ""}`.trim(),
-      };
-  }
-}
-
-function SourceTitle({
-  source,
-  tree,
-  text,
-}: {
-  source: Source;
-  tree: FolderTree;
-  text: SourceText;
-}) {
+function SourceTitle({ source }: { source: Source }) {
   const dirty = useSourceStore(selectDirty);
-  const savedFromChat = listChats(tree).find(
-    (chat) => chat.id === text.savedFromChatId
-  )?.name;
-  const origin = originOf(source.kind, source.origin, savedFromChat);
 
   return (
-    <>
-      <h1 className="text-title min-w-0 truncate font-semibold">
-        {source.name}
-      </h1>
-      <Tooltip>
-        <TooltipTrigger
-          render={<span />}
-          tabIndex={0}
-          className="rounded bg-separator text-caption text-muted-foreground ml-2 shrink-0 px-[7px] py-px"
-        >
-          {origin.label}
-        </TooltipTrigger>
-        <TooltipContent>{origin.tooltip}</TooltipContent>
-      </Tooltip>
-      {dirty && (
+    <span className="ml-1 inline-flex min-w-0 items-center text-ui-title font-normal whitespace-nowrap">
+      <span className="text-subtle">Источники</span>
+      <span aria-hidden className="mx-2 text-faint">
+        /
+      </span>
+      <Icon
+        name="document"
+        size="lg"
+        className="mr-2 shrink-0 text-muted"
+      />
+      <span className="truncate font-medium text-ink">{source.name}</span>
+      {dirty ? (
         <Tooltip>
           <TooltipTrigger
             render={<span />}
             tabIndex={0}
-            className="text-meta text-warning-foreground ml-2 inline-flex shrink-0 items-center gap-[5px]"
+            className="ml-2 inline-flex shrink-0 items-center gap-[5px] text-ui-meta text-wait-ink"
           >
-            <span aria-hidden className="bg-warning size-[7px] rounded-full" />
+            <span aria-hidden className="size-[7px] rounded-full bg-wait" />
             не сохранено
           </TooltipTrigger>
           <TooltipContent>
             Правки не сохранены · сохранение создаст новую версию
           </TooltipContent>
         </Tooltip>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span />}
+            role="img"
+            tabIndex={0}
+            aria-label="Сохранено"
+            className="ml-1.5 inline-flex shrink-0 text-success"
+          >
+            <Icon name="check" size="md" />
+          </TooltipTrigger>
+          <TooltipContent>Все правки сохранены</TooltipContent>
+        </Tooltip>
       )}
-    </>
+    </span>
   );
 }
 

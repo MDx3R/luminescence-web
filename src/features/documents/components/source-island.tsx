@@ -26,7 +26,6 @@ import {
   EXPORT_FORMATS,
   ExportItems,
   Island,
-  IslandLabel,
   IslandMoreTrigger,
   MenuItemText,
   islandChipClassName,
@@ -59,12 +58,6 @@ export function SourceIsland({
 
   return (
     <Island>
-      <IslandLabel
-        icon={<Icon name="sources" size="md" />}
-        tooltip="Источник библиотеки · правки сохраняются вручную"
-      >
-        Источник
-      </IslandLabel>
       <ScopeTagsPopover
         sourceId={source.id}
         tags={source.tags}

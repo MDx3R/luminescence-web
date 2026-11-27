@@ -39,12 +39,12 @@ function SectionSidebar({
   const toggleSidebar = useWorkspaceStore((state) => state.toggleSidebar);
   const { title, Panel } = SECTIONS[section];
 
-  const titled = section !== "folders";
+  const titled = section !== "folders" && section !== "sources";
 
   return (
     <aside
       aria-label={title}
-      className="bg-background flex h-full min-w-0 flex-col"
+      className="bg-bg flex h-full min-w-0 flex-col"
     >
       {titled && (
         <header className="border-border flex h-11 shrink-0 items-center gap-0.5 border-b pr-2 pl-3.5">

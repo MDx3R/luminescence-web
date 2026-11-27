@@ -75,7 +75,7 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
       {section && (
         <Panel
           id="sidebar"
-          defaultSize={260}
+          defaultSize={section === "sources" ? 280 : 260}
           minSize={220}
           maxSize={380}
           groupResizeBehavior="preserve-pixel-size"

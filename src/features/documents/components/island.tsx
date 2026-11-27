@@ -48,7 +48,7 @@ export function Island({ children }: { children: ReactNode }) {
     <IslandAnchorContext.Provider value={ref}>
       <div
         ref={ref}
-        className="border-border-strong text-label shadow-popover absolute bottom-[18px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-full border bg-surface p-1 whitespace-nowrap"
+        className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-pill border border-line-strong bg-surface p-1 text-ui-row whitespace-nowrap shadow-pop"
       >
         {children}
         <IslandToast />

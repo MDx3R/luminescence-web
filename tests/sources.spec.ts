@@ -1,55 +1,53 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-
-async function shot(page: Page, name: string) {
-  const dir = path.resolve(process.cwd(), "test-results/sources");
-  mkdirSync(dir, { recursive: true });
-  await page.screenshot({
-    path: path.join(dir, `${name}.png`),
-    animations: "disabled",
-  });
-}
+import { expect, test } from "@playwright/test";
 
 test.describe("Источники", () => {
-  test("колонка зон открывается на документе", async ({ page }) => {
-    await page.goto("/documents/chapter-1");
-    await page.getByRole("button", { name: "Источники", exact: true }).click();
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/sources/rag-systematic-review");
+    await expect(
+      page.getByRole("heading", {
+        name: "Систематический обзор RAG-систем",
+        level: 1,
+      })
+    ).toBeVisible();
+  });
+
+  test("регрессия против эталона артборда Sources", async ({ page }) => {
+    await expect(page).toHaveScreenshot("Sources.png", {
+      animations: "disabled",
+    });
+  });
+
+  test("переключение зон меняет список колонки источников", async ({ page }) => {
     const column = page.getByRole("complementary", { name: "Источники" });
+    await column.getByRole("button", { name: "Области" }).click();
     await expect(
-      column.getByRole("heading", { name: "Источники" })
+      column.getByRole("button", { name: /^Теория/ })
     ).toBeVisible();
-    await expect(
-      column.getByRole("button", { name: "Базы знаний" })
-    ).toBeVisible();
+
     await column.getByRole("button", { name: "Базы знаний" }).click();
     await expect(
-      column.getByRole("button", { name: "Курсовая по RAG" })
+      column.getByRole("button", { name: /^Курсовая по RAG/ })
     ).toBeVisible();
+
+    await column.getByRole("button", { name: "Источники" }).click();
     await expect(
-      page.getByRole("heading", { name: "Глава 1. Обзор литературы" })
+      column.getByRole("link", { name: "Систематический обзор RAG-систем.pdf" })
     ).toBeVisible();
-    await shot(page, "sources-live");
-    const artboard = await page.context().newPage();
-    await artboard.setViewportSize({ width: 1440, height: 900 });
-    await artboard.goto(
-      pathToFileURL(
-        path.resolve(
-          process.cwd(),
-          "../luminescence-design/project/Sources.dc.html"
-        )
-      ).href
-    );
-    await shot(artboard, "sources-artboard");
-    await artboard.close();
+  });
+
+  test("переключатель вида показывает исходный Markdown", async ({ page }) => {
+    await page.getByRole("button", { name: "Исходный Markdown" }).click();
+    await expect(
+      page.getByText(/# Систематический обзор RAG-систем/)
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Визуальный режим" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Три поколения RAG" })
+    ).toBeVisible();
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    await page.goto("/documents/chapter-1");
-    await page.getByRole("button", { name: "Источники", exact: true }).click();
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (violation) =>

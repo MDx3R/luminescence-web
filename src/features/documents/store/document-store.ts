@@ -69,7 +69,7 @@ export type DocumentScreenState = {
 
 export type DocumentStore = ReturnType<typeof createDocumentStore>;
 
-export type DocumentStoreInit = { chatId: string | null };
+export type DocumentStoreInit = { chatId: string | null; panelOpen?: boolean };
 
 const DEFAULT_SETTINGS: SideChatSettings = {
   presetId: null,
@@ -124,7 +124,7 @@ export function createDocumentStore(init: DocumentStoreInit) {
 
     return {
       view: "visual",
-      panelOpen: true,
+      panelOpen: init.panelOpen ?? true,
       autocomplete: true,
       toast: null,
       chatId: init.chatId,

@@ -57,14 +57,14 @@ export function ScopeTagsPopover({
         render={<PopoverTrigger />}
         aria-label={`Области знаний и теги: ${label}`}
         tooltip="Области знаний и теги"
-        className={cn(islandChipClassName, "text-foreground")}
+        className={cn(islandChipClassName, "text-ink")}
       >
-        <Icon name="layers" size="md" className="text-source" />
+        <Icon name="sources" size="md" className="text-cite" />
         <span className="max-w-[190px] truncate">{label}</span>
         <Icon
           name="chevron-down"
           size="sm"
-          className="text-muted-foreground"
+          className="text-muted"
           aria-hidden
         />
       </ComposerChip>
