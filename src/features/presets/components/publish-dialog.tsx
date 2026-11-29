@@ -153,13 +153,13 @@ function PublishFields({
       }}
       className="flex min-h-0 flex-col"
     >
-      <header className="border-separator flex h-[52px] shrink-0 items-center gap-2 border-b pr-2.5 pl-5">
+      <header className="border-line flex h-[52px] shrink-0 items-center gap-2 border-b pr-2.5 pl-5">
         <EntityAvatar
           initial={preset.initial}
           color={preset.avatar.color}
           tint={preset.avatar.tint}
         />
-        <DialogTitle className="text-heading flex-1">
+        <DialogTitle className="text-ui-title flex-1">
           {published ? "Публикация пресета" : "Опубликовать пресет"}
         </DialogTitle>
         <IconButton label="Закрыть" tooltipAlign="end" render={<DialogClose />}>
@@ -204,7 +204,7 @@ function PublishFields({
               <RadioCard key={option.value} value={option.value}>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-ui font-medium">{option.label}</span>
-                  <span className="text-caption text-subtle-foreground leading-snug">
+                  <span className="text-ui-meta text-subtle leading-snug">
                     {option.description}
                   </span>
                 </span>
@@ -215,7 +215,7 @@ function PublishFields({
         <label className="-mx-2 flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-hover">
           <span className="flex flex-1 flex-col">
             <span className="text-ui">Показывать системный промпт</span>
-            <span className="text-caption text-subtle-foreground">
+            <span className="text-ui-meta text-subtle">
               если скрыть, копии пресета работают так же, но промпт в них не
               виден
             </span>
@@ -225,13 +225,13 @@ function PublishFields({
             onCheckedChange={(showPrompt) => update({ showPrompt })}
           />
         </label>
-        <p className="text-meta text-subtle-foreground leading-snug">
+        <p className="text-ui-meta text-subtle leading-snug">
           Публикуется копия настроек на сегодня. Ваши следующие правки попадут в
           библиотеку только после «Обновить». Ключи интеграций и ваши источники
           не публикуются
         </p>
       </div>
-      <footer className="border-separator bg-background flex shrink-0 items-center gap-2 border-t py-3 pr-4 pl-5">
+      <footer className="border-line bg-bg flex shrink-0 items-center gap-2 border-t py-3 pr-4 pl-5">
         {published && (
           <Button
             variant="ghost"

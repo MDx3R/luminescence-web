@@ -19,7 +19,7 @@ export const ChipRest: Story = {
       type="button"
       className="inline-flex h-7 max-w-[220px] items-center gap-1.5 rounded-full pr-2 pl-[5px] text-ui-meta text-ink hover:bg-hover"
     >
-      <EntityAvatar size="2xs" initial="У" color="#B45309" tint="#FDF0E1" />
+      <EntityAvatar size="2xs" initial="У" color="var(--amber)" tint="var(--amber-tint)" />
       <span className="truncate">Универсальный</span>
       <Icon
         name="chevron-down"
@@ -37,7 +37,7 @@ export const MenuOpen: Story = {
     <div className="w-80 overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop">
       <div className="flex h-10 items-center gap-2 border-b border-line px-3">
         <Icon name="search" size="md" className="shrink-0 text-subtle" />
-        <span className="text-sm text-faint">Найти агента</span>
+        <span className="text-body-sm text-faint">Найти агента</span>
       </div>
       <div className="px-1.5 py-1">
         <p className="px-2 py-2.5 text-ui-meta text-faint">Недавние</p>
@@ -75,11 +75,11 @@ function MenuRow({
       <EntityAvatar
         size="2xs"
         initial={initial}
-        color="#B45309"
-        tint="#FDF0E1"
+        color="var(--amber)"
+        tint="var(--amber-tint)"
       />
       <div className="min-w-0 flex-1">
-        <span className="text-sm block truncate font-medium text-ink">
+        <span className="text-body-sm block truncate font-medium text-ink">
           {name}
         </span>
         <span className="block truncate text-ui-meta text-subtle">{role}</span>

@@ -27,9 +27,9 @@ export function HashMentionList({
     <div
       role="listbox"
       aria-label="Источники"
-      className="z-popover rounded-xl border-border-strong shadow-popover absolute bottom-[calc(100%+8px)] left-0 flex w-[400px] flex-col overflow-hidden border bg-surface"
+      className="z-50 rounded-xl border-line-strong shadow-pop absolute bottom-[calc(100%+8px)] left-0 flex w-[400px] flex-col overflow-hidden border bg-surface"
     >
-      <div className="border-separator text-label text-subtle-foreground flex h-[34px] items-center gap-1.5 border-b px-3">
+      <div className="border-line text-ui-row text-subtle flex h-[34px] items-center gap-1.5 border-b px-3">
         <span className="min-w-0 flex-1 truncate">
           {query ? `Источники · «${query}»` : "Источники"}
         </span>
@@ -37,7 +37,7 @@ export function HashMentionList({
       </div>
       <div className="max-h-[300px] overflow-y-auto p-1">
         {sources.length === 0 ? (
-          <div className="text-subtle-foreground px-2.5 py-2.5 text-ui">
+          <div className="text-subtle px-2.5 py-2.5 text-ui">
             Ничего не нашлось
           </div>
         ) : (
@@ -57,17 +57,17 @@ export function HashMentionList({
                 onMouseEnter={() => onHover(index)}
                 className={cn(
                   "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left",
-                  on ? "bg-separator" : "hover:bg-chrome"
+                  on ? "bg-line" : "hover:bg-rail"
                 )}
               >
                 <MentionGlyph sheet={isSpreadsheet(source.name)} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body truncate">
+                  <span className="text-ui truncate">
                     {parts.pre}
                     {parts.hit && <b className="font-semibold">{parts.hit}</b>}
                     {parts.post}
                   </span>
-                  <span className="text-meta text-subtle-foreground truncate">
+                  <span className="text-ui-meta text-subtle truncate">
                     {mentionMeta(source.tags)}
                   </span>
                 </span>
@@ -76,7 +76,7 @@ export function HashMentionList({
           })
         )}
       </div>
-      <div className="border-separator text-meta text-subtle-foreground flex h-8 items-center gap-1.5 border-t px-3">
+      <div className="border-line text-ui-meta text-subtle flex h-8 items-center gap-1.5 border-t px-3">
         <KeyHint>Enter</KeyHint>
         вставить
         <KeyHint className="ml-2">Esc</KeyHint>
@@ -96,7 +96,7 @@ function KeyHint({
   return (
     <span
       className={cn(
-        "text-muted-foreground inline-flex h-[18px] items-center rounded-full bg-hover px-[7px] font-medium",
+        "text-muted inline-flex h-[18px] items-center rounded-full bg-hover px-[7px] font-medium",
         className
       )}
     >
@@ -107,7 +107,7 @@ function KeyHint({
 
 function MentionGlyph({ sheet }: { sheet: boolean }) {
   return (
-    <span className="bg-label-blue-soft text-label-blue inline-flex size-6 shrink-0 items-center justify-center rounded-md">
+    <span className="bg-info-tint text-cite inline-flex size-6 shrink-0 items-center justify-center rounded-md">
       <Icon name={sheet ? "layout-grid" : "document"} size="sm" />
     </span>
   );

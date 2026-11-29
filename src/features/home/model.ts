@@ -26,8 +26,8 @@ export type HomeFolderChoice = {
 export const HOME_FOLDER_NONE: HomeFolderChoice = {
   id: "none",
   name: NO_FOLDER_NAME,
-  hue: "#475569",
-  tint: "#EEF0F3",
+  hue: "var(--slate)",
+  tint: "var(--slate-tint)",
 };
 
 /** Порядок и подписи — список «Где создать чат» на артборде. */
@@ -39,9 +39,9 @@ export const HOME_FOLDER_CHOICES: readonly HomeFolderChoice[] = [
     hue: "var(--accent)",
     tint: "var(--check-via)",
   },
-  { id: "art", name: "Статья в журнал", hue: "#B45309", tint: "#FEF3E2" },
-  { id: "dip", name: "Диплом", hue: "#15803D", tint: "#E7F6EC" },
-  { id: "eng", name: "Английский B2", hue: "#BE185D", tint: "#FCE7F3" },
+  { id: "art", name: "Статья в журнал", hue: "var(--amber)", tint: "var(--amber-tint)" },
+  { id: "dip", name: "Диплом", hue: "var(--csv)", tint: "var(--csv-tint)" },
+  { id: "eng", name: "Английский B2", hue: "var(--rose)", tint: "var(--rose-tint)" },
 ];
 
 /** Вопрос или ошибка на кадре Главной. Строка не ведёт на другой маршрут. */

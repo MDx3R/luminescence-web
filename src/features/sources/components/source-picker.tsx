@@ -99,10 +99,10 @@ export function SourcePickerPopup({
 
   return (
     <PopoverContent {...positioning} className="max-h-[600px] w-[384px]">
-      <div className="border-separator flex shrink-0 flex-col gap-2.5 border-b p-3 pb-2.5">
+      <div className="border-line flex shrink-0 flex-col gap-2.5 border-b p-3 pb-2.5">
         <div className="flex items-baseline gap-2">
           <PopoverTitle className="shrink-0">{title}</PopoverTitle>
-          <span className="text-meta text-subtle-foreground truncate">
+          <span className="text-ui-meta text-subtle truncate">
             {subtitle}
           </span>
         </div>
@@ -146,11 +146,11 @@ export function SourcePickerPopup({
           tags={tags}
         />
       )}
-      <div className="border-separator flex shrink-0 items-center gap-2 border-t px-3 py-[9px]">
+      <div className="border-line flex shrink-0 items-center gap-2 border-t px-3 py-[9px]">
         <span
           className={cn(
-            "text-label flex-1 leading-[1.4]",
-            empty ? "text-caution" : "text-muted-foreground"
+            "text-ui-row flex-1 leading-[1.4]",
+            empty ? "text-wait-ink" : "text-muted"
           )}
         >
           {summary}
@@ -159,12 +159,12 @@ export function SourcePickerPopup({
           <button
             type="button"
             onClick={onClear}
-            className="text-label text-muted-foreground h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
+            className="text-ui-row text-muted h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
           >
             {clearLabel}
           </button>
         )}
-        <PopoverClose className="bg-foreground text-label text-background hover:bg-foreground/85 h-7 cursor-pointer rounded-md px-3 font-medium">
+        <PopoverClose className="bg-ink text-ui-row text-bg hover:bg-ink/85 h-7 cursor-pointer rounded-md px-3 font-medium">
           Готово
         </PopoverClose>
       </div>
@@ -185,20 +185,20 @@ function LibraryModeNote({
   return (
     <div className="flex flex-col gap-2.5 p-3.5 pb-4 text-ui leading-normal">
       <p className="flex gap-2.5">
-        <Icon name="sources" size="lg" className="text-source mt-px shrink-0" />
+        <Icon name="sources" size="lg" className="text-ui-meta mt-px shrink-0" />
         Ассистент ищет по всем {total} источникам библиотеки: любые области
         знаний и теги. Отдельный выбор в этом режиме не применяется.
       </p>
       {savedSelection && (
-        <div className="border-separator bg-inset flex items-center gap-2 rounded-lg border px-2.5 py-2">
-          <span className="text-label text-muted-foreground min-w-0 flex-1">
+        <div className="border-line bg-fill flex items-center gap-2 rounded-lg border px-2.5 py-2">
+          <span className="text-ui-row text-muted min-w-0 flex-1">
             Ваш выбор сохранён:{" "}
-            <span className="text-foreground">{savedSelection}</span>
+            <span className="text-ink">{savedSelection}</span>
           </span>
           <button
             type="button"
             onClick={onRestore}
-            className="border-border-strong text-label h-[26px] shrink-0 cursor-pointer rounded-md border bg-surface px-2 hover:bg-hover"
+            className="border-line-strong text-ui-row h-[26px] shrink-0 cursor-pointer rounded-md border bg-surface px-2 hover:bg-hover"
           >
             Вернуть
           </button>

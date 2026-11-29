@@ -79,7 +79,7 @@ export function FolderPanel({
           aria-haspopup="dialog"
           aria-expanded={false}
         >
-          <span className="text-caption flex size-[var(--status)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-tint font-semibold text-accent-ink">
+          <span className="text-ui-meta flex size-[var(--status)] shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-accent-tint font-semibold text-accent-ink">
             {folder.name.slice(0, 1)}
           </span>
           <span className="min-w-0 truncate text-ui-title">{folder.name}</span>
@@ -203,7 +203,7 @@ function ZoneIcon({ id, active }: { id: PanelZone; active: boolean }) {
 
 function AgentMark() {
   return (
-    <span className="text-caption font-semibold" aria-hidden>
+    <span className="text-ui-meta font-semibold" aria-hidden>
       А
     </span>
   );

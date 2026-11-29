@@ -89,7 +89,7 @@ export function TariffDialog() {
       <DialogContent
         aria-label="Тарифы"
         aria-modal="true"
-        className="w-full border border-border-strong shadow-palette"
+        className="w-full border border-line-strong shadow-palette"
       >
         <header className="flex items-center gap-2 py-2 pr-2 pl-5">
           {tariff.step === "pay" ? (
@@ -128,7 +128,7 @@ export function TariffDialog() {
                 <article
                   key={card.id}
                   className={cn(
-                    "flex flex-col gap-5 rounded-xl border border-border bg-surface p-5",
+                    "flex flex-col gap-5 rounded-xl border border-line bg-surface p-5",
                     card.highlighted && "border-ink ring-1 ring-ink"
                   )}
                 >
@@ -137,21 +137,21 @@ export function TariffDialog() {
                       {card.name}
                     </h3>
                     {card.yours ? (
-                      <p className="mt-1 text-ui-meta text-muted-foreground">
+                      <p className="mt-1 text-ui-meta text-muted">
                         Ваш тариф
                       </p>
                     ) : null}
                     {card.price ? (
                       <p className="mt-2 text-ui-title text-ink tabular-nums">
                         {card.listPrice ? (
-                          <s className="mr-1.5 text-ui-row font-medium text-muted-foreground">
+                          <s className="mr-1.5 text-ui-row font-medium text-muted">
                             {card.listPrice}
                           </s>
                         ) : null}
                         {card.price}
                       </p>
                     ) : null}
-                    <p className="text-ui-meta text-subtle-foreground">
+                    <p className="text-ui-meta text-subtle">
                       {card.period}
                     </p>
                   </div>
@@ -176,7 +176,7 @@ export function TariffDialog() {
                         card.action === "primary" ? "primary" : "outline"
                       }
                       className={cn(
-                        "h-row-h w-full px-3 text-ui-row",
+                        "h-[var(--row-h)] w-full px-3 text-ui-row",
                         card.action === "primary" &&
                           "bg-ink text-on-ink hover:bg-ink"
                       )}
@@ -188,7 +188,7 @@ export function TariffDialog() {
                   {card.action === "lead" ? (
                     <Button
                       variant="outline"
-                      className="h-row-h w-full px-3 text-ui-row"
+                      className="h-[var(--row-h)] w-full px-3 text-ui-row"
                       onClick={() =>
                         showToast("Заявка оставлена", undefined, "bottom")
                       }
@@ -203,7 +203,7 @@ export function TariffDialog() {
               <div className="mt-4 text-center">
                 <button
                   type="button"
-                  className="cursor-pointer text-ui-meta text-subtle-foreground"
+                  className="cursor-pointer text-ui-meta text-subtle"
                   onClick={cancel}
                 >
                   Отменить подписку
@@ -220,7 +220,7 @@ export function TariffDialog() {
               options={BILLS}
               onChange={switchBilling}
             />
-            <div className="flex flex-col gap-2 text-base text-ink">
+            <div className="flex flex-col gap-2 text-ui text-ink">
               <div className="flex gap-3">
                 <span className="min-w-0 flex-1">{quote.line}</span>
                 <span className="tabular-nums">{quote.price}</span>
@@ -231,7 +231,7 @@ export function TariffDialog() {
                   <span className="tabular-nums">{quote.save}</span>
                 </div>
               ) : null}
-              <div className="border-t border-separator" />
+              <div className="border-t border-line" />
               <div className="flex gap-3 font-semibold">
                 <span className="min-w-0 flex-1">Итого сегодня</span>
                 <span className="tabular-nums">{quote.total}</span>
@@ -239,7 +239,7 @@ export function TariffDialog() {
             </div>
             <Button
               variant="primary"
-              className="h-row-h w-full bg-ink px-3 text-base text-on-ink hover:bg-ink"
+              className="h-[var(--row-h)] w-full bg-ink px-3 text-ui text-on-ink hover:bg-ink"
               onClick={pay}
             >
               Перейти к оплате

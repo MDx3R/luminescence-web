@@ -77,7 +77,7 @@ export function SourceIsland({
               <Icon
                 name="download"
                 size="md"
-                className="text-muted-foreground"
+                className="text-muted"
               />
               <MenuItemText
                 title={`Скачать оригинал · .${source.origin.toLowerCase()}`}
@@ -89,7 +89,7 @@ export function SourceIsland({
             onClick={() => showToast(`Создан новый источник · копия «${name}»`)}
             className="py-[7px]"
           >
-            <Icon name="sources" size="md" className="text-source" />
+            <Icon name="sources" size="md" className="text-ui-meta" />
             <MenuItemText
               title="Сохранить как новый источник"
               hint="копия с текущими правками, своя история версий"
@@ -160,9 +160,9 @@ function VersionsPopover() {
         side="top"
         align="center"
         aria-label="История версий"
-        className="rounded-card shadow-popover w-[340px] p-1.5"
+        className="rounded-card shadow-pop w-[340px] p-1.5"
       >
-        <p className="text-label text-muted-foreground px-2 pt-1 pb-1.5">
+        <p className="text-ui-row text-muted px-2 pt-1 pb-1.5">
           История версий · ассистенты используют последнюю сохранённую
         </p>
         <ol>
@@ -241,9 +241,9 @@ function VersionRow({
     <li className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-hover">
       <span
         className={cn(
-          "text-meta min-w-[26px] font-mono",
+          "text-ui-meta min-w-[26px] font-mono",
           current && "font-semibold",
-          draft && "text-warning-foreground"
+          draft && "text-wait-ink"
         )}
       >
         v{number}
@@ -253,14 +253,14 @@ function VersionRow({
           className={cn(
             "text-ui",
             current && "font-semibold",
-            draft && "text-warning-foreground"
+            draft && "text-wait-ink"
           )}
         >
           {note}
         </span>
-        <span className="text-caption text-subtle-foreground">{meta}</span>
+        <span className="text-ui-meta text-subtle">{meta}</span>
       </span>
-      {current && <span className="text-caption text-success">текущая</span>}
+      {current && <span className="text-ui-meta text-success">текущая</span>}
       {children}
     </li>
   );

@@ -42,14 +42,14 @@ export function ChatSwitcher({
   const togglePanel = useDocumentStore((state) => state.togglePanel);
 
   return (
-    <header className="border-border flex h-11 shrink-0 items-center gap-0.5 border-b px-2">
+    <header className="border-line flex h-11 shrink-0 items-center gap-0.5 border-b px-2">
       <Menu>
         <MenuTrigger className="flex h-[30px] min-w-0 flex-1 cursor-pointer items-center gap-[7px] rounded-md px-2 text-left hover:bg-hover data-popup-open:bg-hover">
           <Icon name="chat" size="md" className="shrink-0" />
           <span
             className={cn(
-              "text-body truncate font-semibold",
-              !title && "text-subtle-foreground"
+              "text-ui truncate font-semibold",
+              !title && "text-subtle"
             )}
           >
             {title ?? "Новый чат"}
@@ -57,7 +57,7 @@ export function ChatSwitcher({
           <Icon
             name="chevron-down"
             size="sm"
-            className="text-muted-foreground shrink-0"
+            className="text-muted shrink-0"
             aria-hidden
           />
         </MenuTrigger>
@@ -66,11 +66,11 @@ export function ChatSwitcher({
           aria-label={caption}
           className="w-[var(--anchor-width)] min-w-[300px] p-1"
         >
-          <MenuCaption className="text-meta text-subtle-foreground py-1">
+          <MenuCaption className="text-ui-meta text-subtle py-1">
             {caption}
           </MenuCaption>
           <MenuItem onClick={() => selectChat(null)}>
-            <Icon name="plus" size="md" className="text-muted-foreground" />
+            <Icon name="plus" size="md" className="text-muted" />
             Новый чат
           </MenuItem>
           <MenuSeparator className="mx-1 my-0.5" />
@@ -83,11 +83,11 @@ export function ChatSwitcher({
                 <Icon
                   name="chat"
                   size="md"
-                  className="text-muted-foreground shrink-0"
+                  className="text-muted shrink-0"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate">{chat.title}</span>
-                  <span className="text-caption text-subtle-foreground truncate">
+                  <span className="text-ui-meta text-subtle truncate">
                     {chat.meta}
                   </span>
                 </span>

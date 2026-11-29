@@ -41,18 +41,18 @@ export function SideMessage({
         />
         <span className="text-ui font-semibold">{assistant.preset.name}</span>
         {assistant.note && (
-          <span className="text-caption text-subtle-foreground">
+          <span className="text-ui-meta text-subtle">
             {assistant.note}
           </span>
         )}
       </header>
       {searching ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-ui">
+        <p className="text-muted flex items-center gap-2 text-ui">
           <Spinner className="text-accent" />
           {config.searching}
         </p>
       ) : (
-        <AnswerBody message={message} className="text-body" />
+        <AnswerBody message={message} className="text-ui" />
       )}
       {message.edits && <FileEdits edits={message.edits} {...config.edits} />}
       <SourceChips message={message} visible={1} />

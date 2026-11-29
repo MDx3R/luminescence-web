@@ -68,7 +68,7 @@ export function FolderChat({
           className="flex h-[var(--row-h)] min-w-0 items-center gap-2 rounded-md px-2 text-left"
         >
           <Icon name="chat" size="lg" className="shrink-0 text-muted" />
-          <span className="text-base truncate font-medium">{thread.title}</span>
+          <span className="text-ui truncate font-medium">{thread.title}</span>
           <Icon
             name="chevron-down"
             size="sm"
@@ -115,7 +115,7 @@ export function FolderChat({
             <span className="mb-1 flex size-11 items-center justify-center rounded-[var(--radius-lg)] bg-accent-tint text-accent">
               <Icon name={glyphIcon[thread.leadGlyph]} size="lg" />
             </span>
-            <span className="text-base font-semibold">{thread.leadName}</span>
+            <span className="text-ui font-semibold">{thread.leadName}</span>
           </div>
         ) : null}
         {thread.messages.map((message) => (
@@ -131,7 +131,7 @@ export function FolderChat({
         {sent.map((text) => (
           <p
             key={text}
-            className="text-base max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3"
+            className="text-ui max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3"
           >
             {text}
           </p>
@@ -147,7 +147,7 @@ export function FolderChat({
               className="border-b border-line"
             >
               <div className="flex items-center gap-2 px-4 pt-3 pb-3">
-                <span className="text-caption flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent">
+                <span className="text-ui-meta flex size-[var(--icon-lg)] items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent">
                   {thread.leadName.slice(0, 1)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-ui-row font-medium">
@@ -179,7 +179,7 @@ export function FolderChat({
                   if (messageToSend(draft)) onSend();
                 }
               }}
-              className="text-base w-full resize-none border-0 bg-transparent text-ink outline-none"
+              className="text-ui w-full resize-none border-0 bg-transparent text-ink outline-none"
             />
           </label>
           <div className="flex items-center gap-0.5 px-2 pt-0.5 pb-2">
@@ -255,7 +255,7 @@ function MessageView({
         : null;
   if (message.kind === "user") {
     return (
-      <p className="text-base max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3">
+      <p className="text-ui max-w-[88%] self-end rounded-[var(--radius-lg)] bg-fill px-4 py-3">
         {message.mention ? (
           <span className="font-medium text-accent">@{message.mention}</span>
         ) : null}
@@ -269,8 +269,8 @@ function MessageView({
   return (
     <div
       className={cn(
-        "text-base flex flex-col gap-4",
-        message.aside && "border-accent-soft border-l-2 pl-3"
+        "text-ui flex flex-col gap-4",
+        message.aside && "border-accent-tint border-l-2 pl-3"
       )}
     >
       <div className="flex items-center gap-2">
@@ -380,7 +380,7 @@ function MessageView({
                   </IconButton>
                 </div>
                 {!undone && !waiting ? (
-                  <div className="text-micro mx-1.5 mb-2 rounded-md bg-bg py-1.5 font-mono leading-[1.6]">
+                  <div className="text-ui-xs mx-1.5 mb-2 rounded-md bg-bg py-1.5 font-mono leading-[1.6]">
                     {edit.lines.map((line) => (
                       <div
                         key={line.text}
@@ -413,7 +413,7 @@ function MessageView({
           {sources.map((source) => (
             <span
               key={source.key}
-              className="border-active inline-flex h-[var(--seg-h)] min-w-0 items-center gap-1.5 rounded-full border bg-surface px-2.5 text-ui-meta"
+              className="border-selected inline-flex h-[var(--seg-h)] min-w-0 items-center gap-1.5 rounded-full border bg-surface px-2.5 text-ui-meta"
             >
               <span className="inline-flex h-5 items-center rounded-sm bg-cite-tint px-1 font-mono text-mono-sm text-cite">
                 [{source.n}]

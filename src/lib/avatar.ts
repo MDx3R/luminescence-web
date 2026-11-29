@@ -3,17 +3,17 @@ export type AvatarColor = { color: string; tint: string };
 
 /** Аватар без своего цвета: пустой агент или пресет. */
 export const NEUTRAL_AVATAR: AvatarColor = {
-  color: "#66645E",
-  tint: "#EFEDE6",
+  color: "var(--muted)",
+  tint: "var(--hover)",
 };
 
 /** Палитра аватаров агентов и пресетов; название озвучивается в выборе цвета. */
 export const AVATAR_PALETTE: readonly { label: string; avatar: AvatarColor }[] =
   [
-    { label: "Индиго", avatar: { color: "#5B5BD6", tint: "#EEEEFB" } },
-    { label: "Фиолетовый", avatar: { color: "#7C4DDB", tint: "#F2ECFC" } },
-    { label: "Синий", avatar: { color: "#3D63DD", tint: "#EAF0FC" } },
-    { label: "Пурпурный", avatar: { color: "#A23FC0", tint: "#F8EDFB" } },
-    { label: "Сапфировый", avatar: { color: "#4B5BB8", tint: "#EDEFF9" } },
-    { label: "Бирюзовый", avatar: { color: "#0F8A7E", tint: "#E3F3F1" } },
+    { label: "Индиго", avatar: { color: "var(--accent)", tint: "var(--accent-tint)" } },
+    { label: "Фиолетовый", avatar: { color: "var(--tag)", tint: "var(--tag-tint)" } },
+    { label: "Синий", avatar: { color: "var(--info)", tint: "var(--info-tint)" } },
+    { label: "Пурпурный", avatar: { color: "var(--rose)", tint: "var(--rose-tint)" } },
+    { label: "Сапфировый", avatar: { color: "var(--cite)", tint: "var(--cite-tint)" } },
+    { label: "Бирюзовый", avatar: { color: "var(--teal)", tint: "var(--teal-tint)" } },
   ];

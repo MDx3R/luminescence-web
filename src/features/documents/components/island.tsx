@@ -73,14 +73,14 @@ export function IslandLabel({
         <TooltipTrigger
           render={<span />}
           tabIndex={0}
-          className="text-muted-foreground inline-flex items-center gap-[5px] pr-2 pl-1.5 [&_svg]:size-3.5"
+          className="text-muted inline-flex items-center gap-[5px] pr-2 pl-1.5 [&_svg]:size-3.5"
         >
           {icon}
           {children}
         </TooltipTrigger>
         <TooltipContent side="top">{tooltip}</TooltipContent>
       </Tooltip>
-      <span aria-hidden className="bg-border-strong h-[18px] w-px" />
+      <span aria-hidden className="bg-line-strong h-[18px] w-px" />
     </>
   );
 }
@@ -95,7 +95,7 @@ export function IslandMoreTrigger({ label }: { label: string }) {
       render={<MenuTrigger />}
       label={label}
       tooltipSide="top"
-      className="data-popup-open:bg-active data-popup-open:text-foreground rounded-lg"
+      className="data-popup-open:bg-selected data-popup-open:text-ink rounded-lg"
     >
       <Icon name="ellipsis-vertical" size="md" />
     </IconButton>
@@ -115,7 +115,7 @@ export function AutocompleteSwitch() {
       onCheckedChange={toggleAutocomplete}
       className="py-[7px]"
     >
-      <Icon name="sparkles" size="md" className="text-muted-foreground" />
+      <Icon name="sparkles" size="md" className="text-muted" />
       <MenuItemText title="Автодополнение" hint="серый текст, Tab принимает" />
     </MenuSwitchItem>
   );
@@ -126,7 +126,7 @@ export function MenuItemText({ title, hint }: { title: string; hint: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="font-medium">{title}</span>
-      <span className="text-caption text-subtle-foreground">{hint}</span>
+      <span className="text-ui-meta text-subtle">{hint}</span>
     </span>
   );
 }
@@ -165,12 +165,12 @@ export function ExportItems({
             showToast(`Скачивается · ${fileName}.${format.extension}`)
           }
         >
-          <span className="text-meta text-muted-foreground min-w-10 font-mono">
+          <span className="text-ui-meta text-muted min-w-10 font-mono">
             .{format.extension}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span>Как .{format.extension}</span>
-            <span className="text-caption text-subtle-foreground">
+            <span className="text-ui-meta text-subtle">
               {format.description}
             </span>
           </span>
@@ -191,9 +191,9 @@ function IslandToast() {
   return (
     <div
       role="status"
-      className="bg-foreground text-label text-background shadow-dark absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg px-3.5 py-2 whitespace-nowrap"
+      className="bg-ink text-ui-row text-bg shadow-pop absolute bottom-[calc(100%+8px)] left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 rounded-lg px-3.5 py-2 whitespace-nowrap"
     >
-      <Icon name="check" size="md" className="text-toast-check" aria-hidden />
+      <Icon name="check" size="md" className="text-success-mark" aria-hidden />
       {toast.text}
       {toast.action && (
         <button
@@ -202,7 +202,7 @@ function IslandToast() {
             toast.action?.run();
             dismissToast(toast.id);
           }}
-          className="text-label text-review -mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 font-medium"
+          className="text-ui-row text-ai-line -mt-0.5 -mr-1.5 -mb-0.5 ml-0.5 h-5 cursor-pointer rounded-[5px] bg-transparent px-1.5 font-medium"
         >
           {toast.action.label}
         </button>

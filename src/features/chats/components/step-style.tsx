@@ -13,18 +13,18 @@ type StepStyle = {
 export const STEP_STYLE: Record<StepVisual, StepStyle> = {
   route: {
     icon: "route",
-    text: "text-muted-foreground",
-    tile: "bg-separator",
+    text: "text-muted",
+    tile: "bg-line",
   },
   reasoning: {
     icon: "lightbulb",
-    text: "text-link",
+    text: "text-accent-ink",
     tile: "bg-accent-tint",
   },
   sources: {
     icon: "sources",
-    text: "text-label-blue",
-    tile: "bg-label-blue-soft",
+    text: "text-cite",
+    tile: "bg-info-tint",
   },
   web: {
     icon: "globe",
@@ -39,6 +39,6 @@ export const STEP_STYLE: Record<StepVisual, StepStyle> = {
   answer: {
     icon: "align-left",
     text: "text-success",
-    tile: "bg-success-soft",
+    tile: "bg-success-tint",
   },
 };

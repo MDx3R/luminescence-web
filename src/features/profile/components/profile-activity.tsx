@@ -7,10 +7,10 @@ import { HoverTip } from "@/features/profile/components/hover-tip";
 import { cn } from "@/lib/utils";
 
 const LEVEL = [
-  "bg-[#EDEBE4]",
-  "bg-[#D6D6F4]",
-  "bg-[#ADADEB]",
-  "bg-[#8282DE]",
+  "bg-fill",
+  "bg-accent-tint",
+  "bg-chart-3",
+  "bg-chart-2",
   "bg-accent",
 ] as const;
 

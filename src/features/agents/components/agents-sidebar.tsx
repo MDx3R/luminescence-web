@@ -441,7 +441,7 @@ function FolderAgentRow({
           >
             <Icon name="trash-2" size="md" />
             <span className="flex-1">Удалить агента</span>
-            <span className="text-ui-meta text-muted">Delete</span>
+            <span className="text-ui-meta text-muted">Удалить</span>
           </MenuItem>
         </MenuContent>
       </Menu>

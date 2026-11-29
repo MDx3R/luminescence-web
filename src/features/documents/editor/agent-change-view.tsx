@@ -50,7 +50,7 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
       )}
     >
       <span className="agent-change-bar">
-        <span className="border-border-strong shadow-popover flex gap-0.5 rounded-full border bg-surface p-1">
+        <span className="border-line-strong shadow-pop flex gap-0.5 rounded-full border bg-surface p-1">
           <IconButton
             label="Принять"
             tooltipSide="top"
@@ -68,7 +68,7 @@ export function AgentChangeView({ node, editor }: ReactNodeViewProps) {
             label="Отклонить"
             tooltipSide="top"
             size="md"
-            className="text-danger-foreground hover:text-danger-foreground rounded-full hover:bg-hover"
+            className="text-danger hover:text-danger rounded-full hover:bg-hover"
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.stopPropagation();

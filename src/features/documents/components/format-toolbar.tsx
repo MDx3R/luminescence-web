@@ -165,7 +165,7 @@ export function FormatToolbar({
       aria-label="Островок редактирования"
       data-editor-chrome=""
       style={style}
-      className="border-border-strong shadow-popover absolute z-20 flex items-center gap-0.5 rounded-[12px] border bg-surface p-1"
+      className="border-line-strong shadow-pop absolute z-20 flex items-center gap-0.5 rounded-[12px] border bg-surface p-1"
     >
       <ToolbarButton
         label="Быстрые действия ИИ"
@@ -248,7 +248,7 @@ function StyleMenu({
         label="Стиль текста: обычный, заголовки"
         className="w-auto gap-0.5 px-1.5"
       >
-        <span aria-hidden className="text-body font-medium tracking-[-0.02em]">
+        <span aria-hidden className="text-ui font-medium tracking-[-0.02em]">
           <span className="text-[11px]">т</span>Т
         </span>
         <Icon name="chevron-down" size="md" />
@@ -305,7 +305,7 @@ function ListMenu({
           <MenuItem
             key={list.name}
             onClick={() => list.toggle(editor)}
-            className={active === list.name ? "bg-chrome" : undefined}
+            className={active === list.name ? "bg-rail" : undefined}
           >
             {list.label}
           </MenuItem>
@@ -343,7 +343,7 @@ function ToolbarButton({
         // Фокус остаётся в тексте: иначе выделение пропадёт.
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
-          "text-body text-muted-foreground hover:text-foreground aria-pressed:bg-active aria-pressed:text-foreground inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 hover:bg-hover",
+          "text-ui text-muted hover:text-ink aria-pressed:bg-selected aria-pressed:text-ink inline-flex h-8 min-w-[30px] cursor-pointer items-center justify-center rounded-lg px-1 hover:bg-hover",
           className
         )}
         {...props}
@@ -416,12 +416,12 @@ function LinkButton({
               value={href}
               onChange={(event) => setHref(event.target.value)}
               placeholder="https://…"
-              className="border-input text-label focus:border-accent-border h-7 w-full rounded-md border bg-surface px-2 outline-none"
+              className="border-line-control text-ui-row focus:border-accent-glow h-7 w-full rounded-md border bg-surface px-2 outline-none"
             />
           </label>
           <button
             type="submit"
-            className="bg-foreground text-label text-background hover:bg-foreground/85 h-7 cursor-pointer rounded-md px-2.5 font-medium"
+            className="bg-ink text-ui-row text-bg hover:bg-ink/85 h-7 cursor-pointer rounded-md px-2.5 font-medium"
           >
             {href.trim() || !pressed ? "Готово" : "Убрать"}
           </button>
@@ -447,7 +447,7 @@ function CitationButton({
         render={<MenuTrigger />}
         label="Ссылка на источник папки"
         disabled={citations.length === 0}
-        className="text-label font-sans font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        className="text-ui-row font-sans font-semibold disabled:cursor-not-allowed disabled:opacity-50"
       >
         [1]
       </ToolbarButton>
@@ -468,7 +468,7 @@ function CitationButton({
           >
             <CitationNumber citation={index + 1} />
             <span className="min-w-0 flex-1 truncate">{source.name}</span>
-            <span className="text-caption text-subtle-foreground shrink-0">
+            <span className="text-ui-meta text-subtle shrink-0">
               {source.location}
             </span>
           </MenuItem>

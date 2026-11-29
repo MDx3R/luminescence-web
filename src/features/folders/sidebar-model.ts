@@ -227,24 +227,22 @@ export function folderTile(folder: { id: string; name: string }): {
   className: string;
 } {
   const known: Record<string, string> = {
-    "ml-coursework": "bg-accent-tint text-link",
-    thesis: "bg-warning-soft text-warning-foreground",
-    "journal-article": "bg-success-soft text-success",
-    diploma: "bg-hover text-muted-foreground",
-    // В макете нет токена на эту пару: заливка #FDE8E4, буква #B4432C.
-    "english-b2": "bg-[#FDE8E4] text-[#B4432C]",
-    internship: "bg-[#FDE8E4] text-[#B4432C]",
+    "ml-coursework": "bg-accent-tint text-accent-ink",
+    thesis: "bg-wait-tint text-wait-ink",
+    "journal-article": "bg-success-tint text-success",
+    diploma: "bg-hover text-muted",
+    "english-b2": "bg-danger-tint text-danger",
+    internship: "bg-danger-tint text-danger",
     itnou: "bg-info-tint text-info",
     "admissions-bot": "bg-info-tint text-info",
-    "research-seminar": "bg-success-soft text-success",
-    "practice-report": "bg-warning-soft text-warning-foreground",
-    // В макете нет токена на эту пару: заливка #F3E8FD, буква #7E3AC2.
-    "department-guides": "bg-[#F3E8FD] text-[#7E3AC2]",
+    "research-seminar": "bg-success-tint text-success",
+    "practice-report": "bg-wait-tint text-wait-ink",
+    "department-guides": "bg-tag-tint text-tag",
   };
   const initial = folder.name.trim().charAt(0).toLocaleUpperCase("ru") || "·";
   return {
     initial,
-    className: known[folder.id] ?? "bg-hover text-muted-foreground",
+    className: known[folder.id] ?? "bg-hover text-muted",
   };
 }
 

@@ -176,11 +176,11 @@ function GeneralTab({ preset }: { preset: Preset }) {
       <section aria-labelledby={`${fieldId}-usage`} className="flex flex-col">
         <h3
           id={`${fieldId}-usage`}
-          className="text-label text-muted-foreground pb-0.5 font-normal"
+          className="text-ui-row text-muted pb-0.5 font-normal"
         >
           Где используется
         </h3>
-        <p className="text-meta text-subtle-foreground pb-1">
+        <p className="text-ui-meta text-subtle pb-1">
           Правка пресета не меняет уже начатых чатов
         </p>
         <Suspense>
@@ -217,7 +217,7 @@ function NameInput({ id, preset }: { id: string; preset: Preset }) {
 }
 
 const usageRowClassName =
-  "flex items-center gap-2 border-b border-separator py-[7px]";
+  "flex items-center gap-2 border-b border-line py-[7px]";
 
 function PresetUsageList({ preset }: { preset: Preset }) {
   const [{ data: usage }, { data: tree }] = useSuspenseQueries({
@@ -232,7 +232,7 @@ function PresetUsageList({ preset }: { preset: Preset }) {
 
   if (chatCount === 0) {
     return (
-      <p className="text-label text-subtle-foreground py-[7px]">
+      <p className="text-ui-row text-subtle py-[7px]">
         Пока нигде не используется
       </p>
     );
@@ -243,7 +243,7 @@ function PresetUsageList({ preset }: { preset: Preset }) {
         <Icon
           name="chat"
           size="md"
-          className="text-subtle-foreground shrink-0"
+          className="text-subtle shrink-0"
           aria-hidden
         />
         <UsageText title={formatCount(chatCount, CHAT_FORMS)} note={chatNote} />
@@ -256,7 +256,7 @@ function UsageText({ title, note }: { title: string; note: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="truncate text-ui">{title}</span>
-      <span className="text-caption text-subtle-foreground truncate">
+      <span className="text-ui-meta text-subtle truncate">
         {note}
       </span>
     </span>

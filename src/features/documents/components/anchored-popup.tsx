@@ -79,7 +79,7 @@ export function AnchoredPopup({
         top: place?.top ?? 0,
         visibility: place ? "visible" : "hidden",
       }}
-      className={cn("z-popover", className)}
+      className={cn("z-50", className)}
     >
       {children}
     </div>,

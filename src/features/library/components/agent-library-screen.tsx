@@ -53,21 +53,21 @@ const FOLDERS = [
     name: "ML-курсовая",
     hint: "14 документов",
     letter: "М",
-    tile: "bg-[#eeeefb] text-[#5b5bd6]",
+    tile: "bg-accent-tint text-accent",
   },
   {
     id: "diploma",
     name: "Диплом",
     hint: "31 документов",
     letter: "Д",
-    tile: "bg-[#e7f6ec] text-[#15803d]",
+    tile: "bg-csv-tint text-csv",
   },
   {
     id: "articles",
     name: "Статьи",
     hint: "9 документов",
     letter: "С",
-    tile: "bg-[#f3e8ff] text-[#7c3aed]",
+    tile: "bg-tag-tint text-tag",
   },
 ] as const;
 
@@ -161,7 +161,7 @@ export function AgentLibraryScreen() {
     LIBRARY_SORTS.find((item) => item.value === sort)?.label ?? "Популярные";
 
   return (
-    <main className="bg-background h-full overflow-y-auto px-12 pt-9 pb-16">
+    <main className="bg-bg h-full overflow-y-auto px-12 pt-9 pb-16">
       <div className="mx-auto w-full max-w-[1120px]">
         <header className="flex items-center gap-3">
           <h1 className="text-[22px] leading-8 font-semibold">
@@ -178,20 +178,20 @@ export function AgentLibraryScreen() {
           </Button>
         </header>
         <div className="mt-5 flex items-center gap-3">
-          <label className="border-input flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border bg-surface px-3">
-            <Icon name="search" size="md" className="text-subtle-foreground" />
+          <label className="border-line-control flex h-[38px] w-[406px] shrink-0 items-center gap-2 rounded-[10px] border bg-surface px-3">
+            <Icon name="search" size="md" className="text-subtle" />
             <input
               aria-label="Поиск в библиотеке"
               value={query}
               placeholder="Название, задача или автор"
               onChange={(event) => setQuery(event.target.value)}
-              className="placeholder:text-subtle-foreground min-w-0 flex-1 bg-transparent text-[13.5px] outline-none"
+              className="placeholder:text-subtle min-w-0 flex-1 bg-transparent text-[13.5px] outline-none"
             />
           </label>
           <div
             role="tablist"
             aria-label="Раздел библиотеки"
-            className="bg-separator flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg p-0.5"
+            className="bg-line flex h-[30px] w-[334px] shrink-0 gap-0.5 rounded-lg p-0.5"
           >
             {SECTIONS.map((item) => (
               <SectionTab
@@ -248,8 +248,8 @@ export function AgentLibraryScreen() {
                 className={cn(
                   "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-3 text-ui",
                   hiddenActive
-                    ? "bg-foreground text-background"
-                    : "bg-separator text-muted-foreground hover:bg-hover"
+                    ? "bg-ink text-bg"
+                    : "bg-line text-muted hover:bg-hover"
                 )}
               >
                 Ещё {hidden}
@@ -320,12 +320,12 @@ function SectionTab({
       aria-selected={selected}
       onClick={onClick}
       className={cn(
-        "text-label flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md",
-        selected ? "shadow-sm bg-surface font-medium" : "text-muted-foreground"
+        "text-ui-row flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md",
+        selected ? "shadow-sm bg-surface font-medium" : "text-muted"
       )}
     >
       {label}
-      <span className={selected ? "text-foreground" : "text-subtle-foreground"}>
+      <span className={selected ? "text-ink" : "text-subtle"}>
         {count}
       </span>
     </button>
@@ -349,8 +349,8 @@ function Chip({
       className={cn(
         "h-7 cursor-pointer rounded-full px-3 text-ui",
         selected
-          ? "bg-foreground text-background"
-          : "bg-separator text-muted-foreground hover:bg-hover"
+          ? "bg-ink text-bg"
+          : "bg-line text-muted hover:bg-hover"
       )}
     >
       {label}
@@ -382,15 +382,15 @@ function CategoryMenu({
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="z-popover border-border-strong absolute top-9 left-0 flex max-h-[349px] w-[262px] flex-col overflow-hidden rounded-xl border bg-surface shadow-[0_8px_24px_rgba(31,30,29,0.12)]">
-      <label className="border-separator flex h-[39px] shrink-0 items-center border-b px-3">
+    <div className="z-50 border-line-strong absolute top-9 left-0 flex max-h-[349px] w-[262px] flex-col overflow-hidden rounded-xl border bg-surface shadow-[0_8px_24px_rgba(31,30,29,0.12)]">
+      <label className="border-line flex h-[39px] shrink-0 items-center border-b px-3">
         <input
           autoFocus
           aria-label="Найти категорию"
           value={query}
           placeholder="Найти категорию"
           onChange={(event) => onQuery(event.target.value)}
-          className="placeholder:text-subtle-foreground w-full bg-transparent text-ui outline-none"
+          className="placeholder:text-subtle w-full bg-transparent text-ui outline-none"
         />
       </label>
       <div
@@ -400,7 +400,7 @@ function CategoryMenu({
       >
         {groups.map((group) => (
           <div key={group.title} className="px-1.5 py-1">
-            <div className="text-meta text-subtle-foreground px-2 py-1 font-medium">
+            <div className="text-ui-meta text-subtle px-2 py-1 font-medium">
               {group.title}
             </div>
             {group.items.map((item) => (
@@ -412,11 +412,11 @@ function CategoryMenu({
                 aria-disabled={item.count === 0}
                 disabled={item.count === 0}
                 onClick={() => onPick(item.category)}
-                className="text-foreground flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-ui enabled:hover:bg-hover disabled:cursor-default disabled:text-[#b8b5ab]"
+                className="text-ink flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-ui enabled:hover:bg-hover disabled:cursor-default disabled:text-faint"
               >
                 <span>{item.category}</span>
                 {item.count > 0 && (
-                  <span className="text-subtle-foreground">{item.count}</span>
+                  <span className="text-subtle">{item.count}</span>
                 )}
               </button>
             ))}
@@ -439,7 +439,7 @@ function HaveBadge({
   return (
     <span
       title={tip}
-      className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-[#e7f6ec] px-[7px] text-[11px] text-[#15803d]"
+      className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-csv-tint px-[7px] text-[11px] text-csv"
     >
       <Icon name={icon === "globe" ? "globe" : "check"} size="sm" />
       {label}
@@ -517,7 +517,7 @@ function CardButton({
     <button
       type="button"
       onClick={onOpen}
-      className="group border-border relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border bg-surface p-4 text-left hover:border-[#D6D3C9] hover:shadow-[0_2px_8px_rgba(31,30,29,0.06)]"
+      className="group border-line relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border bg-surface p-4 text-left hover:border-scroll hover:shadow-card"
     >
       <span className="flex items-start gap-2.5">
         <span
@@ -531,7 +531,7 @@ function CardButton({
           <span className="block truncate text-[14px] font-semibold">
             {card.name}
           </span>
-          <span className="text-caption text-subtle-foreground flex items-center gap-1">
+          <span className="text-ui-meta text-subtle flex items-center gap-1">
             {card.author}
             {card.author === "Luminescence" && <OfficialMark />}
           </span>
@@ -542,17 +542,17 @@ function CardButton({
           <HaveBadge label="у вас" icon="check" tip={tip} />
         ) : null}
       </span>
-      <span className="text-body-foreground line-clamp-2 text-[13px] leading-5">
+      <span className="text-ink-body line-clamp-2 text-[13px] leading-5">
         {card.role}
       </span>
-      <span className="text-caption text-subtle-foreground mt-auto flex items-center gap-2">
+      <span className="text-ui-meta text-subtle mt-auto flex items-center gap-2">
         {card.model === "Auto" ? (
-          <span className="inline-flex items-center gap-[5px] text-[#4A4ACF]">
+          <span className="inline-flex items-center gap-[5px] text-accent-ink">
             <AutoSpark size={14} />
             {card.model}
           </span>
         ) : (
-          <span className="text-[#66645E]">{card.model}</span>
+          <span className="text-muted">{card.model}</span>
         )}
         <span
           className="inline-flex items-center gap-1"
@@ -567,12 +567,12 @@ function CardButton({
         </span>
         <span className="flex-1" />
         {card.updateOnCard && (
-          <span className="bg-accent-soft text-link inline-flex h-5 items-center rounded-full px-[7px] text-[11px] group-hover:invisible">
+          <span className="bg-accent-tint text-accent-ink inline-flex h-5 items-center rounded-full px-[7px] text-[11px] group-hover:invisible">
             новая версия
           </span>
         )}
       </span>
-      <span className="text-caption text-link absolute right-4 bottom-4 inline-flex items-center gap-1 font-medium opacity-0 transition-opacity group-hover:opacity-100">
+      <span className="text-ui-meta text-accent-ink absolute right-4 bottom-4 inline-flex items-center gap-1 font-medium opacity-0 transition-opacity group-hover:opacity-100">
         Открыть
         <Icon name="chevron-right" size="sm" />
       </span>
@@ -687,7 +687,7 @@ function LibraryDetail({
               <button
                 type="button"
                 onClick={startChat}
-                className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-1.5 rounded-sm bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-[#3d3b37]"
+                className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-1.5 rounded-sm bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-ink-body"
               >
                 <ChatBubbleIcon />
                 Начать чат
@@ -726,12 +726,12 @@ function LibraryDetail({
           </div>
         </header>
         {place && card.updateBanner && !bannerHidden && (
-          <div className="mt-[18px] flex flex-col items-start gap-2.5 rounded-lg border border-[#dcdcf7] bg-[#f6f6fe] px-4 py-3.5">
+          <div className="mt-[18px] flex flex-col items-start gap-2.5 rounded-lg border border-auto-border bg-auto-surface px-4 py-3.5">
             <div className="flex items-center gap-2">
               <UpdateArrow />
               <div className="text-ui-title text-ink">Вышла новая версия</div>
             </div>
-            <p className="text-doc-body text-[#3d3b37]">
+            <p className="text-doc-body text-ink-body">
               Выводы теперь сверяются с задачами из введения. Агент может
               создавать документы, но сначала спросит. Приложены требования к
               ВКР.
@@ -740,7 +740,7 @@ function LibraryDetail({
               <button
                 type="button"
                 onClick={() => owned && openUpdate(owned.id)}
-                className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-1.5 rounded-sm bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-[#3d3b37]"
+                className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-1.5 rounded-sm bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-ink-body"
               >
                 Обновить
               </button>
@@ -803,7 +803,7 @@ function AddMenu({
           "inline-flex cursor-pointer items-center gap-1.5",
           place
             ? "h-[28px] rounded-pill border border-line-strong bg-transparent px-2 text-ui-row text-success hover:bg-hover"
-            : "h-[var(--row-h)] rounded-md bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-[#3d3b37]"
+            : "h-[var(--row-h)] rounded-md bg-ink px-3 text-ui-row font-medium text-on-ink hover:bg-ink-body"
         )}
       >
         {place ? (
@@ -815,7 +815,7 @@ function AddMenu({
         <Icon name="chevron-down" size="sm" />
       </MenuTrigger>
       <MenuContent aria-label="Куда добавить" align="end" className="w-[322px]">
-        <div className="text-caption text-subtle-foreground px-2 py-1">
+        <div className="text-ui-meta text-subtle px-2 py-1">
           Куда добавить
         </div>
         {FOLDERS.map((item, index) => (
@@ -823,14 +823,14 @@ function AddMenu({
             {index === 1 && (
               <>
                 <MenuSeparator />
-                <div className="text-caption text-subtle-foreground px-2 py-1">
+                <div className="text-ui-meta text-subtle px-2 py-1">
                   Только в папке
                 </div>
               </>
             )}
             <MenuItem onClick={() => onPick(item)}>
               {"people" in item ? (
-                <span className="inline-flex size-[26px] items-center justify-center rounded-[7px] bg-[#eeeefb] text-[#4a4acf]">
+                <span className="inline-flex size-[26px] items-center justify-center rounded-[7px] bg-accent-tint text-accent-ink">
                   <Icon name="agents" size="md" />
                 </span>
               ) : (
@@ -845,7 +845,7 @@ function AddMenu({
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span>{item.name}</span>
-                <span className="text-caption text-subtle-foreground">
+                <span className="text-ui-meta text-subtle">
                   {item.hint}
                 </span>
               </span>
@@ -853,7 +853,7 @@ function AddMenu({
           </div>
         ))}
         <MenuSeparator />
-        <div className="text-caption text-subtle-foreground px-2 py-1">
+        <div className="text-ui-meta text-subtle px-2 py-1">
           Память у агента начнётся с нуля
         </div>
       </MenuContent>
@@ -1022,10 +1022,10 @@ function PeriodTab({
 }
 
 const AUTO_SPLIT = [
-  { name: "Sonnet", share: 62, color: "#5B5BD6" },
-  { name: "Haiku", share: 24, color: "#ADADEB" },
-  { name: "Opus", share: 8, color: "#2F2FA8" },
-  { name: "Другие", share: 6, color: "#C9C6BB" },
+  { name: "Sonnet", share: 62, color: "var(--chart-1)" },
+  { name: "Haiku", share: 24, color: "var(--chart-3)" },
+  { name: "Opus", share: 8, color: "var(--accent-ink)" },
+  { name: "Другие", share: 6, color: "var(--line-check)" },
 ] as const;
 
 function amountOf(value: string): number {
@@ -1118,7 +1118,7 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
   const callMax = Math.max(...calls, 1);
   return (
     <div className="grid grid-cols-2 gap-3">
-      <section className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 py-3">
+      <section className="rounded-xl border border-line bg-surface px-3.5 py-3">
         <h3 className="mb-2 text-[13px] leading-[1.45] font-semibold">
           По моделям
         </h3>
@@ -1133,12 +1133,12 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
                   <span
                     className={cn(
                       "min-w-0 flex-1 truncate",
-                      auto ? "text-[#4A4ACF]" : "text-[#1F1E1D]"
+                      auto ? "text-accent-ink" : "text-ink"
                     )}
                   >
                     {model.name}
                   </span>
-                  <span className="text-subtle-foreground tabular-nums">
+                  <span className="text-subtle tabular-nums">
                     {model.value}
                   </span>
                 </div>
@@ -1156,15 +1156,15 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
                     ))}
                   </div>
                 ) : (
-                  <div className="mt-[5px] h-1 rounded-sm bg-[#F0EEE7]">
+                  <div className="mt-[5px] h-1 rounded-sm bg-fill">
                     <span
-                      className="block h-1 rounded-sm bg-[#8282DE]"
+                      className="block h-1 rounded-sm bg-chart-2"
                       style={{ width }}
                     />
                   </div>
                 )}
                 {model.note && (
-                  <div className="text-meta text-subtle-foreground mt-[5px]">
+                  <div className="text-ui-meta text-subtle mt-[5px]">
                     {model.note}
                   </div>
                 )}
@@ -1173,7 +1173,7 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
           })}
         </ul>
       </section>
-      <section className="rounded-xl border border-[#E8E6DF] bg-surface px-3.5 py-3">
+      <section className="rounded-xl border border-line bg-surface px-3.5 py-3">
         <h3 className="mb-2 text-[13px] leading-[1.45] font-semibold">
           Вызовы инструментов
         </h3>
@@ -1182,13 +1182,13 @@ function ModelBreakdown({ usage }: { usage: LibraryUsage }) {
             <li key={tool.name}>
               <div className="flex items-baseline justify-between gap-3 text-ui">
                 <span className="min-w-0 truncate">{tool.name}</span>
-                <span className="text-subtle-foreground tabular-nums">
+                <span className="text-subtle tabular-nums">
                   {tool.calls}
                 </span>
               </div>
-              <div className="mt-[5px] h-1 rounded-sm bg-[#F0EEE7]">
+              <div className="mt-[5px] h-1 rounded-sm bg-fill">
                 <span
-                  className="block h-1 rounded-sm bg-[#8282DE]"
+                  className="block h-1 rounded-sm bg-chart-2"
                   style={{ width: shareWidth(calls[index] ?? 0, callMax) }}
                 />
               </div>
@@ -1209,7 +1209,7 @@ function Instruction({ card }: { card: LibraryCard }) {
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-[13px] leading-[1.45] font-semibold">Модель</h2>
-        <div className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
           <SpecRow label="Модель" value={<ModelName name={card.model} />} />
           <SpecRow label="Глубина рассуждений" value={card.depth} />
           <SpecRow label="Длинная история" value={card.history} />
@@ -1218,15 +1218,15 @@ function Instruction({ card }: { card: LibraryCard }) {
       <section className="flex flex-col gap-2">
         <h2 className="flex items-center justify-between text-[13px] leading-[1.45] font-semibold">
           Инструменты
-          <span className="text-[12px] leading-[1.45] font-normal text-[#A8A59B]">
+          <span className="text-[12px] leading-[1.45] font-normal text-faint">
             {card.tools.length} из {card.toolTotal}
           </span>
         </h2>
-        <ul className="overflow-hidden rounded-xl border border-[#E8E6DF] bg-surface">
+        <ul className="overflow-hidden rounded-xl border border-line bg-surface">
           {card.tools.map((tool) => (
             <li
               key={tool}
-              className="border-separator text-body box-content flex h-11 items-center border-t px-3.5 py-0 first:border-t-0"
+              className="border-line text-ui box-content flex h-11 items-center border-t px-3.5 py-0 first:border-t-0"
             >
               {tool}
             </li>
@@ -1240,19 +1240,19 @@ function Instruction({ card }: { card: LibraryCard }) {
 function ModelName({ name }: { name: string }) {
   if (name === "Auto") {
     return (
-      <span className="inline-flex items-center gap-1.5 font-medium text-[#4A4ACF]">
+      <span className="inline-flex items-center gap-1.5 font-medium text-accent-ink">
         <AutoSpark size={16} />
         Auto
       </span>
     );
   }
-  return <span className="font-medium text-[#1F1E1D]">{name}</span>;
+  return <span className="font-medium text-ink">{name}</span>;
 }
 
 function SpecRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="border-separator box-content flex h-11 items-center justify-between gap-3 border-t px-3.5 py-0 first:border-t-0">
-      <span className="text-subtle-foreground text-[13px] leading-[1.45]">
+    <div className="border-line box-content flex h-11 items-center justify-between gap-3 border-t px-3.5 py-0 first:border-t-0">
+      <span className="text-subtle text-[13px] leading-[1.45]">
         {label}
       </span>
       <span className="text-[13px] leading-[1.45] font-normal">{value}</span>
@@ -1262,7 +1262,7 @@ function SpecRow({ label, value }: { label: string; value: ReactNode }) {
 
 function InstructionBody({ text }: { text: string }) {
   return (
-    <div className="text-body-foreground rounded-xl border border-[#E8E6DF] bg-surface px-4 py-[14px] text-[13.5px] leading-[1.65] whitespace-pre-wrap">
+    <div className="text-ink-body rounded-xl border border-line bg-surface px-4 py-[14px] text-[13.5px] leading-[1.65] whitespace-pre-wrap">
       {text}
     </div>
   );

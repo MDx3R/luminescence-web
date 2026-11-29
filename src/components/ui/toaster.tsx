@@ -73,7 +73,7 @@ function Toast({
           onClick={onAction ?? action.onSelect}
           className={
             profile
-              ? "h-[var(--seg-h)] cursor-pointer rounded-md bg-transparent px-2 font-medium text-[#A5A5EC]"
+              ? "h-[var(--seg-h)] cursor-pointer rounded-md bg-transparent px-2 font-medium text-ai-line"
               : "ml-[var(--space-2)] cursor-pointer font-medium text-on-ink underline underline-offset-2"
           }
         >
@@ -103,7 +103,7 @@ function ToastCard({ toast }: { toast: ToastRecord }) {
       onFocus={profile ? undefined : () => setPaused(true)}
       onBlur={profile ? undefined : () => setPaused(false)}
       className={cn(
-        "z-toast fixed -translate-x-1/2",
+        "z-50 fixed -translate-x-1/2",
         profile
           ? "bottom-7 left-[calc(50%+24px)]"
           : "bottom-[var(--space-6)] left-1/2"
