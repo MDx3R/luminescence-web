@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -56,23 +58,37 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Check DS baseline parity
+        run: pnpm run ds:check
+
+      - name: Protected-zone check
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE_REF="origin/${{ github.base_ref }}"
+          if git diff --quiet "$BASE_REF"...HEAD -- design-system.version; then
+            CHANGED=$(git diff --name-only "$BASE_REF"...HEAD -- vitest.config.mts playwright.config.ts .github/workflows/ci.yml)
+            if [ -n "$CHANGED" ]; then
+              echo "ERROR: Protected files modified without a design-system.version bump:"
+              echo "$CHANGED"
+              exit 1
+            fi
+          fi
+
   visual:
     name: Visual regression (Storybook)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host --init
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Enable Corepack
-        run: corepack enable
+      - name: Setup pnpm
+        run: npm install -g pnpm@10.28.0
 
       - name: Resolve pnpm store path
         id: pnpm-store
@@ -89,8 +105,59 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: Visual regression
         run: pnpm run visual:test
+
+      - name: Upload VRT diffs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-vrt-diffs
+          path: test-results/storybook-vrt
+          if-no-files-found: ignore
+
+  e2e:
+    name: E2E & Page Artboards (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host --init
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        run: npm install -g pnpm@10.28.0
+
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Playwright tests
+        run: pnpm exec playwright test
+
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore

@@ -12,33 +12,42 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function Строка({
-  checked,
-  disabled,
-}: {
-  checked?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <label className="inline-flex h-[var(--row-h)] items-center gap-[var(--space-2)] text-ui text-ink">
-      <Switch checked={checked} disabled={disabled} />
-      Label
-    </label>
-  );
-}
-
 export const Off: Story = {
-  render: () => <Строка />,
+  render: () => <Switch aria-label="Переключатель" />,
 };
 
 export const On: Story = {
-  render: () => <Строка checked />,
+  render: () => <Switch aria-label="Переключатель" defaultChecked />,
 };
 
 export const Hover: Story = {
-  render: () => <Строка />,
+  render: () => <Switch aria-label="Переключатель" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.hover(canvas.getByRole("switch"));
   },
+};
+
+export const OnHover: Story = {
+  render: () => <Switch aria-label="Переключатель" defaultChecked />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(canvas.getByRole("switch"));
+  },
+};
+
+export const Pressed: Story = {
+  render: () => <Switch aria-label="Переключатель" className="bg-scroll" />,
+};
+
+export const OnPressed: Story = {
+  render: () => <Switch aria-label="Переключатель" defaultChecked />,
+};
+
+export const Disabled: Story = {
+  render: () => <Switch aria-label="Переключатель" disabled />,
+};
+
+export const OnDisabled: Story = {
+  render: () => <Switch aria-label="Переключатель" defaultChecked disabled />,
 };

@@ -54,6 +54,9 @@ export default defineConfig({
             headless: true,
             viewport: { width: 1680, height: 1200 },
             provider: playwright({
+              launchOptions: {
+                args: ["--font-render-hinting=none", "--disable-lcd-text"],
+              },
               contextOptions: {
                 locale: "ru-RU",
                 timezoneId: "Europe/Moscow",
@@ -68,6 +71,11 @@ export default defineConfig({
                 comparatorOptions: {
                   threshold: 0,
                   allowedMismatchedPixels: 0,
+                },
+                screenshotOptions: {
+                  animations: "disabled",
+                  caret: "hide",
+                  scale: "css",
                 },
                 resolveScreenshotPath: ({ arg, ext, root }) =>
                   path.resolve(root, ".storybook/baselines", `${arg}${ext}`),

@@ -1,0 +1,56 @@
+name: Bump Design System
+
+on:
+  repository_dispatch:
+    types: [ds-updated]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "40-char commit SHA of MDx3R/luminescence-design main"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump-ds:
+    name: Sync design-system.version and open PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Resolve and validate target SHA
+        id: ds
+        run: |
+          SHA="${{ github.event.inputs.sha || github.event.client_payload.sha }}"
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid 40-char hex SHA: '$SHA'"
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "short=${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Update design-system.version and sync baselines
+        run: |
+          printf '%s\n' "${{ steps.ds.outputs.sha }}" > design-system.version
+          node scripts/ds-sync.mjs
+
+      - name: Create or update PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/ds-bump
+          base: main
+          title: "chore(ds): bump luminescence-design to ${{ steps.ds.outputs.short }}"
+          commit-message: "chore(ds): bump luminescence-design to ${{ steps.ds.outputs.short }}"
+          body: |
+            Automated design-system baseline sync to `MDx3R/luminescence-design@${{ steps.ds.outputs.sha }}`.
+          delete-branch: true

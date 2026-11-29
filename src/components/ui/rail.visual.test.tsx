@@ -9,9 +9,14 @@ const { States } = composeStories(stories);
 describe("Rail", () => {
   test("states", async () => {
     await States.run();
-    await userEvent.hover(page.getByRole("button", { name: "Мои агенты" }));
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Rail/states"
-    );
+    const target = page.getByRole("button", { name: "Мои агенты" });
+    try {
+      await userEvent.hover(target);
+      await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+        "Rail/states"
+      );
+    } finally {
+      await userEvent.unhover(target, { position: { x: 0, y: 0 } });
+    }
   });
 });

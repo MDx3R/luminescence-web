@@ -32,9 +32,7 @@ describe("IconButton", () => {
         "IconButton/hover"
       );
     } finally {
-      await userEvent.hover(page.getByTestId("vrt-stage"), {
-        position: { x: 2, y: 2 },
-      });
+      await userEvent.unhover(button, { position: { x: 0, y: 0 } });
     }
   });
 
@@ -68,9 +66,7 @@ describe("IconButton", () => {
         "IconButton/toolbar-hover"
       );
     } finally {
-      await userEvent.hover(page.getByTestId("vrt-stage"), {
-        position: { x: 2, y: 2 },
-      });
+      await userEvent.unhover(button, { position: { x: 0, y: 0 } });
     }
   });
 

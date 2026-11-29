@@ -9,7 +9,14 @@ const { Open } = composeStories(stories);
 describe("Menu", () => {
   test("menu", async () => {
     await Open.run();
-    await userEvent.hover(page.getByRole("menuitem", { name: "Закрепить" }));
-    await expect(page.getByRole("menu")).toMatchScreenshot("Menu/menu");
+    const target = page.getByRole("menuitem", { name: "Закрепить" });
+    try {
+      await userEvent.hover(target);
+      await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+        "Menu/menu"
+      );
+    } finally {
+      await userEvent.unhover(target, { position: { x: 0, y: 0 } });
+    }
   });
 });
