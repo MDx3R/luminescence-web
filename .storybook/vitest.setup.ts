@@ -5,30 +5,29 @@ import * as projectAnnotations from "./preview";
 
 const annotations = setProjectAnnotations([projectAnnotations]);
 
+const REQUIRED_FACES = [
+  "400 14px Inter",
+  "500 14px Inter",
+  "600 16px Inter",
+  '400 14px "JetBrains Mono"',
+  '500 12px "JetBrains Mono"',
+] as const;
+
 async function ensureDesignFonts() {
   await document.fonts.ready;
-  const sample = "Сохранить Аналитик литературы 12:40";
-  const loads: Promise<FontFace[]>[] = [];
-  for (const size of [10.5, 12, 14, 16, 18, 20]) {
-    for (const weight of [400, 500, 600]) {
-      loads.push(document.fonts.load(`${weight} ${size}px Inter`, sample));
-    }
-  }
-  for (const size of [10.5, 12, 14]) {
-    for (const weight of [400, 500]) {
-      loads.push(
-        document.fonts.load(`${weight} ${size}px "JetBrains Mono"`, "[1]")
-      );
-    }
-  }
-  await Promise.all(loads);
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const loaded = [...document.fonts].some(
-      (face) => face.family === "Inter" && face.status === "loaded"
+  const sample = "Сохранить Ctrl + K [1]";
+  await Promise.all(
+    REQUIRED_FACES.map((face) => document.fonts.load(face, sample))
+  );
+  await document.fonts.ready;
+
+  const missing = REQUIRED_FACES.filter(
+    (face) => !document.fonts.check(face, sample)
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Failed to load required design fonts: ${missing.join(", ")}`
     );
-    if (loaded && document.fonts.check("400 14px Inter", sample)) break;
-    await document.fonts.load("400 14px Inter", sample);
-    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 

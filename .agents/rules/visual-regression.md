@@ -7,9 +7,13 @@ description: Design-shot verification for shared components — system PNG in .s
 # Visual regression
 
 A component shared by several screens closes Storybook and a design-shot
-check. A component of a single screen without a folder in `shots/components`
-gets no design-VRT test: its frame is captured by Playwright on the 1440×900
-page (see `testing.md`).
+check. **Strict reuse rule:** any UI block reused ≥ 1 time (appearing in ≥ 2
+artboards or contexts, including chat document-edit snippets and agent result
+blocks) MUST be a component in `luminescence-design`
+(`design-system/project/components/<Name>/` + `shots/components/<Name>/`),
+never left only inside `.dc.html` artboards. A component of a single screen
+without a folder in `shots/components` gets no design-VRT test: its frame is
+captured by Playwright on the 1440×900 page (see `testing.md`).
 
 The system lives in
 [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design).

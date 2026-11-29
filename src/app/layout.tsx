@@ -1,18 +1,64 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import { Providers } from "@/app/providers";
 
 import "./globals.css";
 
-const inter = Inter({
+const inter = localFont({
   variable: "--font-inter",
-  subsets: ["latin", "cyrillic"],
+  display: "block",
+  adjustFontFallback: false,
+  src: [
+    {
+      path: "../fonts/inter-cyrillic-ext.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "../fonts/inter-cyrillic.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "../fonts/inter-latin-ext.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "../fonts/inter-latin.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+  ],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
   variable: "--font-jetbrains-mono",
-  subsets: ["latin", "cyrillic"],
+  display: "block",
+  adjustFontFallback: false,
+  src: [
+    {
+      path: "../fonts/jetbrains-mono-cyrillic-ext.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+    {
+      path: "../fonts/jetbrains-mono-cyrillic.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+    {
+      path: "../fonts/jetbrains-mono-latin-ext.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+    {
+      path: "../fonts/jetbrains-mono-latin.woff2",
+      weight: "400 500",
+      style: "normal",
+    },
+  ],
 });
 
 export const metadata: Metadata = {

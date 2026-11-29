@@ -13,6 +13,8 @@
     "storybook:build": "storybook build",
     "visual:test": "vitest run --project visual",
     "visual:update": "vitest run --project visual --update",
+    "ds:sync": "node scripts/ds-sync.mjs",
+    "ds:check": "node scripts/ds-sync.mjs --check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -38,7 +40,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "1.65.1",
     "@storybook/addon-vitest": "10.6.9",
     "@storybook/react-vite": "10.6.9",
     "@tailwindcss/turbopack": "^4",

@@ -16,6 +16,8 @@ export default defineConfig({
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.005,
       animations: "disabled",
+      caret: "hide",
+      scale: "css",
     },
   },
   use: {
@@ -25,9 +27,14 @@ export default defineConfig({
     locale: "ru-RU",
     timezoneId: "Europe/Moscow",
     reducedMotion: "reduce",
+    launchOptions: {
+      args: ["--font-render-hinting=none", "--disable-lcd-text"],
+    },
   },
   webServer: {
-    command: `corepack pnpm exec next dev -p ${port}`,
+    command: process.env.CI
+      ? `pnpm exec next start -p ${port}`
+      : `pnpm exec next dev -p ${port}`,
     url: baseURL,
     reuseExistingServer: true,
     timeout: 120_000,

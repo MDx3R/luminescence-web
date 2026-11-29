@@ -38,10 +38,15 @@ describe("Button", () => {
 
   test("line-hover", async () => {
     await LineHover.run();
-    await userEvent.hover(page.getByRole("button", { name: "Наведение" }));
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Button/line-hover"
-    );
+    const target = page.getByRole("button", { name: "Наведение" });
+    try {
+      await userEvent.hover(target);
+      await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+        "Button/line-hover"
+      );
+    } finally {
+      await userEvent.unhover(target, { position: { x: 0, y: 0 } });
+    }
   });
 
   test("fill-focus", async () => {

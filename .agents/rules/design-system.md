@@ -54,6 +54,11 @@ Stage 2 lands.
 
 - MUST search `design-system/project/components/<Name>/` before creating a
   component, and MUST reuse the system component when it exists.
+- **Strict reuse rule:** any UI block reused ≥ 1 time (appearing in ≥ 2
+  artboards or contexts, including chat document-edit snippets and agent
+  result blocks) MUST be a component in `luminescence-design`
+  (`design-system/project/components/<Name>/` + `shots/components/<Name>/`),
+  never left only inside `.dc.html` artboards.
 - Screen-level components without a reference folder in `shots/components/`
   (`P-1`, e.g., `HomeComposer`) MUST NOT get a separate VRT baseline in
   `.storybook/baselines/`; they are verified as part of the 1440×900 screen in

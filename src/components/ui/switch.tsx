@@ -14,7 +14,7 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "group inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 cursor-pointer items-center rounded-full bg-fill p-[var(--space-0-5)] hover:bg-line-control active:bg-scroll data-checked:bg-accent data-checked:hover:bg-accent data-checked:active:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-40",
+        "group inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 cursor-pointer items-center rounded-full bg-fill p-[var(--space-0-5)] hover:bg-line-control active:bg-scroll data-checked:bg-accent data-checked:hover:bg-accent data-checked:active:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-45",
         className
       )}
       {...props}
