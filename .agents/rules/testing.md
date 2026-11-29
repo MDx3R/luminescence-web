@@ -60,13 +60,30 @@ Config rules:
 
 Commands and fixes:
 
-- `pnpm exec playwright test`; one page —
+- `make playwright` (runs `pnpm exec playwright test` inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble`); one page —
   `pnpm exec playwright test <page>.spec.ts`.
+- `make visual` runs component VRT inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble`.
+- `make ds-sync` (`pnpm run ds:sync`) syncs DS-owned baselines from
+  `design-system.version` `<sha>`.
 - A failed frame is read from the diff crop. A missing element and a timeout
   are a broken scenario: fix the cause, never raise the timeout.
-- `--update-snapshots` runs only after a human confirms, and only for the
-  regression of a page that already matched. A baseline is never refreshed to
-  turn a test green.
+- `--update-snapshots` runs only inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble` after a human confirms, and only
+  for the regression of a page that already matched. A baseline is never
+  refreshed to turn a test green.
+
+## CI, protected zones & merge gate
+
+- CI `verify` runs unit tests, `make visual`, `make playwright`, and a
+  byte-for-byte SHA parity check of DS-owned baselines against
+  `luminescence-design@<sha>` (from `design-system.version`).
+- **Protected zones:** PRs outside `design-system.version` bumps MUST NOT
+  alter `design-system.version`, DS-owned baselines, VRT/Playwright thresholds,
+  or `.github/workflows/ci.yml`.
+- **Mandatory independent review:** every branch MUST be verified by an
+  independent reviewer subagent before merging.
 
 ## Choosing the suite
 

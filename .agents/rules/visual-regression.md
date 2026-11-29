@@ -17,11 +17,37 @@ For a component with `shots/components/<Name>/`, the truth is the system PNG —
 not a browser snapshot, not a look-alike frame, not a file of matching width
 and height.
 
-There is no sync script, manifest, `storybook-static` build step, custom
-wrapper CLI, global `afterEach` screenshot hook, or `node_modules` patch.
+There is no manifest, `storybook-static` build step, custom wrapper CLI,
+global `afterEach` screenshot hook, or `node_modules` patch.
 Visual regression uses Storybook's official **Portable Stories**
 (`composeStories` + `setProjectAnnotations`) with **Vitest Browser Mode**
 (`@vitest/browser-playwright`, project `visual` in `vitest.config.mts`).
+
+## Two-tier baseline contract
+
+All component baselines live under `.storybook/baselines/<Name>/<id>.png`:
+
+- **System baselines** (`<Name>/<id>.png` exists in DS `shots/components/`):
+  owned by `luminescence-design`. Updated exclusively via `pnpm run ds:sync`
+  (`make ds-sync`) from `design-system.version` `<sha>`, overwriting matching
+  files and adding missing components or new non-matrix shots. Regenerating
+  DS-owned baselines with `visual:update` is forbidden; CI checks byte-for-byte
+  SHA parity against `luminescence-design@<sha>`.
+- **Derived baselines** (`<Name>/<derived-id>.png` absent in DS
+  `shots/components/`): owned by the app for product-specific permutations
+  beyond DS base shots. Untouched by `ds:sync`; updated only via
+  `make visual-update` inside `mcr.microsoft.com/playwright:v1.65.1-noble` with
+  a comment in `*.visual.test.tsx` stating why the derived state exists and
+  **mandatory human visual review in the PR**.
+
+## 100% DS component coverage
+
+Every component `<Name>` in `luminescence-design` with
+`shots/components/<Name>/` MUST have a `*.stories.tsx`
+(`title: "components/<Name>"`) mounting the real exported React component and a
+`*.visual.test.tsx` with **at least 1** `toMatchScreenshot("<Name>/<id>")`
+matching a DS shot. Every PNG in `.storybook/baselines/` MUST be asserted by a
+visual test (zero orphan baselines).
 
 ## Workflow (order is mandatory)
 
@@ -29,9 +55,9 @@ Visual regression uses Storybook's official **Portable Stories**
    the markup in `design-system/project/components/<Name>/preview.html`, its
    styles, and the tokens it uses. Build or update our React component from it;
    a PNG is never a source of markup.
-2. Copy the system PNG(s) from `shots/components/<Name>/<id>.png` in the
-   design repository into `.storybook/baselines/<Name>/<id>.png` with the
-   exact expected name.
+2. Sync system PNG(s) from `shots/components/<Name>/<id>.png` at
+   `design-system.version` `<sha>` into `.storybook/baselines/<Name>/<id>.png`
+   via `pnpm run ds:sync` (`make ds-sync`).
 3. Create or update the story (`*.stories.tsx`) rendering our real React
    component (never inline raw HTML `<button className="...">` to fake a shot)
    with `title: "components/<Name>"`.
@@ -39,8 +65,9 @@ Visual regression uses Storybook's official **Portable Stories**
    story using `composeStories(stories)`, `await Story.run()`, and an explicit
    assertion `await expect(page.getByTestId("vrt-stage")).toMatchScreenshot("<Name>/<id>")`
    (without `.png`, or a specific portal locator for overlays).
-5. Run `pnpm run visual:test` (or targeted
-   `pnpm exec vitest run --project visual src/path/<file>.visual.test.tsx`) to
+5. Run `make visual` (`pnpm run visual:test` inside
+   `mcr.microsoft.com/playwright:v1.65.1-noble`) or targeted
+   `pnpm exec vitest run --project visual src/path/<file>.visual.test.tsx` to
    compare against `.storybook/baselines/` (`threshold: 0`,
    `allowedMismatchedPixels: 0`). The test is the gate; it decides whether the
    frame matches.
@@ -49,9 +76,10 @@ Visual regression uses Storybook's official **Portable Stories**
    declaration that differs — a value, a token, a property, a nesting. Fix that
    declaration, then run the test again. Repeat until the diff is empty.
 7. Derived states (beyond the system): for product states that have no PNG in
-   `shots/components/<Name>/`, add their stories and tests and record their
-   baselines with `pnpm run visual:update` after a human confirms the rendered
-   frame.
+   `shots/components/<Name>/`, add a comment in `*.visual.test.tsx` explaining
+   why the derived state exists, record its baseline with `make visual-update`
+   inside `mcr.microsoft.com/playwright:v1.65.1-noble`, and obtain mandatory
+   human visual review in the PR.
 
 Steps 5–6 repeat for every system state of the component. Source reading is
 the diagnosis that makes a fix purposeful; it never replaces the test.
@@ -69,16 +97,23 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 - Every story MUST render the actual exported React component, never detached
   HTML markup.
 - For hover/focus states in `*.visual.test.tsx`, prefer real CDP interactions
-  (`userEvent.hover(...)`, `userEvent.tab()`) from `vitest/browser`.
+  (`userEvent.hover(...)`, `userEvent.tab()`) from `vitest/browser`. Every hover
+  visual test MUST reset the pointer in a `finally` block:
+  `try { ... } finally { await userEvent.unhover(target, { position: { x: 0, y: 0 } }); }`.
 - `Icon` covers only the frames present in `shots/components/Icon` (or
   explicitly verified baselines), never the full matrix of all signs.
 
 ## Capture & Storybook
 
+- All visual regression runs execute inside the unified Docker runtime
+  `mcr.microsoft.com/playwright:v1.65.1-noble` with Chromium flags
+  `--font-render-hinting=none --disable-lcd-text`, `scale: "css"`, and
+  self-hosted `.woff2` fonts (`Inter`, `JetBrains Mono`) so host OS differences
+  never affect rasterization.
 - `.storybook/preview.tsx` and `.storybook/storybook.css` provide the design
-  tokens, fonts (`Inter`, `JetBrains Mono`), and the `vrt-stage` wrapper with
-  padding `var(--space-4)` and background `var(--bg)` under
-  `layout: "fullscreen"`.
+  tokens, self-hosted `.woff2` fonts (`Inter`, `JetBrains Mono`), and the
+  `vrt-stage` wrapper with padding `var(--space-4)` and background `var(--bg)`
+  under `layout: "fullscreen"`.
 - `.storybook/vitest.setup.ts` only registers `setProjectAnnotations([preview])`
   and freezes `vi.setSystemTime()`. It MUST NOT mutate DOM styles or inject
   global `afterEach` screenshot hooks.
@@ -90,16 +125,20 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 
 ## Running the check
 
-- `pnpm run visual:test` (or `make visual`) runs all `src/**/*.visual.test.tsx`
-  in Chromium against `.storybook/baselines/`.
+- `make visual` runs all `src/**/*.visual.test.tsx` in Chromium inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble` against `.storybook/baselines/`.
+- `make ds-sync` (`pnpm run ds:sync`) syncs DS-owned system baselines from
+  `luminescence-design` at `design-system.version` `<sha>`.
 - During local iteration on one component, pass its visual test file:
   `pnpm exec vitest run --project visual src/components/ui/button.visual.test.tsx`.
-  Before handoff, the full `pnpm run visual:test` suite MUST pass.
-- `pnpm run visual:update` is used only for derived product states that have
-  no PNG in `shots/components/<Name>/`, and only after a human confirms the
-  rendered baseline.
-- CI runs `pnpm run visual:test` in its own job against the committed
-  `.storybook/baselines/` without needing access to `MDx3R/luminescence-design`.
+  Before handoff, the full `make visual` suite MUST pass.
+- `make visual-update` (`pnpm run visual:update` inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble`) is used ONLY for derived
+  product states that have no PNG in `shots/components/<Name>/`, never for
+  DS-owned baselines, and requires mandatory human visual review in the PR.
+- CI runs `pnpm run visual:test` in `mcr.microsoft.com/playwright:v1.65.1-noble`
+  and checks byte-for-byte SHA parity of DS-owned baselines against
+  `luminescence-design@<sha>`.
 
 ## VRT policy
 

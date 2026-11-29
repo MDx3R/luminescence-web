@@ -8,8 +8,8 @@ description: Canonical visual source — the accepted luminescence-design versio
 The product's appearance comes only from
 [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design),
 accessed via native `git`. No snapshot of that repository is copied here;
-component reference PNGs are placed directly into `.storybook/baselines/` as
-needed (see `visual-regression.md`).
+component reference PNGs are synced directly into `.storybook/baselines/` via
+`pnpm run ds:sync` (`make ds-sync`) as needed (see `visual-regression.md`).
 
 ## Source of truth
 
@@ -27,16 +27,15 @@ needed (see `visual-regression.md`).
 ## Accepted version
 
 `design-system.version` at the repository root holds a single value: the
-release identifier this codebase is built against, or `none` while no release
-is accepted. Releases are the headings of `CHANGELOG.md` in the design
-repository, named `YYYY-MM-DD`, then `YYYY-MM-DD.2`, `.3` for a second and
-third release on the same day. A canvas-only commit does not open a release.
+**full 40-character git commit SHA** of `MDx3R/luminescence-design` `main`
+that passed DS CI. `none` or date strings (`YYYY-MM-DD`) are forbidden once
+Stage 2 lands.
 
-| State                                             | Verdict                                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Journal head equals `design-system.version`       | Build with that version's board and system.                                                                  |
-| Journal is ahead                                  | Port the affected screens to the changed tokens, components and icons first; write the identifier only then. |
-| The system carries a change with no journal entry | Stop. Do not build on it.                                                                                    |
+| State                                                   | Verdict                                                                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `luminescence-design` `main` equals `design-system.version` | Build with that commit's board and system.                                                                             |
+| `luminescence-design` `main` is ahead (CI green)        | Port affected screens, tokens, components, and icons; run `make ds-sync`; update `design-system.version` to the new SHA.   |
+| Target commit has not passed DS CI                      | Stop. Do not build on it.                                                                                                  |
 
 ## Tokens
 
@@ -71,3 +70,12 @@ third release on the same day. A canvas-only commit does not open a release.
   as in `Ctrl + K`; the glyphs `⌘ ⌥ ⇧ ⌫` MUST NOT be used.
 - A label, a hint or an empty state MUST come from the system's `README.md`
   voice section or from the artboard. An invented wording is a defect.
+
+## Motion & Sidebar
+
+- Transitions and animations MUST use DS motion tokens (`--duration-*`,
+  `--ease-*`) and MUST disable automatically under
+  `prefers-reduced-motion: reduce`.
+- Motion is verified at initial and final states only; mid-frame animation
+  snapshots MUST NOT be taken.
+- The left sidebar width is unified across sections via `--sidebar-w: 280px`.

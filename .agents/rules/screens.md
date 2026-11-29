@@ -64,12 +64,12 @@ component with shots in the system; such a change starts the algorithm in
 
 ## Closing evidence
 
-| Scope                          | Evidence                  |
-| ------------------------------ | ------------------------- |
-| Function, rule, store          | Vitest — `testing.md`     |
-| Artboard match, scenario, a11y | Playwright — `testing.md` |
-| Shared component with shots    | `visual-regression.md`    |
+| Scope                          | Evidence                                                 |
+| ------------------------------ | -------------------------------------------------------- |
+| Function, rule, store          | Vitest — `testing.md`                                    |
+| Artboard match, scenario, a11y | `make playwright` in `mcr.microsoft.com/playwright:v1.65.1-noble` |
+| Shared component with shots    | `make visual` / `make ds-sync` — `visual-regression.md`  |
 
-The 1440×900 screen is verified by eye and by its Playwright page spec against
-the committed artboard baseline in `tests/artboards/<Screen>.png`
-(`maxDiffPixelRatio: 0.005`).
+The 1440×900 screen is verified by eye and by its Playwright page spec (`make playwright` in `mcr.microsoft.com/playwright:v1.65.1-noble`) against the committed artboard baseline in `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005`).
+
+CI `verify` checks byte-for-byte SHA parity of DS-owned baselines against `luminescence-design@<sha>`. PRs outside `design-system.version` bumps MUST NOT alter protected zones (`design-system.version`, DS-owned baselines, VRT/Playwright thresholds, or `.github/workflows/ci.yml`). Every branch MUST pass mandatory independent reviewer subagent verification before merging.

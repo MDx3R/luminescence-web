@@ -12,13 +12,14 @@ description: Industry-standard engineering principles — strict test pyramid is
   parsers, and stores. A unit test MUST NOT launch a browser, start an HTTP
   server, or call `child_process` (`spawn`/`exec`) to invoke another CLI
   runner.
-- **Component VRT (`Vitest Browser Mode` + `Portable Stories`, `pnpm run visual:test` → `--project visual`)**:
+- **Component VRT (`Vitest Browser Mode` + `Portable Stories`, `make visual` → `pnpm run visual:test` → `--project visual`)**:
   executes `src/**/*.visual.test.tsx` using `composeStories` from
-  `@storybook/react-vite` in Chromium (`@vitest/browser-playwright`) and compares
-  explicitly against `.storybook/baselines/<Name>/<id>.png`.
-- **Page E2E & Accessibility (`Playwright`, `pnpm exec playwright test`)**:
+  `@storybook/react-vite` in Chromium (`@vitest/browser-playwright`) inside
+  `mcr.microsoft.com/playwright:v1.65.1-noble` and compares explicitly against
+  `.storybook/baselines/<Name>/<id>.png`.
+- **Page E2E & Accessibility (`Playwright`, `make playwright` → `pnpm exec playwright test`)**:
   verifies 1440×900 live pages, keyboard scenarios, and `axe-core` via
-  `playwright.config.ts`.
+  `playwright.config.ts` inside `mcr.microsoft.com/playwright:v1.65.1-noble`.
 - Mixing layers breaks fast feedback and hides CI dependencies.
 
 ## 2. Stock tooling over custom wrappers and patches
@@ -53,8 +54,19 @@ description: Industry-standard engineering principles — strict test pyramid is
 ## 5. YAGNI & zero premature automation
 
 - Do not invent sync daemons, manifests, downloader scripts, or multi-stage
-  environment switches when native `git` and standard CLI flags solve the task
-  directly.
+  environment switches when native `git` and standard `Makefile` / CLI targets
+  (`make ds-sync`, `make visual`, `make playwright`) solve the task directly.
 - Every script in `package.json`, `Makefile`, and `.github/workflows/ci.yml`
   MUST correspond to a real, working command verified on a clean checkout;
   dead ignores and unignored scratch folders MUST NOT break `pnpm lint`.
+
+## 6. Protected zones, CI & merge gate
+
+- **Protected zones:** PRs outside `design-system.version` bumps MUST NOT
+  alter `design-system.version`, DS-owned baselines, VRT/Playwright thresholds,
+  or `.github/workflows/ci.yml`.
+- **CI `verify`:** enforces byte-for-byte SHA parity of DS-owned baselines
+  against `luminescence-design@<sha>` alongside lint, typecheck, unit, VRT,
+  and Playwright suites.
+- **Mandatory independent review:** every branch MUST undergo verification by
+  an independent reviewer subagent before merging.
