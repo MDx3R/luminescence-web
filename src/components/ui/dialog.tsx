@@ -12,20 +12,23 @@ function Dialog(props: DialogPrimitive.Root.Props) {
 function DialogContent({
   className,
   backdropClassName = "bg-ink/30",
+  container,
   ...props
 }: DialogPrimitive.Popup.Props & {
   /** Затемнение только этого окна. У остальных остаётся общий слой. */
   backdropClassName?: string;
+  /** Контейнер портала (для встраивания в тестовую сцену). */
+  container?: HTMLElement | null;
 }) {
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal container={container}>
       <DialogPrimitive.Backdrop
         className={cn("z-50 fixed inset-0", backdropClassName)}
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "z-50 fixed top-1/2 left-1/2 flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none",
+          "z-50 fixed top-1/2 left-1/2 box-border flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none",
           className
         )}
         {...props}

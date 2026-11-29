@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
@@ -13,63 +12,58 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const sourceOptions = [
+const sourceIconOptions = [
+  { value: "all", label: "Все", icon: "layout-grid" },
+  { value: "files", label: "Файлы", icon: "document" },
+  { value: "links", label: "Ссылки", icon: "globe" },
+  { value: "saved", label: "Сохранённые", icon: "bookmark" },
+] as const;
+
+const sourceLabelOptions = [
   { value: "all", label: "Все" },
   { value: "files", label: "Файлы" },
   { value: "links", label: "Ссылки" },
   { value: "saved", label: "Сохранённые" },
 ] as const;
 
-function Дорожка({
-  value,
-  onValueChange,
-}: {
-  value: (typeof sourceOptions)[number]["value"];
-  onValueChange: (value: (typeof sourceOptions)[number]["value"]) => void;
-}) {
-  return (
-    <SegmentedControl
-      label="Тип источника, подписи"
-      className="w-[420px]"
-      options={sourceOptions}
-      value={value}
-      onValueChange={onValueChange}
-    />
-  );
-}
-
-export const Selected: Story = {
+export const SourceType: Story = {
   args: {
-    label: "Тип источника, подписи",
-    className: "w-[420px]",
-    options: sourceOptions,
+    label: "Тип источника",
+    className: "w-[280px]",
     value: "all",
     onValueChange: () => {},
+    options: sourceIconOptions,
+    disableTooltip: true,
   },
-};
-
-function HoverTrack() {
-  const [value, setValue] =
-    useState<(typeof sourceOptions)[number]["value"]>("all");
-  return <Дорожка value={value} onValueChange={setValue} />;
-}
-
-export const Hover: Story = {
-  args: {
-    label: "Тип источника, подписи",
-    className: "w-[420px]",
-    options: sourceOptions,
-    value: "all",
-    onValueChange: () => {},
-  },
-  render: () => <HoverTrack />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.hover(canvas.getByRole("button", { name: "Файлы" }));
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(
+      canvas.getByRole("button", { name: "Сохранённые" })
+    ).toHaveFocus();
   },
 };
 
-export const Disabled: Story = {
+export const SourceTypeLabels: Story = {
+  args: {
+    label: "Тип источника, подписи",
+    className: "mt-[var(--space-3)] w-[420px]",
+    value: "all",
+    onValueChange: () => {},
+    options: sourceLabelOptions,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(
+      canvas.getByRole("button", { name: "Сохранённые" })
+    ).toHaveFocus();
+  },
+};
+
+export const ReasoningDepth: Story = {
   args: {
     label: "Глубина рассуждений",
     className: "w-[420px]",
@@ -84,17 +78,54 @@ export const Disabled: Story = {
   },
 };
 
-export const Icons: Story = {
+export const LongHistory: Story = {
   args: {
-    label: "Тип источника",
-    className: "w-[280px]",
-    value: "all",
+    label: "Длинная история",
+    className: "w-[420px]",
+    value: "compress",
     onValueChange: () => {},
     options: [
-      { value: "all", label: "Все", icon: "layout-grid" },
-      { value: "files", label: "Файлы", icon: "file-text" },
-      { value: "links", label: "Ссылки", icon: "globe" },
-      { value: "saved", label: "Сохранённые", icon: "bookmark" },
+      { value: "compress", label: "Сжимать" },
+      { value: "window", label: "Окно" },
     ],
+  },
+};
+
+export const Hover: Story = {
+  args: {
+    label: "Состояние наведения",
+    className: "w-[110px]",
+    value: "none",
+    onValueChange: () => {},
+    options: [{ value: "files", label: "Файлы" }],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(canvas.getByRole("button", { name: "Файлы" }));
+  },
+};
+
+export const Focus: Story = {
+  args: {
+    label: "Состояние фокуса",
+    className: "w-[110px]",
+    value: "none",
+    onValueChange: () => {},
+    options: [{ value: "links", label: "Ссылки" }],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Ссылки" })).toHaveFocus();
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    label: "Отключённый сегмент",
+    className: "w-[110px]",
+    value: "none",
+    onValueChange: () => {},
+    options: [{ value: "archive", label: "Архив", disabled: true }],
   },
 };
