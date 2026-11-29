@@ -26,7 +26,8 @@ const tabsListVariants = cva("flex", {
   variants: {
     variant: {
       /** Текстовые вкладки с подчёркиванием, как в инспекторе агента. */
-      underline: "flex-wrap border-b border-line px-[var(--space-2)]",
+      underline:
+        "box-border gap-[var(--space-4)] border-b border-line px-[var(--space-4)]",
       /** Ряд вкладок-иконок в шапке панели. */
       icons: "flex-nowrap gap-[var(--space-0-5)]",
       /** Разделы экрана в шапке: выбранный подсвечен фоном. */
@@ -51,12 +52,12 @@ function TabsList({
 }
 
 const tabsTabVariants = cva(
-  "cursor-pointer whitespace-nowrap text-muted aria-selected:text-ink",
+  "cursor-pointer whitespace-nowrap text-muted outline-offset-[var(--focus-ring)] hover:not-data-disabled:text-ink focus-visible:rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent data-disabled:cursor-default data-disabled:text-muted data-disabled:opacity-40 aria-selected:text-ink",
   {
     variants: {
       variant: {
         underline:
-          "-mb-px border-b-[length:var(--check-border)] border-transparent px-[var(--space-1)] py-[var(--space-2)] text-ui-meta aria-selected:border-ink",
+          "relative inline-flex h-[var(--row-h)] items-center border-0 bg-transparent p-0 text-ui-row aria-selected:font-medium aria-selected:before:absolute aria-selected:before:inset-x-0 aria-selected:before:-bottom-px aria-selected:before:h-[2px] aria-selected:before:rounded-[2px] aria-selected:before:bg-accent aria-selected:before:content-['']",
         pills:
           "rounded-md px-[var(--space-2)] py-[var(--space-1)] text-ui-row hover:bg-hover aria-selected:bg-hover",
       },

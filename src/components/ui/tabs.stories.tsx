@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Icon } from "@/components/icon";
-import { Tabs, TabsIconTab, TabsList, TabsTab } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 
 const meta = {
   title: "components/Tabs",
@@ -14,39 +13,46 @@ type Story = StoryObj<typeof meta>;
 
 export const Underline: Story = {
   render: () => (
-    <Tabs defaultValue="main">
-      <TabsList>
-        <TabsTab value="main">Основное</TabsTab>
-        <TabsTab value="params">Параметры</TabsTab>
-      </TabsList>
-    </Tabs>
-  ),
-};
-
-export const Icons: Story = {
-  render: () => (
-    <Tabs defaultValue="all">
-      <TabsList variant="icons">
-        <TabsIconTab value="all" label="Все">
-          <Icon name="layout-grid" size="md" />
-        </TabsIconTab>
-        <TabsIconTab value="files" label="Файлы">
-          <Icon name="file-text" size="md" />
-        </TabsIconTab>
-      </TabsList>
-    </Tabs>
-  ),
-};
-
-export const Pills: Story = {
-  render: () => (
-    <Tabs defaultValue="agents">
-      <TabsList variant="pills">
-        <TabsTab value="agents" variant="pills">
-          Агенты
+    <Tabs defaultValue="overview" className="w-[420px]">
+      <TabsList aria-label="Раздел">
+        <TabsTab value="overview">Обзор</TabsTab>
+        <TabsTab value="instructions">Инструкции</TabsTab>
+        <TabsTab value="sources">Источники</TabsTab>
+        <TabsTab value="access">Доступ</TabsTab>
+        <TabsTab value="archive" disabled>
+          Архив
         </TabsTab>
-        <TabsTab value="presets" variant="pills">
-          Пресеты
+      </TabsList>
+    </Tabs>
+  ),
+};
+
+export const Hover: Story = {
+  render: () => (
+    <Tabs value={null}>
+      <TabsList className="border-0 p-0">
+        <TabsTab value="instructions">Инструкции</TabsTab>
+      </TabsList>
+    </Tabs>
+  ),
+};
+
+export const Focus: Story = {
+  render: () => (
+    <Tabs value={null}>
+      <TabsList className="border-0 p-0">
+        <TabsTab value="access">Доступ</TabsTab>
+      </TabsList>
+    </Tabs>
+  ),
+};
+
+export const Disabled: Story = {
+  render: () => (
+    <Tabs value={null}>
+      <TabsList className="border-0 p-0">
+        <TabsTab value="archive" disabled>
+          Архив
         </TabsTab>
       </TabsList>
     </Tabs>

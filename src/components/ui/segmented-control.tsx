@@ -34,10 +34,12 @@ type SegmentedControlProps<Value extends string> = {
   className?: string;
   /** Классы пункта поверх размера. Нужны, когда макет рисует только эти сегменты. */
   itemClassName?: string;
+  /** Отключает всплывающую подсказку у сегментов с иконками. */
+  disableTooltip?: boolean;
 };
 
 const segmentClassName =
-  "cursor-pointer rounded-sm text-muted hover:text-ink data-pressed:bg-surface data-pressed:text-ink data-pressed:shadow-hairline";
+  "flex flex-1 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 font-normal text-muted outline-offset-[var(--focus-ring)] hover:not-disabled:text-ink focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent disabled:cursor-default disabled:text-muted disabled:opacity-40 data-pressed:bg-surface data-pressed:font-medium data-pressed:text-ink data-pressed:shadow-seg";
 
 /** Переключатель из двух-трёх равных вариантов; один выбран всегда. */
 function SegmentedControl<Value extends string>({
@@ -48,9 +50,8 @@ function SegmentedControl<Value extends string>({
   size = "sm",
   className,
   itemClassName,
+  disableTooltip = false,
 }: SegmentedControlProps<Value>) {
-  const iconOnly = options.every((option) => option.icon);
-
   return (
     <ToggleGroup<Value>
       aria-label={label}
@@ -62,14 +63,18 @@ function SegmentedControl<Value extends string>({
         onValueChange(next);
       }}
       className={cn(
-        "flex gap-[var(--space-0-5)] rounded-md bg-fill p-[var(--space-0-5)]",
-        iconOnly ? "inline-flex" : "grid auto-cols-fr grid-flow-col",
+        "box-border flex gap-[var(--space-0-5)] rounded-md bg-fill p-[var(--space-0-5)]",
         className
       )}
     >
       {options.map((option) =>
         option.icon ? (
-          <IconSegment key={option.value} option={option} icon={option.icon} />
+          <IconSegment
+            key={option.value}
+            option={option}
+            icon={option.icon}
+            disableTooltip={disableTooltip}
+          />
         ) : (
           <Toggle<Value>
             key={option.value}
@@ -78,13 +83,11 @@ function SegmentedControl<Value extends string>({
             aria-disabled={option.disabled || undefined}
             className={cn(
               segmentClassName,
-              "truncate",
-              option.disabled && "pointer-events-none opacity-40",
               option.description
-                ? "flex flex-col items-start px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ink"
+                ? "flex-col items-start px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ink"
                 : size === "md"
-                  ? "h-[var(--seg-h)] justify-center px-[var(--space-2)] text-ui-row"
-                  : "h-[var(--seg-h)] justify-center px-[var(--space-1-5)] text-ui-meta",
+                  ? "h-[var(--seg-h)] px-[var(--space-2)] text-ui-row"
+                  : "h-[var(--seg-h)] px-[var(--space-1-5)] text-ui-meta",
               itemClassName
             )}
           >
@@ -118,18 +121,47 @@ function SegmentedControl<Value extends string>({
 function IconSegment<Value extends string>({
   option,
   icon,
+  disableTooltip,
 }: {
   option: SegmentedOption<Value>;
   icon: IconName;
+  disableTooltip: boolean;
 }) {
+  const toggle = (
+    <Toggle<Value>
+      value={option.value}
+      disabled={option.disabled}
+      aria-disabled={option.disabled || undefined}
+      aria-label={option.label}
+      className={cn(
+        segmentClassName,
+        "h-[var(--seg-h)]",
+        iconOnlyPaddingClassName
+      )}
+    >
+      <Icon name={icon} size="md" />
+    </Toggle>
+  );
+
+  if (disableTooltip) {
+    return toggle;
+  }
+
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<Toggle<Value> value={option.value} />}
+        render={
+          <Toggle<Value>
+            value={option.value}
+            disabled={option.disabled}
+            aria-disabled={option.disabled || undefined}
+          />
+        }
         aria-label={option.label}
         className={cn(
           segmentClassName,
-          "inline-flex h-[var(--seg-h)] min-w-[var(--control-sm)] flex-1 items-center justify-center"
+          "h-[var(--seg-h)]",
+          iconOnlyPaddingClassName
         )}
       >
         <Icon name={icon} size="md" />
@@ -138,5 +170,7 @@ function IconSegment<Value extends string>({
     </Tooltip>
   );
 }
+
+const iconOnlyPaddingClassName = "p-0";
 
 export { SegmentedControl };
