@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const iconButtonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover focus-visible:text-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover focus-visible:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-disabled:cursor-default data-disabled:opacity-40 data-disabled:hover:bg-transparent",
   {
     variants: {
       size: {
@@ -54,6 +54,8 @@ function IconButton({
   tooltipSide = "bottom",
   tooltipAlign = "center",
   tooltipSideOffset,
+  disabled,
+  render,
   className,
   children,
   ...props
@@ -62,6 +64,8 @@ function IconButton({
     <Tooltip>
       <TooltipTrigger
         aria-label={label}
+        disabled={disabled}
+        render={render ?? <button type="button" disabled={disabled} />}
         className={cn(iconButtonVariants({ size, active }), className)}
         {...props}
       >

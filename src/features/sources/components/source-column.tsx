@@ -44,7 +44,7 @@ export function SourceColumn({
   return (
     <aside
       aria-label="Источники"
-      className="flex h-full w-[var(--sidebar-sources)] shrink-0 flex-col border-r border-line bg-bg"
+      className="flex h-full w-[var(--sidebar-w)] shrink-0 flex-col border-r border-line bg-bg"
     >
       <div className="flex flex-col gap-0.5 border-b border-line px-2 py-1">
         {sourceColumnZones.map((item) => {

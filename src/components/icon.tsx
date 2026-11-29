@@ -2,7 +2,6 @@
 
 import {
   fillGlyphInners,
-  iconBox,
   iconNames,
   iconStroke,
   strokeGlyphInners,
@@ -12,6 +11,12 @@ import {
 import { cn } from "@/lib/utils";
 
 export { iconNames, type IconName, type IconSize };
+
+const iconSizeClass: Record<IconSize, string> = {
+  lg: "size-[var(--icon-lg)]",
+  md: "size-[var(--icon-md)]",
+  sm: "size-[var(--icon-sm)]",
+};
 
 type IconProps = {
   name: IconName;
@@ -33,11 +38,9 @@ function Icon({
   className,
   "aria-hidden": _ariaHidden,
 }: IconProps) {
-  const box = iconBox[size];
   const stroke = iconStroke[size];
   const labelled = label !== undefined && label !== "";
-  const classNames = cn("inline-block shrink-0", className);
-  const frame = { width: box, height: box };
+  const classNames = cn("inline-block shrink-0", iconSizeClass[size], className);
 
   if (name === "quick-actions" || name === "logo-dot") {
     return (
@@ -47,7 +50,6 @@ function Icon({
         aria-label={labelled ? label : undefined}
         aria-hidden={labelled ? undefined : true}
         className={classNames}
-        style={frame}
         dangerouslySetInnerHTML={{ __html: fillGlyphInners[name] }}
       />
     );
@@ -66,7 +68,6 @@ function Icon({
       aria-label={labelled ? label : undefined}
       aria-hidden={labelled ? undefined : true}
       className={classNames}
-      style={frame}
       dangerouslySetInnerHTML={{ __html: inner }}
     />
   );

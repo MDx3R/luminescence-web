@@ -388,7 +388,7 @@ function CategoryMenu({
       </MenuTrigger>
       <MenuContent
         aria-label="Категория"
-        className="max-h-80 w-[var(--sidebar-agents)] overflow-y-auto"
+        className="max-h-80 w-[var(--sidebar-w)] overflow-y-auto"
       >
         <div className="px-1.5 py-1">
           <label className="flex items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2">

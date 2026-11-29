@@ -4,7 +4,26 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DS_REPO_URL = "https://github.com/MDx3R/luminescence-design.git";
-const MATRIX_COMPONENTS = new Set(["Icon", "Tile"]);
+const FUNDAMENTAL_PRIMITIVES = new Set([
+  "Button",
+  "IconButton",
+  "Checkbox",
+  "Switch",
+  "Radio",
+  "Field",
+  "SegmentedControl",
+  "Tabs",
+  "Kbd",
+  "StatusIndicator",
+  "Dialog",
+  "Menu",
+  "Popover",
+  "Tooltip",
+  "Toast",
+  "Chip",
+]);
+const REQUIRE_ALL_SHOTS = new Set([...FUNDAMENTAL_PRIMITIVES, "Rail"]);
+const REMOVED_TOKENS = ["sidebar-sources", "sidebar-agents"];
 const SHA_RE = /^[0-9a-f]{40}$/;
 
 function sha256(buf) {
@@ -29,7 +48,7 @@ function parseArgs(argv) {
     } else if (arg === "--add") {
       const name = argv[++i];
       if (!name || name.startsWith("--")) {
-        throw new Error("--add requires a component name");
+        throw new Error("--add requires a component name (or Name/id)");
       }
       opts.add.push(name);
     } else {
@@ -132,6 +151,69 @@ function readBlob(gitDir, blobSha) {
   return git(gitDir, ["cat-file", "blob", blobSha], "buffer");
 }
 
+function checkTokenParity(rootDir, gitDir, sha, errors) {
+  const globalsPath = path.join(rootDir, "src", "app", "globals.css");
+  if (!fs.existsSync(globalsPath)) {
+    errors.push("[tokens] src/app/globals.css not found");
+    return;
+  }
+
+  const globalsCss = fs.readFileSync(globalsPath, "utf8");
+  const declaredVars = new Set();
+  for (const match of globalsCss.matchAll(/--([a-z0-9-]+)\s*:/gi)) {
+    declaredVars.add(match[1]);
+  }
+
+  const tokensRaw = git(gitDir, [
+    "show",
+    `${sha}:design-system/project/tokens.json`,
+  ]);
+  const tokens = JSON.parse(tokensRaw);
+
+  const requireVar = (varName, group) => {
+    if (!declaredVars.has(varName)) {
+      errors.push(
+        `[tokens] Missing --${varName} (${group}) in src/app/globals.css`
+      );
+    }
+  };
+
+  for (const t of tokens.color?.tokens ?? []) {
+    requireVar(t.name, "color.tokens");
+    requireVar(`color-${t.name}`, "color.tokens @theme");
+  }
+
+  for (const group of tokens.type?.groups ?? []) {
+    for (const style of group.styles ?? []) {
+      requireVar(`text-${style.name}`, `type.${group.name}`);
+    }
+  }
+
+  for (const t of tokens.spacing?.tokens ?? []) {
+    requireVar(t.name.replace(/\./g, "-"), "spacing.tokens");
+  }
+
+  for (const [section, list] of [
+    ["radius.tokens", tokens.radius?.tokens ?? []],
+    ["shadow.tokens", tokens.shadow?.tokens ?? []],
+    ["size.tokens", tokens.size?.tokens ?? []],
+    ["stroke.tokens", tokens.stroke?.tokens ?? []],
+    ["motion.tokens", tokens.motion?.tokens ?? []],
+  ]) {
+    for (const t of list) {
+      requireVar(t.name, section);
+    }
+  }
+
+  for (const removed of REMOVED_TOKENS) {
+    if (declaredVars.has(removed)) {
+      errors.push(
+        `[tokens] Removed token --${removed} must not be present in src/app/globals.css`
+      );
+    }
+  }
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const rootDir = process.cwd();
@@ -188,13 +270,36 @@ function main() {
     : [];
 
   const targetFolders = new Set(existingFolders);
-  for (const name of opts.add) {
-    if (!components.has(name)) {
-      throw new Error(
-        `Component "${name}" not found in luminescence-design shots/components/`
-      );
+  const addTargets = new Map(); // compName -> Set<fileName> | null (null = all)
+
+  for (const spec of opts.add) {
+    const slashIdx = spec.indexOf("/");
+    if (slashIdx === -1) {
+      if (!components.has(spec)) {
+        throw new Error(
+          `Component "${spec}" not found in luminescence-design shots/components/`
+        );
+      }
+      targetFolders.add(spec);
+      addTargets.set(spec, null);
+    } else {
+      const compName = spec.slice(0, slashIdx);
+      const rawShot = spec.slice(slashIdx + 1);
+      const fileName = rawShot.endsWith(".png") ? rawShot : `${rawShot}.png`;
+      const dsShots = components.get(compName);
+      if (!dsShots || !dsShots.has(fileName)) {
+        throw new Error(
+          `Shot "${compName}/${fileName}" not found in luminescence-design shots/components/`
+        );
+      }
+      targetFolders.add(compName);
+      if (addTargets.get(compName) !== null) {
+        if (!addTargets.has(compName)) {
+          addTargets.set(compName, new Set());
+        }
+        addTargets.get(compName).add(fileName);
+      }
     }
-    targetFolders.add(name);
   }
   if (opts.allMissing) {
     for (const name of components.keys()) {
@@ -214,9 +319,11 @@ function main() {
     }
 
     // Check/update existing local PNGs
+    let dsOwnedLocalCount = 0;
     for (const fileName of localFiles) {
       const localPath = path.join(compDir, fileName);
       if (dsShots.has(fileName)) {
+        dsOwnedLocalCount++;
         const dsBuf = readBlob(gitDir, dsShots.get(fileName));
         const dsHash = sha256(dsBuf);
         const localHash = sha256(fs.readFileSync(localPath));
@@ -234,14 +341,15 @@ function main() {
       }
     }
 
-    // Non-matrix onboarded folders: copy new DS shots
-    if (!MATRIX_COMPONENTS.has(compName)) {
-      const localSet = new Set(localFiles);
+    const localSet = new Set(localFiles);
+    const addSpec = addTargets.get(compName);
+
+    if (REQUIRE_ALL_SHOTS.has(compName) || addSpec === null) {
       for (const [fileName, blobSha] of dsShots) {
         if (!localSet.has(fileName)) {
           if (opts.check) {
             errors.push(
-              `[component] ${compName}/${fileName}: missing non-matrix DS shot`
+              `[component] ${compName}/${fileName}: missing required DS shot`
             );
           } else {
             const dsBuf = readBlob(gitDir, blobSha);
@@ -250,8 +358,27 @@ function main() {
           }
         }
       }
+    } else {
+      if (addSpec instanceof Set) {
+        for (const fileName of addSpec) {
+          if (!localSet.has(fileName)) {
+            const dsBuf = readBlob(gitDir, dsShots.get(fileName));
+            fs.writeFileSync(path.join(compDir, fileName), dsBuf);
+            updated++;
+            dsOwnedLocalCount++;
+          }
+        }
+      }
+      if (opts.check && dsShots.size > 0 && dsOwnedLocalCount < 1) {
+        errors.push(
+          `[component] ${compName}: expected >= 1 DS-owned PNG in onboarded folder`
+        );
+      }
     }
   }
+
+  // 3. Token parity check
+  checkTokenParity(rootDir, gitDir, sha, errors);
 
   const remaining = [...components.keys()].filter(
     (name) => !targetFolders.has(name)

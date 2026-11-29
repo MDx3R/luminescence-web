@@ -11,6 +11,8 @@ const {
   OnHover,
   Pressed,
   OnPressed,
+  Focus,
+  OnFocus,
   Disabled,
   OnDisabled,
 } = composeStories(stories);
@@ -70,6 +72,20 @@ describe("Switch", () => {
     } finally {
       await userEvent.unhover(target, { position: { x: 0, y: 0 } });
     }
+  });
+
+  test("focus", async () => {
+    await Focus.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Switch/focus"
+    );
+  });
+
+  test("on-focus", async () => {
+    await OnFocus.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Switch/on-focus"
+    );
   });
 
   test("disabled", async () => {
