@@ -44,6 +44,13 @@ describe("Field", () => {
 
   test("focus", async () => {
     await Focus.run();
+    const target = page.getByRole("textbox", { name: "Фокус" });
+    await userEvent.tab();
+    await expect(target).toHaveFocus();
+    const el = await target.element();
+    if (el instanceof HTMLInputElement) {
+      el.setSelectionRange(0, 0);
+    }
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "Field/focus"
     );
@@ -51,6 +58,10 @@ describe("Field", () => {
 
   test("search-focus", async () => {
     await SearchFocus.run();
+    await userEvent.tab();
+    await expect(
+      page.getByRole("textbox", { name: "Поиск" })
+    ).toHaveFocus();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "Field/search-focus"
     );

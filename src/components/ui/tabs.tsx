@@ -57,7 +57,7 @@ const tabsTabVariants = cva(
     variants: {
       variant: {
         underline:
-          "relative h-[var(--row-h)] border-0 bg-transparent p-0 text-ui-row aria-selected:font-medium aria-selected:before:absolute aria-selected:before:inset-x-0 aria-selected:before:-bottom-px aria-selected:before:h-[2px] aria-selected:before:rounded-[2px] aria-selected:before:bg-accent aria-selected:before:content-['']",
+          "relative inline-flex h-[var(--row-h)] items-center border-0 bg-transparent p-0 text-ui-row aria-selected:font-medium aria-selected:before:absolute aria-selected:before:inset-x-0 aria-selected:before:-bottom-px aria-selected:before:h-[2px] aria-selected:before:rounded-[2px] aria-selected:before:bg-accent aria-selected:before:content-['']",
         pills:
           "rounded-md px-[var(--space-2)] py-[var(--space-1)] text-ui-row hover:bg-hover aria-selected:bg-hover",
       },

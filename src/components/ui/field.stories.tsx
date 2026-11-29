@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -55,10 +54,6 @@ export const Hover: Story = {
       className="w-[320px]"
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.hover(canvas.getByRole("textbox", { name: "Наведение" }));
-  },
 };
 
 export const Focus: Story = {
@@ -73,15 +68,6 @@ export const Focus: Story = {
       className="w-[320px] caret-transparent"
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const input = canvas.getByRole("textbox", { name: "Фокус" });
-    await userEvent.tab();
-    await expect(input).toHaveFocus();
-    if (input instanceof HTMLInputElement) {
-      input.setSelectionRange(0, 0);
-    }
-  },
 };
 
 export const SearchFocus: Story = {
@@ -96,11 +82,6 @@ export const SearchFocus: Story = {
       className="w-[320px]"
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.tab();
-    await expect(canvas.getByRole("textbox", { name: "Поиск" })).toHaveFocus();
-  },
 };
 
 export const Disabled: Story = {

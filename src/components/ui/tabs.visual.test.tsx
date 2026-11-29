@@ -9,6 +9,9 @@ const { Underline, Hover, Focus, Disabled } = composeStories(stories);
 describe("Tabs", () => {
   test("tabs", async () => {
     await Underline.run();
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    await expect(page.getByRole("tab", { name: "Доступ" })).toHaveFocus();
     const target = page.getByRole("tab", { name: "Инструкции" });
     try {
       await userEvent.hover(target);
@@ -35,6 +38,8 @@ describe("Tabs", () => {
 
   test("focus", async () => {
     await Focus.run();
+    await userEvent.tab();
+    await expect(page.getByRole("tab", { name: "Доступ" })).toHaveFocus();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot("Tabs/focus");
   });
 
