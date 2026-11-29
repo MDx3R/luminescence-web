@@ -51,3 +51,28 @@ export const States: Story = {
     await expect(sources).toHaveFocus();
   },
 };
+
+export const Bottom: Story = {
+  render: () => (
+    <Rail variant="card" aria-label="Нижняя панель">
+      <IconButton label="Папки и чаты" size="lg">
+        <Icon name="folder" size="lg" />
+        <span
+          className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-full bg-wait shadow-[0_0_0_2px_var(--rail)]"
+          aria-hidden="true"
+        />
+      </IconButton>
+      <IconButton label="Настройки" size="lg">
+        <Icon name="settings" size="lg" />
+      </IconButton>
+      <IconButton label="Аккаунт" size="lg">
+        <span
+          className="inline-flex size-[var(--space-6)] items-center justify-center rounded-full bg-selected text-[11px] font-semibold text-muted"
+          aria-hidden="true"
+        >
+          Д
+        </span>
+      </IconButton>
+    </Rail>
+  ),
+};

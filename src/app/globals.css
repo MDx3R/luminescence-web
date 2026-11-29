@@ -73,16 +73,43 @@
   --color-check-via-line: var(--check-via-line);
   --color-toast-dismiss: var(--toast-dismiss);
   --color-selection: var(--selection);
+  --color-auto-surface: var(--auto-surface);
+  --color-auto-border: var(--auto-border);
+  --color-ai-line: var(--ai-line);
+  --color-table-head: var(--table-head);
+  --color-ink-body: var(--ink-body);
+  --color-tag: var(--tag);
+  --color-tag-tint: var(--tag-tint);
+  --color-csv: var(--csv);
+  --color-csv-tint: var(--csv-tint);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+  --color-teal: var(--teal);
+  --color-teal-tint: var(--teal-tint);
+  --color-rose: var(--rose);
+  --color-rose-tint: var(--rose-tint);
+  --color-slate: var(--slate);
+  --color-slate-tint: var(--slate-tint);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-danger: var(--chart-danger);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 14px;
+  --radius-card: 10px;
   --radius-pill: 999px;
   --radius-check: 5px;
 
   --shadow-hairline: 0 1px 3px rgba(31, 30, 29, 0.12);
+  --shadow-seg: 0 1px 2px rgba(31, 30, 29, 0.1);
+  --shadow-card: 0 2px 8px rgba(31, 30, 29, 0.06);
   --shadow-pop: 0 8px 24px rgba(31, 30, 29, 0.12);
   --shadow-dialog: 0 12px 32px rgba(31, 30, 29, 0.14);
   --shadow-palette: 0 24px 60px rgba(31, 30, 29, 0.2);
@@ -186,6 +213,30 @@
   --toast-dismiss: #e8928a;
   /* Заливка выделенной фразы, токен selection. */
   --selection: #d9e2fb;
+  --auto-surface: #f6f6fe;
+  --auto-border: #dcdcf7;
+  --ai-line: #a5a5ec;
+  --table-head: #f8f7f3;
+  --ink-body: #3d3b37;
+  --tag: #6d28d9;
+  --tag-tint: #f1ecfd;
+  --csv: #15803d;
+  --csv-tint: #e3f3ea;
+  --amber: #b45309;
+  --amber-tint: #fdf0e1;
+  --teal: #0e7490;
+  --teal-tint: #e0f2f7;
+  --rose: #be185d;
+  --rose-tint: #fce7f3;
+  --slate: #475569;
+  --slate-tint: #eef2f6;
+  --chart-1: #5b5bd6;
+  --chart-2: #8282de;
+  --chart-3: #adadeb;
+  --chart-4: #1ba37a;
+  --chart-5: #e0892b;
+  --chart-6: #d6649a;
+  --chart-danger: #d93025;
 
   --space-0-5: 2px;
   --space-1: 4px;
@@ -209,9 +260,11 @@
   --zone-h: 40px;
   --seg-h: 26px;
   --rail-w: 48px;
-  --sidebar-w: 300px;
-  --sidebar-sources: 280px;
-  --sidebar-agents: 260px;
+  --sidebar-w: 280px;
+  --panel-w: 340px;
+  --chat-panel-w: 380px;
+  --column-w: 720px;
+  --doc-w: 680px;
   --status: 20px;
   --check-border: 1.5px;
   --spin-border: 2px;
@@ -222,6 +275,7 @@
   --popover-w: 240px;
   --focus-ring: 2px;
 
+  --stroke-24: 1.55;
   --stroke-18: 1.75;
   --stroke-16: 1.95;
   --stroke-14: 2.25;
@@ -230,7 +284,9 @@
 
   --duration-fast: 150ms;
   --duration-base: 200ms;
+  --duration-panel: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Текстовая кнопка — те же правила, что bundle.css `.button` в design-system. */
@@ -273,6 +329,7 @@
     ::before,
     ::after {
       animation: none !important;
+      transition-duration: 0.01ms !important;
     }
   }
 

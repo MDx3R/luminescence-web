@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { Switch } from "@/components/ui/switch";
 
@@ -42,6 +42,24 @@ export const Pressed: Story = {
 
 export const OnPressed: Story = {
   render: () => <Switch aria-label="Переключатель" defaultChecked />,
+};
+
+export const Focus: Story = {
+  render: () => <Switch aria-label="Переключатель" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("switch")).toHaveFocus();
+  },
+};
+
+export const OnFocus: Story = {
+  render: () => <Switch aria-label="Переключатель" defaultChecked />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await expect(canvas.getByRole("switch")).toHaveFocus();
+  },
 };
 
 export const Disabled: Story = {

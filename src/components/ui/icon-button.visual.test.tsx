@@ -8,11 +8,15 @@ const {
   Rest,
   Hover,
   Selected,
+  Active,
   Focus,
+  Disabled,
   Toolbar,
   ToolbarHover,
   ToolbarSelected,
+  ToolbarActive,
   ToolbarFocus,
+  ToolbarDisabled,
 } = composeStories(stories);
 
 describe("IconButton", () => {
@@ -43,10 +47,24 @@ describe("IconButton", () => {
     );
   });
 
+  test("active", async () => {
+    await Active.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "IconButton/active"
+    );
+  });
+
   test("focus", async () => {
     await Focus.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "IconButton/focus"
+    );
+  });
+
+  test("disabled", async () => {
+    await Disabled.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "IconButton/disabled"
     );
   });
 
@@ -77,10 +95,24 @@ describe("IconButton", () => {
     );
   });
 
+  test("toolbar-active", async () => {
+    await ToolbarActive.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "IconButton/toolbar-active"
+    );
+  });
+
   test("toolbar-focus", async () => {
     await ToolbarFocus.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "IconButton/toolbar-focus"
+    );
+  });
+
+  test("toolbar-disabled", async () => {
+    await ToolbarDisabled.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "IconButton/toolbar-disabled"
     );
   });
 });

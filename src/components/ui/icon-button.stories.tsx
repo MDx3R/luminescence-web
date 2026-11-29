@@ -42,12 +42,20 @@ export const Selected: Story = {
   args: { active: true },
 };
 
+export const Active: Story = {
+  args: { active: true, "aria-pressed": true },
+};
+
 export const Focus: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Поиск" })).toHaveFocus();
   },
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
 };
 
 export const Toolbar: Story = {
@@ -66,6 +74,10 @@ export const ToolbarSelected: Story = {
   args: { size: "lg", active: true },
 };
 
+export const ToolbarActive: Story = {
+  args: { size: "lg", active: true, "aria-pressed": true },
+};
+
 export const ToolbarFocus: Story = {
   args: { size: "lg" },
   play: async ({ canvasElement }) => {
@@ -73,4 +85,8 @@ export const ToolbarFocus: Story = {
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Поиск" })).toHaveFocus();
   },
+};
+
+export const ToolbarDisabled: Story = {
+  args: { size: "lg", disabled: true },
 };

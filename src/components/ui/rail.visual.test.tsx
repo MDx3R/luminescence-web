@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser";
 
 import * as stories from "@/components/ui/rail.stories";
 
-const { States } = composeStories(stories);
+const { States, Bottom } = composeStories(stories);
 
 describe("Rail", () => {
   test("states", async () => {
@@ -18,5 +18,12 @@ describe("Rail", () => {
     } finally {
       await userEvent.unhover(target, { position: { x: 0, y: 0 } });
     }
+  });
+
+  test("bottom", async () => {
+    await Bottom.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Rail/bottom"
+    );
   });
 });

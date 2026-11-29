@@ -177,7 +177,7 @@ export function IconPicker({
       </PopoverTrigger>
       <PopoverContent
         aria-label="Иконка"
-        className="rounded-xl shadow-pop! w-[var(--sidebar-agents)] p-2"
+        className="rounded-xl shadow-pop! w-[var(--sidebar-w)] p-2"
       >
         <div
           role="tablist"
