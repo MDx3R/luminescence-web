@@ -29,7 +29,7 @@ export const Underline: Story = {
 
 export const Hover: Story = {
   render: () => (
-    <Tabs defaultValue="none">
+    <Tabs value={null}>
       <TabsList className="border-0 p-0">
         <TabsTab value="instructions">Инструкции</TabsTab>
       </TabsList>
@@ -39,7 +39,7 @@ export const Hover: Story = {
 
 export const Focus: Story = {
   render: () => (
-    <Tabs defaultValue="none">
+    <Tabs value={null}>
       <TabsList className="border-0 p-0">
         <TabsTab value="access">Доступ</TabsTab>
       </TabsList>
@@ -49,7 +49,7 @@ export const Focus: Story = {
 
 export const Disabled: Story = {
   render: () => (
-    <Tabs defaultValue="none">
+    <Tabs value={null}>
       <TabsList className="border-0 p-0">
         <TabsTab value="archive" disabled>
           Архив

@@ -65,7 +65,7 @@ export const Focus: Story = {
     <Input
       aria-label="Фокус"
       defaultValue="Обзор литературы"
-      className="w-[320px] caret-transparent"
+      className="w-[320px]"
     />
   ),
 };
