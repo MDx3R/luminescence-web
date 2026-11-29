@@ -37,7 +37,7 @@ export function SidebarPanel({
 
 export function SidebarGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="text-caption text-subtle-foreground px-2.5 pb-1 font-mono">
+    <div className="text-ui-meta text-subtle px-2.5 pb-1 font-mono">
       {children}
     </div>
   );
@@ -49,7 +49,7 @@ export function SidebarEmpty({
   children?: ReactNode;
 }) {
   return (
-    <div className="text-label text-subtle-foreground px-2.5 py-1.5">
+    <div className="text-ui-row text-subtle px-2.5 py-1.5">
       {children}
     </div>
   );
@@ -57,4 +57,4 @@ export function SidebarEmpty({
 
 /** Строка списка сайдбара: общий вид для ссылок и кнопок. */
 export const sidebarRowClassName =
-  "flex w-full min-w-0 cursor-pointer items-center rounded-md text-left text-ui leading-tight text-foreground hover:bg-hover aria-[current=page]:bg-hover";
+  "flex w-full min-w-0 cursor-pointer items-center rounded-md text-left text-ui leading-tight text-ink hover:bg-hover aria-[current=page]:bg-hover";

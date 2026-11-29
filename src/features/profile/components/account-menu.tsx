@@ -74,15 +74,15 @@ export function AccountMenu() {
         sideOffset={8}
         className="w-[248px] rounded-[12px] p-1"
       >
-        <div className="mb-1 flex items-center gap-2.5 border-b border-separator px-2 pt-2 pb-2.5">
+        <div className="mb-1 flex items-center gap-2.5 border-b border-line px-2 pt-2 pb-2.5">
           <AvatarFace avatar={avatar} name={name} size="menu" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-body font-medium">{name}</span>
-            <span className="truncate text-label text-subtle-foreground">
+            <span className="text-ui font-medium">{name}</span>
+            <span className="truncate text-ui-row text-subtle">
               {email}
             </span>
           </span>
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-separator px-[7px] text-caption font-medium text-muted-foreground">
+          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-line px-[7px] text-ui-meta font-medium text-muted">
             {planName}
           </span>
         </div>
@@ -97,7 +97,7 @@ export function AccountMenu() {
                 <Icon
                   name="circle-user"
                   size="md"
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0 text-muted"
                 />
                 {item.label}
               </MenuLinkItem>
@@ -106,7 +106,7 @@ export function AccountMenu() {
                 <Icon
                   name="quick-actions"
                   size="md"
-                  className="shrink-0 text-muted-foreground"
+                  className="shrink-0 text-muted"
                 />
                 {item.label}
               </MenuItem>
@@ -125,7 +125,7 @@ export function AccountMenu() {
               <Icon
                 name="arrow-left"
                 size="md"
-                className="shrink-0 text-muted-foreground"
+                className="shrink-0 text-muted"
               />
               {item.label}
             </MenuItem>

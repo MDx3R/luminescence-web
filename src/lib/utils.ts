@@ -3,7 +3,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 /**
  * tailwind-merge должен знать свои размеры шрифта из @theme, иначе примет
- * text-caption за цвет и выбросит его рядом с text-foreground.
+ * text-ui-meta за цвет и выбросит его рядом с text-ink.
  */
 const twMerge = extendTailwindMerge({
   extend: {

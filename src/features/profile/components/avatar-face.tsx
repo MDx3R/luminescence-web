@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 
 const SIZES = {
   toolbar: {
-    face: "size-6 text-caption",
-    emoji: "text-sm",
+    face: "size-6 text-ui-meta",
+    emoji: "text-body-sm",
   },
-  menu: { face: "size-8 text-body", emoji: "text-lg" },
+  menu: { face: "size-8 text-ui", emoji: "text-doc-h2" },
   profile: {
     face: "size-20 text-[32px]",
     emoji: "text-[40px]",

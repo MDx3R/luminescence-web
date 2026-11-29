@@ -20,12 +20,12 @@ function DialogContent({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
-        className={cn("z-dialog fixed inset-0", backdropClassName)}
+        className={cn("z-50 fixed inset-0", backdropClassName)}
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "z-dialog fixed top-1/2 left-1/2 flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none",
+          "z-50 fixed top-1/2 left-1/2 flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none",
           className
         )}
         {...props}
@@ -38,11 +38,11 @@ function DialogContent({
 function DialogSheet({ className, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="z-dialog bg-foreground/15 fixed inset-0" />
+      <DialogPrimitive.Backdrop className="z-50 bg-ink/15 fixed inset-0" />
       <DialogPrimitive.Popup
         data-slot="dialog-sheet"
         className={cn(
-          "z-dialog border-border-strong shadow-sheet fixed inset-y-0 right-0 flex max-w-full flex-col border-l bg-surface outline-none",
+          "z-50 border-line-strong shadow-dialog fixed inset-y-0 right-0 flex max-w-full flex-col border-l bg-surface outline-none",
           className
         )}
         {...props}

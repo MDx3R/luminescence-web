@@ -77,7 +77,7 @@ function PresetRow({ preset }: { preset: Preset }) {
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{preset.name}</span>
-          <span className="text-caption text-subtle-foreground truncate">
+          <span className="text-ui-meta text-subtle truncate">
             {preset.category} · {getModelOption(preset.model).shortName}
           </span>
         </span>

@@ -18,8 +18,8 @@ export function InspectorHeading({
     <div className="flex items-center gap-2.5">
       {avatar}
       <div className="min-w-0 flex-1">
-        <h3 className="text-heading truncate font-semibold">{title}</h3>
-        <p className="text-caption text-subtle-foreground truncate font-mono">
+        <h3 className="text-ui-title truncate font-semibold">{title}</h3>
+        <p className="text-ui-meta text-subtle truncate font-mono">
           {subtitle}
         </p>
       </div>

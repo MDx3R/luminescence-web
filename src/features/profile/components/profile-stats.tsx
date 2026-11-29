@@ -64,7 +64,6 @@ export function ProfileStats() {
                 strokeWidth="1.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
               />
             </svg>
           </article>
@@ -131,7 +130,6 @@ export function ProfileStats() {
                       strokeWidth={path.width}
                       strokeLinejoin="round"
                       strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
                     />
                   ))}
                 </svg>
@@ -237,7 +235,7 @@ export function ProfileStats() {
                 ) : (
                   <div className="mt-[5px] h-1 rounded-[2px] bg-line">
                     <span
-                      className="block h-1 rounded-[2px] bg-[#8282DE]"
+                      className="block h-1 rounded-[2px] bg-chart-2"
                       style={{ width: `${model.percent}%` }}
                     />
                   </div>
@@ -269,7 +267,7 @@ export function ProfileStats() {
                 className="inline-flex items-center gap-[5px] whitespace-nowrap"
               >
                 {part.kind === "ok" && (
-                  <Icon name="check" size="md" className="text-[#15803D]" />
+                  <Icon name="check" size="md" className="text-csv" />
                 )}
                 {part.kind === "error" && (
                   <Icon name="circle-alert" size="sm" className="text-danger" />

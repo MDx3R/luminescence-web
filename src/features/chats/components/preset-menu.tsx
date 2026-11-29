@@ -74,7 +74,7 @@ export function PresetMenu({
         aria-label="Оркестратор"
         className="w-80 p-0"
       >
-        <label className="border-separator text-subtle-foreground flex h-10 shrink-0 items-center gap-2 border-b px-3">
+        <label className="border-line text-subtle flex h-10 shrink-0 items-center gap-2 border-b px-3">
           <Icon name="search" size="md" className="shrink-0" aria-hidden />
           <input
             value={query}
@@ -84,7 +84,7 @@ export function PresetMenu({
             }}
             placeholder="Найти агента"
             aria-label="Поиск агента"
-            className="text-body text-foreground placeholder:text-edge min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
+            className="text-ui text-ink placeholder:text-faint min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
           />
         </label>
         <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
@@ -93,14 +93,14 @@ export function PresetMenu({
         <div className="px-1.5 pb-1.5">
           <MenuSeparator />
           <MenuLinkItem href={routes.library}>
-            <span className="text-muted-foreground inline-flex w-6 justify-center">
+            <span className="text-muted inline-flex w-6 justify-center">
               <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
             </span>
             <span className="flex-1">Библиотека агентов</span>
-            <span className="text-edge text-ui-meta">{presets.length}</span>
+            <span className="text-faint text-ui-meta">{presets.length}</span>
           </MenuLinkItem>
           <MenuItem onClick={() => openPanel("model")}>
-            <span className="text-muted-foreground inline-flex w-6 justify-center">
+            <span className="text-muted inline-flex w-6 justify-center">
               <Icon name="sliders-horizontal" size="md" />
             </span>
             Настройки чата

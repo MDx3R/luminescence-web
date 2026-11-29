@@ -22,11 +22,11 @@ const TOKEN_SHARE: Record<TokenShareKind, { label: string; swatch: string }> = {
   "source-fragments": { label: "Фрагменты источников", swatch: "bg-accent" },
   "system-prompt": {
     label: "Системный промпт",
-    swatch: "bg-muted-foreground",
+    swatch: "bg-muted",
   },
-  "tool-specs": { label: "Описание инструментов", swatch: "bg-edge" },
-  "step-markup": { label: "Служебная разметка шагов", swatch: "bg-input" },
-  "user-message": { label: "Ваше сообщение", swatch: "bg-warning" },
+  "tool-specs": { label: "Описание инструментов", swatch: "bg-faint" },
+  "step-markup": { label: "Служебная разметка шагов", swatch: "bg-line-control" },
+  "user-message": { label: "Ваше сообщение", swatch: "bg-wait" },
   "answer-text": { label: "Текст ответа", swatch: "bg-success" },
   reasoning: { label: "Рассуждения", swatch: "bg-accent" },
   "tool-arguments": { label: "Аргументы вызовов", swatch: "bg-info" },
@@ -50,11 +50,11 @@ export function GenerationInfo({
   return (
     <section
       aria-label="Сведения о генерации"
-      className="rounded-xl border-border text-foreground border bg-surface text-ui"
+      className="rounded-xl border-line text-ink border bg-surface text-ui"
     >
       <header className="flex items-center gap-2 pt-3 pr-2.5 pb-0 pl-4">
-        <h3 className="text-body font-semibold">Сведения о генерации</h3>
-        <span className="text-subtle-foreground min-w-0 flex-1 truncate">
+        <h3 className="text-ui font-semibold">Сведения о генерации</h3>
+        <span className="text-subtle min-w-0 flex-1 truncate">
           {headline}
         </span>
         <IconButton size="sm" label="Закрыть сведения" onClick={onClose}>
@@ -64,19 +64,19 @@ export function GenerationInfo({
       <dl className="grid grid-cols-4 gap-4 px-4 pt-3 pb-4">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-meta text-subtle-foreground">{kpi.label}</dt>
+            <dt className="text-ui-meta text-subtle">{kpi.label}</dt>
             <dd className="text-[16px] leading-[1.3] font-semibold tabular-nums">
               {kpi.value}
             </dd>
-            <dd className="text-meta text-edge truncate">{kpi.note}</dd>
+            <dd className="text-ui-meta text-faint truncate">{kpi.note}</dd>
           </div>
         ))}
       </dl>
-      <div className="border-separator grid grid-cols-2 gap-7 border-t p-4">
+      <div className="border-line grid grid-cols-2 gap-7 border-t p-4">
         <TokenBreakdown title="Вход" shares={generation.input} />
         <TokenBreakdown title="Выход" shares={generation.output} />
       </div>
-      <div className="border-separator grid grid-cols-2 gap-7 border-t p-4">
+      <div className="border-line grid grid-cols-2 gap-7 border-t p-4">
         <StatList
           title={`Инструменты · ${formatCount(calls, CALL_FORMS)}`}
           rows={generation.tools.map((tool) => ({
@@ -111,8 +111,8 @@ function TokenBreakdown({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline gap-1.5">
-        <h4 className="text-foreground font-semibold">{title}</h4>
-        <span className="text-subtle-foreground tabular-nums">
+        <h4 className="text-ink font-semibold">{title}</h4>
+        <span className="text-subtle tabular-nums">
           {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
         </span>
       </div>
@@ -147,11 +147,11 @@ function TokenBreakdown({
             <span className="min-w-0 flex-1">
               {TOKEN_SHARE[share.kind].label}
               {share.note && (
-                <span className="text-subtle-foreground"> · {share.note}</span>
+                <span className="text-subtle"> · {share.note}</span>
               )}
             </span>
             <span className="tabular-nums">{formatInteger(share.tokens)}</span>
-            <span className="text-edge w-[34px] text-right tabular-nums">
+            <span className="text-faint w-[34px] text-right tabular-nums">
               {formatShare(share.tokens, total)}
             </span>
           </li>
@@ -179,12 +179,12 @@ function StatList({
             <span
               className={cn(
                 "min-w-0 flex-1",
-                monoLabels && "text-meta font-mono"
+                monoLabels && "text-ui-meta font-mono"
               )}
             >
               {row.label}
             </span>
-            <span className="text-subtle-foreground tabular-nums">
+            <span className="text-subtle tabular-nums">
               {row.value}
             </span>
           </li>

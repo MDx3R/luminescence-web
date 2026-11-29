@@ -9,17 +9,17 @@ export function ChatStatusIcon({ status }: { status: ChatStatus }) {
   switch (status) {
     case "running":
       return (
-        <span className="border-accent-ring box-border size-3 shrink-0 rounded-full border-[1.7px] border-t-accent" />
+        <span className="border-accent-glow box-border size-3 shrink-0 rounded-full border-[1.7px] border-t-accent" />
       );
     case "unread":
-      return <span className="bg-unread size-[7px] shrink-0 rounded-full" />;
+      return <span className="bg-accent size-[7px] shrink-0 rounded-full" />;
     case "waiting":
       return (
-        <span className="bg-warning size-[7px] shrink-0 rounded-full shadow-[0_0_0_2.5px_var(--color-warning-soft)]" />
+        <span className="bg-wait size-[7px] shrink-0 rounded-full shadow-[0_0_0_2.5px_var(--color-warning-soft)]" />
       );
     case "error":
       return (
-        <Icon name="circle-alert" size="sm" className="text-danger-icon" />
+        <Icon name="circle-alert" size="sm" className="text-danger" />
       );
   }
 }

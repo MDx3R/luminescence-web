@@ -74,7 +74,7 @@ export function DocumentColumn({
           <Icon name="panel-left" size="lg" />
         </IconButton>
         <p
-          className="text-base ml-1 flex min-w-0 items-center truncate"
+          className="text-ui ml-1 flex min-w-0 items-center truncate"
           title={`Путь внутри папки «${folderName}»`}
         >
           {path.map((part) => (
@@ -188,7 +188,7 @@ function LevelMark({ level, current }: { level: 1 | 2; current?: boolean }) {
       aria-label={`H${level}`}
       title={`Заголовок ${level} · сменить уровень`}
       className={cn(
-        "text-caption absolute top-1 right-full mr-2 h-5 rounded-[var(--radius-xs)] px-1 font-semibold text-subtle",
+        "text-ui-meta absolute top-1 right-full mr-2 h-5 rounded-[var(--radius-xs)] px-1 font-semibold text-subtle",
         current ? "opacity-100" : "opacity-0 group-hover:opacity-100"
       )}
     >
@@ -259,7 +259,7 @@ function ChapterArticle({
         <li>проверка оформления по стандартам вуза и ГОСТ.</li>
       </ul>
       <p className="mb-1 text-table-title">{CHAPTER_TABLE.title}</p>
-      <table className="mb-4 w-full border-collapse text-base">
+      <table className="mb-4 w-full border-collapse text-ui">
         <thead>
           <tr>
             {CHAPTER_TABLE.head.map((cell) => (
@@ -566,7 +566,7 @@ function FolderIsland({
         type="button"
         className="inline-flex h-[var(--row-h)] items-center gap-1.5 rounded-full pr-2.5 pl-1 text-ui-row font-medium hover:bg-hover"
       >
-        <span className="text-caption flex size-5 items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent-ink">
+        <span className="text-ui-meta flex size-5 items-center justify-center rounded-sm bg-accent-tint font-semibold text-accent-ink">
           {folderName.slice(0, 1)}
         </span>
         {folderName}

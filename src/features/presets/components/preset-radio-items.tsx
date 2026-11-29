@@ -34,7 +34,7 @@ export function PresetRadioItems({
 
   if (groups && groups.length === 0) {
     return (
-      <p className="text-subtle-foreground px-2.5 py-3.5 text-ui">
+      <p className="text-subtle px-2.5 py-3.5 text-ui">
         Ничего не нашлось
       </p>
     );
@@ -51,7 +51,7 @@ export function PresetRadioItems({
       {groups
         ? groups.map((group) => (
             <MenuGroup key={group.title}>
-              <MenuGroupLabel className="text-meta text-edge px-2 pt-2.5 pb-1 font-normal tracking-normal">
+              <MenuGroupLabel className="text-ui-meta text-faint px-2 pt-2.5 pb-1 font-normal tracking-normal">
                 {group.title}
               </MenuGroupLabel>
               {group.presets.map((preset) => (
@@ -85,7 +85,7 @@ function PresetRadioRow({ preset, name }: { preset: Preset; name: string }) {
       />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{name}</span>
-        <span className="text-caption text-subtle-foreground">
+        <span className="text-ui-meta text-subtle">
           {preset.role} · {getModelOption(preset.model).shortName}
         </span>
       </span>

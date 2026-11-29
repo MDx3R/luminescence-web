@@ -124,7 +124,7 @@ function EditorTocMenu({
         render={<MenuTrigger />}
         label="Оглавление"
         disabled={disabled || headings.length === 0}
-        className="data-popup-open:bg-active data-popup-open:text-foreground"
+        className="data-popup-open:bg-selected data-popup-open:text-ink"
       >
         <Icon name="list" size="md" />
       </IconButton>
@@ -147,7 +147,7 @@ function EditorTocMenu({
                 LEVEL_INDENT[heading.level],
                 heading.level === 1 && "font-semibold",
                 isCurrent &&
-                  "bg-chrome font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
+                  "bg-rail font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
               )}
             >
               <span className="truncate">{heading.text}</span>

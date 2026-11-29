@@ -6,8 +6,8 @@
 .document-prose {
   font-size: 15px;
   line-height: 1.7;
-  color: var(--color-foreground);
-  caret-color: var(--color-foreground);
+  color: var(--ink);
+  caret-color: var(--ink);
   outline: none;
 
   & h1 {
@@ -27,7 +27,7 @@
     margin-bottom: 22px;
     font-size: var(--text-ui);
     line-height: 1.5;
-    color: var(--color-subtle-foreground);
+    color: var(--subtle);
   }
 
   & h2,
@@ -87,17 +87,17 @@
   }
 
   & li[data-type="taskItem"] input[type="checkbox"] {
-    accent-color: var(--color-accent);
+    accent-color: var(--accent);
   }
 
   /* Пример оформления и цитаты: подложка, как в макете источника. */
   & blockquote {
     margin: 0 0 14px;
     padding: 10px 14px;
-    border: 1px solid var(--color-separator);
+    border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--color-background);
-    font-size: var(--text-title);
+    background: var(--bg);
+    font-size: var(--text-ui-title);
     line-height: 1.6;
 
     & p {
@@ -108,13 +108,13 @@
   & code {
     padding: 1px 4px;
     border-radius: 4px;
-    background: var(--color-separator);
-    font-family: var(--font-mono);
+    background: var(--line);
+    font-family: var(--mono);
     font-size: 0.86em;
   }
 
   & a {
-    color: var(--color-link);
+    color: var(--cite);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -133,9 +133,9 @@
     border-radius: 5px;
     background: transparent;
     user-select: none;
-    color: var(--color-edge);
-    font-family: var(--font-sans);
-    font-size: var(--text-caption);
+    color: var(--faint);
+    font-family: var(--sans);
+    font-size: var(--text-ui-meta);
     font-weight: 600;
     line-height: 20px;
     cursor: pointer;
@@ -159,8 +159,8 @@
   }
 
   & .heading-level:hover {
-    background: var(--color-separator);
-    color: var(--color-foreground);
+    background: var(--line);
+    color: var(--ink);
   }
 
   /* Тёмная подсказка макета, не системный title. */
@@ -174,9 +174,9 @@
     transform: translateX(-50%);
     padding: 4px 8px;
     border-radius: 6px;
-    background: var(--color-foreground);
-    color: var(--color-background);
-    font: 500 11.5px/1.3 var(--font-sans);
+    background: var(--ink);
+    color: var(--bg);
+    font: 500 11.5px/1.3 var(--sans);
     white-space: nowrap;
     pointer-events: none;
   }
@@ -192,19 +192,19 @@
   }
 
   & .inline-edit-removed {
-    background: var(--color-inline-removed);
-    color: var(--color-danger-foreground);
+    background: var(--diff-del-tint);
+    color: var(--diff-del);
     text-decoration: line-through;
     text-decoration-color: color-mix(
       in srgb,
-      var(--color-danger-foreground) 50%,
+      var(--diff-del) 50%,
       transparent
     );
   }
 
   & .inline-edit-added {
-    background: var(--color-success-soft);
-    color: var(--color-inline-added-foreground);
+    background: var(--success-tint);
+    color: var(--diff-add);
   }
 
   /* Правка агента: одна обводка, только пока фрагмент выбран. */
@@ -235,7 +235,7 @@
   & .agent-change.is-current:not(.is-clean):focus,
   & .agent-change.is-current:not(.is-clean):focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--color-review);
+    box-shadow: 0 0 0 2px var(--ai-line);
   }
 
   & .agent-change del,
@@ -247,12 +247,12 @@
   & .agent-change del {
     padding: 1px 2px;
     border-radius: 3px;
-    background: var(--color-inline-removed);
-    color: var(--color-danger-foreground);
+    background: var(--diff-del-tint);
+    color: var(--diff-del);
     text-decoration: line-through;
     text-decoration-color: color-mix(
       in srgb,
-      var(--color-danger-foreground) 50%,
+      var(--diff-del) 50%,
       transparent
     );
   }
@@ -260,8 +260,8 @@
   & .agent-change ins {
     padding: 1px 2px;
     border-radius: 3px;
-    background: var(--color-success-soft);
-    color: var(--color-inline-added-foreground);
+    background: var(--success-tint);
+    color: var(--diff-add);
     text-decoration: none;
   }
 
@@ -310,7 +310,7 @@
       left: -22px;
       width: 3px;
       border-radius: 2px;
-      background: var(--color-review);
+      background: var(--ai-line);
       pointer-events: none;
     }
   }
@@ -349,13 +349,13 @@
     box-sizing: border-box;
     min-width: 60px;
     padding: 7px 10px;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--line-strong);
     text-align: left;
     vertical-align: top;
   }
 
   & .tbl th {
-    background: var(--color-inset);
+    background: var(--table-head);
     font-weight: 600;
   }
 
@@ -367,14 +367,14 @@
   }
 
   & .tbl .selectedCell {
-    background: var(--color-selection);
+    background: var(--selection);
   }
 
   & .tbl th.selectedCell {
     background: color-mix(
       in srgb,
-      var(--color-selection) 72%,
-      var(--color-inset)
+      var(--selection) 72%,
+      var(--table-head)
     );
   }
 
@@ -388,10 +388,10 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--color-input);
+    border: 1px solid var(--line-control);
     border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-muted-foreground);
+    background: var(--surface);
+    color: var(--muted);
     cursor: pointer;
     box-shadow: var(--shadow-hairline);
     opacity: 0;
@@ -418,9 +418,9 @@
   & .tbl-mid:hover,
   & .tbl-mid:focus-visible {
     transform: scale(1);
-    border-color: var(--color-foreground);
-    background: var(--color-foreground);
-    color: var(--color-background);
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
 
   & .tbl-mid:hover svg,
@@ -430,13 +430,13 @@
 
   & p[data-table-title] {
     margin: 0 0 -6px;
-    color: var(--color-edge);
+    color: var(--faint);
     font-size: 14px;
     font-weight: 500;
   }
 
   & .completion {
-    color: var(--color-edge);
+    color: var(--faint);
     white-space: normal;
     pointer-events: none;
 
@@ -445,9 +445,8 @@
       width: 1.5px;
       height: 18px;
       margin: 0 1px;
-      background: var(--color-foreground);
+      background: var(--ink);
       vertical-align: -3px;
-      animation: var(--animate-blink);
     }
 
     & kbd {
@@ -458,10 +457,10 @@
       padding: 0 7px;
       border: 0;
       border-radius: 999px;
-      background: var(--color-hover);
-      color: var(--color-muted-foreground);
-      font-family: var(--font-sans);
-      font-size: var(--text-caption);
+      background: var(--hover);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: var(--text-ui-meta);
       font-weight: 500;
       line-height: 1;
       white-space: nowrap;
@@ -474,8 +473,8 @@
   & .chat-edit-label {
     margin-inline: -14px;
     padding-inline: 14px;
-    background: var(--color-chat-edit-soft);
-    box-shadow: inset 3px 0 0 var(--color-chat-edit-border);
+    background: var(--success-tint);
+    box-shadow: inset 3px 0 0 var(--success-mark);
   }
 
   & .chat-edit:not(.chat-edit-last) {
@@ -510,8 +509,8 @@
     position: relative;
     margin: 0 0 14px;
     padding: 10px 14px;
-    background: var(--color-background);
-    box-shadow: 0 0 0 14px var(--color-chat-edit-soft);
+    background: var(--bg);
+    box-shadow: 0 0 0 14px var(--success-tint);
 
     &::before {
       content: "";
@@ -520,7 +519,7 @@
       bottom: -15px;
       left: -15px;
       width: 3px;
-      background: var(--color-chat-edit-border);
+      background: var(--success-mark);
     }
   }
 
@@ -536,9 +535,9 @@
     padding-top: 10px;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
-    font-size: var(--text-meta);
+    font-size: var(--text-ui-meta);
     line-height: 1.4;
-    color: var(--color-approve-foreground);
+    color: var(--success);
 
     & svg {
       width: 13px;
@@ -558,9 +557,9 @@
  */
 .selection-line {
   border-radius: 2px;
-  background: var(--color-selection);
+  background: var(--selection);
 
   &[data-halo="true"] {
-    box-shadow: 0 0 0 1px var(--color-selection);
+    box-shadow: 0 0 0 1px var(--selection);
   }
 }

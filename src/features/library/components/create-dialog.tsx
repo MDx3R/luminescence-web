@@ -121,8 +121,8 @@ function CreateForm({ onDone }: { onDone: () => void }) {
       }}
       className="flex min-h-0 flex-col"
     >
-      <header className="border-separator flex h-[52px] shrink-0 items-center gap-2 border-b pr-2.5 pl-5">
-        <DialogTitle className="text-heading flex-1">
+      <header className="border-line flex h-[52px] shrink-0 items-center gap-2 border-b pr-2.5 pl-5">
+        <DialogTitle className="text-ui-title flex-1">
           Новый пресет ассистента
         </DialogTitle>
         <IconButton label="Закрыть" tooltipAlign="end" render={<DialogClose />}>
@@ -148,7 +148,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         </Field>
         <section aria-label="Базовый шаблон" className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-caption text-subtle-foreground flex-1 font-mono font-normal">
+            <h3 className="text-ui-meta text-subtle flex-1 font-mono font-normal">
               базовый шаблон
             </h3>
             <SegmentedControl
@@ -171,7 +171,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
             <RadioCard value={EMPTY_BASE} dashed>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-ui font-medium">Пустой пресет</span>
-                <span className="text-meta text-subtle-foreground">
+                <span className="text-ui-meta text-subtle">
                   Настроить всё с нуля
                 </span>
               </span>
@@ -183,14 +183,14 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         </section>
         <section
           aria-label="Что будет скопировано"
-          className="rounded-card border-separator bg-background flex flex-col gap-2 border px-3.5 py-3"
+          className="rounded-card border-line bg-bg flex flex-col gap-2 border px-3.5 py-3"
         >
-          <h3 className="text-label font-semibold">{summary.title}</h3>
+          <h3 className="text-ui-row font-semibold">{summary.title}</h3>
           <ul className="flex flex-col gap-2">
             {summary.lines.map((line) => (
               <li
                 key={line}
-                className="text-label flex items-start gap-[7px] leading-snug"
+                className="text-ui-row flex items-start gap-[7px] leading-snug"
               >
                 <Icon
                   name="check"
@@ -202,12 +202,12 @@ function CreateForm({ onDone }: { onDone: () => void }) {
               </li>
             ))}
           </ul>
-          <p className="text-caption text-subtle-foreground leading-snug">
+          <p className="text-ui-meta text-subtle leading-snug">
             {summary.note}
           </p>
         </section>
       </div>
-      <footer className="border-separator bg-background flex shrink-0 items-center justify-end gap-2 border-t py-3 pr-4 pl-5">
+      <footer className="border-line bg-bg flex shrink-0 items-center justify-end gap-2 border-t py-3 pr-4 pl-5">
         <DialogClose render={<Button className="h-8 rounded-lg" />}>
           Отмена
         </DialogClose>
@@ -239,10 +239,10 @@ function BaseOption({ item }: { item: LibraryPreset }) {
       />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-ui font-medium">{face.name}</span>
-        <span className="text-meta text-muted-foreground truncate">
+        <span className="text-ui-meta text-muted truncate">
           {face.description}
         </span>
-        <span className="text-micro text-subtle-foreground truncate font-mono">
+        <span className="text-ui-xs text-subtle truncate font-mono">
           {itemMeta(item)}
           {author}
         </span>

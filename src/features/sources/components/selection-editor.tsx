@@ -80,7 +80,7 @@ export function SelectionEditor({
               <li
                 key={chip.key}
                 className={cn(
-                  "text-meta inline-flex max-w-full items-center gap-1 rounded-md py-0.5 pr-[3px] pl-[7px]",
+                  "text-ui-meta inline-flex max-w-full items-center gap-1 rounded-md py-0.5 pr-[3px] pl-[7px]",
                   chip.className
                 )}
               >
@@ -102,7 +102,7 @@ export function SelectionEditor({
             ))}
           </ul>
         ) : (
-          <p className="text-label text-subtle-foreground leading-[1.45]">
+          <p className="text-ui-row text-subtle leading-[1.45]">
             Отметьте области знаний, теги или отдельные документы. Выбор
             объединяется: источник подходит, если он попадает под любой пункт.
           </p>
@@ -169,8 +169,8 @@ export function SelectionEditor({
                 groupProps("sources").onOpenChange(true);
               }}
               className={cn(
-                "border-border-strong text-caption text-muted-foreground h-[22px] shrink-0 cursor-pointer rounded-[5px] border px-[7px] hover:bg-hover",
-                onlyMatched && "border-accent-border bg-accent-soft text-link"
+                "border-line-strong text-ui-meta text-muted h-[22px] shrink-0 cursor-pointer rounded-[5px] border px-[7px] hover:bg-hover",
+                onlyMatched && "border-accent-glow bg-accent-tint text-accent-ink"
               )}
             >
               только попавшие
@@ -225,14 +225,14 @@ function selectionChips(
         key: `scope:${scope.id}`,
         label: scope.name,
         removeLabel: `Убрать ${scope.name}`,
-        className: "bg-label-blue-soft text-label-blue",
+        className: "bg-info-tint text-cite",
         item: { kind: "scope", id: scope.id } as const,
       })),
     ...selection.tags.map((tag) => ({
       key: `tag:${tag}`,
       label: `#${tag}`,
       removeLabel: `Убрать тег ${tag}`,
-      className: "bg-accent-soft font-mono text-link",
+      className: "bg-accent-tint font-mono text-accent-ink",
       item: { kind: "tag", tag } as const,
     })),
     ...sources
@@ -241,7 +241,7 @@ function selectionChips(
         key: `source:${source.id}`,
         label: withoutExtension(source.name),
         removeLabel: `Убрать ${source.name}`,
-        className: "bg-separator text-foreground",
+        className: "bg-line text-ink",
         item: { kind: "source", id: source.id } as const,
       })),
   ];
@@ -285,19 +285,19 @@ function Group({
             size="md"
             aria-hidden
             className={cn(
-              "text-muted-foreground size-3.5 transition-transform",
+              "text-muted size-3.5 transition-transform",
               open && "rotate-90"
             )}
           />
-          <span className="text-label font-semibold">{title}</span>
-          <span className="text-caption text-subtle-foreground">{meta}</span>
+          <span className="text-ui-row font-semibold">{title}</span>
+          <span className="text-ui-meta text-subtle">{meta}</span>
         </button>
         {action}
       </div>
       {open && (
         <div id={bodyId} className="flex flex-col gap-px">
           {empty ? (
-            <p className="text-label text-subtle-foreground pt-0.5 pr-2 pb-1 pl-[26px]">
+            <p className="text-ui-row text-subtle pt-0.5 pr-2 pb-1 pl-[26px]">
               {emptyText}
             </p>
           ) : (
@@ -332,7 +332,7 @@ function CollapsedRows<Item>({
           type="button"
           aria-expanded={open}
           onClick={toggle}
-          className="text-label text-muted-foreground flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-[26px] text-left hover:bg-hover"
+          className="text-ui-row text-muted flex cursor-pointer items-center gap-2 rounded-md py-1 pr-2 pl-[26px] text-left hover:bg-hover"
         >
           <span className="inline-flex size-3.5 items-center justify-center">
             <Icon
@@ -375,13 +375,13 @@ function CheckRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{label}</span>
         {note && (
-          <span className="text-caption text-subtle-foreground truncate">
+          <span className="text-ui-meta text-subtle truncate">
             {note}
           </span>
         )}
       </span>
       {count !== undefined && (
-        <span className="text-caption text-subtle-foreground">{count}</span>
+        <span className="text-ui-meta text-subtle">{count}</span>
       )}
     </label>
   );
@@ -414,8 +414,8 @@ function TagChips({
             aria-pressed={on}
             onClick={() => onToggle(tag)}
             className={cn(
-              "rounded border-border-strong text-micro text-muted-foreground cursor-pointer border bg-surface px-1.5 py-0.5 font-mono",
-              on && "border-accent-border bg-accent-soft text-link"
+              "rounded border-line-strong text-ui-xs text-muted cursor-pointer border bg-surface px-1.5 py-0.5 font-mono",
+              on && "border-accent-glow bg-accent-tint text-accent-ink"
             )}
           >
             {tag}

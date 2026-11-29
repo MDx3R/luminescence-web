@@ -154,7 +154,7 @@ export function LineMarks({
             <span
               key={line.key}
               aria-hidden
-              className="pointer-events-none absolute z-[-1] h-0.5 rounded-sm bg-[#e9c46a]"
+              className="pointer-events-none absolute z-[-1] h-0.5 rounded-sm bg-note-line"
               style={{
                 left: line.left,
                 top: line.top + line.height - 2,
@@ -164,7 +164,7 @@ export function LineMarks({
           ))}
           <button
             type="button"
-            className="text-caution absolute right-0.5 z-20 inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-md border-0 bg-transparent px-1 text-[11.5px] font-semibold hover:bg-hover"
+            className="text-wait-ink absolute right-0.5 z-20 inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-md border-0 bg-transparent px-1 text-[11.5px] font-semibold hover:bg-hover"
             style={{ top: note.iconTop }}
             aria-label={
               note.count > 1

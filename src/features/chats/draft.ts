@@ -3,6 +3,7 @@ import type { Route } from "next";
 import type { ChatTranscript } from "@/features/chats/model";
 import type { ModelChoice } from "@/features/models/catalog";
 import type { SourceSelection } from "@/features/sources/model";
+import { routes } from "@/lib/routes";
 import { mockAssistantReply } from "@/mocks/chats/reply";
 
 /**
@@ -28,7 +29,7 @@ export function draftChatHref(
   if (options?.model) params.set("model", options.model);
   if (options?.folderId) params.set("folder", options.folderId);
   if (options?.text) params.set("text", options.text);
-  return `/chats/${DRAFT_CHAT_ID}?${params.toString()}`;
+  return `${routes.chat(DRAFT_CHAT_ID)}?${params.toString()}` as Route<`/chats/${string}`>;
 }
 
 /**

@@ -87,7 +87,7 @@ export function VoiceInputButton({
       tooltipSide="top"
       active={recording}
       onClick={onToggle}
-      className={cn(recording && "text-recording hover:text-recording")}
+      className={cn(recording && "text-danger hover:text-danger")}
     >
       <Icon name="mic" size="md" />
     </IconButton>

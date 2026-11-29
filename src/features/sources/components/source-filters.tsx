@@ -20,7 +20,7 @@ const VISIBLE_SCOPES = 3;
 const VISIBLE_TAGS = 3;
 
 const chipClassName =
-  "cursor-pointer rounded border border-border-strong bg-surface";
+  "cursor-pointer rounded border border-line-strong bg-surface";
 
 type SourceFiltersProps = {
   sources: Source[];
@@ -58,19 +58,19 @@ export function SourceFilters({
                 }
                 className={cn(
                   chipClassName,
-                  "text-meta inline-flex items-center gap-1 py-0.5 pr-[7px] pl-[5px]",
+                  "text-ui-meta inline-flex items-center gap-1 py-0.5 pr-[7px] pl-[5px]",
                   active &&
-                    "bg-label-blue-soft text-label-blue border-transparent"
+                    "bg-info-tint text-cite border-transparent"
                 )}
               >
                 <Icon
                   name="layers"
                   size="md"
-                  className="text-group"
+                  className="text-ui-meta"
                   aria-hidden
                 />
                 {scope.name}
-                <span className="text-subtle-foreground">
+                <span className="text-subtle">
                   {sources.filter((source) => isInScope(source, scope)).length}
                 </span>
               </button>
@@ -108,7 +108,7 @@ export function SourceFilters({
                 }
                 className={cn(
                   chipClassName,
-                  "text-micro text-muted-foreground px-1.5 py-0.5 font-mono",
+                  "text-ui-xs text-muted px-1.5 py-0.5 font-mono",
                   active && ["border-transparent", TAG_TONE_CLASS[tagTone(tag)]]
                 )}
               >
@@ -134,7 +134,7 @@ function FilterGroup({
   return (
     <section className="flex flex-col gap-1.5 px-2.5">
       <div className="flex h-[22px] items-center justify-between">
-        <h3 className="text-caption text-subtle-foreground font-mono font-normal">
+        <h3 className="text-ui-meta text-subtle font-mono font-normal">
           {title}
         </h3>
         {action}
@@ -165,7 +165,7 @@ function Collapsible<Item>({
         hidden={hidden}
         open={open}
         onToggle={toggle}
-        className={cn(mono && "text-micro font-mono")}
+        className={cn(mono && "text-ui-xs font-mono")}
       />
     </div>
   );

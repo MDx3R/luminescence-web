@@ -67,7 +67,7 @@ export function SideComposer({
           event.preventDefault();
           send();
         }}
-        className="rounded-xl border-input shadow-composer focus-within:border-accent-border border bg-surface"
+        className="rounded-xl border-line-control shadow-card focus-within:border-accent-glow border bg-surface"
       >
         <label className="block px-3 pt-[9px] pb-0.5">
           <span className="sr-only">Сообщение в чат</span>
@@ -131,10 +131,10 @@ function SideSourcePicker({
         tooltip={config.sources.tooltip}
         className={cn(
           "px-[7px]",
-          added && summary.empty ? "text-caution" : "text-muted-foreground"
+          added && summary.empty ? "text-wait-ink" : "text-muted"
         )}
       >
-        <Icon name="layers" size="md" className="text-source" />
+        <Icon name="layers" size="md" className="text-ui-meta" />
         <span className="max-w-[120px] truncate">
           {added
             ? `${config.sources.label} + ${summary.label}`
@@ -147,7 +147,7 @@ function SideSourcePicker({
         title="Источники чата"
         subtitle="для всех сообщений чата"
         notice={
-          <p className="border-separator text-meta text-muted-foreground border-b px-3 py-2">
+          <p className="border-line text-ui-meta text-muted border-b px-3 py-2">
             {config.sources.notice}
           </p>
         }
@@ -179,7 +179,7 @@ function SideAssistantMenu({
         render={<MenuTrigger />}
         aria-label={label}
         tooltip={label}
-        className="text-foreground max-w-[236px] gap-1.5 pr-[7px] pl-[5px]"
+        className="text-ink max-w-[236px] gap-1.5 pr-[7px] pl-[5px]"
       >
         <EntityAvatar
           size="2xs"

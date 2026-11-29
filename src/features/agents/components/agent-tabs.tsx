@@ -203,7 +203,7 @@ function ModelCard({
               {SELECTED_MODEL.name}
               <Icon name="chevron-down" size="md" className="text-subtle" />
             </span>
-            <span className="text-xs text-subtle">{SELECTED_MODEL.detail}</span>
+            <span className="text-ui-xs text-subtle">{SELECTED_MODEL.detail}</span>
           </span>
         </span>
       )}
@@ -292,7 +292,7 @@ export function KnowledgeTab({
         {agent.knowledge.map((item) => (
           <li
             key={item.id}
-            className="group border-separator flex items-center gap-2.5 border-b px-3 py-2.5 last:border-b-0"
+            className="group border-line flex items-center gap-2.5 border-b px-3 py-2.5 last:border-b-0"
           >
             {item.locked ? (
               <span className="inline-flex items-center gap-1 text-subtle">
@@ -374,7 +374,7 @@ export function RightsTab({
         return (
           <li
             key={permission.key}
-            className="border-separator flex flex-wrap items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
+            className="border-line flex flex-wrap items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
           >
             <Icon name={permissionIcon} size="md" className="text-muted" />
             <span className="min-w-32 flex-1 text-ui">{permission.label}</span>
@@ -395,7 +395,7 @@ export function RightsTab({
                     onClick={() => setMode(permission.key, mode.value)}
                     className={cn(
                       "cursor-pointer rounded-sm px-2.5 py-1 text-ui-meta",
-                      selected ? "shadow-node bg-surface" : "text-muted",
+                      selected ? "shadow-card bg-surface" : "text-muted",
                       selected && mode.value === "no" && "text-danger",
                       selected && mode.value !== "no" && "text-ink"
                     )}
@@ -435,7 +435,7 @@ export function FoldersTab({
           return (
             <li
               key={placement.folderId}
-              className="group border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
+              className="group border-line flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
             >
               <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-tint text-ui-meta font-semibold text-accent">
                 {name.slice(0, 1)}
@@ -452,7 +452,7 @@ export function FoldersTab({
                 onClick={() =>
                   showToast(`Откроется память агента в папке «${name}»`)
                 }
-                className="text-xs cursor-pointer rounded-md px-2 py-1 text-muted hover:bg-hover"
+                className="text-ui-xs cursor-pointer rounded-md px-2 py-1 text-muted hover:bg-hover"
               >
                 {placement.memories.length === 0
                   ? "Память пуста"
@@ -574,7 +574,7 @@ export function MemoryTab({
           {placement.memories.map((memory) => (
             <li
               key={memory.id}
-              className="group border-separator flex items-start gap-2 border-b px-3 py-2.5 last:border-b-0"
+              className="group border-line flex items-start gap-2 border-b px-3 py-2.5 last:border-b-0"
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-ui">{memory.text}</span>

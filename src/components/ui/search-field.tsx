@@ -12,7 +12,7 @@ function SearchField({ label, className, ...props }: SearchFieldProps) {
   return (
     <label
       className={cn(
-        "border-border-strong text-subtle-foreground flex items-center gap-1.5 rounded-md border bg-surface px-2 py-1.5 focus-within:border-accent",
+        "border-line-strong text-subtle flex items-center gap-1.5 rounded-md border bg-surface px-2 py-1.5 focus-within:border-accent",
         className
       )}
     >
@@ -20,7 +20,7 @@ function SearchField({ label, className, ...props }: SearchFieldProps) {
       <span className="sr-only">{label}</span>
       <input
         type="search"
-        className="text-foreground placeholder:text-subtle-foreground min-w-0 flex-1 bg-transparent text-ui outline-none focus-visible:outline-none"
+        className="text-ink placeholder:text-subtle min-w-0 flex-1 bg-transparent text-ui outline-none focus-visible:outline-none"
         {...props}
       />
     </label>

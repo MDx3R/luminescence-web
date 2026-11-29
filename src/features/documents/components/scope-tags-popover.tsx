@@ -102,13 +102,13 @@ export function ScopeTagsPopover({
         anchor={anchor}
         side="top"
         align="center"
-        className="rounded-card shadow-popover w-[360px] gap-3 p-3"
+        className="rounded-card shadow-pop w-[360px] gap-3 p-3"
       >
         <div className="flex items-baseline gap-2">
           <PopoverTitle className="flex-1 text-ui">
             Области знаний и теги
           </PopoverTitle>
-          <span className="text-caption text-subtle-foreground">
+          <span className="text-ui-meta text-subtle">
             {inScopes.length
               ? formatCount(inScopes.length, SCOPE_FORMS)
               : "без области"}{" "}
@@ -121,7 +121,7 @@ export function ScopeTagsPopover({
           onChange={setTags}
         />
         <TagEditor tags={tags} onChange={setTags} />
-        <p className="text-caption text-subtle-foreground leading-[1.45]">
+        <p className="text-ui-meta text-subtle leading-[1.45]">
           Применяются сразу и не создают новую версию: меняется только, где
           ассистенты найдут этот источник
         </p>
@@ -144,11 +144,11 @@ function ScopeChips({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-2">
-        <span className="text-caption text-subtle-foreground font-mono">
+        <span className="text-ui-meta text-subtle font-mono">
           области знаний
         </span>
         {hasSuggestion && (
-          <span className="text-caption text-link">
+          <span className="text-ui-meta text-accent-ink">
             пунктир — предлагает ИИ по содержанию
           </span>
         )}
@@ -165,12 +165,12 @@ function ScopeChips({
               aria-checked={on}
               onClick={() => onChange(toggleScopeTags(tags, scope))}
               className={cn(
-                "rounded text-meta inline-flex cursor-pointer items-center gap-1 border py-0.5 pr-2 pl-1.5",
+                "rounded text-ui-meta inline-flex cursor-pointer items-center gap-1 border py-0.5 pr-2 pl-1.5",
                 on
-                  ? "border-label-blue-border bg-label-blue-soft text-label-blue"
+                  ? "border-info bg-info-tint text-cite"
                   : suggested
-                    ? "border-accent-border text-link border-dashed bg-surface"
-                    : "border-border-strong bg-surface hover:bg-hover"
+                    ? "border-accent-glow text-accent-ink border-dashed bg-surface"
+                    : "border-line-strong bg-surface hover:bg-hover"
               )}
             >
               {on ? (
@@ -178,7 +178,7 @@ function ScopeChips({
               ) : suggested ? (
                 <Icon name="sparkles" size="md" className="text-accent" />
               ) : (
-                <Icon name="plus" size="md" className="text-edge" aria-hidden />
+                <Icon name="plus" size="md" className="text-faint" aria-hidden />
               )}
               {scope.name}
             </button>
@@ -207,15 +207,15 @@ function TagEditor({ tags, onChange }: TagsProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-caption text-subtle-foreground font-mono">
+      <span className="text-ui-meta text-subtle font-mono">
         теги
       </span>
-      <div className="border-input focus-within:border-accent-border flex flex-wrap items-center gap-1 rounded-[7px] border bg-surface px-1.5 py-[5px]">
+      <div className="border-line-control focus-within:border-accent-glow flex flex-wrap items-center gap-1 rounded-[7px] border bg-surface px-1.5 py-[5px]">
         {tags.map((tag) => (
           <span
             key={tag}
             className={cn(
-              "rounded text-micro inline-flex items-center gap-px py-px pl-1.5 font-mono",
+              "rounded text-ui-xs inline-flex items-center gap-px py-px pl-1.5 font-mono",
               TAG_TONE_CLASS[tagTone(tag)]
             )}
           >
@@ -242,14 +242,14 @@ function TagEditor({ tags, onChange }: TagsProps) {
               }
             }}
             placeholder="добавить тег…"
-            className="text-caption placeholder:text-subtle-foreground w-full bg-transparent p-0.5 font-mono outline-none"
+            className="text-ui-meta placeholder:text-subtle w-full bg-transparent p-0.5 font-mono outline-none"
           />
         </label>
       </div>
       {(suggestions.length > 0 || canCreate) && (
         <div className="flex flex-wrap items-center gap-1">
           {suggestions.length > 0 && (
-            <span className="text-caption text-subtle-foreground">
+            <span className="text-ui-meta text-subtle">
               подходят:
             </span>
           )}
@@ -258,7 +258,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
               key={tag}
               type="button"
               onClick={() => add(tag)}
-              className="rounded border-input text-micro text-muted-foreground cursor-pointer border border-dashed px-1.5 py-px font-mono hover:bg-hover"
+              className="rounded border-line-control text-ui-xs text-muted cursor-pointer border border-dashed px-1.5 py-px font-mono hover:bg-hover"
             >
               + {tag}
             </button>
@@ -267,7 +267,7 @@ function TagEditor({ tags, onChange }: TagsProps) {
             <button
               type="button"
               onClick={() => add(typed)}
-              className="rounded text-caption text-link cursor-pointer px-1.5 py-px hover:bg-hover"
+              className="rounded text-ui-meta text-accent-ink cursor-pointer px-1.5 py-px hover:bg-hover"
             >
               + новый тег «{typed}»
             </button>

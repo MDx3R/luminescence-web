@@ -132,7 +132,7 @@ function CreateForm({
   return (
     <>
       <header className="flex items-center px-5 pt-4 pb-2">
-        <DialogTitle className="text-heading flex-1">Новый агент</DialogTitle>
+        <DialogTitle className="text-ui-title flex-1">Новый агент</DialogTitle>
         <IconButton label="Закрыть" render={<DialogClose />}>
           <Icon name="close" size="md" />
         </IconButton>
@@ -249,7 +249,7 @@ function CreateForm({
           </div>
         )}
       </div>
-      <footer className="border-separator flex justify-end gap-2 border-t px-5 py-3">
+      <footer className="border-line flex justify-end gap-2 border-t px-5 py-3">
         <DialogClose render={<Button className="h-8 rounded-lg" />}>
           Отмена
         </DialogClose>
@@ -403,7 +403,7 @@ function PublishForm({
               />
               <PublishRow
                 icon={
-                  <PublishIconTile className="bg-chrome text-muted">
+                  <PublishIconTile className="bg-rail text-muted">
                     <Icon name="file-text" size="md" />
                   </PublishIconTile>
                 }
@@ -412,7 +412,7 @@ function PublishForm({
               />
               <PublishRow
                 icon={
-                  <PublishIconTile className="bg-chrome text-muted">
+                  <PublishIconTile className="bg-rail text-muted">
                     <Icon name="sliders-horizontal" size="md" />
                   </PublishIconTile>
                 }
@@ -420,7 +420,7 @@ function PublishForm({
                 detail="Как настройки по умолчанию — у каждого свои"
               />
               <li className="flex items-center gap-3 px-3 py-2.5">
-                <PublishIconTile className="bg-chrome text-muted">
+                <PublishIconTile className="bg-rail text-muted">
                   <Icon name="book" size="md" />
                 </PublishIconTile>
                 <span className="min-w-0 flex-1">
@@ -457,7 +457,7 @@ function PublishForm({
             </ul>
           </div>
         </div>
-        <aside className="rounded-xl bg-inset p-3">
+        <aside className="rounded-xl bg-fill p-3">
           <p className="text-ui-meta text-subtle mb-2">
             Так увидят в библиотеке
           </p>
@@ -509,7 +509,7 @@ function PublishForm({
           </p>
         </aside>
       </div>
-      <footer className="border-separator flex justify-end gap-2 border-t px-5 py-3">
+      <footer className="border-line flex justify-end gap-2 border-t px-5 py-3">
         <DialogClose render={<Button className="h-8 rounded-lg" />}>
           Отмена
         </DialogClose>
@@ -557,7 +557,7 @@ function PublishRow({
   detail: string;
 }) {
   return (
-    <li className="border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
+    <li className="border-line flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
       {icon}
       <span className="min-w-0 flex-1">
         <span className="text-ui block">{title}</span>
@@ -596,8 +596,8 @@ function enabledToolCount(agent: Agent): number {
 
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
-    <li className="border-separator flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
-      <PublishIconTile className="bg-chrome text-muted">
+    <li className="border-line flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
+      <PublishIconTile className="bg-rail text-muted">
         <Icon name="lock" size="md" />
       </PublishIconTile>
       <span className="min-w-0 flex-1">
@@ -654,7 +654,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
     <>
       <header className="px-5 pt-4">
         <div className="flex items-center">
-          <DialogTitle className="text-heading flex-1">
+          <DialogTitle className="text-ui-title flex-1">
             Обновить «{agent.name}»
           </DialogTitle>
           <IconButton label="Закрыть" render={<DialogClose />}>
@@ -726,7 +726,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                       </span>
                     )}
                     {change.conflict && on && agent.instructionEdited && (
-                      <span className="text-ui-meta text-caution block">
+                      <span className="text-ui-meta text-wait-ink block">
                         Вы меняли инструкцию — ваши правки заменятся
                       </span>
                     )}
@@ -757,9 +757,9 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                       <li
                         key={line.text}
                         className={cn(
-                          line.kind === "add" && "text-inline-added-foreground",
+                          line.kind === "add" && "text-diff-add",
                           line.kind === "del" &&
-                            "text-diff-removed line-through"
+                            "text-diff-del line-through"
                         )}
                       >
                         {line.text}
@@ -772,7 +772,7 @@ function UpdateForm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
           })}
         </ul>
       </div>
-      <footer className="border-separator flex items-center justify-end gap-2 border-t px-5 py-3">
+      <footer className="border-line flex items-center justify-end gap-2 border-t px-5 py-3">
         <p className="text-ui-meta text-subtle mr-auto inline-flex items-center gap-1.5">
           <Icon name="lock" size="md" />
           Память, папки и чаты не меняются

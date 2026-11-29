@@ -42,9 +42,9 @@ export function QuickActionsMenu({
     <div
       role="menu"
       aria-label="Быстрые действия ИИ"
-      className="rounded-card border-border-strong shadow-popover w-[260px] border bg-surface p-1.5"
+      className="rounded-card border-line-strong shadow-pop w-[260px] border bg-surface p-1.5"
     >
-      <div className="text-meta text-edge flex items-center gap-1.5 px-2 pt-1.5 pb-1">
+      <div className="text-ui-meta text-faint flex items-center gap-1.5 px-2 pt-1.5 pb-1">
         <span
           aria-hidden
           className="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] text-[9px] font-semibold"
@@ -59,11 +59,11 @@ export function QuickActionsMenu({
           key={action.id}
           type="button"
           role="menuitem"
-          className="hover:bg-chrome flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
+          className="hover:bg-rail flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onAction(action)}
         >
-          <span className="text-muted-foreground inline-flex size-6 shrink-0 items-center justify-center">
+          <span className="text-muted inline-flex size-6 shrink-0 items-center justify-center">
             <ActionGlyph id={action.id} />
           </span>
           <span className="flex-1">{action.label}</span>
@@ -203,14 +203,14 @@ export function InsertMenu({
       {INSERTS.map((item) => (
         <MenuItem
           key={item.label}
-          className="data-highlighted:bg-chrome gap-2.5 rounded-lg px-2 py-1.5"
+          className="data-highlighted:bg-rail gap-2.5 rounded-lg px-2 py-1.5"
           onClick={() => insertAfterBlock(editor, item.block(editor))}
         >
-          <span className="bg-chrome text-muted-foreground inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] font-mono text-[11px] font-medium">
+          <span className="bg-rail text-muted inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] font-mono text-[11px] font-medium">
             {item.icon}
           </span>
           <span className="min-w-0 flex-1">{item.label}</span>
-          <span className="text-edge font-mono text-[11px]">{item.hint}</span>
+          <span className="text-faint font-mono text-[11px]">{item.hint}</span>
         </MenuItem>
       ))}
     </MenuContent>

@@ -36,16 +36,16 @@ describe("CREATE_PRESETS", () => {
       "Переводчик",
     ]);
     expect(CREATE_PRESETS[0]).toMatchObject({
-      tint: "#FEF3E2",
-      hue: "#B45309",
+      tint: "var(--amber-tint)",
+      hue: "var(--amber)",
       description: "Ищет и сравнивает статьи, ведёт обзор",
     });
     expect(CREATE_PRESETS.map((preset) => [preset.tint, preset.hue])).toEqual([
-      ["#FEF3E2", "#B45309"],
-      ["#E7F6EC", "#15803D"],
-      ["#EEEEFB", "#5B5BD6"],
-      ["#E0F2F7", "#0E7490"],
-      ["#F3E8FF", "#7C3AED"],
+      ["var(--amber-tint)", "var(--amber)"],
+      ["var(--csv-tint)", "var(--csv)"],
+      ["var(--accent-tint)", "var(--accent)"],
+      ["var(--teal-tint)", "var(--teal)"],
+      ["var(--tag-tint)", "var(--tag)"],
     ]);
   });
 
@@ -66,8 +66,8 @@ describe("CREATE_PRESETS", () => {
     expect(createdAgentFace({ ...DEFAULT_AGENT_ICON, ...next })).toMatchObject({
       kind: "glyph",
       glyph: "chart",
-      tint: "#E0F2F7",
-      hue: "#0E7490",
+      tint: "var(--teal-tint)",
+      hue: "var(--teal)",
     });
   });
 

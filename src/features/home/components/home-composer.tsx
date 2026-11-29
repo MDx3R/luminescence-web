@@ -171,12 +171,12 @@ function FolderPicker({
             tabIndex={-1}
             aria-label="Закрыть"
             onClick={() => setOpen(false)}
-            className="z-dialog fixed inset-0 cursor-default"
+            className="z-50 fixed inset-0 cursor-default"
           />
           <div
             role="listbox"
             aria-label="Где создать чат"
-            className="z-popover absolute top-[var(--control-lg)] left-0 w-[var(--popover-w)] rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
+            className="z-50 absolute top-[var(--control-lg)] left-0 w-[var(--popover-w)] rounded-lg border border-line-strong bg-surface p-1 shadow-pop"
           >
             {HOME_FOLDER_CHOICES.map((item) => {
               const selected = item.id === folder.id;

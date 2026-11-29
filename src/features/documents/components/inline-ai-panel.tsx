@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const panelClassName =
-  "w-[430px] rounded-xl border border-border-strong bg-surface text-body leading-[1.45] shadow-dialog";
+  "w-[430px] rounded-xl border border-line-strong bg-surface text-ui leading-[1.45] shadow-dialog";
 
 /**
  * ИИ-панель над выделенным фрагментом: свой запрос, отправка в чат
@@ -41,7 +41,7 @@ export function InlineAskPanel({
           event.preventDefault();
           if (trimmed) onAsk(trimmed);
         }}
-        className="border-separator flex items-start gap-2 border-b py-2.5 pr-2.5 pl-3"
+        className="border-line flex items-start gap-2 border-b py-2.5 pr-2.5 pl-3"
       >
         <Icon
           name="sparkles"
@@ -66,7 +66,7 @@ export function InlineAskPanel({
               }
             }}
             placeholder="Что сделать с фрагментом? Например: добавь пример из обзора"
-            className="placeholder:text-subtle-foreground w-full resize-none bg-transparent py-[3px] leading-normal outline-none"
+            className="placeholder:text-subtle w-full resize-none bg-transparent py-[3px] leading-normal outline-none"
           />
         </label>
         <div className="flex flex-col gap-1">
@@ -76,7 +76,7 @@ export function InlineAskPanel({
             label="Отправить: изменить фрагмент · Enter"
             tooltipAlign="end"
             disabled={!trimmed}
-            className="bg-foreground text-background hover:bg-foreground/85 hover:text-background disabled:hover:bg-foreground h-7 w-[30px] rounded-[7px] [&_svg]:size-3.5"
+            className="bg-ink text-bg hover:bg-ink/85 hover:text-bg disabled:hover:bg-ink h-7 w-[30px] rounded-[7px] [&_svg]:size-3.5"
           >
             <Icon name="send" size="md" />
           </IconButton>
@@ -85,7 +85,7 @@ export function InlineAskPanel({
             label={sendToChatLabel}
             tooltipAlign="end"
             onClick={() => onSendToChat(trimmed)}
-            className="border-input text-foreground h-7 w-[30px] rounded-[7px] border bg-surface [&_svg]:size-[15px]"
+            className="border-line-control text-ink h-7 w-[30px] rounded-[7px] border bg-surface [&_svg]:size-[15px]"
           >
             <Icon name="send" size="md" />
           </IconButton>
@@ -101,13 +101,13 @@ export function InlineAskPanel({
             >
               <span
                 aria-hidden
-                className="text-meta text-muted-foreground inline-flex w-[22px] shrink-0 justify-center font-mono whitespace-nowrap"
+                className="text-ui-meta text-muted inline-flex w-[22px] shrink-0 justify-center font-mono whitespace-nowrap"
               >
                 {action.glyph}
               </span>
               <span className="flex-1">{action.label}</span>
               {action.id === "cite" && (
-                <span className="text-caption text-subtle-foreground">
+                <span className="text-ui-meta text-subtle">
                   {citeHint}
                 </span>
               )}
@@ -141,7 +141,7 @@ export function InlineDiffPanel({
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
         <Icon name="sparkles" size="md" className="text-accent" />
         <span className="flex-1 text-ui font-medium">{label}</span>
-        <span className="text-meta text-subtle-foreground">
+        <span className="text-ui-meta text-subtle">
           {assistantName}
         </span>
       </div>
@@ -150,14 +150,14 @@ export function InlineDiffPanel({
           type="button"
           autoFocus
           onClick={onAccept}
-          className="bg-foreground text-background hover:bg-foreground/85 h-7 cursor-pointer rounded-md px-3 text-ui font-medium"
+          className="bg-ink text-bg hover:bg-ink/85 h-7 cursor-pointer rounded-md px-3 text-ui font-medium"
         >
           Принять
         </button>
         <button
           type="button"
           onClick={onReject}
-          className="border-border-strong h-7 cursor-pointer rounded-md border bg-surface px-2.5 text-ui hover:bg-hover"
+          className="border-line-strong h-7 cursor-pointer rounded-md border bg-surface px-2.5 text-ui hover:bg-hover"
         >
           Отклонить
         </button>
@@ -175,7 +175,7 @@ export function InlineDiffPanel({
         <button
           type="button"
           onClick={onRefine}
-          className="text-label text-muted-foreground h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
+          className="text-ui-row text-muted h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
         >
           Уточнить
         </button>

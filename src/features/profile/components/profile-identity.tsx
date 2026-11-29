@@ -235,7 +235,7 @@ export function ProfileIdentity() {
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        className="flex h-row-h w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-ink hover:bg-hover"
+                        className="flex h-[var(--row-h)] w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-ui-row text-ink hover:bg-hover"
                         onClick={() => {
                           updateSettings((current) =>
                             applyChoice(current, key, option)

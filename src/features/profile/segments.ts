@@ -2,4 +2,4 @@
 export const profileSegmentTrackClass = "rounded-lg";
 
 export const profileSegmentItemClass =
-  "h-[26px] rounded-md text-label hover:text-foreground data-pressed:font-medium data-pressed:shadow-[0_1px_2px_rgb(31_30_29/0.10)]";
+  "h-[26px] rounded-md text-ui-row hover:text-ink data-pressed:font-medium data-pressed:shadow-[0_1px_2px_rgb(31_30_29/0.10)]";

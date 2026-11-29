@@ -96,14 +96,14 @@ export function FragmentThreadPopup({
       range={thread ?? range}
       label={thread ? "Заметка" : "Новая заметка"}
       onClose={onClose}
-      className="rounded-xl border-border-strong text-body shadow-popover w-[400px] border bg-surface leading-[1.45]"
+      className="rounded-xl border-line-strong text-ui shadow-pop w-[400px] border bg-surface leading-[1.45]"
     >
       {thread && thread.messages.length > 0 && (
-        <ol className="border-separator flex max-h-64 flex-col gap-2 overflow-y-auto border-b px-3.5 py-3">
+        <ol className="border-line flex max-h-64 flex-col gap-2 overflow-y-auto border-b px-3.5 py-3">
           {thread.messages.map((message) => (
-            <li key={message.id} className="text-body text-foreground">
+            <li key={message.id} className="text-ui text-ink">
               {message.author === "agent" && message.agent && (
-                <span className="text-meta text-link mb-0.5 block font-medium">
+                <span className="text-ui-meta text-accent-ink mb-0.5 block font-medium">
                   @{message.agent.name}
                 </span>
               )}
@@ -120,12 +120,12 @@ export function FragmentThreadPopup({
       >
         <div className="flex flex-wrap items-start gap-1.5 px-3.5 pt-3 pb-1">
           {agent && (
-            <span className="text-body text-link inline-flex h-6 items-center gap-0.5 rounded-md bg-accent-tint pr-0.5 pl-2 font-medium whitespace-nowrap">
+            <span className="text-ui text-accent-ink inline-flex h-6 items-center gap-0.5 rounded-md bg-accent-tint pr-0.5 pl-2 font-medium whitespace-nowrap">
               @{agent.name}
               <button
                 type="button"
                 aria-label={`Убрать ${agent.name}`}
-                className="rounded text-link inline-flex size-5 cursor-pointer items-center justify-center hover:bg-hover"
+                className="rounded text-accent-ink inline-flex size-5 cursor-pointer items-center justify-center hover:bg-hover"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setAgent(null)}
               >
@@ -165,17 +165,17 @@ export function FragmentThreadPopup({
                 }
               }}
               placeholder={thread ? "Ответить…" : "Написать заметку…"}
-              className="text-body text-foreground placeholder:text-subtle-foreground field-sizing-content max-h-28 w-full resize-none bg-transparent py-0.5 outline-none"
+              className="text-ui text-ink placeholder:text-subtle field-sizing-content max-h-28 w-full resize-none bg-transparent py-0.5 outline-none"
             />
           </label>
         </div>
         {mention && (
           <ul
             aria-label="Агенты"
-            className="border-separator mx-2 mb-1 flex max-h-40 flex-col overflow-y-auto rounded-lg border p-1"
+            className="border-line mx-2 mb-1 flex max-h-40 flex-col overflow-y-auto rounded-lg border p-1"
           >
             {choices.length === 0 ? (
-              <li className="text-meta text-subtle-foreground px-2 py-1.5">
+              <li className="text-ui-meta text-subtle px-2 py-1.5">
                 Такого агента нет
               </li>
             ) : (
@@ -202,7 +202,7 @@ export function FragmentThreadPopup({
           </ul>
         )}
         <div className="flex items-center gap-2 pt-1.5 pr-2 pb-2 pl-3.5">
-          <span className="text-meta text-subtle-foreground flex-1">
+          <span className="text-ui-meta text-subtle flex-1">
             {agent ? `@${agent.name} ответит в заметке` : "@ — позвать агента"}
           </span>
           <button
@@ -210,8 +210,8 @@ export function FragmentThreadPopup({
             aria-label={agent ? "Отправить агенту" : "Сохранить заметку"}
             disabled={!draft.trim()}
             className={cn(
-              "text-background inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 disabled:cursor-not-allowed disabled:opacity-40",
-              agent ? "bg-foreground" : "bg-muted-foreground"
+              "text-bg inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 p-0 disabled:cursor-not-allowed disabled:opacity-40",
+              agent ? "bg-ink" : "bg-muted"
             )}
           >
             <Icon name="send" size="md" />

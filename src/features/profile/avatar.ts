@@ -6,14 +6,14 @@ export type AvatarHue = { label: string; color: string; tint: string };
 
 /** Цвета иконки профиля из макета. Индиго совпадает с accent / accent-soft. */
 export const AVATAR_HUES: readonly AvatarHue[] = [
-  { label: "Индиго", color: "#5B5BD6", tint: "#EEEEFB" },
-  { label: "Бирюзовый", color: "#0E7490", tint: "#E0F2F7" },
-  { label: "Зелёный", color: "#15803D", tint: "#E7F6EC" },
-  { label: "Янтарный", color: "#B45309", tint: "#FEF3E2" },
-  { label: "Терракота", color: "#C2410C", tint: "#FBEFE7" },
-  { label: "Малиновый", color: "#BE185D", tint: "#FCE7F3" },
-  { label: "Фиолетовый", color: "#7C3AED", tint: "#F3E8FF" },
-  { label: "Графит", color: "#475569", tint: "#EEF0F3" },
+  { label: "Индиго", color: "var(--accent)", tint: "var(--accent-tint)" },
+  { label: "Бирюзовый", color: "var(--teal)", tint: "var(--teal-tint)" },
+  { label: "Зелёный", color: "var(--csv)", tint: "var(--csv-tint)" },
+  { label: "Янтарный", color: "var(--amber)", tint: "var(--amber-tint)" },
+  { label: "Терракота", color: "var(--danger)", tint: "var(--danger-tint)" },
+  { label: "Малиновый", color: "var(--rose)", tint: "var(--rose-tint)" },
+  { label: "Фиолетовый", color: "var(--tag)", tint: "var(--tag-tint)" },
+  { label: "Графит", color: "var(--slate)", tint: "var(--slate-tint)" },
 ];
 
 export const AVATAR_EMOJIS = [

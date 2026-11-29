@@ -5,11 +5,11 @@ export type ProfilePeriod = "days" | "months";
 
 /** Агенты, за которыми закреплён цвет в легенде, линиях и списке. */
 const SERIES = [
-  { name: "Универсальный", color: "#5B5BD6", weight: 0.42 },
-  { name: "Курсовая работа · граф", color: "#1BA37A", weight: 0.27 },
-  { name: "Научный редактор", color: "#E0892B", weight: 0.17 },
-  { name: "Репетитор английского", color: "#D6649A", weight: 0.09 },
-  { name: "Другие", color: "#C9C6BB", weight: 0.05 },
+  { name: "Универсальный", color: "var(--chart-1)", weight: 0.42 },
+  { name: "Курсовая работа · граф", color: "var(--chart-4)", weight: 0.27 },
+  { name: "Научный редактор", color: "var(--chart-5)", weight: 0.17 },
+  { name: "Репетитор английского", color: "var(--chart-6)", weight: 0.09 },
+  { name: "Другие", color: "var(--line-check)", weight: 0.05 },
 ] as const;
 
 const MONTHS_GENITIVE = [
@@ -210,10 +210,10 @@ function tickLabel(ymax: number, fraction: number): string {
 }
 
 const AUTO_SPLIT = [
-  { name: "Sonnet", share: 0.62, color: "#5B5BD6" },
-  { name: "Haiku", share: 0.22, color: "#ADADEB" },
-  { name: "Opus", share: 0.06, color: "#2F2FA8" },
-  { name: "другие", share: 0.1, color: "#C9C6BB" },
+  { name: "Sonnet", share: 0.62, color: "var(--chart-1)" },
+  { name: "Haiku", share: 0.22, color: "var(--chart-3)" },
+  { name: "Opus", share: 0.06, color: "var(--accent-ink)" },
+  { name: "другие", share: 0.1, color: "var(--line-check)" },
 ] as const;
 
 const MANUAL_MODELS = [
@@ -398,21 +398,21 @@ function buildStatistics(period: ProfilePeriod): ProfileStatistics {
       {
         name: "Завершено",
         value: String(completed),
-        color: "#3E9E5C",
+        color: "var(--success)",
         width: runWidth(completed),
         kind: "ok",
       },
       {
         name: "С ошибкой",
         value: String(failed),
-        color: "#D9663B",
+        color: "var(--danger)",
         width: runWidth(failed),
         kind: "error",
       },
       {
         name: "Остановлено",
         value: String(stopped),
-        color: "#C9C6BB",
+        color: "var(--line-check)",
         width: runWidth(stopped),
         kind: "stopped",
       },

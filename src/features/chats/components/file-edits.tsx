@@ -39,9 +39,9 @@ export function FileEdits({
   return (
     <section
       aria-label={`Изменения ${scope}`}
-      className="border-border overflow-hidden rounded-lg border bg-surface"
+      className="border-line overflow-hidden rounded-lg border bg-surface"
     >
-      <h4 className="border-separator text-meta text-muted-foreground border-b px-2.5 py-1.5 font-normal">
+      <h4 className="border-line text-ui-meta text-muted border-b px-2.5 py-1.5 font-normal">
         Изменения {scope} · {formatCount(edits.length, FILE_FORMS)}
       </h4>
       <ul>
@@ -52,7 +52,7 @@ export function FileEdits({
           return (
             <li
               key={edit.id}
-              className={cn(index > 0 && "border-separator border-t")}
+              className={cn(index > 0 && "border-line border-t")}
             >
               <div className="flex items-center gap-0.5 py-0.5 pr-1">
                 <button
@@ -66,38 +66,38 @@ export function FileEdits({
                     size="md"
                     aria-hidden
                     className={cn(
-                      "text-muted-foreground size-3 shrink-0 stroke-[2.2] transition-transform",
+                      "text-muted size-3 shrink-0 stroke-[2.2] transition-transform",
                       open && "rotate-90"
                     )}
                   />
                   <span
                     className={cn(
-                      "text-meta min-w-0 flex-1 truncate font-mono",
-                      isReverted && "text-subtle-foreground line-through"
+                      "text-ui-meta min-w-0 flex-1 truncate font-mono",
+                      isReverted && "text-subtle line-through"
                     )}
                   >
                     {edit.path}
                   </span>
                   {isReverted ? (
-                    <span className="text-caption text-subtle-foreground">
+                    <span className="text-ui-meta text-subtle">
                       откачено
                     </span>
                   ) : (
                     <>
-                      <span className="text-caption font-mono text-success">
+                      <span className="text-ui-meta font-mono text-success">
                         +{edit.added}
                       </span>
                       {edit.removed > 0 && (
-                        <span className="text-caption text-diff-removed-sign font-mono">
+                        <span className="text-ui-meta text-diff-del font-mono">
                           −{edit.removed}
                         </span>
                       )}
                       {note && (
                         <span
                           className={cn(
-                            "text-caption",
+                            "text-ui-meta",
                             note.tone === "pending"
-                              ? "text-warning-foreground"
+                              ? "text-wait-ink"
                               : "text-success"
                           )}
                         >
@@ -128,15 +128,15 @@ export function FileEdits({
                 </IconButton>
               </div>
               {open && !isReverted && (
-                <div className="border-separator bg-diff-panel text-caption border-t pt-1 pb-1.5 font-mono leading-[1.6]">
+                <div className="border-line bg-surface text-ui-meta border-t pt-1 pb-1.5 font-mono leading-[1.6]">
                   {edit.lines.map((line, lineIndex) => (
                     <div
                       key={lineIndex}
                       className={cn(
                         "flex gap-1.5 pr-2.5 pl-2",
                         line.sign === "+"
-                          ? "bg-diff-added-soft text-diff-added"
-                          : "bg-diff-removed-soft text-diff-removed"
+                          ? "bg-success-tint text-diff-add"
+                          : "bg-diff-del-tint text-diff-del"
                       )}
                     >
                       <span
@@ -145,7 +145,7 @@ export function FileEdits({
                           "w-2 shrink-0",
                           line.sign === "+"
                             ? "text-success"
-                            : "text-diff-removed-sign"
+                            : "text-diff-del"
                         )}
                       >
                         {line.sign === "+" ? "+" : "−"}
@@ -156,7 +156,7 @@ export function FileEdits({
                     </div>
                   ))}
                   {edit.hiddenLines !== undefined && (
-                    <p className="text-subtle-foreground pt-0.5 pr-2.5 pl-[22px] font-sans">
+                    <p className="text-subtle pt-0.5 pr-2.5 pl-[22px] font-sans">
                       ещё {formatCount(edit.hiddenLines, LINE_FORMS)}
                     </p>
                   )}

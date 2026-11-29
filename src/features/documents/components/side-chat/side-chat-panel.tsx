@@ -41,7 +41,7 @@ export function SideChatPanel({
   return (
     <aside
       aria-label={label}
-      className="bg-background flex h-full min-w-0 flex-col"
+      className="bg-bg flex h-full min-w-0 flex-col"
     >
       <ChatSwitcher
         caption={config.caption}
@@ -146,7 +146,7 @@ function EmptyChat({ config }: { config: SideChatConfig }) {
 
   return (
     <>
-      <div className="text-muted-foreground flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-ui">
+      <div className="text-muted flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-ui">
         <EntityAvatar
           size="xl"
           initial={preset.initial}
@@ -154,10 +154,10 @@ function EmptyChat({ config }: { config: SideChatConfig }) {
           tint={preset.avatar.tint}
           className="size-9 rounded-[9px] text-[15px]"
         />
-        <span className="text-title text-foreground font-semibold">
+        <span className="text-ui-title text-ink font-semibold">
           {preset.name}
         </span>
-        <span className="text-meta text-subtle-foreground">
+        <span className="text-ui-meta text-subtle">
           {assistant.note ??
             (isDefault ? config.emptyNote : "Выбран для этого чата")}
         </span>

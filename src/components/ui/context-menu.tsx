@@ -81,7 +81,7 @@ function ContextMenu({
     <ContextMenuPrimitive.Root onOpenChange={onOpenChange}>
       <ContextMenuPrimitive.Trigger render={children} />
       <ContextMenuPrimitive.Portal>
-        <ContextMenuPrimitive.Positioner className="z-popover">
+        <ContextMenuPrimitive.Positioner className="z-50">
           <ContextMenuPrimitive.Popup
             aria-label={title}
             className={cn(

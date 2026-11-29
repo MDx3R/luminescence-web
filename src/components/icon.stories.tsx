@@ -316,7 +316,7 @@ export const Tile24NameCaptionSources: Story = {
         <span className="text-[14px] leading-[1.4]">Источники</span>
         <span className="text-[12px] leading-[1.35] whitespace-nowrap text-subtle">
           <span className="text-cite">Теория</span>{" "}
-          <span className="text-[#6d28d9]">#вуз/методички, #препринт</span>
+          <span className="text-tag">#вуз/методички, #препринт</span>
         </span>
       </span>
     </span>

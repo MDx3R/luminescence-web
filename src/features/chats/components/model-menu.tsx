@@ -71,7 +71,7 @@ export function ModelMenu() {
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 font-medium",
-                      option.id === "auto" && "text-link"
+                      option.id === "auto" && "text-accent-ink"
                     )}
                   >
                     {option.id === "auto" && (
@@ -79,7 +79,7 @@ export function ModelMenu() {
                     )}
                     {option.name}
                   </span>
-                  <span className="text-meta text-subtle-foreground">
+                  <span className="text-ui-meta text-subtle">
                     {option.description}
                   </span>
                 </span>
