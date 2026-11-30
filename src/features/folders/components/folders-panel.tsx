@@ -397,13 +397,7 @@ export function FoldersPanel() {
   const rememberTitle = (id: string, next: string) =>
     setTitles((current) => ({ ...current, [id]: next }));
   const revealDocuments = (parentId: string) => {
-    setClosedSections((current) => {
-      const key = `${folderId}:docs`;
-      if (!current.has(key)) return current;
-      const next = new Set(current);
-      next.delete(key);
-      return next;
-    });
+    setZone("docs");
     if (parentId === folderId) return;
     setOpenSubs((current) => {
       if (current.has(parentId)) return current;
@@ -697,7 +691,7 @@ export function FoldersPanel() {
         {(
           [
             ...(!loose
-              ? [{ id: "agents" as const, name: "Агенты", icon: "users" as const }]
+              ? [{ id: "agents" as const, name: "Агенты", icon: "agents" as const }]
               : []),
             { id: "chats" as const, name: "Чаты", icon: "chat" as const },
             ...(!loose
