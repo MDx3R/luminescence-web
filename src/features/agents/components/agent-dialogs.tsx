@@ -527,7 +527,7 @@ function PublishForm({
           </p>
         </aside>
       </div>
-      <footer className="border-line flex justify-end gap-2 border-t py-3 pr-4 pl-[22px]">
+      <footer className="border-hover flex justify-end gap-2 border-t py-3 pr-4 pl-[22px]">
         <DialogClose
           render={
             <Button className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 font-normal text-ink hover:bg-hover" />
@@ -579,7 +579,7 @@ function PublishRow({
   detail: string;
 }) {
   return (
-    <li className="border-line flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
+    <li className="border-hover flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
       {icon}
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="text-[16px] leading-normal">{title}</span>
@@ -616,7 +616,7 @@ function enabledToolCount(agent: Agent): number {
 
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
-    <li className="border-line flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
+    <li className="border-hover flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
       <PublishIconTile className="bg-rail text-muted">
         <Icon name="lock" size="md" />
       </PublishIconTile>
