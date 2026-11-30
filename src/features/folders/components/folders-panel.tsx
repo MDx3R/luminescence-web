@@ -722,7 +722,7 @@ export function FoldersPanel() {
 
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-2 pb-5">
         <div className="flex h-8 shrink-0 items-center justify-between pr-0.5 pl-2">
-          <span className="text-ui-title text-ink">
+          <span className="text-ui-row font-semibold text-ink">
             {zone === "agents"
               ? "Агенты"
               : zone === "docs"
@@ -730,7 +730,7 @@ export function FoldersPanel() {
                 : "Чаты"}
           </span>
           <IconButton
-            size="sm"
+            size="xs"
             label={
               zone === "agents"
                 ? "Новый агент"

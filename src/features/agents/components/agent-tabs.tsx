@@ -103,7 +103,7 @@ export function InstructionTab({
           type="button"
           aria-expanded={paramsOpen}
           onClick={() => setParamsOpen((open) => !open)}
-          className="-ml-1.5 mt-3 flex h-7 cursor-pointer items-center gap-1.5 px-1.5 text-left text-ui font-normal text-muted"
+          className="-ml-1.5 mt-3 flex h-7 cursor-pointer items-center gap-1.5 px-1.5 text-left text-ui-row font-normal text-muted"
         >
           <Icon
             name="chevron-right"

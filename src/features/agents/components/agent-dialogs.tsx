@@ -360,8 +360,7 @@ function PublishForm({
                 size="sm"
                 value={visibility}
                 onValueChange={setVisibility}
-                className="shrink-0"
-                itemClassName="flex-none px-3.5 whitespace-nowrap"
+                className="shrink-0 [&_button]:px-3.5 [&_button]:whitespace-nowrap"
                 options={[
                   { value: "link", label: "По ссылке" },
                   { value: "all", label: "В библиотеке" },
@@ -483,19 +482,19 @@ function PublishForm({
             <div className="flex items-center gap-3">
               <AgentMark glyph={agent.glyph} hue={agent.hue} size="card" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="block truncate text-ui leading-[1.4] font-semibold">
+                <span className="block truncate text-ui-row font-semibold">
                   {agent.name}
                 </span>
                 <span className="text-ui-meta leading-[1.35] font-normal text-subtle">
                   Дмитрий К.
                 </span>
               </span>
-              <span className="ml-auto inline-flex h-5 items-center gap-1 rounded-full bg-success-tint px-[7px] text-ui-xs text-success">
+              <span className="ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-success-tint px-[7px] text-[11px] leading-none text-success">
                 <Icon name="globe" size="sm" className="size-2.5" aria-hidden />
                 ваш
               </span>
             </div>
-            <p className="line-clamp-2 min-h-10 text-[16px] leading-[1.6] text-ink">
+            <p className="line-clamp-2 min-h-10 text-ui-row leading-[1.6] text-ink">
               {agent.role}
             </p>
             <div className="text-ui-meta font-normal text-subtle flex flex-wrap items-center gap-x-3 gap-y-1">
