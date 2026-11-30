@@ -45,7 +45,7 @@ describe("chatWhen", () => {
 });
 
 describe("previewChats", () => {
-  it("shows the mock's seven chats split across the date groups", () => {
+  it("shows the mock's five chats split across the date groups", () => {
     const folder = FOLDER_TREE.folders[0];
     expect(folder).toBeDefined();
     const preview = previewChats(listFolderChats(folder!), false);
@@ -55,13 +55,11 @@ describe("previewChats", () => {
       "Выбор темы",
       "Литобзор по RAG в вузах",
       "Нейросети в прогнозировании спроса",
-      "Метрики качества ответов",
-      "План эксперимента",
     ]);
     expect(preview.moreLabel).toMatch(/^Ещё /);
     expect(
       groupChats(preview.visible, now).map((group) => group.label)
-    ).toEqual(["Сегодня", "Вчера", "На этой неделе", "Ранее"]);
+    ).toEqual(["Сегодня", "Вчера", "На этой неделе"]);
     expect(chatWhen("2026-10-11T10:00:00+03:00", now)).toBe("earlier");
     expect(chatWhen("2026-10-10T10:00:00+03:00", now)).toBe("earlier");
   });
@@ -77,12 +75,12 @@ describe("previewChats", () => {
     });
   });
 
-  it("hides chats after the seventh and can show them again", () => {
+  it("hides chats after the fifth and can show them again", () => {
     const chats = Array.from({ length: 9 }, (_, index) =>
       chat(`c${index}`, `2026-10-25T14:0${index}:00+03:00`)
     );
-    expect(previewChats(chats, false).moreLabel).toBe("Ещё 2");
-    expect(previewChats(chats, false).visible).toHaveLength(7);
+    expect(previewChats(chats, false).moreLabel).toBe("Ещё 4");
+    expect(previewChats(chats, false).visible).toHaveLength(5);
     expect(previewChats(chats, true).moreLabel).toBe("Свернуть");
   });
 });

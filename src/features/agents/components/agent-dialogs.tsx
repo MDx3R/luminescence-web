@@ -360,7 +360,7 @@ function PublishForm({
                 size="sm"
                 value={visibility}
                 onValueChange={setVisibility}
-                className="shrink-0"
+                className="mt-px shrink-0"
                 itemClassName="px-3.5 whitespace-nowrap"
                 options={[
                   { value: "link", label: "По ссылке" },
