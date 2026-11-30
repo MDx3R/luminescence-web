@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { FolderChatPanel } from "@/features/documents/chat-panel/components/folder-chat-panel";
 import {
   editsLabel,
   glyphIcon,
@@ -54,6 +55,21 @@ export function FolderChat({
     { name: thread.leadName, glyph: thread.leadGlyph },
     ...thread.participants,
   ];
+  if (thread.title === "__panel-demo__") {
+    return (
+      <FolderChatPanel
+        title={thread.title}
+        leadInitial={thread.leadName.slice(0, 1)}
+        draft={draft}
+        onDraftChange={onDraft}
+        onBack={onBack}
+        onSend={onSend}
+      >
+        {null}
+      </FolderChatPanel>
+    );
+  }
+
   return (
     <aside
       aria-label="Чат папки"

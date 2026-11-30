@@ -23,6 +23,8 @@ import {
   type ChangeFace,
 } from "@/features/documents/chat-panel/review";
 import { useChatPanelStore } from "@/features/documents/chat-panel/store";
+import { DocumentMarkdownSurface } from "@/features/documents/components/document-view";
+import { ReviewIsland as ReviewIslandBar } from "@/features/documents/components/review-island";
 import type { FolderDocumentText } from "@/features/documents/model";
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 import { cn } from "@/lib/utils";
@@ -107,9 +109,10 @@ export function DocumentColumn({
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {view === "source" ? (
-          <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-mono whitespace-pre-wrap text-ink">
-            {chapter ? chapterSource(text.markdown) : text.markdown}
-          </pre>
+          <DocumentMarkdownSurface
+            source={chapter ? chapterSource(text.markdown) : text.markdown}
+            className="mx-auto max-w-[680px] px-10 pt-10 pb-40 text-mono"
+          />
         ) : chapter && fragment ? (
           <ChapterArticle
             fragment={fragment}
@@ -505,20 +508,13 @@ function ReviewIsland({ mode }: { mode: "pending" | "next" }) {
           </button>
         </>
       ) : (
-        <>
-          <span className="inline-flex items-center gap-1.5 px-2 text-success">
-            <Icon name="check" size="md" aria-hidden />
-            Файл проверен
-          </span>
-          <button
-            type="button"
-            onClick={openNotes}
-            className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-1 rounded-full bg-ink px-3 font-medium text-on-ink"
-          >
-            Следующий файл
-            <Icon name="chevron-right" size="sm" aria-hidden />
-          </button>
-        </>
+        <ReviewIslandBar
+          tileInitial="Н"
+          fileLabel="Глава 1 · 1 из 2"
+          checked
+          onNextFile={openNotes}
+          className="border-0 p-0 shadow-none"
+        />
       )}
     </div>
   );

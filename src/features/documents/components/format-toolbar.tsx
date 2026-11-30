@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/tooltip";
 import { CitationNumber } from "@/features/chats/components/citation";
 import type { CitedSource } from "@/features/chats/model";
+import { ToolbarDivider } from "@/features/documents/components/editing-island";
 import { InsertMenu } from "@/features/documents/components/selection-menu";
 import { cn } from "@/lib/utils";
 
@@ -183,7 +184,7 @@ export function FormatToolbar({
       >
         <Icon name="comment" size="lg" />
       </ToolbarButton>
-      <ToolbarSeparator />
+      <ToolbarDivider />
       <Menu onOpenChange={onPopupChange}>
         <ToolbarButton
           render={<MenuTrigger />}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -32,6 +32,26 @@ import { cn } from "@/lib/utils";
 
 /** id поля ввода: «Что дальше» возвращает в него фокус. */
 export const COMPOSER_INPUT_ID = "chat-composer-input";
+
+/** Контейнер поля ввода (общая рамка, баннеры и панель инструментов). */
+export function ComposerBox({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "w-full rounded-[var(--radius-xl)] border border-line-control bg-surface shadow-hairline",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * Поле ввода: текст, голос, источники ответа, оркестратор и модель.
@@ -122,7 +142,7 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <div className="rounded-xl border border-line-control bg-surface shadow-hairline">
+        <ComposerBox className="rounded-xl">
           {!voice.recording && (
             <ComposerBanner worker={composerWorker} edits={composerEdits} />
           )}
@@ -180,7 +200,7 @@ export function Composer() {
             />
             <SendButton />
           </div>
-        </div>
+        </ComposerBox>
       </form>
     </div>
   );

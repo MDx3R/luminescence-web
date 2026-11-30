@@ -108,14 +108,15 @@ export const iconNames = [
 
 export type IconName = (typeof iconNames)[number];
 
-export type IconSize = "lg" | "md" | "sm";
+export type IconSize = "lg" | "md" | "sm" | "xs";
 
-export const iconBox = { lg: 18, md: 16, sm: 12 } as const;
+export const iconBox = { lg: 18, md: 16, sm: 12, xs: 10 } as const;
 
 export const iconStroke = {
   lg: "var(--stroke-18)",
   md: "var(--stroke-16)",
   sm: "var(--stroke-12)",
+  xs: "var(--stroke-10)",
 } as const;
 
 export const strokeGlyphInners: Record<

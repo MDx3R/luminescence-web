@@ -31,6 +31,7 @@ import {
   filterLibraryCards,
   groupedCategories,
 } from "@/features/library/agent-cards";
+import { AgentCard } from "@/features/library/components/agent-card";
 import { cn } from "@/lib/utils";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { useToastStore } from "@/stores/toast";
@@ -286,15 +287,40 @@ export function AgentLibraryScreen() {
           </p>
         ) : (
           <ul className="mt-6 grid grid-cols-3 gap-4">
-            {cards.map((card) => (
-              <li key={card.id}>
-                <CardButton
-                  card={card}
-                  place={places[card.id] ?? null}
-                  onOpen={() => setOpenedId(card.id)}
-                />
-              </li>
-            ))}
+            {cards.map((card) => {
+              const place = places[card.id] ?? null;
+              const tip =
+                place?.kind === "folder"
+                  ? `В папке «${place.name}»`
+                  : place?.kind === "mine"
+                    ? "В Моих агентах"
+                    : undefined;
+              const badge = card.yours
+                ? ({ label: "ваш", icon: "globe" } as const)
+                : place
+                  ? ({ label: "у вас", icon: "check", tip } as const)
+                  : null;
+              return (
+                <li key={card.id}>
+                  <AgentCard
+                    className="h-full"
+                    name={card.name}
+                    author={card.author}
+                    official={card.author === "Luminescence"}
+                    role={card.role}
+                    glyph={card.glyph}
+                    hue={card.hue}
+                    model={card.model}
+                    toolsCount={card.score}
+                    toolsTitle={card.tools.join(", ")}
+                    copiesLabel={card.copiesLabel}
+                    badge={badge}
+                    updateBadge={card.updateOnCard}
+                    onClick={() => setOpenedId(card.id)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -427,26 +453,6 @@ function CategoryMenu({
   );
 }
 
-function HaveBadge({
-  label,
-  tip,
-  icon,
-}: {
-  label: string;
-  tip?: string;
-  icon: "check" | "globe";
-}) {
-  return (
-    <span
-      title={tip}
-      className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-csv-tint px-[7px] text-[11px] text-csv"
-    >
-      <Icon name={icon === "globe" ? "globe" : "check"} size="sm" />
-      {label}
-    </span>
-  );
-}
-
 function OfficialMark() {
   return (
     <span
@@ -460,10 +466,6 @@ function OfficialMark() {
 
 function AutoSpark({ size }: { size: number }) {
   return <Icon name="quick-actions" size={size <= 14 ? "sm" : "md"} />;
-}
-
-function CopiesIcon() {
-  return <Icon name="copy" size="sm" />;
 }
 
 function TryChatIcon() {
@@ -495,89 +497,6 @@ function CopyBenefitIcon({
 
 function UpdateArrow() {
   return <Icon name="refresh-cw" size="md" className="text-accent-ink" />;
-}
-
-function CardButton({
-  card,
-  place,
-  onOpen,
-}: {
-  card: LibraryCard;
-  place: Place | null;
-  onOpen: () => void;
-}) {
-  const palette = hueOf(card.hue);
-  const tip =
-    place?.kind === "folder"
-      ? `В папке «${place.name}»`
-      : place?.kind === "mine"
-        ? "В Моих агентах"
-        : undefined;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group border-line relative flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border bg-surface p-4 text-left hover:border-scroll hover:shadow-card"
-    >
-      <span className="flex items-start gap-2.5">
-        <span
-          aria-hidden
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[11px]"
-          style={{ backgroundColor: palette.tint, color: palette.color }}
-        >
-          <GlyphIcon glyph={card.glyph} size={22} strokeWidth={1.9} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-semibold">
-            {card.name}
-          </span>
-          <span className="text-ui-meta text-subtle flex items-center gap-1">
-            {card.author}
-            {card.author === "Luminescence" && <OfficialMark />}
-          </span>
-        </span>
-        {card.yours ? (
-          <HaveBadge label="ваш" icon="globe" />
-        ) : place ? (
-          <HaveBadge label="у вас" icon="check" tip={tip} />
-        ) : null}
-      </span>
-      <span className="text-ink-body line-clamp-2 text-[13px] leading-5">
-        {card.role}
-      </span>
-      <span className="text-ui-meta text-subtle mt-auto flex items-center gap-2">
-        {card.model === "Auto" ? (
-          <span className="inline-flex items-center gap-[5px] text-accent-ink">
-            <AutoSpark size={14} />
-            {card.model}
-          </span>
-        ) : (
-          <span className="text-muted">{card.model}</span>
-        )}
-        <span
-          className="inline-flex items-center gap-1"
-          title={card.tools.join(", ")}
-        >
-          <Icon name="settings" size="sm" />
-          {card.score}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <CopiesIcon />
-          {card.copiesLabel}
-        </span>
-        <span className="flex-1" />
-        {card.updateOnCard && (
-          <span className="bg-accent-tint text-accent-ink inline-flex h-5 items-center rounded-full px-[7px] text-[11px] group-hover:invisible">
-            новая версия
-          </span>
-        )}
-      </span>
-      <span className="text-ui-meta text-accent-ink absolute right-4 bottom-4 inline-flex items-center gap-1 font-medium opacity-0 transition-opacity group-hover:opacity-100">
-        Открыть
-        <Icon name="chevron-right" size="sm" />
-      </span>
-    </button>
-  );
 }
 
 function LibraryDetail({

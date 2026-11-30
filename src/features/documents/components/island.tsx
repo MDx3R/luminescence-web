@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useDocumentStore } from "@/features/documents/store/document-store-context";
 import { useAutoDismiss } from "@/lib/use-auto-dismiss";
+import { cn } from "@/lib/utils";
 
 /** Сколько держится уведомление над островком. */
 const TOAST_MS = 2200;
@@ -41,19 +42,145 @@ export function useIslandAnchor(): RefObject<HTMLDivElement | null> {
   return useContext(IslandAnchorContext);
 }
 
-export function Island({ children }: { children: ReactNode }) {
+export function Island({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   return (
     <IslandAnchorContext.Provider value={ref}>
       <div
         ref={ref}
-        className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-pill border border-line-strong bg-surface p-1 text-ui-row whitespace-nowrap shadow-pop"
+        className={cn(
+          "absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-pill border border-line-strong bg-surface p-1 text-ui-row whitespace-nowrap shadow-pop",
+          className
+        )}
       >
         {children}
         <IslandToast />
       </div>
     </IslandAnchorContext.Provider>
+  );
+}
+
+/** Островок без абсолютного позиционирования (для композиций и VRT). */
+export function IslandBar({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex w-max max-w-full flex-wrap items-center gap-0.5 rounded-pill border border-line-strong bg-surface p-1 text-[14px] shadow-pop",
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function IslandTile({
+  letter,
+  tone = "accent",
+}: {
+  letter: string;
+  tone?: "accent" | "amber";
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex size-5 items-center justify-center rounded-sm text-[11px] font-semibold",
+        tone === "amber"
+          ? "bg-amber-tint text-amber"
+          : "bg-accent-tint text-accent"
+      )}
+    >
+      {letter}
+    </span>
+  );
+}
+
+export function IslandChip({
+  children,
+  hasTile = false,
+  medium = false,
+  variant = "ghost",
+  onClick,
+  className,
+}: {
+  children: ReactNode;
+  hasTile?: boolean;
+  medium?: boolean;
+  variant?: "ghost" | "ink" | "accent";
+  onClick?: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-pill border-0 px-2.5 text-[14px]",
+        hasTile && "pl-[5px]",
+        medium && "font-medium",
+        variant === "ghost" && "bg-transparent text-ink",
+        variant === "ink" && "bg-ink font-medium text-on-ink",
+        variant === "accent" && "bg-accent-tint text-accent-ink",
+        className
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function IslandRoundButton({
+  label,
+  active = false,
+  onClick,
+  children,
+  className,
+}: {
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "inline-flex size-[30px] cursor-pointer items-center justify-center rounded-pill border-0 p-0 text-muted",
+        active ? "bg-selected" : "bg-transparent",
+        className
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function IslandDivider() {
+  return <i aria-hidden className="mx-0.5 h-[18px] w-px bg-hover not-italic" />;
+}
+
+export function IslandCounter({ children }: { children: ReactNode }) {
+  return (
+    <span className="min-w-[44px] text-center text-muted tabular-nums">
+      {children}
+    </span>
   );
 }
 
