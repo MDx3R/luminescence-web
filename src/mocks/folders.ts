@@ -71,24 +71,6 @@ export const FOLDER_TREE: FolderTree = {
         },
         {
           kind: "chat",
-          id: "embedding-compare",
-          name: "Сравнение эмбеддингов",
-          lastActivityAt: "2026-10-15T10:00:00+03:00",
-        },
-        {
-          kind: "chat",
-          id: "defense-questions",
-          name: "Вопросы к защите",
-          lastActivityAt: "2026-10-14T10:00:00+03:00",
-        },
-        {
-          kind: "chat",
-          id: "chart-formatting",
-          name: "Оформление графиков",
-          lastActivityAt: "2026-10-13T10:00:00+03:00",
-        },
-        {
-          kind: "chat",
           id: "dataset-choice",
           name: "Подбор датасета",
           lastActivityAt: "2026-10-12T10:00:00+03:00",

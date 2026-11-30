@@ -44,6 +44,7 @@ import {
   type PublicationVisibility,
   hueOf,
 } from "@/features/agents/model";
+import { formatCount } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { useToastStore } from "@/stores/toast";
@@ -282,7 +283,8 @@ function PublishAgentDialog() {
         aria-label={
           agent?.publication ? "Что видят в библиотеке" : "Публикация агента"
         }
-        className="w-[820px]"
+        backdropClassName="bg-ink/18"
+        className="w-[820px] rounded-[14px]"
       >
         {agent && <PublishForm agent={agent} onClose={closePublish} />}
       </DialogContent>
@@ -313,6 +315,10 @@ function PublishForm({
   const extra = agent.knowledge
     .filter((item) => !item.locked)
     .reduce((sum, item) => sum + item.count, 0);
+  const memCount = agent.placements.reduce(
+    (sum, item) => sum + item.memories.length,
+    0
+  );
 
   const save = () => {
     commands.replace({
@@ -338,7 +344,7 @@ function PublishForm({
   return (
     <>
       <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-[22px]">
-        <DialogTitle className="flex-1 text-ui-row font-semibold">
+        <DialogTitle className="flex-1 text-ui-title">
           {published ? "Что видят в библиотеке" : "Публикация агента"}
         </DialogTitle>
         <IconButton label="Закрыть" render={<DialogClose />}>
@@ -347,13 +353,15 @@ function PublishForm({
       </header>
       <div className="grid gap-6 px-[22px] pt-1 pb-5 md:grid-cols-[1fr_312px]">
         <div className="flex flex-col gap-[18px]">
-          <Field label="Доступ">
+          <Field label="Доступ" className="gap-1.5">
             <div className="flex items-center gap-2">
               <SegmentedControl
                 label="Доступ"
-                size="md"
+                size="sm"
                 value={visibility}
                 onValueChange={setVisibility}
+                className="mt-px shrink-0"
+                itemClassName="px-3.5 whitespace-nowrap"
                 options={[
                   { value: "link", label: "По ссылке" },
                   { value: "all", label: "В библиотеке" },
@@ -361,7 +369,7 @@ function PublishForm({
               />
               {visibility === "all" && (
                 <Menu>
-                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta text-ink">
+                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta font-normal text-ink">
                     {category}
                     <Icon name="chevron-down" size="md" className="text-subtle" />
                   </MenuTrigger>
@@ -375,14 +383,14 @@ function PublishForm({
                 </Menu>
               )}
             </div>
-            <p className="text-ui-meta text-subtle">
+            <p className="text-ui-meta font-normal text-subtle">
               {visibility === "all"
                 ? "Агента найдут в библиотеке по названию и категории"
                 : "Агента откроют только по ссылке"}
             </p>
           </Field>
           <div>
-            <h3 className="text-ui-meta mb-2 font-medium">
+            <h3 className="text-ui-meta mb-1.5 font-normal text-subtle">
               Что получит тот, кто добавит агента
             </h3>
             <ul className="rounded-xl border-line-strong overflow-hidden border">
@@ -419,13 +427,13 @@ function PublishForm({
                 title="Модель и права"
                 detail="Как настройки по умолчанию — у каждого свои"
               />
-              <li className="flex items-center gap-3 px-3 py-2.5">
+              <li className="flex min-h-[52px] items-center gap-3 px-3.5 py-2">
                 <PublishIconTile className="bg-rail text-muted">
                   <Icon name="book" size="md" />
                 </PublishIconTile>
-                <span className="min-w-0 flex-1">
-                  <span className="text-ui block">Свои знания</span>
-                  <span className="text-ui-meta text-subtle block">
+                <span className="flex min-w-0 flex-1 flex-col gap-px">
+                  <span className="text-[16px] leading-normal">Свои знания</span>
+                  <span className="text-ui-meta font-normal text-subtle">
                     {shareKnowledge
                       ? `Приложены · ${extra} док.`
                       : `Не прикладываются · ${extra} документов остаются у вас`}
@@ -440,11 +448,21 @@ function PublishForm({
             </ul>
           </div>
           <div>
-            <h3 className="text-ui-meta mb-2 font-medium">Остаётся у вас</h3>
+            <h3 className="text-ui-meta mb-1.5 font-normal text-subtle">
+              Остаётся у вас
+            </h3>
             <ul className="rounded-xl border-line-strong text-ui overflow-hidden border">
               <StayRow
                 title="Память"
-                detail="У нового владельца память начнётся с нуля"
+                detail={
+                  memCount > 0
+                    ? `${formatCount(memCount, [
+                        "запись",
+                        "записи",
+                        "записей",
+                      ])} — у нового владельца память начнётся с нуля`
+                    : "У нового владельца память начнётся с нуля"
+                }
               />
               <StayRow
                 title="Документы папки «ML-курсовая»"
@@ -457,65 +475,69 @@ function PublishForm({
             </ul>
           </div>
         </div>
-        <aside className="rounded-xl bg-fill p-3">
-          <p className="text-ui-meta text-subtle mb-2">
+        <aside className="flex flex-col gap-1.5">
+          <p className="text-ui-meta font-normal text-subtle">
             Так увидят в библиотеке
           </p>
-          <div className="rounded-xl border-line-strong border bg-surface p-3">
-            <div className="flex items-center gap-2">
-              <AgentMark glyph={agent.glyph} hue={agent.hue} />
-              <span>
-                <span className="text-ui block font-medium">
+          <div className="flex flex-col gap-2.5 rounded-xl border-line-strong border bg-surface p-4">
+            <div className="flex items-center gap-3">
+              <AgentMark glyph={agent.glyph} hue={agent.hue} size="card" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="block truncate text-ui-row font-semibold">
                   {agent.name}
                 </span>
-                <span className="text-ui-meta text-subtle">
+                <span className="text-ui-meta leading-[1.35] font-normal text-subtle">
                   Дмитрий К.
                 </span>
               </span>
-              <span className="ml-auto inline-flex h-5 items-center gap-1 rounded-full bg-success-tint px-[7px] text-ui-xs font-medium text-success">
+              <span className="ml-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-success-tint px-[7px] text-[11px] leading-none text-success">
                 <Icon name="globe" size="sm" className="size-2.5" aria-hidden />
                 ваш
               </span>
             </div>
-            <p className="text-ui-meta text-muted mt-2">
+            <p className="line-clamp-2 min-h-10 text-[16px] leading-[1.6] text-ink">
               {agent.role}
             </p>
-            <div className="text-ui-meta text-subtle mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="text-ui-meta font-normal text-subtle flex flex-wrap items-center gap-x-3 gap-y-1">
               <span
                 className={cn(
                   "inline-flex items-center gap-1",
                   agent.auto && "text-accent-ink"
                 )}
               >
-                {agent.auto && <Icon name="sparkles" size="sm" />}
+                {agent.auto && <Icon name="quick-actions" size="sm" />}
                 {agent.auto ? "Auto" : "Claude Sonnet 5.5"}
               </span>
               <span
                 title={enabledToolNames(agent)}
                 className="inline-flex items-center gap-1"
               >
-                <Icon name="settings" size="sm" aria-hidden />
+                <Icon name="settings" size="sm" className="size-3" aria-hidden />
                 {enabledToolCount(agent)}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Icon name="copy" size="md" aria-hidden />
+                <Icon name="copy" size="sm" className="size-3" aria-hidden />
                 {agent.publication?.adds ?? 0}
               </span>
             </div>
           </div>
-          <p className="text-ui-meta text-subtle mt-3 leading-snug">
+          <p className="text-ui-meta font-normal text-subtle px-0.5 pt-1 leading-[1.35]">
             Кто добавит агента, получит свою копию. Новые версии придут к нему
             предложением обновиться.
           </p>
         </aside>
       </div>
-      <footer className="border-line flex justify-end gap-2 border-t px-5 py-3">
-        <DialogClose render={<Button className="h-8 rounded-lg" />}>
+      <footer className="border-hover flex justify-end gap-2 border-t py-3 pr-4 pl-[22px]">
+        <DialogClose
+          render={
+            <Button className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 font-normal text-ink hover:bg-hover" />
+          }
+        >
           Отмена
         </DialogClose>
         <Button
           variant="primary"
-          className="h-8 rounded-lg px-3"
+          className="h-9 rounded-sm px-3"
           onClick={save}
         >
           {published ? "Сохранить" : "Опубликовать"}
@@ -557,13 +579,11 @@ function PublishRow({
   detail: string;
 }) {
   return (
-    <li className="border-line flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
+    <li className="border-hover flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
       {icon}
-      <span className="min-w-0 flex-1">
-        <span className="text-ui block">{title}</span>
-        <span className="text-ui-meta text-subtle block">
-          {detail}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="text-[16px] leading-normal">{title}</span>
+        <span className="text-ui-meta font-normal text-subtle">{detail}</span>
       </span>
       <Icon name="check" size="md" className="text-success" />
     </li>
@@ -596,15 +616,13 @@ function enabledToolCount(agent: Agent): number {
 
 function StayRow({ title, detail }: { title: string; detail: string }) {
   return (
-    <li className="border-line flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
+    <li className="border-hover flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
       <PublishIconTile className="bg-rail text-muted">
         <Icon name="lock" size="md" />
       </PublishIconTile>
-      <span className="min-w-0 flex-1">
-        <span className="block">{title}</span>
-        <span className="text-ui-meta text-subtle block">
-          {detail}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="text-[16px] leading-normal">{title}</span>
+        <span className="text-ui-meta font-normal text-subtle">{detail}</span>
       </span>
     </li>
   );

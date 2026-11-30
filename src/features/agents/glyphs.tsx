@@ -72,11 +72,13 @@ export function GlyphIcon({
 const MARK_SIZE = {
   sm: "size-[var(--icon-lg)] rounded-sm text-ui-meta",
   md: "size-[var(--icon-lg)] rounded-md text-ui-meta",
+  card: "size-9 rounded-[10px] text-[15px]",
   lg: "size-10 rounded-lg text-ui-title",
+  xl: "size-[52px] rounded-[14px] text-[22px]",
 } as const;
 
-const ICON_SIZE = { sm: 12, md: 14, lg: 26 } as const;
-const MARK_STROKE = { sm: 2.4, md: 1.7, lg: 1.6 } as const;
+const ICON_SIZE = { sm: 12, md: 14, card: 18, lg: 26, xl: 26 } as const;
+const MARK_STROKE = { sm: 2.4, md: 1.7, card: 1.85, lg: 1.6, xl: 1.6 } as const;
 
 /** Кольцо выбранного цвета: белый зазор 2px и тёмная обводка 4px. */
 export const HUE_RING =
@@ -308,7 +310,7 @@ export function IconPicker({
     <Popover>
       <PopoverTrigger
         aria-label="Сменить иконку"
-        className="cursor-pointer rounded-lg"
+        className="inline-flex cursor-pointer rounded-[14px]"
       >
         <AgentMark {...value} size={size} />
       </PopoverTrigger>

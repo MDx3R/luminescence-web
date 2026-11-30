@@ -22,8 +22,8 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const FILE_TILE_CLASS: Record<string, string> = {
-  PDF: "bg-danger-tint text-danger",
-  DOC: "bg-info-tint text-info",
+  PDF: "bg-danger-tint text-diff-del",
+  DOC: "bg-info-tint text-cite",
   CSV: "bg-success-tint text-success",
   XLS: "bg-success-tint text-success",
   PPT: "bg-wait-tint text-wait-ink",

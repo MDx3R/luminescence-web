@@ -19,8 +19,8 @@ export const LOOSE_FOLDER_NAME = "Без папки";
 /** Как на макете: две рабочие папки закреплены, остальные ищутся. */
 export const INITIAL_PINNED_FOLDERS = ["ml-coursework", "thesis"] as const;
 
-/** В разделе «Чаты» видно семь последних, остальные — под «Ещё». */
-export const CHAT_PREVIEW = 7;
+/** В разделе «Чаты» видно пять последних, остальные — под «Ещё». */
+export const CHAT_PREVIEW = 5;
 
 export const SEARCH_PLACEHOLDER_FOLDER = "Искать в папке…";
 

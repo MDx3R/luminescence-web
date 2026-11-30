@@ -235,9 +235,7 @@ export function FoldersPanel() {
   const [chatPins, setChatPins] = useState<ReadonlySet<string>>(
     () => new Set()
   );
-  const [closedSections, setClosedSections] = useState<ReadonlySet<string>>(
-    () => new Set()
-  );
+  const [zone, setZone] = useState<"agents" | "chats" | "docs">("chats");
   const [openSubs, setOpenSubs] = useState<ReadonlySet<string>>(
     () => new Set(["chapters"])
   );
@@ -379,8 +377,6 @@ export function FoldersPanel() {
   };
   const togglePinned = (id: string) =>
     setPinnedIds((current) => toggleMember(current, id, pathname).ids);
-  const toggleSection = (key: string) =>
-    setClosedSections((current) => toggleMember(current, key, pathname).ids);
   const toggleSub = (id: string) =>
     setOpenSubs((current) => toggleMember(current, id, pathname).ids);
 
@@ -401,13 +397,7 @@ export function FoldersPanel() {
   const rememberTitle = (id: string, next: string) =>
     setTitles((current) => ({ ...current, [id]: next }));
   const revealDocuments = (parentId: string) => {
-    setClosedSections((current) => {
-      const key = `${folderId}:docs`;
-      if (!current.has(key)) return current;
-      const next = new Set(current);
-      next.delete(key);
-      return next;
-    });
+    setZone("docs");
     if (parentId === folderId) return;
     setOpenSubs((current) => {
       if (current.has(parentId)) return current;
@@ -483,13 +473,7 @@ export function FoldersPanel() {
       [folderId]: [chat, ...(current[folderId] ?? [])],
     }));
     choose("chat", chat.id);
-    setClosedSections((current) => {
-      const key = `${folderId}:chats`;
-      if (!current.has(key)) return current;
-      const next = new Set(current);
-      next.delete(key);
-      return next;
-    });
+    setZone("chats");
     showToast(`Новый чат в «${folder?.name ?? LOOSE_FOLDER_NAME}»`);
   };
   useEffect(() => {
@@ -523,11 +507,7 @@ export function FoldersPanel() {
       ...current,
       [folderId]: [...(current[folderId] ?? []), agent],
     }));
-    setClosedSections((current) => {
-      const next = new Set(current);
-      next.delete(`${folderId}:agents`);
-      return next;
-    });
+    setZone("agents");
     choose("agent", agent.id);
     setCreateAgentOpen(false);
     showToast(`Агент «${agent.name}» создан`);
@@ -686,211 +666,280 @@ export function FoldersPanel() {
         </Suspense>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-0.5 pb-4">
-        {!loose && (
-          <Section
-            title="Агенты"
-            open={!closedSections.has(`${folderId}:agents`)}
-            addLabel="Новый агент"
-            onAdd={() => setCreateAgentOpen(true)}
-            onToggle={() => toggleSection(`${folderId}:agents`)}
+      {(() => {
+        const runningChat =
+          chats.find(
+            (item) =>
+              item.name === "Идеи для методологии" && item.status === "running"
+          ) ?? chats.find((item) => item.status === "running");
+        if (!runningChat) return null;
+        return (
+          <Link
+            href={routes.chat(runningChat.id)}
+            aria-label={`Аналитик работает в «${runningChat.name}»`}
+            onClick={() => choose("chat", runningChat.id)}
+            className="mx-3 mb-2 flex items-center gap-2 rounded-lg bg-rail px-2.5 py-2 text-left text-ui-row text-ink"
           >
-            {folderAgents.length === 0 ? (
-              <p className="text-ui-row text-faint py-1 pr-2 pl-[31px]">
-                {AGENTS_EMPTY}
-              </p>
-            ) : (
-              folderAgents.map((agent) => (
-                <AgentRow
-                  key={agent.id}
-                  agent={agent}
-                  selected={
-                    rowIsCurrent(currentRow, "agent", agent.id) ||
-                    (agentPlace === "folder" &&
-                      openedFolderAgent?.folderId === folderId &&
-                      folderAgentSeed(openedFolderAgent.agentId) === agent.id)
-                  }
-                  onPick={() => {
-                    choose("agent", agent.id);
-                    const agentId = folderAgentId(agent.id);
-                    if (!agentId) return;
-                    showFolderAgents(folderId, agentId);
-                    if (!isAgentsPath(pathname)) router.push(routes.agents);
-                  }}
-                  onRename={(next) =>
-                    setAgents((current) => ({
-                      ...current,
-                      [folderId]: (current[folderId] ?? []).map((item) =>
-                        item.id === agent.id ? { ...item, name: next } : item
-                      ),
-                    }))
-                  }
-                  onDuplicate={() => {
-                    const copy: FolderAgent = {
-                      ...agent,
-                      id: `${agent.id}-copy-${folderAgents.length}`,
-                      name: `${agent.name} (копия)`,
-                    };
-                    setAgents((current) => ({
-                      ...current,
-                      [folderId]: (current[folderId] ?? []).flatMap((item) =>
-                        item.id === agent.id ? [item, copy] : [item]
-                      ),
-                    }));
-                    choose("agent", copy.id);
-                    showToast("Создана копия · память не копируется");
-                  }}
-                  onDelete={() => {
-                    const removed = agent;
-                    const index = folderAgents.findIndex(
-                      (item) => item.id === removed.id
-                    );
-                    setAgents((current) => ({
-                      ...current,
-                      [folderId]: (current[folderId] ?? []).filter(
-                        (item) => item.id !== removed.id
-                      ),
-                    }));
-                    if (rowIsCurrent(currentRow, "agent", removed.id)) {
-                      setRowPick(null);
-                    }
-                    showToast(`Агент «${removed.name}» удалён`, {
-                      label: "Отменить",
-                      onSelect: () =>
-                        setAgents((current) => {
-                          const list = current[folderId] ?? [];
-                          if (list.some((item) => item.id === removed.id)) {
-                            return current;
-                          }
-                          const next = [...list];
-                          next.splice(
-                            index < 0
-                              ? next.length
-                              : Math.min(index, next.length),
-                            0,
-                            removed
-                          );
-                          return { ...current, [folderId]: next };
-                        }),
-                    });
-                  }}
-                  onChat={() => {
-                    setRowPick(null);
-                    router.push(newChatHref);
-                  }}
-                  onSave={() => saveAgentToMine(agent)}
-                />
-              ))
-            )}
-          </Section>
-        )}
-        <Section
-          title="Чаты"
-          open={!closedSections.has(`${folderId}:chats`)}
-          addLabel="Новый чат · Ctrl + N"
-          className={loose ? undefined : "mt-2.5"}
-          onAdd={addFolderChat}
-          onToggle={() => toggleSection(`${folderId}:chats`)}
-        >
-          {groups.map((group) => (
-            <div key={group.label} className="flex flex-col gap-px">
-              <div className="text-ui-meta text-faint px-2 pt-1.5 pb-0.5">
-                {group.label}
-              </div>
-              {group.chats.map((chat) => (
-                <ChatRow
-                  key={chat.id}
-                  chat={titled(chat)}
-                  current={rowIsCurrent(currentRow, "chat", chat.id)}
-                  pinned={chatPins.has(chat.id)}
-                  onSelect={() => choose("chat", chat.id)}
-                  folderId={loose ? LOOSE_FOLDER_ID : folderId}
-                  folderName={name}
-                  onPin={() =>
-                    setChatPins(
-                      (current) => toggleMember(current, chat.id, pathname).ids
-                    )
-                  }
-                  onMove={() => {
-                    closeSettings();
-                    setSwitcherOpen(true);
-                  }}
-                  onRename={rememberTitle}
-                  onRemove={
-                    chat.id.startsWith("folder-chat:")
-                      ? () => removeExtraChat(chat.id)
-                      : undefined
-                  }
-                />
-              ))}
-            </div>
-          ))}
-          {preview.moreLabel && (
+            <span
+              aria-hidden
+              className="size-3.5 shrink-0 rounded-full border-2 border-line-control border-t-accent"
+            />
+            <span className="min-w-0 truncate">
+              Аналитик работает в «{runningChat.name}»
+            </span>
+          </Link>
+        );
+      })()}
+
+      <div className="flex shrink-0 flex-col gap-0.5 border-b border-line px-2 pt-1 pb-2">
+        {(
+          [
+            ...(!loose
+              ? [{ id: "agents" as const, name: "Агенты", icon: "agents" as const }]
+              : []),
+            { id: "chats" as const, name: "Чаты", icon: "chat" as const },
+            ...(!loose
+              ? [{ id: "docs" as const, name: "Документы", icon: "file-text" as const }]
+              : []),
+          ] as const
+        ).map((item) => {
+          const pressed = zone === item.id;
+          return (
             <button
+              key={item.id}
               type="button"
-              onClick={() =>
-                setShownLists(
-                  (current) => toggleMember(current, folderId, pathname).ids
-                )
-              }
-              className="text-ui-row text-subtle h-7 cursor-pointer rounded-md pr-2 pl-[31px] text-left hover:bg-hover"
+              aria-pressed={pressed}
+              onClick={() => setZone(item.id)}
+              className={cn(
+                "flex h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-ui-row font-medium text-ink",
+                pressed ? "bg-selected" : "hover:bg-hover"
+              )}
             >
-              {preview.moreLabel}
+              <span className="inline-flex size-[18px] shrink-0 items-center justify-center text-muted">
+                <Icon name={item.icon} size="md" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">{item.name}</span>
             </button>
-          )}
-        </Section>
-        {!loose && folder && (
-          <Section
-            title="Документы"
-            open={!closedSections.has(`${folderId}:docs`)}
-            addLabel="Новый документ"
-            className="mt-2.5"
-            onAdd={() => addDocument(folder.id, name)}
-            onToggle={() => toggleSection(`${folderId}:docs`)}
+          );
+        })}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 pb-5">
+        <div className="flex h-9 shrink-0 items-center justify-between pr-0.5 pl-2">
+          <span className="text-ui-title text-ink">
+            {zone === "agents"
+              ? "Агенты"
+              : zone === "docs"
+                ? "Документы"
+                : "Чаты"}
+          </span>
+          <IconButton
+            size="sm"
+            className="size-[26px]"
+            label={
+              zone === "agents"
+                ? "Новый агент"
+                : zone === "docs"
+                  ? "Новый документ"
+                  : "Новый чат · Ctrl + N"
+            }
+            tooltipSide="bottom"
+            tooltipAlign="end"
+            onClick={() => {
+              if (zone === "agents") setCreateAgentOpen(true);
+              else if (zone === "docs" && folder) addDocument(folder.id, name);
+              else addFolderChat();
+            }}
           >
-            {docs.length === 0 ? (
-              <p className="text-ui-row text-faint py-1 pr-2 pl-[31px]">
-                {DOCUMENTS_EMPTY}
-              </p>
-            ) : (
-              docs.map((row) =>
-                row.kind === "subfolder" ? (
-                  <SubfolderRow
-                    key={row.folder.id}
-                    folder={titled(row.folder)}
-                    open={row.open}
-                    count={row.count}
-                    onToggle={() => toggleSub(row.folder.id)}
-                    onRename={rememberTitle}
-                    onNewDocument={() =>
-                      addDocument(
-                        row.folder.id,
-                        sidebarTitle(titles, row.folder.id, row.folder.name)
+            <Icon name="plus" size="md" />
+          </IconButton>
+        </div>
+
+        {zone === "agents" &&
+          !loose &&
+          (folderAgents.length === 0 ? (
+            <p className="text-ui-row text-faint py-1 pr-2 pl-[31px]">
+              {AGENTS_EMPTY}
+            </p>
+          ) : (
+            folderAgents.map((agent) => (
+              <AgentRow
+                key={agent.id}
+                agent={agent}
+                selected={
+                  rowIsCurrent(currentRow, "agent", agent.id) ||
+                  (agentPlace === "folder" &&
+                    openedFolderAgent?.folderId === folderId &&
+                    folderAgentSeed(openedFolderAgent.agentId) === agent.id)
+                }
+                onPick={() => {
+                  choose("agent", agent.id);
+                  const agentId = folderAgentId(agent.id);
+                  if (!agentId) return;
+                  showFolderAgents(folderId, agentId);
+                  if (!isAgentsPath(pathname)) router.push(routes.agents);
+                }}
+                onRename={(next) =>
+                  setAgents((current) => ({
+                    ...current,
+                    [folderId]: (current[folderId] ?? []).map((item) =>
+                      item.id === agent.id ? { ...item, name: next } : item
+                    ),
+                  }))
+                }
+                onDuplicate={() => {
+                  const copy: FolderAgent = {
+                    ...agent,
+                    id: `${agent.id}-copy-${folderAgents.length}`,
+                    name: `${agent.name} (копия)`,
+                  };
+                  setAgents((current) => ({
+                    ...current,
+                    [folderId]: (current[folderId] ?? []).flatMap((item) =>
+                      item.id === agent.id ? [item, copy] : [item]
+                    ),
+                  }));
+                  choose("agent", copy.id);
+                  showToast("Создана копия · память не копируется");
+                }}
+                onDelete={() => {
+                  const removed = agent;
+                  const index = folderAgents.findIndex(
+                    (item) => item.id === removed.id
+                  );
+                  setAgents((current) => ({
+                    ...current,
+                    [folderId]: (current[folderId] ?? []).filter(
+                      (item) => item.id !== removed.id
+                    ),
+                  }));
+                  if (rowIsCurrent(currentRow, "agent", removed.id)) {
+                    setRowPick(null);
+                  }
+                  showToast(`Агент «${removed.name}» удалён`, {
+                    label: "Отменить",
+                    onSelect: () =>
+                      setAgents((current) => {
+                        const list = current[folderId] ?? [];
+                        if (list.some((item) => item.id === removed.id)) {
+                          return current;
+                        }
+                        const next = [...list];
+                        next.splice(
+                          index < 0
+                            ? next.length
+                            : Math.min(index, next.length),
+                          0,
+                          removed
+                        );
+                        return { ...current, [folderId]: next };
+                      }),
+                  });
+                }}
+                onChat={() => {
+                  setRowPick(null);
+                  router.push(newChatHref);
+                }}
+                onSave={() => saveAgentToMine(agent)}
+              />
+            ))
+          ))}
+
+        {zone === "chats" && (
+          <>
+            {groups.map((group) => (
+              <div key={group.label} className="flex flex-col gap-px">
+                <div className="text-ui-meta text-faint px-2 pt-1.5 pb-0.5">
+                  {group.label}
+                </div>
+                {group.chats.map((chat) => (
+                  <ChatRow
+                    key={chat.id}
+                    chat={titled(chat)}
+                    current={rowIsCurrent(currentRow, "chat", chat.id)}
+                    pinned={chatPins.has(chat.id)}
+                    onSelect={() => choose("chat", chat.id)}
+                    folderId={loose ? LOOSE_FOLDER_ID : folderId}
+                    folderName={name}
+                    onPin={() =>
+                      setChatPins(
+                        (current) => toggleMember(current, chat.id, pathname).ids
                       )
                     }
-                  />
-                ) : (
-                  <DocumentRow
-                    key={row.document.id}
-                    document={titled(row.document)}
-                    nested={row.nested}
-                    current={rowIsCurrent(
-                      currentRow,
-                      "document",
-                      row.document.id
-                    )}
-                    onSelect={() => choose("document", row.document.id)}
-                    onOpenWithChat={() => choose("document", row.document.id)}
+                    onMove={() => {
+                      closeSettings();
+                      setSwitcherOpen(true);
+                    }}
                     onRename={rememberTitle}
-                    onDuplicate={() => duplicateDocument(titled(row.document))}
-                    folderId={folder.id}
-                    folderName={name}
+                    onRemove={
+                      chat.id.startsWith("folder-chat:")
+                        ? () => removeExtraChat(chat.id)
+                        : undefined
+                    }
                   />
-                )
-              )
+                ))}
+              </div>
+            ))}
+            {preview.moreLabel && (
+              <button
+                type="button"
+                onClick={() =>
+                  setShownLists(
+                    (current) => toggleMember(current, folderId, pathname).ids
+                  )
+                }
+                className="text-ui-row text-subtle h-7 cursor-pointer rounded-md pr-2 pl-[31px] text-left hover:bg-hover"
+              >
+                {preview.moreLabel}
+              </button>
             )}
-          </Section>
+          </>
         )}
+
+        {zone === "docs" &&
+          !loose &&
+          folder &&
+          (docs.length === 0 ? (
+            <p className="text-ui-row text-faint py-1 pr-2 pl-[31px]">
+              {DOCUMENTS_EMPTY}
+            </p>
+          ) : (
+            docs.map((row) =>
+              row.kind === "subfolder" ? (
+                <SubfolderRow
+                  key={row.folder.id}
+                  folder={titled(row.folder)}
+                  open={row.open}
+                  count={row.count}
+                  onToggle={() => toggleSub(row.folder.id)}
+                  onRename={rememberTitle}
+                  onNewDocument={() =>
+                    addDocument(
+                      row.folder.id,
+                      sidebarTitle(titles, row.folder.id, row.folder.name)
+                    )
+                  }
+                />
+              ) : (
+                <DocumentRow
+                  key={row.document.id}
+                  document={titled(row.document)}
+                  nested={row.nested}
+                  current={rowIsCurrent(
+                    currentRow,
+                    "document",
+                    row.document.id
+                  )}
+                  onSelect={() => choose("document", row.document.id)}
+                  onOpenWithChat={() => choose("document", row.document.id)}
+                  onRename={rememberTitle}
+                  onDuplicate={() => duplicateDocument(titled(row.document))}
+                  folderId={folder.id}
+                  folderName={name}
+                />
+              )
+            )
+          ))}
       </div>
       {createAgentOpen && (
         <AgentCreateDialog
@@ -1369,56 +1418,6 @@ function AgentTile({ agent }: { agent: FolderAgent }) {
         variant="row"
       />
     </span>
-  );
-}
-
-function Section({
-  title,
-  open,
-  addLabel,
-  onAdd,
-  onToggle,
-  className,
-  children,
-}: {
-  title: string;
-  open: boolean;
-  addLabel: string;
-  onAdd?: () => void;
-  onToggle: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={cn("flex flex-col gap-px", className)}>
-      <div className="group/sec flex h-7 items-center gap-1 pr-0.5 pl-2">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={onToggle}
-          className="text-ui-meta text-subtle flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left font-medium"
-        >
-          {title}
-          <Icon
-            name="chevron-down"
-            size="md"
-            aria-hidden
-            className={cn("size-2.5 stroke-[3]", !open && "-rotate-90")}
-          />
-        </button>
-        <IconButton
-          size="xs"
-          label={addLabel}
-          tooltipSide="bottom"
-          tooltipAlign="end"
-          className="rounded-[5px] opacity-0 group-hover/sec:opacity-100 focus-visible:opacity-100"
-          onClick={onAdd}
-        >
-          <Icon name="plus" size="md" />
-        </IconButton>
-      </div>
-      {open && children}
-    </section>
   );
 }
 
