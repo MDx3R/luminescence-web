@@ -178,7 +178,7 @@ export function Composer() {
                     mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
                   }
                 }}
-                className="relative font-sans text-ui text-transparent caret-ink placeholder:text-faint"
+                className="relative block min-h-12 p-0 font-sans text-ui leading-[1.5] text-transparent caret-ink placeholder:text-faint"
               />
             </div>
           </label>
