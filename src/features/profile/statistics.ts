@@ -135,7 +135,7 @@ function sparkline(values: number[]): { line: string; area: string } {
   const min = Math.min(...smoothed);
   const span = max - min || 1;
   const points = smoothed.map((value, index) => [
-    (index / Math.max(smoothed.length - 1, 1)) * 120,
+    (index / Math.max(smoothed.length - 1, 1)) * 160.5,
     22 - ((value - min) / span) * 19,
   ]);
   const line = `M${points
@@ -144,7 +144,7 @@ function sparkline(values: number[]): { line: string; area: string } {
       return `${(x ?? 0).toFixed(1)} ${(y ?? 0).toFixed(1)}`;
     })
     .join(" L")}`;
-  return { line, area: `${line} L120 24 L0 24 Z` };
+  return { line, area: `${line} L160.5 24 L0 24 Z` };
 }
 
 function niceMax(value: number): number {
