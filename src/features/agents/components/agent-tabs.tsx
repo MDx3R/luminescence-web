@@ -43,11 +43,11 @@ export function InstructionTab({
 }) {
   const [paramsOpen, setParamsOpen] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="flex-1 text-ui-meta font-medium">Инструкция</h2>
-          <span className="text-ui-meta text-subtle">
+    <div className="flex flex-col">
+      <section className="flex flex-col">
+        <div className="mb-2 flex items-center gap-2">
+          <h2 className="flex-1 text-ui-title">Инструкция</h2>
+          <span className="text-ui-meta font-normal text-subtle">
             {agent.instruction.length} симв.
           </span>
           <button
@@ -55,27 +55,26 @@ export function InstructionTab({
             onClick={() =>
               onChange({ instruction: improveInstruction(agent.instruction) })
             }
-            className="inline-flex cursor-pointer items-center gap-1 text-ui-meta text-accent"
+            className="inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-full pr-2 pl-1 text-ui-row text-accent-ink hover:bg-hover"
           >
-            <Icon name="sparkles" size="md" />
+            <Icon name="quick-actions" size="md" />
             Улучшить
           </button>
         </div>
         <Textarea
           aria-label="Инструкция агенту"
-          rows={7}
           value={agent.instruction}
           placeholder="Кто он, что делает, как отвечает, на что опирается"
           onChange={(event) => onChange({ instruction: event.target.value })}
-          className="min-h-[168px] resize-y text-ui leading-normal"
+          className="mb-1.5 h-[168px] min-h-[168px] resize-y rounded-[10px] px-3.5 py-3 text-ui leading-normal"
         />
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-ui-meta font-medium">Модель</h2>
+      <section className="mt-6 flex flex-col">
+        <h2 className="mb-2.5 text-ui-title">Модель</h2>
         <ModelCard agent={agent} onChange={onChange} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-meta text-subtle">
+            <span className="text-ui-meta font-normal text-subtle">
               Глубина рассуждений
             </span>
             <SegmentedControl
@@ -89,7 +88,9 @@ export function InstructionTab({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-ui-meta text-subtle">Длинная история</span>
+            <span className="text-ui-meta font-normal text-subtle">
+              Длинная история
+            </span>
             <SegmentedControl
               label="Длинная история"
               value={agent.history}
@@ -102,11 +103,11 @@ export function InstructionTab({
           type="button"
           aria-expanded={paramsOpen}
           onClick={() => setParamsOpen((open) => !open)}
-          className="flex cursor-pointer items-center gap-1.5 text-left text-ui-meta text-muted"
+          className="-ml-1.5 mt-3 flex h-7 cursor-pointer items-center gap-1.5 px-1.5 text-left text-ui-meta font-normal text-muted"
         >
           <Icon
             name="chevron-right"
-            size="md"
+            size="sm"
             className={cn("transition-transform", paramsOpen && "rotate-90")}
           />
           Параметры генерации
@@ -175,20 +176,20 @@ function ModelCard({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-lg border bg-surface p-3",
-        agent.auto ? "border-accent-tint" : "border-line-strong"
+        "flex items-center gap-3 rounded-xl border p-3",
+        agent.auto
+          ? "border-auto-border bg-auto-surface"
+          : "border-line-strong bg-surface"
       )}
     >
       {agent.auto ? (
         <>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="inline-flex items-center gap-2 text-ui-row font-medium text-accent-ink">
-              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent-tint text-accent-ink">
-                <Icon name="sparkles" size="md" />
-              </span>
+            <span className="inline-flex h-7 items-center gap-2 text-ui-row font-medium text-accent-ink">
+              <Icon name="quick-actions" size="md" />
               Auto
             </span>
-            <span className="text-ui-meta text-subtle">
+            <span className="text-ui-meta font-normal text-muted">
               Модель подбирается под каждый запрос
             </span>
           </span>

@@ -128,16 +128,19 @@ export function AgentsSidebar() {
           ))}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2.5 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {groups.length === 0 && (
           <p className="text-ui-meta text-subtle px-2 py-2">
             Ничего не нашлось
           </p>
         )}
-        {groups.map((group) => {
+        {groups.map((group, index) => {
           const open = !collapsed.has(group.category);
           return (
-            <section key={group.category} className="mb-4">
+            <section
+              key={group.category}
+              className={index === 0 ? "mt-1" : "mt-2.5"}
+            >
               <button
                 type="button"
                 aria-expanded={open}
@@ -149,14 +152,14 @@ export function AgentsSidebar() {
                     return next;
                   })
                 }
-                className="text-ui-meta text-subtle ml-2 flex cursor-pointer items-center gap-1 py-0 text-left font-medium"
+                className="text-ui-meta text-subtle flex h-7 w-full cursor-pointer items-center gap-1 pr-0.5 pl-2 text-left font-medium"
               >
+                {group.category}
                 <Icon
                   name="chevron-down"
                   size="sm"
-                  className={cn(!open && "-rotate-90")}
+                  className={cn("size-2.5", !open && "-rotate-90")}
                 />
-                {group.category}
               </button>
               {open &&
                 group.agents.map((agent) => (
@@ -174,7 +177,7 @@ export function AgentsSidebar() {
       <div className="border-t border-hover p-2">
         <Link
           href={routes.library}
-          className="text-ui-meta text-muted flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover"
+          className="text-ui-row text-muted flex h-9 items-center gap-2 rounded-[7px] px-2 hover:bg-hover"
         >
           <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
           Библиотека агентов
@@ -261,7 +264,7 @@ function MineRow({
       onClick={onOpen}
       className={cn(
         sidebarRowClassName,
-        "aria-[current=true]:bg-selected h-8 w-full gap-2 rounded-md px-2"
+        "aria-[current=true]:bg-selected h-9 w-full gap-2 rounded-[7px] px-2 text-ui-row"
       )}
     >
       <AgentMark glyph={agent.glyph} hue={agent.hue} size="sm" />

@@ -153,18 +153,33 @@ function AgentEditor({
       <WorkspaceHeader
         ariaLabel={draft.name}
         onToggleSidebar={toggleSidebar}
-        breadcrumbs={[place === "mine" ? "Мои агенты" : "Агенты"]}
-        title={draft.name}
+        title=""
         statusSlot={
           <>
-            <AgentMark
-              glyph={draft.glyph}
-              hue={draft.hue}
-              mark={draft.mark}
-              letters={draft.letters}
-              emoji={draft.emoji}
-              size="sm"
-            />
+            <span className="ml-[var(--space-1)] inline-flex min-w-0 items-center overflow-hidden text-[16px] leading-[1.4] whitespace-nowrap">
+              <span className="text-subtle">
+                {place === "mine" ? "Мои агенты" : "Агенты"}
+              </span>
+              <i
+                aria-hidden="true"
+                className="mx-[var(--space-2)] not-italic text-faint"
+              >
+                /
+              </i>
+              <span className="inline-flex min-w-0 items-center gap-[var(--space-2)]">
+                <AgentMark
+                  glyph={draft.glyph}
+                  hue={draft.hue}
+                  mark={draft.mark}
+                  letters={draft.letters}
+                  emoji={draft.emoji}
+                  size="sm"
+                />
+                <b className="min-w-0 truncate font-medium text-ink">
+                  {draft.name}
+                </b>
+              </span>
+            </span>
             {!dirty && (
               <span
                 role="img"
@@ -179,7 +194,7 @@ function AgentEditor({
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex w-full flex-col px-[max(48px,calc((100%-720px)/2))] pt-7 pb-24">
+        <div className="flex w-full flex-col px-[max(48px,calc((100%-720px)/2))] pt-[29px] pb-24">
           <AgentHeading agent={draft} onChange={patch} />
           {place === "mine" && hasLibraryUpdate(agent) && (
             <UpdateBanner
@@ -192,14 +207,16 @@ function AgentEditor({
           )}
           <Tabs value={tab} onValueChange={setTab} className="mt-[22px]">
             <TabsList
+              variant="pills"
               aria-label="Настройки агента"
-              className="w-full flex-nowrap gap-[2px] rounded-md border-0 bg-fill p-[2px]"
+              className="w-full flex-nowrap gap-[2px] rounded-lg border-0 bg-fill p-[2px]"
             >
               {tabs.map((item) => (
                 <TabsTab
                   key={item.value}
                   value={item.value}
-                  className="h-[var(--seg-h)] flex-1 rounded-sm border-0 px-1.5 py-0 text-ui-meta text-muted hover:text-ink aria-selected:bg-surface aria-selected:font-medium aria-selected:text-ink aria-selected:shadow-hairline"
+                  variant="pills"
+                  className="h-[var(--seg-h)] flex-1 rounded-md border-0 px-1.5 py-0 text-ui-meta font-normal text-muted hover:bg-transparent hover:text-ink aria-selected:bg-surface aria-selected:font-medium aria-selected:text-ink aria-selected:shadow-hairline"
                 >
                   {item.label}
                 </TabsTab>
@@ -296,6 +313,7 @@ function AgentHeading({
       <div className="flex w-full items-start gap-4">
         <IconPicker
           value={iconChoice(agent)}
+          size="xl"
           onChange={(next) => onChange(next)}
         />
         {editing ? (
@@ -315,8 +333,10 @@ function AgentHeading({
           </div>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h1 className="flex h-[var(--control-md)] items-center gap-1 text-ui-title leading-[34px] font-semibold tracking-[-0.01em]">
-              <span className="truncate">{agent.name}</span>
+            <div className="flex h-[34px] items-center gap-1">
+              <h1 className="truncate text-ui-title tracking-[-0.01em]">
+                {agent.name}
+              </h1>
               <IconButton
                 label="Изменить имя и роль"
                 size="sm"
@@ -325,13 +345,13 @@ function AgentHeading({
               >
                 <Icon name="pencil" size="md" />
               </IconButton>
-            </h1>
-            <p className="text-ui-row leading-snug text-ink">{agent.role}</p>
-            <p className="text-ui-meta text-subtle">{agent.from}</p>
+            </div>
+            <p className="py-0.5 text-ui text-ink-body">{agent.role}</p>
+            <p className="text-ui-meta font-normal text-subtle">{agent.from}</p>
           </div>
         )}
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-5">
+      <div className="mt-[18px] flex flex-wrap items-center gap-[18px]">
         <div role="radiogroup" aria-label="Цвет" className="flex gap-2">
           {AGENT_HUES.map((hue, index) => (
             <button
@@ -349,6 +369,7 @@ function AgentHeading({
             />
           ))}
         </div>
+        <span aria-hidden className="h-[18px] w-px bg-line-strong" />
         <CategoryMenu
           category={agent.category}
           onChange={(category) => onChange({ category })}
@@ -374,10 +395,10 @@ function CategoryMenu({
   const needle = query.trim().toLowerCase();
   return (
     <Menu>
-      <MenuTrigger className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-ui-meta">
-        <Icon name="tag" size="md" />
+      <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-fill px-2.5 text-ui-row text-ink">
+        <Icon name="tag" size="md" className="text-muted" />
         {category}
-        <Icon name="chevron-down" size="md" />
+        <Icon name="chevron-down" size="sm" className="text-subtle" />
       </MenuTrigger>
       <MenuContent
         aria-label="Категория"
@@ -438,18 +459,22 @@ function UpdateBanner({
   onUpdate: () => void;
 }) {
   return (
-    <div className="mt-5 flex items-center gap-3 rounded-lg border border-accent-tint bg-accent-tint/40 px-3.5 py-3 text-left">
+    <div className="mt-5 flex items-center gap-3 rounded-xl border border-auto-border bg-auto-surface px-3.5 py-3 text-left">
       <Icon name="refresh-cw" size="md" className="shrink-0 text-accent-ink" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-ui font-semibold">Вышла новая версия</span>
-        <span className="block text-ui-row text-ink">{note}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-ui-title">Вышла новая версия</span>
+        <span className="text-ui-row text-ink-body">{note}</span>
       </span>
-      <Button variant="ghost" className="shrink-0 text-muted" onClick={onLater}>
+      <button
+        type="button"
+        className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-ui-row text-muted hover:text-ink"
+        onClick={onLater}
+      >
         Не сейчас
-      </Button>
+      </button>
       <Button
         variant="primary"
-        className="h-8 shrink-0 rounded-md px-3"
+        className="h-9 shrink-0 rounded-sm px-3 text-ui-row font-medium"
         onClick={onUpdate}
       >
         Обновить
