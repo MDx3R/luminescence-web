@@ -3,7 +3,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -16,7 +15,7 @@ const MAX_ACTIONS = 5;
 /** Сколько демо «собирает Markdown» перед сохранением. */
 const SAVE_DELAY_MS = 1200;
 
-type SaveState = "idle" | "saving" | "saved";
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 /**
  * Что дальше: вопросы-продолжения деревом глубины 1 и, если ответ можно
@@ -26,12 +25,16 @@ export function FollowUps({
   questions,
   savableAs,
   onAsk,
+  initialSaveState = "idle",
+  hoverIndex,
 }: {
   questions: string[];
   savableAs?: string;
   onAsk: (question: string) => void;
+  initialSaveState?: SaveState;
+  hoverIndex?: number;
 }) {
-  const [saveState, setSaveState] = useSaveDemo();
+  const [saveState, setSaveState] = useSaveDemo(initialSaveState);
   // Нажатая кнопка исчезает: фокус переходит на строку статуса.
   const statusRef = useRef<HTMLParagraphElement>(null);
   const saving = saveState === "saving";
@@ -43,24 +46,35 @@ export function FollowUps({
   if (count === 0) return null;
 
   return (
-    <ul aria-label="Что дальше" className="-mt-1 flex max-w-[560px] flex-col">
-      {asks.map((question, index) => (
-        <FollowUpItem key={question} last={index === count - 1}>
-          <button
-            type="button"
-            onClick={() => onAsk(question)}
-            className={followUpRowClassName(true)}
-          >
-            {question}
-            <Icon
-              name="arrow-right"
-              size="md"
-              className="ml-auto -translate-x-1 text-accent opacity-0 transition duration-150 group-hover/fu:translate-x-0 group-hover/fu:opacity-100"
-              aria-hidden
-            />
-          </button>
-        </FollowUpItem>
-      ))}
+    <ul
+      aria-label="Что дальше"
+      className="flex w-full max-w-[560px] flex-col"
+    >
+      {asks.map((question, index) => {
+        const hovered = hoverIndex === index;
+        return (
+          <FollowUpItem key={question} last={index === count - 1}>
+            <button
+              type="button"
+              onClick={() => onAsk(question)}
+              className={followUpRowClassName(true, hovered)}
+            >
+              <span>{question}</span>
+              <span
+                aria-hidden
+                className={cn(
+                  "ml-auto inline-flex text-accent transition duration-150",
+                  hovered
+                    ? "opacity-100"
+                    : "-translate-x-1 opacity-0 group-hover/fu:translate-x-0 group-hover/fu:opacity-100"
+                )}
+              >
+                <Icon name="arrow-right" size="md" />
+              </span>
+            </button>
+          </FollowUpItem>
+        );
+      })}
       {savableAs && (
         <FollowUpItem last>
           {/* Область озвучки есть до нажатия, иначе смену статуса не прочтут. */}
@@ -71,10 +85,13 @@ export function FollowUps({
                   onClick={() => setSaveState("saving")}
                   className={followUpRowClassName(true)}
                 >
-                  <span className="bg-info-tint text-cite inline-flex size-5 shrink-0 items-center justify-center rounded-md">
+                  <span
+                    aria-hidden
+                    className="inline-flex size-[var(--space-5)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-cite-tint text-cite"
+                  >
                     <Icon name="sources" size="sm" />
                   </span>
-                  <span className="text-cite font-medium">
+                  <span className="font-medium text-cite">
                     Сохранить как источник
                   </span>
                 </TooltipTrigger>
@@ -82,33 +99,57 @@ export function FollowUps({
                   Агент соберёт ответ в Markdown и добавит его в источники
                 </TooltipContent>
               </Tooltip>
+            ) : saveState === "saving" ? (
+              <p
+                ref={statusRef}
+                tabIndex={-1}
+                className={cn(followUpRowClassName(false), "outline-none")}
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex size-[var(--space-5)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-accent-tint text-accent"
+                >
+                  <Icon name="loader-circle" size="sm" />
+                </span>
+                <span>В работе</span>
+              </p>
+            ) : saveState === "error" ? (
+              <p
+                ref={statusRef}
+                tabIndex={-1}
+                className={cn(followUpRowClassName(false), "outline-none")}
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex size-[var(--space-5)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-danger-tint text-danger"
+                >
+                  <Icon name="circle-alert" size="sm" />
+                </span>
+                <span>Не удалось сохранить</span>
+                <button
+                  type="button"
+                  onClick={() => setSaveState("saving")}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-accent-ink"
+                >
+                  Повторить
+                </button>
+              </p>
             ) : (
               <p
                 ref={statusRef}
                 tabIndex={-1}
                 className={cn(followUpRowClassName(false), "outline-none")}
               >
-                {saveState === "saving" ? (
-                  <>
-                    <Spinner className="size-3.5 text-accent" />
-                    Собираю Markdown…
-                  </>
-                ) : (
-                  <>
-                    <Icon
-                      name="check"
-                      size="md"
-                      className="text-success"
-                      aria-hidden
-                    />
-                    <span>
-                      Сохранено в источники ·{" "}
-                      <span className="text-ui-meta text-ink font-mono">
-                        {savableAs}
-                      </span>
-                    </span>
-                  </>
-                )}
+                <span
+                  aria-hidden
+                  className="inline-flex size-[var(--space-5)] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-success-tint text-success"
+                >
+                  <Icon name="check" size="sm" />
+                </span>
+                <span>
+                  Сохранено как{" "}
+                  <span className="font-medium text-ink">{savableAs}</span>
+                </span>
               </p>
             )}
           </div>
@@ -118,13 +159,14 @@ export function FollowUps({
   );
 }
 
-/** Строка дерева: 13px, приглушённый текст, подсветка не заходит на уголок. */
-function followUpRowClassName(interactive: boolean) {
+/** Строка дерева: 16px, приглушённый текст, подсветка не заходит на уголок. */
+function followUpRowClassName(interactive: boolean, hovered = false) {
   return cn(
-    "text-ui text-muted relative isolate flex min-h-[30px] w-fit max-w-full items-center gap-2 rounded-md py-1 pr-2.5 pl-6 text-left leading-[1.45] before:absolute before:inset-y-0 before:right-0 before:left-[18px] before:-z-10 before:rounded-md",
+    "relative isolate flex min-h-[var(--row-h)] w-fit max-w-full items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border-0 bg-transparent py-[var(--space-1)] pr-[10px] pl-[var(--space-6)] text-left text-[16px] leading-[1.5] text-muted before:absolute before:inset-y-0 before:right-0 before:left-[18px] before:-z-10 before:rounded-[var(--radius-sm)]",
     interactive
-      ? "group/fu hover:text-ink cursor-pointer hover:before:bg-hover"
-      : "cursor-default"
+      ? "group/fu cursor-pointer hover:text-ink hover:before:bg-hover"
+      : "cursor-default hover:text-muted hover:before:bg-transparent",
+    hovered && "text-ink before:bg-hover"
   );
 }
 
@@ -140,12 +182,12 @@ function FollowUpItem({
     <li className="relative">
       <span
         aria-hidden
-        className="border-line-control absolute top-0 left-2 h-1/2 w-2.5 rounded-bl-lg border-b border-l"
+        className="box-border absolute top-0 left-[var(--space-2)] h-1/2 w-[10px] rounded-bl-[var(--radius-md)] border-b border-l border-line-control"
       />
       {!last && (
         <span
           aria-hidden
-          className="bg-line-control absolute top-1/2 bottom-0 left-2 w-px"
+          className="absolute top-1/2 bottom-0 left-[var(--space-2)] w-px bg-line-control"
         />
       )}
       {children}
@@ -154,8 +196,8 @@ function FollowUpItem({
 }
 
 /** Демо-сохранение: «собираю» и через паузу «сохранено». */
-function useSaveDemo() {
-  const [state, setState] = useState<SaveState>("idle");
+function useSaveDemo(initial: SaveState) {
+  const [state, setState] = useState<SaveState>(initial);
 
   useEffect(() => {
     if (state !== "saving") return;

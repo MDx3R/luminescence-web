@@ -142,7 +142,7 @@ export function AskView({
                   <span
                     aria-hidden
                     className={cn(
-                      "mt-1 inline-flex size-[var(--icon-md)] shrink-0 items-center justify-center rounded-xs border border-line-control bg-surface text-transparent",
+                      "mx-0.5 mt-1 inline-flex size-[var(--icon-md)] shrink-0 items-center justify-center rounded-xs border border-line-control bg-surface text-transparent",
                       on && "border-accent bg-accent text-on-ink"
                     )}
                   >

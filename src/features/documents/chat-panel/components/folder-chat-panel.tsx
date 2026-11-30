@@ -101,7 +101,7 @@ export function FolderChatPanel({
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3.5 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
         {children}
       </div>
 

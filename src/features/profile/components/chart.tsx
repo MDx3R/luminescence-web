@@ -104,8 +104,7 @@ export function ChartKpis({
           </div>
           {!compact && kpi.area && kpi.line && (
             <svg
-              viewBox="0 0 120 24"
-              preserveAspectRatio="none"
+              viewBox="0 0 160.5 24"
               aria-hidden
               className="mt-1.5 block h-6 w-full"
             >
@@ -197,8 +196,7 @@ export function ChartTokens({
             ))}
             <div className="relative h-[140px]">
               <svg
-                viewBox="0 0 1000 140"
-                preserveAspectRatio="none"
+                viewBox="0 0 458 140"
                 aria-hidden
                 className="absolute inset-0 h-[140px] w-full overflow-visible"
               >
@@ -457,6 +455,7 @@ export function ChartLibrary({
             { value: "30d", label: "30 дней" },
             { value: "12m", label: "12 месяцев" },
           ]}
+          itemClassName="px-0"
           className="w-[184px]"
         />
       </div>
@@ -493,7 +492,6 @@ export function ChartLibrary({
             ))}
             <svg
               viewBox="0 0 1000 120"
-              preserveAspectRatio="none"
               aria-hidden
               className="absolute inset-0 h-[120px] w-full overflow-visible"
             >
@@ -520,7 +518,7 @@ export function ChartLibrary({
           ))}
         </div>
       </article>
-      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5">
         <article className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3.5">
           <div className="text-[16px] font-semibold">По моделям</div>
           <div className="mt-3 flex flex-col gap-3">

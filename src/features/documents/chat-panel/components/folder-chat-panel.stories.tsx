@@ -18,7 +18,7 @@ export const Panel: Story = {
     participantInitial: "Н",
     children: (
       <>
-        <div className="max-w-[88%] self-end rounded-[var(--radius-xl)] bg-fill px-3.5 py-2.5 text-[14px] leading-[1.5] text-ink">
+        <div className="max-w-[88%] self-end rounded-[var(--radius-xl)] bg-fill px-3 py-2.5 text-[14px] leading-[1.5] text-ink">
           Сравни метрики качества в первой и второй главах.
         </div>
         <div className="flex flex-col gap-2.5">

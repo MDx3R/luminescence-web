@@ -39,54 +39,77 @@ const MIN_BAR_PERCENT = 0.6;
 export function GenerationInfo({
   message,
   onClose,
+  headlineOverride,
+  kpisOverride,
+  durationOverrideMs,
+  toolCallsSuffix = "",
 }: {
   message: FinishedAnswer;
   onClose: () => void;
+  headlineOverride?: string;
+  kpisOverride?: { label: string; value: string; note: string }[];
+  durationOverrideMs?: number;
+  toolCallsSuffix?: string;
 }) {
   const { generation } = message;
-  const { headline, kpis } = generationSummary(message);
+  const summary = generationSummary(message);
+  const headline = headlineOverride ?? summary.headline;
+  const kpis = kpisOverride ?? summary.kpis;
   const calls = toolCallCount(message);
+  const totalDurationMs = durationOverrideMs ?? answerDuration(message);
 
   return (
     <section
       aria-label="Сведения о генерации"
-      className="rounded-xl border-line text-ink border bg-surface text-ui"
+      className="rounded-[var(--radius-lg)] border border-line bg-surface text-ink"
     >
-      <header className="flex items-center gap-2 pt-3 pr-2.5 pb-0 pl-4">
-        <h3 className="text-ui font-semibold">Сведения о генерации</h3>
-        <span className="text-subtle min-w-0 flex-1 truncate">
+      <header className="flex items-center gap-[var(--space-2)] pt-[var(--space-3)] pr-[var(--space-2)] pb-0 pl-[var(--space-4)]">
+        <h3 className="text-[16px] leading-[1.4] font-semibold">
+          Сведения о генерации
+        </h3>
+        <span className="min-w-0 flex-1 text-[14px] leading-[1.4] text-subtle">
           {headline}
         </span>
         <IconButton size="sm" label="Закрыть сведения" onClick={onClose}>
           <Icon name="close" size="md" />
         </IconButton>
       </header>
-      <dl className="grid grid-cols-4 gap-4 px-4 pt-3 pb-4">
+      <dl className="grid grid-cols-2 gap-[var(--space-4)] px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-4)]">
         {kpis.map((kpi) => (
-          <div key={kpi.label} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-ui-meta text-subtle">{kpi.label}</dt>
-            <dd className="text-[16px] leading-[1.3] font-semibold tabular-nums">
+          <div
+            key={kpi.label}
+            className="flex min-w-0 flex-col gap-[var(--space-0-5)]"
+          >
+            <dt className="text-[12px] leading-[1.35] text-subtle">
+              {kpi.label}
+            </dt>
+            <dd className="text-[16px] leading-[1.4] font-semibold tabular-nums">
               {kpi.value}
             </dd>
-            <dd className="text-ui-meta text-faint truncate">{kpi.note}</dd>
+            <dd className="text-[12px] leading-[1.35] text-faint">
+              {kpi.note}
+            </dd>
           </div>
         ))}
       </dl>
-      <div className="border-line grid grid-cols-2 gap-7 border-t p-4">
+      <div className="flex flex-col gap-[var(--space-2)] border-t border-fill p-[var(--space-4)]">
         <TokenBreakdown title="Вход" shares={generation.input} />
+      </div>
+      <div className="flex flex-col gap-[var(--space-2)] border-t border-fill p-[var(--space-4)]">
         <TokenBreakdown title="Выход" shares={generation.output} />
       </div>
-      <div className="border-line grid grid-cols-2 gap-7 border-t p-4">
+      <div className="grid grid-cols-2 gap-[var(--space-6)] border-t border-fill p-[var(--space-4)]">
         <StatList
-          title={`Инструменты · ${formatCount(calls, CALL_FORMS)}`}
+          title="Инструменты"
+          subtitle={formatCount(calls, CALL_FORMS)}
           rows={generation.tools.map((tool) => ({
             label: tool.name,
-            value: `${tool.calls} · ${formatSeconds(tool.durationMs)} · ${tool.result}`,
+            value: `${tool.calls}${toolCallsSuffix} · ${formatSeconds(tool.durationMs)} · ${tool.result}`,
           }))}
-          monoLabels
         />
         <StatList
-          title={`Время · ${formatSeconds(answerDuration(message))}`}
+          title="Время"
+          subtitle={formatSeconds(totalDurationMs)}
           rows={generation.phases.map((phase) => ({
             label: phase.label,
             value: formatSeconds(phase.durationMs),
@@ -109,23 +132,23 @@ function TokenBreakdown({
     `${TOKEN_SHARE[share.kind].label} ${formatInteger(share.tokens)}`;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-1.5">
-        <h4 className="text-ink font-semibold">{title}</h4>
-        <span className="text-subtle tabular-nums">
-          {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
+    <>
+      <h4 className="text-[14px] leading-[1.4] font-semibold">
+        {title}{" "}
+        <span className="font-normal text-subtle">
+          · {formatInteger(total)} {pluralize(total, TOKEN_FORMS)}
         </span>
-      </div>
+      </h4>
       <div
         role="img"
         aria-label={shares.map(describe).join(", ")}
-        className="flex h-1.5 gap-0.5"
+        className="flex h-[var(--space-1-5)] gap-[var(--space-0-5)]"
       >
         {shares.map((share) => (
           <span
             key={share.kind}
             className={cn(
-              "min-w-[3px] rounded-[3px]",
+              "block min-w-[var(--space-1)] rounded-pill",
               TOKEN_SHARE[share.kind].swatch
             )}
             style={{
@@ -134,13 +157,16 @@ function TokenBreakdown({
           />
         ))}
       </div>
-      <ul className="flex flex-col gap-[5px]">
+      <ul className="flex flex-col gap-[var(--space-1)] text-[14px] leading-[1.4]">
         {shares.map((share) => (
-          <li key={share.kind} className="flex items-baseline gap-2">
+          <li
+            key={share.kind}
+            className="flex min-w-0 items-baseline gap-[var(--space-2)]"
+          >
             <span
               aria-hidden
               className={cn(
-                "size-2 shrink-0 translate-y-[-1px] rounded-full",
+                "size-[var(--space-2)] shrink-0 rounded-pill",
                 TOKEN_SHARE[share.kind].swatch
               )}
             />
@@ -150,41 +176,41 @@ function TokenBreakdown({
                 <span className="text-subtle"> · {share.note}</span>
               )}
             </span>
-            <span className="tabular-nums">{formatInteger(share.tokens)}</span>
-            <span className="text-faint w-[34px] text-right tabular-nums">
+            <span className="ml-auto tabular-nums">
+              {formatInteger(share.tokens)}
+            </span>
+            <span className="w-[var(--space-8)] shrink-0 text-right text-faint tabular-nums">
               {formatShare(share.tokens, total)}
             </span>
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
 function StatList({
   title,
+  subtitle,
   rows,
-  monoLabels = false,
 }: {
   title: string;
+  subtitle: string;
   rows: { label: string; value: string }[];
-  monoLabels?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <h4 className="font-semibold">{title}</h4>
-      <ul className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-[var(--space-2)]">
+      <h4 className="text-[14px] leading-[1.4] font-semibold">
+        {title} <span className="font-normal text-subtle">· {subtitle}</span>
+      </h4>
+      <ul className="flex flex-col gap-[var(--space-1)] text-[14px] leading-[1.4]">
         {rows.map((row) => (
-          <li key={row.label} className="flex items-baseline gap-2">
-            <span
-              className={cn(
-                "min-w-0 flex-1",
-                monoLabels && "text-ui-meta font-mono"
-              )}
-            >
-              {row.label}
-            </span>
-            <span className="text-subtle tabular-nums">
+          <li
+            key={row.label}
+            className="flex min-w-0 items-baseline gap-[var(--space-2)]"
+          >
+            <span className="min-w-0 flex-1">{row.label}</span>
+            <span className="ml-auto text-subtle tabular-nums">
               {row.value}
             </span>
           </li>

@@ -4,7 +4,10 @@ import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { ComposerBox } from "@/features/chats/components/composer";
 import { ComposerBanner } from "@/features/chats/components/composer-banner";
-import { HashMentionList } from "@/features/chats/components/hash-mentions";
+import {
+  AgentMentionList,
+  HashMentionList,
+} from "@/features/chats/components/hash-mentions";
 import { VoiceRecorder } from "@/features/chats/components/voice-recorder";
 import type { Source } from "@/features/sources/model";
 
@@ -25,7 +28,6 @@ function ComposerBar({
   sourcesColor = "var(--cite)",
   modelLabel = "Auto",
   modelAuto = true,
-  sendReady = false,
   compact = false,
 }: {
   showFolder?: boolean;
@@ -33,21 +35,20 @@ function ComposerBar({
   sourcesColor?: string;
   modelLabel?: string;
   modelAuto?: boolean;
-  sendReady?: boolean;
   compact?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1 px-2 pt-1 pb-2">
+    <div className="flex flex-wrap items-center gap-[var(--space-1)] px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-2)]">
       <IconButton label="Прикрепить файл" size="md">
-        <Icon name="paperclip" size={compact ? "md" : "lg"} />
+        <Icon name="paperclip" size="lg" />
       </IconButton>
       {showFolder && (
         <button
           type="button"
           aria-label="Где создать чат"
-          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill border-0 bg-transparent pr-2 pl-[5px] text-[12px] leading-[1.35] text-ink"
+          className="inline-flex h-7 cursor-pointer items-center gap-[var(--space-1)] rounded-pill border-0 bg-transparent px-[var(--space-2)] text-[12px] leading-[1.35] text-muted"
         >
-          <span className="inline-flex size-5 items-center justify-center rounded-sm bg-fill text-[10.5px] font-semibold text-muted">
+          <span className="inline-flex size-[var(--icon-lg)] shrink-0 items-center justify-center rounded-sm bg-fill text-[10.5px] font-semibold text-muted">
             Б
           </span>
           Без папки
@@ -56,36 +57,36 @@ function ComposerBar({
       )}
       <button
         type="button"
-        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill border-0 bg-transparent px-2 text-[12px] leading-[1.35] text-ink"
+        className="inline-flex h-7 cursor-pointer items-center gap-[var(--space-1)] rounded-pill border-0 bg-transparent px-[var(--space-2)] text-[12px] leading-[1.35] text-ink"
       >
         <span className="inline-flex" style={{ color: sourcesColor }}>
-          <Icon name="sources" size={compact ? "sm" : "md"} />
+          <Icon name="sources" size="md" />
         </span>
         {sourcesLabel}
         {!compact && (
           <Icon name="chevron-down" size="sm" className="text-subtle" />
         )}
       </button>
-      <span className="flex-1 basis-4" />
+      <span className="flex-1 basis-[var(--space-4)]" />
       {!compact && (
         <>
           <button
             type="button"
             aria-label="Оркестратор: Универсальный"
-            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill border-0 bg-transparent px-2 text-[12px] leading-[1.35] text-ink"
+            className="inline-flex h-7 cursor-pointer items-center gap-[var(--space-1)] rounded-pill border-0 bg-transparent px-[var(--space-2)] text-[12px] leading-[1.35] text-ink"
           >
-            <span className="inline-flex size-5 items-center justify-center rounded-sm bg-accent-tint text-[10.5px] font-semibold text-accent">
+            <span className="inline-flex size-[var(--icon-lg)] shrink-0 items-center justify-center rounded-sm bg-accent-tint text-[10.5px] font-semibold text-accent">
               У
             </span>
             Универсальный
             <Icon name="chevron-down" size="sm" className="text-subtle" />
           </button>
-          <span aria-hidden className="h-4 w-px bg-line" />
+          <span aria-hidden className="h-[var(--icon-md)] w-px bg-line-strong" />
         </>
       )}
       <button
         type="button"
-        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-pill border-0 bg-transparent px-2 text-[12px] leading-[1.35] font-medium text-accent-ink"
+        className="inline-flex h-7 cursor-pointer items-center gap-[var(--space-1)] rounded-pill border-0 bg-transparent px-[var(--space-2)] text-[12px] leading-[1.35] font-medium text-accent-ink"
       >
         {modelAuto && <Icon name="quick-actions" size="md" />}
         {modelLabel}
@@ -99,12 +100,7 @@ function ComposerBar({
       <button
         type="button"
         aria-label="Отправить"
-        disabled={!sendReady}
-        className={
-          sendReady
-            ? "inline-flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink"
-            : "inline-flex size-[var(--control-sm)] cursor-default items-center justify-center rounded-pill border-0 bg-line p-0 text-faint"
-        }
+        className="inline-flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink"
       >
         <Icon name="send" size="md" />
       </button>
@@ -115,30 +111,45 @@ function ComposerBar({
 const SAMPLE_SOURCES: Source[] = [
   {
     id: "s1",
-    name: "Обзор методов машинного обучения.pdf",
+    name: "ГОСТ Р 7.0.100-2018",
     kind: "file",
-    origin: "PDF",
-    folderIds: ["ml"],
-    tags: [],
+    origin: "WEB",
+    folderIds: ["Требования"],
+    tags: ["#вуз/положения"],
     version: 1,
   },
   {
     id: "s2",
-    name: "Систематический обзор RAG-систем.pdf",
+    name: "Препринт arXiv 2409.01234",
     kind: "file",
     origin: "PDF",
-    folderIds: ["ml"],
-    tags: [],
+    folderIds: ["Теория, Препринты"],
+    tags: ["#курсовая/обзоры", "#препринт"],
     version: 1,
   },
 ];
+
+const SAMPLE_AGENTS = [
+  {
+    id: "a1",
+    initial: "А",
+    name: "Аналитик литературы",
+    description: "Обзор и библиография",
+  },
+  {
+    id: "a2",
+    initial: "М",
+    name: "Методолог",
+    description: "Проектирует исследование",
+  },
+] as const;
 
 export const IdleHome: Story = {
   args: { children: null },
   render: () => (
     <div className="w-[720px]">
       <ComposerBox>
-        <label className="relative block px-4 pt-3 pb-1">
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
           <span className="sr-only">Сообщение агенту</span>
           <textarea
             rows={2}
@@ -157,7 +168,7 @@ export const Recording: Story = {
   render: () => (
     <div className="w-[720px]">
       <ComposerBox>
-        <VoiceRecorder onCancel={noop} onDone={noop} />
+        <VoiceRecorder initialSeconds={7} onCancel={noop} onDone={noop} />
       </ComposerBox>
     </div>
   ),
@@ -167,12 +178,11 @@ export const MentionPanel: Story = {
   args: { children: null },
   render: () => (
     <div className="w-[400px]">
-      <HashMentionList
-        query=""
-        sources={SAMPLE_SOURCES}
+      <AgentMentionList
+        agents={SAMPLE_AGENTS}
         selected={0}
-        onHover={noop}
         onPick={noop}
+        className="static"
       />
     </div>
   ),
@@ -183,11 +193,12 @@ export const SourceList: Story = {
   render: () => (
     <div className="w-[400px]">
       <HashMentionList
-        query="обзор"
+        query="гост"
         sources={SAMPLE_SOURCES}
         selected={0}
         onHover={noop}
         onPick={noop}
+        className="static"
       />
     </div>
   ),
@@ -199,21 +210,38 @@ export const WorkingAndEdits: Story = {
     <div className="w-[720px]">
       <ComposerBox>
         <ComposerBanner
-          worker={{
-            initial: "А",
-            name: "Аналитик литературы",
-            task: "сверяет цитаты из главы 1",
-          }}
-          edits={{ label: "3 файла" }}
+          worker={null}
+          workers={[
+            {
+              initial: "Н",
+              name: "Нормоконтролёр",
+              task: "проверяет список литературы",
+              tone: "amber",
+            },
+          ]}
+          edits={{ label: "2 файла" }}
         />
-        <label className="relative block px-4 pt-3 pb-1">
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <span className="sr-only">Сообщение в чат папки</span>
           <textarea
             rows={2}
-            placeholder="Спросите что-нибудь… # — документ или источник"
+            placeholder="Сообщение в чат папки"
             className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
           />
         </label>
-        <ComposerBar />
+        <div className="flex flex-wrap items-center gap-[var(--space-1)] px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-2)]">
+          <IconButton label="Прикрепить документ или файл" size="md">
+            <Icon name="paperclip" size="lg" />
+          </IconButton>
+          <span className="flex-1 basis-[var(--space-4)]" />
+          <button
+            type="button"
+            aria-label="Отправить"
+            className="inline-flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink"
+          >
+            <Icon name="send" size="md" />
+          </button>
+        </div>
       </ComposerBox>
     </div>
   ),
@@ -225,14 +253,31 @@ export const TwoWorking: Story = {
     <div className="w-[720px]">
       <ComposerBox>
         <ComposerBanner
-          worker={{
-            initial: "А",
-            name: "Аналитик литературы",
-            task: "и ещё 1 агент работают",
-          }}
+          worker={null}
+          workers={[
+            {
+              initial: "Н",
+              name: "Научный руководитель",
+              task: "зовёт нормоконтролёра",
+              tone: "accent",
+            },
+            {
+              initial: "Н",
+              name: "Нормоконтролёр",
+              task: "позвал Научный руководитель · оформление по ГОСТ",
+              tone: "amber",
+            },
+          ]}
           edits={null}
         />
-        <ComposerBar />
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <span className="sr-only">Сообщение в чат папки</span>
+          <textarea
+            rows={1}
+            placeholder="Сообщение в чат папки"
+            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+          />
+        </label>
       </ComposerBox>
     </div>
   ),
@@ -244,14 +289,26 @@ export const ManyAgents: Story = {
     <div className="w-[720px]">
       <ComposerBox>
         <ComposerBanner
-          worker={{
-            initial: "А",
-            name: "Аналитик литературы",
-            task: "и ещё 3 агента работают",
+          worker={null}
+          workersSummary={{
+            label: "5 агентов",
+            faces: [
+              { initial: "Н", tone: "accent" },
+              { initial: "М", tone: "info" },
+              { initial: "А", tone: "amber" },
+            ],
+            open: false,
           }}
           edits={null}
         />
-        <ComposerBar />
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <span className="sr-only">Сообщение в чат папки</span>
+          <textarea
+            rows={1}
+            placeholder="Сообщение в чат папки"
+            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+          />
+        </label>
       </ComposerBox>
     </div>
   ),
@@ -263,14 +320,63 @@ export const ManyAgentsOpen: Story = {
     <div className="w-[720px]">
       <ComposerBox>
         <ComposerBanner
-          worker={{
-            initial: "А",
-            name: "Аналитик литературы",
-            task: "ищет источники · 2 мин",
+          worker={null}
+          workersSummary={{
+            label: "5 агентов",
+            faces: [
+              { initial: "Н", tone: "accent" },
+              { initial: "М", tone: "info" },
+              { initial: "А", tone: "amber" },
+            ],
+            open: true,
           }}
+          workers={[
+            {
+              initial: "Н",
+              name: "Научный руководитель",
+              task: "зовёт методолога",
+              tone: "accent",
+              status: "working",
+            },
+            {
+              initial: "М",
+              name: "Методолог",
+              task: "ждёт ответ про выборку",
+              tone: "info",
+              status: "wait",
+            },
+            {
+              initial: "А",
+              name: "Аналитик литературы",
+              task: "обзор источников",
+              tone: "amber",
+              status: "done",
+            },
+            {
+              initial: "Н",
+              name: "Нормоконтролёр",
+              task: "не открылся файл ГОСТ",
+              tone: "danger",
+              status: "error",
+            },
+            {
+              initial: "Р",
+              name: "Редактор",
+              task: "правка аннотации",
+              tone: "wait",
+              status: "working",
+            },
+          ]}
           edits={null}
         />
-        <ComposerBar />
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <span className="sr-only">Сообщение в чат папки</span>
+          <textarea
+            rows={1}
+            placeholder="Сообщение в чат папки"
+            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+          />
+        </label>
       </ComposerBox>
     </div>
   ),
@@ -283,9 +389,23 @@ export const EditsOpen: Story = {
       <ComposerBox>
         <ComposerBanner
           worker={null}
-          edits={{ label: "3 файла" }}
+          edits={{
+            label: "2 файла",
+            open: true,
+            files: [
+              { path: "глава-1.md", added: 12, removed: 3 },
+              { path: "список-литературы.md", added: 4, removed: 1 },
+            ],
+          }}
         />
-        <ComposerBar />
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <span className="sr-only">Сообщение в чат папки</span>
+          <textarea
+            rows={1}
+            placeholder="Сообщение в чат папки"
+            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+          />
+        </label>
       </ComposerBox>
     </div>
   ),
@@ -296,14 +416,14 @@ export const HashField: Story = {
   render: () => (
     <div className="w-[720px]">
       <ComposerBox>
-        <label className="relative block px-4 pt-3 pb-1">
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
           <textarea
             rows={2}
-            defaultValue="Проверь выводы по #Обзор методов машинного обучения.pdf"
+            defaultValue="# гост"
             className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none"
           />
         </label>
-        <ComposerBar sendReady />
+        <ComposerBar />
       </ComposerBox>
     </div>
   ),
@@ -314,14 +434,15 @@ export const SourceSelected: Story = {
   render: () => (
     <div className="w-[720px]">
       <ComposerBox>
-        <label className="relative block px-4 pt-3 pb-1">
-          <textarea
-            rows={2}
-            placeholder="Спросите что-нибудь… # — документ или источник"
-            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
-          />
-        </label>
-        <ComposerBar sourcesLabel="2 источника" />
+        <div className="px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <div className="min-h-[48px] text-[16px] leading-[1.5]">
+            Сверь оформление с{" "}
+            <span className="mx-[var(--space-0-5)] inline-flex h-6 items-center rounded-pill bg-cite-tint px-[var(--space-2)] align-top text-[16px] leading-none font-normal text-cite">
+              #ГОСТ Р 7.0.100
+            </span>
+          </div>
+        </div>
+        <ComposerBar />
       </ComposerBox>
     </div>
   ),
@@ -332,14 +453,15 @@ export const AgentMention: Story = {
   render: () => (
     <div className="w-[720px]">
       <ComposerBox>
-        <label className="relative block px-4 pt-3 pb-1">
-          <textarea
-            rows={2}
-            defaultValue="@Методолог проверь структуру первой главы"
-            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none"
-          />
-        </label>
-        <ComposerBar sendReady />
+        <div className="px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+          <div className="min-h-[48px] text-[16px] leading-[1.5]">
+            <span className="mx-[var(--space-0-5)] inline-flex h-6 items-center rounded-pill bg-accent-tint px-[var(--space-2)] align-top text-[16px] leading-none font-normal text-accent-ink">
+              @Аналитик литературы
+            </span>{" "}
+            посмотри список литературы
+          </div>
+        </div>
+        <ComposerBar />
       </ComposerBox>
     </div>
   ),
@@ -350,14 +472,14 @@ export const Panel: Story = {
   render: () => (
     <div className="w-[var(--chat-panel-w)]">
       <ComposerBox>
-        <label className="relative block px-3 pt-2.5 pb-1">
+        <label className="relative block px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
           <textarea
             rows={2}
             placeholder="Спросить или позвать @агента…"
-            className="w-full resize-none border-0 bg-transparent p-0 text-[14px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+            className="w-full resize-none border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
           />
         </label>
-        <ComposerBar compact modelLabel="Sonnet 5.5" modelAuto={false} sendReady />
+        <ComposerBar compact modelLabel="Sonnet 5.5" modelAuto={false} />
       </ComposerBox>
     </div>
   ),
