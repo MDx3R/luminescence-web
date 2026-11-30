@@ -52,7 +52,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            viewport: { width: 1680, height: 1200 },
+            viewport: { width: 1680, height: 2000 },
             provider: playwright({
               launchOptions: {
                 args: ["--font-render-hinting=none", "--disable-lcd-text"],

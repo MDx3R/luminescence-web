@@ -455,7 +455,7 @@ export function ChartLibrary({
             { value: "30d", label: "30 дней" },
             { value: "12m", label: "12 месяцев" },
           ]}
-          itemClassName="px-0"
+          itemClassName="flex-1 px-0 font-medium text-[12px] leading-[1.5]"
           className="w-[184px]"
         />
       </div>
@@ -491,7 +491,7 @@ export function ChartLibrary({
               />
             ))}
             <svg
-              viewBox="0 0 1000 120"
+              viewBox="0 0 700 120"
               aria-hidden
               className="absolute inset-0 h-[120px] w-full overflow-visible"
             >
