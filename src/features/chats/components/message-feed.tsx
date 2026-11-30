@@ -18,6 +18,7 @@ export function MessageFeed() {
   const decisions = asks.decisions;
   const epilogue = confirmationEpilogue(asks);
   const editQuestion = useChatStore((state) => state.editQuestion);
+  const hasAsks = asks.questions.length > 0 || asks.confirmations.length > 0;
   const endRef = useRef<HTMLDivElement>(null);
 
   // Новое сообщение всегда прокручивает ленту вниз, даже если пользователь
@@ -27,14 +28,20 @@ export function MessageFeed() {
   }, [messages.length]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div
+      className={
+        hasAsks
+          ? "min-h-0 flex-1 overflow-y-auto"
+          : "min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+      }
+    >
       {messages.length === 0 ? (
         <p className="mx-auto max-w-[720px] px-6 pt-24 text-center text-ui text-subtle">
           Спросите что-нибудь: ассистент ответит по вашим источникам и покажет,
           как искал ответ.
         </p>
       ) : (
-        <div className="mx-auto flex max-w-[768px] flex-col gap-7 p-6">
+        <div className="mx-auto flex max-w-[768px] flex-col gap-8 px-6 pt-4 pb-6">
           {messages.map((message, index) =>
             message.role === "user" ? (
               <UserMessageBubble

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { routes } from "@/lib/routes";
+
 test.describe("Чат", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/chats/bibliography-format");
@@ -50,7 +52,7 @@ test.describe("Чат", () => {
     await expect(page.getByText("Нормоконтролёр")).toBeVisible();
     await expect(page.getByText("проверяет список литературы")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Правки, 2 файла" })
+      page.getByRole("button", { name: "2 файла" })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Отклонить все" })
@@ -65,7 +67,7 @@ test.describe("Чат", () => {
 
     await page.locator("form").getByRole("button", { name: "Универсальный" }).click();
     await expect(
-      page.getByRole("menuitem", { name: /Библиотека агентов/ })
+      page.getByRole("button", { name: "Библиотека агентов" })
     ).toBeVisible();
   });
 
@@ -213,6 +215,29 @@ test.describe("Подтверждение действия", () => {
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
     await page.goto("/chats/fresh-papers-cleanup");
+    const results = await new AxeBuilder({ page }).analyze();
+    const blocking = results.violations.filter(
+      (item) => item.impact === "critical" || item.impact === "serious"
+    );
+    expect(blocking).toEqual([]);
+  });
+});
+
+test.describe("Новый чат", () => {
+  test("открывается, отправляет запрос и без нарушений доступности", async ({
+    page,
+  }) => {
+    await page.goto(routes.chat("new"));
+    const field = page.getByRole("textbox", { name: "Сообщение агенту" });
+    await expect(field).toBeVisible();
+
+    await field.fill("Помоги оформить библиографию");
+    await field.press("Enter");
+    await expect(
+      page.getByText("Помоги оформить библиографию", { exact: true })
+    ).toBeVisible();
+    await expect(field).toHaveValue("");
+
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"

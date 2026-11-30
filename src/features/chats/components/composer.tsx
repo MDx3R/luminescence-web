@@ -124,7 +124,7 @@ export function Composer() {
   }
 
   return (
-    <div className="shrink-0 px-6 pb-[18px]">
+    <div className="shrink-0 pr-8 pb-[18px] pl-6">
       <form
         ref={formRef}
         onSubmit={(event) => {
@@ -142,11 +142,11 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <ComposerBox className="rounded-xl">
+        <ComposerBox>
           {!voice.recording && (
             <ComposerBanner worker={composerWorker} edits={composerEdits} />
           )}
-          <label className="block px-3.5 pt-2.5 pb-1">
+          <label className="block px-4 pt-3 pb-3.5">
             <span className="sr-only">Сообщение агенту</span>
             <div className="relative">
               <div

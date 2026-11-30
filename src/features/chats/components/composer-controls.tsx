@@ -39,7 +39,7 @@ export function ComposerTextarea({
         }
       }}
       className={cn(
-        "w-full resize-none bg-transparent leading-normal outline-none placeholder:text-faint",
+        "block min-h-12 w-full resize-none bg-transparent p-0 leading-[1.5] outline-none placeholder:text-faint",
         className
       )}
       {...props}

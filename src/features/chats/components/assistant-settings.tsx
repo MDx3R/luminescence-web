@@ -68,9 +68,9 @@ export function AssistantSettings() {
             color={preset.avatar.color}
             tint={preset.avatar.tint}
           />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col gap-px">
             <Menu>
-              <MenuTrigger className="inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-ui-row font-semibold text-ink hover:bg-fill">
+              <MenuTrigger className="-ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[14px] leading-tight font-semibold text-ink hover:bg-fill">
                 <span className="truncate">{orchestratorName(preset)}</span>
                 <Icon
                   name="chevron-down"
@@ -83,7 +83,7 @@ export function AssistantSettings() {
                 <PresetOptions />
               </MenuContent>
             </Menu>
-            <span className="truncate px-1.5 text-ui-meta text-subtle">
+            <span className="truncate text-ui-meta text-subtle">
               {preset.role}
             </span>
           </div>
@@ -172,12 +172,17 @@ function ModelTab() {
   const config = preset.config;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
+    <div className="flex flex-col gap-[18px]">
+      <div
+        className={cn(
+          "flex items-start gap-3 rounded-xl border p-3",
+          auto ? "border-auto-border bg-auto-surface" : "border-line bg-surface"
+        )}
+      >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {auto ? (
-            <span className="inline-flex items-center gap-1.5 text-ui-row font-medium text-accent-ink">
-              <Icon name="quick-actions" size="md" />
+            <span className="inline-flex h-7 items-center gap-2 text-ui-row font-medium text-accent-ink">
+              <Icon name="quick-actions" size="lg" className="size-6" />
               Auto
             </span>
           ) : (
@@ -187,13 +192,15 @@ function ModelTab() {
             {auto ? "Модель подбирается под каждый запрос" : option.description}
           </span>
         </span>
-        <Switch
-          checked={auto}
-          onCheckedChange={(checked) =>
-            updateAssistant({ model: checked ? "auto" : "sonnet-5.5" })
-          }
-          aria-label="Auto: выбирать модель автоматически"
-        />
+        <span className="inline-flex h-7 items-center">
+          <Switch
+            checked={auto}
+            onCheckedChange={(checked) =>
+              updateAssistant({ model: checked ? "auto" : "sonnet-5.5" })
+            }
+            aria-label="Auto: выбирать модель автоматически"
+          />
+        </span>
       </div>
       {!auto && (
         <div role="listbox" aria-label="Модель" className="flex flex-col">
@@ -216,8 +223,8 @@ function ModelTab() {
           ))}
         </div>
       )}
-      <fieldset className="flex flex-col gap-1.5 border-0 p-0">
-        <legend className="text-ui-meta text-muted">
+      <fieldset className="flex flex-col border-0 p-0">
+        <legend className="mb-1.5 text-ui-meta text-muted">
           Глубина рассуждений
         </legend>
         <div
@@ -225,13 +232,26 @@ function ModelTab() {
           aria-label="Глубина рассуждений"
           className="flex gap-0.5 rounded-lg bg-fill p-0.5"
         >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={auto}
+            disabled={auto}
+            onClick={() => updateAssistant({ model: "auto" })}
+            className={cn(
+              "h-[var(--seg-h)] flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted hover:text-ink disabled:cursor-default",
+              auto && "bg-surface font-medium text-ink shadow-hairline"
+            )}
+          >
+            Гибкая
+          </button>
           {(Object.entries(REASONING_LABEL) as [ReasoningDepth, string][]).map(
             ([value, label]) => (
               <button
                 key={value}
                 type="button"
                 role="radio"
-                aria-checked={assistant.reasoning === value}
+                aria-checked={!auto && assistant.reasoning === value}
                 disabled={auto}
                 onClick={() => {
                   if (isReasoningDepth(value)) {
@@ -240,7 +260,8 @@ function ModelTab() {
                 }}
                 className={cn(
                   "h-[var(--seg-h)] flex-1 cursor-pointer rounded-md border-0 bg-transparent text-ui-meta text-muted capitalize hover:text-ink disabled:cursor-default",
-                  assistant.reasoning === value &&
+                  !auto &&
+                    assistant.reasoning === value &&
                     "bg-surface font-medium text-ink shadow-hairline"
                 )}
               >
@@ -250,8 +271,8 @@ function ModelTab() {
           )}
         </div>
       </fieldset>
-      <fieldset className="flex flex-col gap-1.5 border-0 p-0">
-        <legend className="text-ui-meta text-muted">
+      <fieldset className="flex flex-col border-0 p-0">
+        <legend className="mb-1.5 text-ui-meta text-muted">
           Длинная история
         </legend>
         <div

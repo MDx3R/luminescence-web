@@ -18,8 +18,18 @@ const LIBRARY: SourceSelection = {
 export const REVIEW_AGENT: PresentedAgent = {
   name: "Научный руководитель",
   initial: "Н",
+  icon: "graduation-cap",
   color: "#5B5BD6",
   tint: "#EEEEFB",
+};
+
+/** Агент из макета «Подтверждение действия»: янтарная плитка книги. */
+const ANALYST_AGENT: PresentedAgent = {
+  name: "Аналитик литературы",
+  initial: "А",
+  icon: "sources",
+  color: "var(--amber)",
+  tint: "var(--amber-tint)",
 };
 
 function settledAnswer(
@@ -88,7 +98,8 @@ export const FRESH_PAPERS_CHAT: ChatTranscript = {
     settledAnswer(
       "fresh-papers-reply",
       "Свежих работ в источниках папки нет — поищу в интернете. Потом проверю черновики.",
-      [800, 1600]
+      [800, 1600],
+      ANALYST_AGENT
     ),
   ],
   confirmations: [

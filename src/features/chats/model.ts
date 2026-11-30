@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/icon";
 import type { ModelChoice, ModelId } from "@/features/models/catalog";
 import type { SourceSelection } from "@/features/sources/model";
 
@@ -106,6 +107,7 @@ export type FileEdit = {
 export type PresentedAgent = {
   name: string;
   initial: string;
+  icon?: IconName;
   color: string;
   tint: string;
 };

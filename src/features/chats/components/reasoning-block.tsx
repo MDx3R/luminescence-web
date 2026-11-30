@@ -41,7 +41,7 @@ export function ReasoningBlock({
   const now = liveStepLabel(message);
 
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(31_30_29/0.04)]">
+    <div className="flex flex-col rounded-xl border border-line bg-surface shadow-[0_1px_3px_rgb(31_30_29/0.12)]">
       <button
         type="button"
         aria-expanded={open}
@@ -67,26 +67,28 @@ export function ReasoningBlock({
         )}
         <span className="text-subtle">{tail ?? describeSteps(message)}</span>
         <span className="flex-1" />
-        <span className="flex shrink-0 gap-1" aria-hidden>
-          {reasoningMarks(message).map((mark) => {
-            const style = STEP_STYLE[mark];
-            return (
-              <span
-                key={mark}
-                className={cn(
-                  "inline-flex size-[22px] items-center justify-center rounded-full",
-                  style.tile,
-                  style.text
-                )}
-              >
-                <Icon name={style.icon} size="sm" />
-              </span>
-            );
-          })}
-        </span>
+        {!(message.status === "done" && message.awaitingUser) && (
+          <span className="flex shrink-0 gap-1" aria-hidden>
+            {reasoningMarks(message).map((mark) => {
+              const style = STEP_STYLE[mark];
+              return (
+                <span
+                  key={mark}
+                  className={cn(
+                    "inline-flex size-[22px] items-center justify-center rounded-full",
+                    style.tile,
+                    style.text
+                  )}
+                >
+                  <Icon name={style.icon} size="sm" />
+                </span>
+              );
+            })}
+          </span>
+        )}
       </button>
       {open && (
-        <ol className="flex flex-col gap-0.5 border-t border-line px-2 pt-1 pb-2.5">
+        <ol className="flex flex-col gap-0.5 border-t border-fill px-2 pt-1 pb-2.5">
           {message.steps.map((step, index) => {
             const visual = stepVisual(step);
             const style = STEP_STYLE[visual];
@@ -124,7 +126,7 @@ export function ReasoningBlock({
                           className="size-3.5 text-accent"
                         />
                       ) : (
-                        <Icon name={style.icon} size="sm" />
+                        <Icon name={style.icon} size="md" />
                       )}
                     </TooltipTrigger>
                     <TooltipContent side="right">
@@ -132,14 +134,14 @@ export function ReasoningBlock({
                     </TooltipContent>
                   </Tooltip>
                   <span className="flex min-w-0 flex-1 flex-col gap-px pt-0.5">
-                    <span className="text-ui-row font-medium">
+                    <span className="text-ui leading-[1.25] font-medium">
                       {stepTitle(step)}
                     </span>
-                    <span className="text-ui-meta leading-normal text-subtle">
+                    <span className="text-ui-row text-subtle">
                       {step.summary}
                     </span>
                   </span>
-                  <span className="shrink-0 pt-0.5 text-ui-meta text-faint tabular-nums">
+                  <span className="shrink-0 pt-[3px] text-ui-meta text-faint tabular-nums">
                     {formatSeconds(step.durationMs)}
                   </span>
                 </button>
