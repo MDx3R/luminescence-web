@@ -152,10 +152,9 @@ function TokenBreakdown({
   return (
     <>
       <h4 className="text-[14px] leading-[1.4] font-semibold">
-        {title}{" "}
+        {`${title} `}
         <span className="font-normal text-subtle">
-          · {formatInteger(total).replace(/\u00a0/g, " ")}{" "}
-          {pluralize(total, TOKEN_FORMS)}
+          {`· ${formatInteger(total).replace(/\u00a0/g, " ")} ${pluralize(total, TOKEN_FORMS)}`}
         </span>
       </h4>
       <div
@@ -190,9 +189,11 @@ function TokenBreakdown({
               )}
             />
             <span className="min-w-0 flex-1">
-              {TOKEN_SHARE[share.kind].label}
+              {share.note
+                ? `${TOKEN_SHARE[share.kind].label} `
+                : TOKEN_SHARE[share.kind].label}
               {share.note && (
-                <span className="text-subtle"> · {share.note}</span>
+                <span className="text-subtle">{`· ${share.note}`}</span>
               )}
             </span>
             <span className="ml-auto tabular-nums">
@@ -220,9 +221,9 @@ function StatList({
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <h4 className="text-[14px] leading-[1.4] font-semibold">
-        {title}{" "}
+        {`${title} `}
         <span className="font-normal text-subtle">
-          · {subtitle.replace(/\u00a0/g, " ")}
+          {`· ${subtitle.replace(/\u00a0/g, " ")}`}
         </span>
       </h4>
       <ul className="flex flex-col gap-[var(--space-1)] text-[14px] leading-[1.4]">

@@ -111,7 +111,7 @@ export function PermissionView({
               <Icon name="chevron-left" size="sm" />
             </PagerButton>
             <span className="text-[12px] leading-[1.35] font-medium text-subtle">
-              {step + 1} из {total}
+              {`${step + 1} из ${total}`}
             </span>
             <PagerButton
               label="Следующий запрос"

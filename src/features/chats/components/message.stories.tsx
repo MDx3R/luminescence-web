@@ -69,7 +69,7 @@ function StepDot({
 export const User: Story = {
   args: { message: BASE_USER_MSG },
   render: () => (
-    <div className="flex w-[528px] justify-end">
+    <div className="flex justify-end">
       <UserMessageBubble message={BASE_USER_MSG}>
         {BASE_USER_MSG.text}
       </UserMessageBubble>
