@@ -39,8 +39,8 @@ export function ProfileTabs<Value extends string>({
             role="tab"
             aria-selected={selected}
             className={cn(
-              "h-seg-h min-w-0 flex-1 cursor-pointer rounded-md px-2 text-ui-meta whitespace-nowrap text-muted",
-              selected && "bg-surface text-ink shadow-hairline"
+              "h-[26px] min-w-0 flex-1 cursor-pointer rounded-sm px-2 text-ui-meta font-normal whitespace-nowrap text-muted",
+              selected && "bg-surface font-medium text-ink shadow-hairline"
             )}
             onClick={() => onChange(option.value)}
           >

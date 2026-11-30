@@ -93,7 +93,7 @@ export function RecentList({
               )}
               <span className="min-w-2 flex-1" />
               <span className="shrink-0 text-ui-meta font-normal whitespace-nowrap text-subtle">
-                {item.folderName} · {item.when}
+                {`${item.folderName} · ${item.when}`}
               </span>
             </button>
           );

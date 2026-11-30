@@ -68,9 +68,18 @@ export function HomeComposer() {
           <Icon name="paperclip" size="md" />
         </IconButton>
         <FolderPicker folder={folder} onSelect={setFolderId} />
+        <QuietChip label="Источники" className="px-2">
+          <Icon name="sources" size="md" className="shrink-0 text-cite" />
+          <span>Все источники</span>
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
+        </QuietChip>
         <div className="flex-1" />
         {/* На артборде у этих чипов нет обработчика. */}
-        <QuietChip label="Оркестратор" className="pr-2 pl-[var(--menu-pad)]">
+        <QuietChip label="Оркестратор" className="pr-2 pl-[5px]">
           <span
             aria-hidden
             className="inline-flex size-[var(--icon-lg)] items-center justify-center rounded-[var(--radius-check)] bg-check-via text-[10px] font-semibold text-accent"
@@ -84,6 +93,7 @@ export function HomeComposer() {
             className="shrink-0 text-subtle"
           />
         </QuietChip>
+        <span aria-hidden="true" className="h-4 w-px bg-line-strong" />
         <QuietChip label="Модель" className="px-2 text-accent-ink">
           <Icon name="quick-actions" size="md" className="shrink-0" />
           <span>Auto</span>
@@ -93,6 +103,16 @@ export function HomeComposer() {
             className="shrink-0 text-subtle"
           />
         </QuietChip>
+        <IconButton
+          type="button"
+          size="md"
+          label="Голосовой ввод"
+          tooltipSide="top"
+          delay={0}
+          className="shrink-0 rounded-full [&_svg]:size-[var(--icon-lg)]"
+        >
+          <Icon name="mic" size="lg" />
+        </IconButton>
         <SendButton ready={ready} />
       </div>
     </form>

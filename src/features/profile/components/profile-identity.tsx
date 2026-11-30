@@ -70,7 +70,10 @@ export function ProfileIdentity() {
   };
 
   return (
-    <aside aria-label="Профиль" className="flex min-w-0 flex-col">
+    <aside
+      aria-label="Профиль"
+      className="flex min-w-0 flex-col min-[960px]:pt-7"
+    >
       <div className="relative size-20">
         <button
           type="button"

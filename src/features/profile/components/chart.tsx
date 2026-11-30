@@ -150,7 +150,7 @@ export function ChartTokens({
         className
       )}
     >
-      <article className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3.5">
+      <article className="min-w-0 rounded-lg border border-line bg-surface px-4 pt-3.5 pb-3">
         <div className="flex items-baseline gap-2">
           <b className="text-[16px] font-semibold">Токены</b>
           <span className="text-[12px] leading-[1.35] text-subtle">
@@ -171,12 +171,12 @@ export function ChartTokens({
             </span>
           ))}
         </div>
-        <div className="relative mt-4 flex gap-2">
-          <div className="relative h-[140px] w-[50px] text-right text-[10.5px] text-subtle">
+        <div className="relative mt-3 flex gap-2">
+          <div className="relative h-[140px] w-[50px] text-left text-[10.5px] text-subtle">
             {ticks.map((tick) => (
               <span
                 key={tick.label}
-                className="absolute right-0 translate-y-1/2 whitespace-nowrap"
+                className="absolute left-0 translate-y-1/2 whitespace-nowrap"
                 style={{ bottom: tick.offset }}
               >
                 {tick.label}
@@ -184,17 +184,17 @@ export function ChartTokens({
             ))}
           </div>
           <div className="relative min-w-0 flex-1">
-            {ticks.map((tick) => (
-              <div
-                key={tick.offset}
-                className={cn(
-                  "absolute right-0 left-0 h-px",
-                  tick.axis ? "bg-line-control" : "bg-fill"
-                )}
-                style={{ bottom: tick.offset }}
-              />
-            ))}
             <div className="relative h-[140px]">
+              {ticks.map((tick) => (
+                <div
+                  key={tick.offset}
+                  className={cn(
+                    "absolute right-0 left-0 h-px translate-y-1/2",
+                    tick.axis ? "bg-line-control" : "bg-fill"
+                  )}
+                  style={{ bottom: tick.offset }}
+                />
+              ))}
               <svg
                 viewBox="0 0 458 140"
                 aria-hidden
@@ -226,17 +226,17 @@ export function ChartTokens({
                 )}
               </div>
             </div>
+            <div className="mt-1.5 flex text-[10.5px] text-subtle">
+              {columns.map((column, index) => (
+                <span
+                  key={index}
+                  className="min-w-0 flex-1 text-center whitespace-nowrap"
+                >
+                  {column.axis}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="mt-1.5 flex text-[10.5px] text-subtle">
-          {columns.map((column, index) => (
-            <span
-              key={index}
-              className="min-w-0 flex-1 text-center whitespace-nowrap"
-            >
-              {column.axis}
-            </span>
-          ))}
         </div>
       </article>
       <article className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3.5">
@@ -460,14 +460,14 @@ export function ChartLibrary({
         />
       </div>
       <ChartKpis items={kpis} compact />
-      <article className="mt-2.5 min-w-0 rounded-lg border border-line bg-surface px-4 py-3.5">
+      <article className="mt-2.5 min-w-0 rounded-lg border border-line bg-surface px-4 pt-3.5 pb-3">
         <div className="flex items-baseline gap-2">
           <b className="text-[16px] font-semibold">Токены</b>
           <span className="flex-1 text-[12px] leading-[1.35] text-subtle">
             {tokensLabel}
           </span>
         </div>
-        <div className="relative mt-4 flex gap-2">
+        <div className="relative mt-3 flex gap-2">
           <div className="relative h-[120px] w-[50px] text-right text-[10.5px] text-subtle">
             {ticks.map((tick) => (
               <span
@@ -479,43 +479,45 @@ export function ChartLibrary({
               </span>
             ))}
           </div>
-          <div className="relative h-[120px] min-w-0 flex-1">
-            {ticks.map((tick) => (
-              <div
-                key={tick.offset}
-                className={cn(
-                  "absolute right-0 left-0 h-px",
-                  tick.axis ? "bg-line-control" : "bg-fill"
-                )}
-                style={{ bottom: tick.offset }}
-              />
-            ))}
-            <svg
-              viewBox="0 0 700 120"
-              aria-hidden
-              className="absolute inset-0 h-[120px] w-full overflow-visible"
-            >
-              <path d={areaPath} fill="var(--teal-tint)" opacity={0.7} />
-              <path
-                d={linePath}
-                fill="none"
-                stroke="var(--teal)"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
+          <div className="relative min-w-0 flex-1">
+            <div className="relative h-[120px]">
+              {ticks.map((tick) => (
+                <div
+                  key={tick.offset}
+                  className={cn(
+                    "absolute right-0 left-0 h-px",
+                    tick.axis ? "bg-line-control" : "bg-fill"
+                  )}
+                  style={{ bottom: tick.offset }}
+                />
+              ))}
+              <svg
+                viewBox="0 0 700 120"
+                aria-hidden
+                className="absolute inset-0 h-[120px] w-full overflow-visible"
+              >
+                <path d={areaPath} fill="var(--teal-tint)" opacity={0.7} />
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="var(--teal)"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <div className="mt-1.5 flex text-[10.5px] text-subtle">
+              {columns.map((axis, index) => (
+                <span
+                  key={index}
+                  className="min-w-0 flex-1 text-center whitespace-nowrap"
+                >
+                  {axis}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="mt-1.5 flex text-[10.5px] text-subtle">
-          {columns.map((axis, index) => (
-            <span
-              key={index}
-              className="min-w-0 flex-1 text-center whitespace-nowrap"
-            >
-              {axis}
-            </span>
-          ))}
         </div>
       </article>
       <div className="grid grid-cols-2 gap-2.5">
