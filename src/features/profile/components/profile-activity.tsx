@@ -36,7 +36,7 @@ export function ActivityGrid({ months, cells, className }: ActivityGridProps) {
         className
       )}
     >
-      <div className="flex gap-2">
+      <div className="flex justify-center gap-2">
         <div className="grid grid-rows-[repeat(7,11px)] gap-[3px] pt-4 text-[10.5px] leading-[11px] text-subtle">
           {DAYS.map((day, index) => (
             <span key={index} className={day ? undefined : "invisible"}>

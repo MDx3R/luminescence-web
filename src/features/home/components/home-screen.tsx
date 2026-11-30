@@ -54,7 +54,7 @@ export function HomeScreen() {
             }}
           />
         )}
-        <h1 className="mb-5 text-center text-doc-title">
+        <h1 className="mb-5 text-center text-doc-title tracking-[-0.015em]">
           {homeFrameGreeting(DEMO_ACCOUNT.name)}
         </h1>
         <HomeComposer />

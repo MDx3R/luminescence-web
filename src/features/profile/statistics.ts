@@ -177,7 +177,7 @@ function curvePoint(
 function curve(values: number[], ymax: number): string {
   const count = values.length;
   const points = values.map((value, index) => [
-    ((index + 0.5) / count) * 1000,
+    ((index + 0.5) / count) * 458,
     140 - (value / ymax) * 140,
   ]);
   const start = curvePoint(points, 0);
