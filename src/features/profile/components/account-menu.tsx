@@ -22,7 +22,99 @@ import { AvatarFace } from "@/features/profile/components/avatar-face";
 import { useProfileStore } from "@/features/profile/store";
 import { planById } from "@/features/profile/tariff";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { useToastStore } from "@/stores/toast";
+
+type AccountMenuPanelProps = {
+  initial: string;
+  name: string;
+  email: string;
+  planName: string;
+  hoveredItem?: "profile" | "tariff" | "logout";
+  onProfile?: () => void;
+  onTariff?: () => void;
+  onLogout?: () => void;
+  className?: string;
+};
+
+/** Презентационное меню аккаунта (шапка профиля, тариф и выход). */
+export function AccountMenuPanel({
+  initial,
+  name,
+  email,
+  planName,
+  hoveredItem,
+  onProfile,
+  onTariff,
+  onLogout,
+  className,
+}: AccountMenuPanelProps) {
+  return (
+    <div
+      role="menu"
+      aria-label="Аккаунт"
+      className={cn(
+        "w-[248px] rounded-lg border border-line-strong bg-surface p-[var(--space-1)] shadow-pop",
+        className
+      )}
+    >
+      <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2-5)] border-b border-fill px-[var(--space-2)] pt-[var(--space-2)] pb-[var(--space-2-5)]">
+        <span
+          aria-hidden="true"
+          className="inline-flex size-[var(--control-md)] shrink-0 items-center justify-center rounded-pill bg-accent-tint text-[14px] font-semibold text-accent"
+        >
+          {initial}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-ui-row font-medium text-ink">{name}</span>
+          <span className="truncate text-[12px] leading-[1.35] text-subtle">
+            {email}
+          </span>
+        </span>
+        <span className="inline-flex h-[var(--space-5)] shrink-0 items-center rounded-pill bg-fill px-[var(--space-2)] text-[11px] font-medium text-muted">
+          {planName}
+        </span>
+      </div>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onProfile}
+        className={cn(
+          "flex h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover",
+          hoveredItem === "profile" && "bg-hover"
+        )}
+      >
+        <Icon name="circle-user" size="md" className="shrink-0 text-muted" />
+        Профиль
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onTariff}
+        className={cn(
+          "flex h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover",
+          hoveredItem === "tariff" && "bg-hover"
+        )}
+      >
+        <Icon name="sparkles" size="md" className="shrink-0 text-muted" />
+        Тариф
+      </button>
+      <div className="my-[var(--space-1)] h-px bg-fill" />
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onLogout}
+        className={cn(
+          "flex h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover",
+          hoveredItem === "logout" && "bg-hover"
+        )}
+      >
+        <Icon name="arrow-left" size="md" className="shrink-0 text-muted" />
+        Выйти
+      </button>
+    </div>
+  );
+}
 
 /** Аватар внизу тулбара: профиль, тариф и выход. */
 export function AccountMenu() {
@@ -72,17 +164,17 @@ export function AccountMenu() {
         side="right"
         align="end"
         sideOffset={8}
-        className="w-[248px] rounded-[12px] p-1"
+        className="w-[248px] rounded-lg p-[var(--space-1)]"
       >
-        <div className="mb-1 flex items-center gap-2.5 border-b border-line px-2 pt-2 pb-2.5">
+        <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2-5)] border-b border-fill px-[var(--space-2)] pt-[var(--space-2)] pb-[var(--space-2-5)]">
           <AvatarFace avatar={avatar} name={name} size="menu" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-ui font-medium">{name}</span>
-            <span className="truncate text-ui-row text-subtle">
+            <span className="text-ui-row font-medium text-ink">{name}</span>
+            <span className="truncate text-[12px] leading-[1.35] text-subtle">
               {email}
             </span>
           </span>
-          <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-line px-[7px] text-ui-meta font-medium text-muted">
+          <span className="inline-flex h-[var(--space-5)] shrink-0 items-center rounded-pill bg-fill px-[var(--space-2)] text-[11px] font-medium text-muted">
             {planName}
           </span>
         </div>

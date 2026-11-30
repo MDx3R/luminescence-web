@@ -57,7 +57,7 @@ export function AgentsSidebar() {
   return (
     <aside
       aria-label="Мои агенты"
-      className="flex h-full min-w-0 flex-col bg-bg"
+      className="flex h-full w-[var(--sidebar-w)] min-w-0 shrink-0 flex-col bg-bg"
     >
       <header className="flex h-[var(--rail-w)] shrink-0 items-center gap-0.5 pr-2 pl-4">
         {searching ? (

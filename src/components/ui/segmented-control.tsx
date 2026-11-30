@@ -74,6 +74,7 @@ function SegmentedControl<Value extends string>({
             option={option}
             icon={option.icon}
             disableTooltip={disableTooltip}
+            itemClassName={itemClassName}
           />
         ) : (
           <Toggle<Value>
@@ -122,10 +123,12 @@ function IconSegment<Value extends string>({
   option,
   icon,
   disableTooltip,
+  itemClassName,
 }: {
   option: SegmentedOption<Value>;
   icon: IconName;
   disableTooltip: boolean;
+  itemClassName?: string;
 }) {
   const toggle = (
     <Toggle<Value>
@@ -136,7 +139,8 @@ function IconSegment<Value extends string>({
       className={cn(
         segmentClassName,
         "h-[var(--seg-h)]",
-        iconOnlyPaddingClassName
+        iconOnlyPaddingClassName,
+        itemClassName
       )}
     >
       <Icon name={icon} size="md" />
@@ -161,7 +165,8 @@ function IconSegment<Value extends string>({
         className={cn(
           segmentClassName,
           "h-[var(--seg-h)]",
-          iconOnlyPaddingClassName
+          iconOnlyPaddingClassName,
+          itemClassName
         )}
       >
         <Icon name={icon} size="md" />
