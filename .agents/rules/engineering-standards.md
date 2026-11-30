@@ -36,10 +36,10 @@ description: Industry-standard engineering principles — strict test pyramid is
   internal package-manager paths (`node_modules/.pnpm/...`) to work around an
   incompatible wrapper; drop the wrapper and use the underlying standard tool
   directly.
-- MUST NOT introduce custom heuristic scripts (such as `check-ds.mjs`);
-  enforcement relies on stock tools (`eslint`, `tsc`, `prettier`, `vitest`,
-  `playwright`) plus Author Subagent and Independent Reviewer Subagent audits
-  strictly against `.agents/rules/*.md`.
+- MUST NOT introduce custom heuristic validation scripts; enforcement relies
+  on stock tools (`eslint`, `tsc`, `prettier`, `vitest`, `playwright`) plus
+  Author Subagent and Independent Reviewer Subagent audits strictly against
+  `.agents/rules/*.md`.
 
 ## 3. Honest verification (no fake fixtures)
 
