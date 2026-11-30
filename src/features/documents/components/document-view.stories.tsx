@@ -204,7 +204,7 @@ export const Visual: Story = {
         <span className="font-[STIX_Two_Text,Georgia,serif] text-[16px] leading-[1.6]">
           |<span className="italic">Rel</span> ∩{" "}
           <span className="italic">Top</span>
-          <sub className="text-[0.72em] leading-[0]">k</sub>| / |
+          <sub className="static bottom-auto align-sub text-[0.72em] leading-[0]">k</sub>| / |
           <span className="italic">Rel</span>|
         </span>
         , считают так:
@@ -221,13 +221,22 @@ export const Visual: Story = {
           <span className="font-[STIX_Two_Text,Georgia,serif]">=</span>
           <span className="inline-flex flex-col items-center text-center text-[16px] leading-none">
             <span className="border-b border-current px-[0.45em] pb-[0.18em]">
-              |<span className="font-[STIX_Two_Text,Georgia,serif] italic">Rel</span>{" "}
+              |
+              <span className="font-[STIX_Two_Text,Georgia,serif] leading-[1.6] italic">
+                Rel
+              </span>{" "}
               ∩{" "}
-              <span className="font-[STIX_Two_Text,Georgia,serif] italic">Top</span>
-              <sub className="text-[0.72em] leading-[0]">k</sub>|
+              <span className="font-[STIX_Two_Text,Georgia,serif] leading-[1.6] italic">
+                Top
+              </span>
+              <sub className="static bottom-auto align-sub text-[0.72em] leading-[0]">k</sub>|
             </span>
             <span className="px-[0.45em] pt-[0.18em]">
-              |<span className="font-[STIX_Two_Text,Georgia,serif] italic">Rel</span>|
+              |
+              <span className="font-[STIX_Two_Text,Georgia,serif] leading-[1.6] italic">
+                Rel
+              </span>
+              |
             </span>
           </span>
         </span>
