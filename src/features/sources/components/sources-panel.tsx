@@ -37,16 +37,38 @@ const ADD_LABEL: Record<SourceColumnZone, string> = {
 };
 
 /** Панель источников: шапка с поиском, 4 зоны и список с 20px-слотом действий. */
-export function SourcesPanel() {
-  const { data: sources } = useSuspenseQuery(sourceQueries.list());
+export function SourcesPanel({
+  folderId,
+  zone: controlledZone,
+  selectedId,
+  onZone,
+  onSelect,
+}: {
+  folderId?: string;
+  zone?: SourceColumnZone;
+  selectedId?: string | null;
+  onZone?: (zone: SourceColumnZone) => void;
+  onSelect?: (id: string) => void;
+} = {}) {
+  const { data: allSources } = useSuspenseQuery(sourceQueries.list());
+  const sources = folderId
+    ? allSources.filter((item) => item.folderIds.includes(folderId))
+    : allSources;
   const { data: scopes } = useSuspenseQuery(sourceQueries.scopes());
   const { data: tags } = useSuspenseQuery(sourceQueries.tags());
   const { data: bases } = useSuspenseQuery(sourceQueries.bases());
-  const [zone, setZone] = useState<SourceColumnZone>("sources");
-  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const [internalZone, setInternalZone] = useState<SourceColumnZone>("sources");
+  const zone = controlledZone ?? internalZone;
+  const setZone = onZone ?? setInternalZone;
+  const [selectedFilter, setSelectedFilter] = useState<string | null>(
+    selectedId ?? null
+  );
+  const currentFilter = selectedId !== undefined ? selectedId : selectedFilter;
+  void onSelect;
+  void currentFilter;
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-bg">
+    <div className="flex h-full w-[var(--sidebar-w)] min-w-0 shrink-0 flex-col border-r border-line bg-bg">
       <div className="flex h-[var(--rail-w)] shrink-0 items-center gap-[var(--space-0-5)] pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-ui-title text-ink">
           Источники

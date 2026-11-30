@@ -1,22 +1,16 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { type RefObject, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuLinkItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu";
-import { LibraryOriginIcon } from "@/features/agents/glyphs";
+import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
 import { assistantChanges, orchestratorName } from "@/features/chats/assistant";
+import { AgentPicker } from "@/features/chats/components/agent-picker";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
-import { PresetOptions } from "@/features/chats/components/preset-options";
+import { groupOrchestratorPresets } from "@/features/chats/preset-groups";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
@@ -30,16 +24,38 @@ export function PresetMenu({
 }) {
   const { data: presets } = useSuspenseQuery(presetQueries.list());
   const assistant = useChatStore((state) => state.assistant);
+  const applyPreset = useChatStore((state) => state.applyPreset);
   const openPanel = useChatStore((state) => state.openPanel);
   const preset = presetOrDefault(presets, assistant.presetId);
   const name = orchestratorName(preset);
   const modified = assistantChanges(assistant, preset).length > 0;
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const pickerGroups = groupOrchestratorPresets(
+    presets,
+    assistant.presetId,
+    query,
+    orchestratorName
+  ).map((group) => ({
+    label: group.title,
+    items: group.presets.map((item) => ({
+      id: item.id,
+      letter: item.initial,
+      name: orchestratorName(item),
+      meta: item.role,
+      color: item.avatar.color,
+      tint: item.avatar.tint,
+      selected: item.id === assistant.presetId,
+    })),
+  }));
 
   return (
     <Menu
-      onOpenChange={(open) => {
-        if (!open) setQuery("");
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) setQuery("");
       }}
     >
       <ComposerChip
@@ -72,40 +88,27 @@ export function PresetMenu({
         side="top"
         align="end"
         aria-label="Оркестратор"
-        className="w-80 p-0"
+        className="w-80 border-0 bg-transparent p-0 shadow-none"
       >
-        <label className="border-line text-subtle flex h-10 shrink-0 items-center gap-2 border-b px-3">
-          <Icon name="search" size="md" className="shrink-0" aria-hidden />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") event.stopPropagation();
-            }}
-            placeholder="Найти агента"
-            aria-label="Поиск агента"
-            className="text-ui text-ink placeholder:text-faint min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
-          />
-        </label>
-        <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
-          <PresetOptions grouped query={query} />
-        </div>
-        <div className="px-1.5 pb-1.5">
-          <MenuSeparator />
-          <MenuLinkItem href={routes.library}>
-            <span className="text-muted inline-flex w-6 justify-center">
-              <LibraryOriginIcon className="size-4" strokeWidth={1.95} />
-            </span>
-            <span className="flex-1">Библиотека агентов</span>
-            <span className="text-faint text-ui-meta">{presets.length}</span>
-          </MenuLinkItem>
-          <MenuItem onClick={() => openPanel("model")}>
-            <span className="text-muted inline-flex w-6 justify-center">
-              <Icon name="sliders-horizontal" size="md" />
-            </span>
-            Настройки чата
-          </MenuItem>
-        </div>
+        <AgentPicker
+          label="Оркестратор"
+          query={query}
+          onQueryChange={setQuery}
+          groups={pickerGroups}
+          onSelect={(id) => {
+            const selected = presets.find((candidate) => candidate.id === id);
+            if (selected) applyPreset(selected);
+            setOpen(false);
+          }}
+          onOpenLibrary={() => {
+            setOpen(false);
+            router.push(routes.library);
+          }}
+          onOpenChatSettings={() => {
+            setOpen(false);
+            openPanel("model");
+          }}
+        />
       </MenuContent>
     </Menu>
   );

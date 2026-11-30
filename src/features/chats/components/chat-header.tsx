@@ -2,11 +2,18 @@
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { Participants } from "@/components/ui/participants";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
 import type { ChatStatus } from "@/features/folders/model";
@@ -62,68 +69,91 @@ export function ChatHeaderFrame({
   panelOpen?: boolean;
   onTogglePanel?: () => void;
 }) {
+  const statusNode =
+    status === "waiting" ? (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              role="img"
+              className="inline-flex size-[var(--status)] shrink-0 items-center justify-center"
+            />
+          }
+          aria-label={statusReason ?? "Ждёт вас"}
+        >
+          <span aria-hidden className="size-1.5 rounded-full bg-wait" />
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {statusReason ?? "Ждёт вас"}
+        </TooltipContent>
+      </Tooltip>
+    ) : (
+      status && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<span role="img" className="inline-flex shrink-0" />}
+            aria-label={chatStatusLabel(status)}
+          >
+            <ChatStatusIcon status={status} />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {statusReason ?? chatStatusLabel(status)}
+          </TooltipContent>
+        </Tooltip>
+      )
+    );
+
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-hover bg-bg px-2">
-      <SidebarToggle />
-      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1 text-ui">
-        {title ? (
-          <>
-            <span className="shrink-0 text-subtle">
-              {folderName}
-            </span>
-            <span aria-hidden className="shrink-0 text-faint">
-              /
-            </span>
-            <Icon name="chat" size="lg" className="text-muted" />
-            <h1 className="min-w-0 truncate font-medium">{title}</h1>
-            {status === "waiting" ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <span
-                      role="img"
-                      className="inline-flex size-[var(--status)] shrink-0 items-center justify-center"
-                    />
-                  }
-                  aria-label={statusReason ?? "Ждёт вас"}
-                >
-                  <span
-                    aria-hidden
-                    className="size-1.5 rounded-full bg-wait"
-                  />
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  {statusReason ?? "Ждёт вас"}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              status && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={<span role="img" className="inline-flex shrink-0" />}
-                    aria-label={chatStatusLabel(status)}
-                  >
-                    <ChatStatusIcon status={status} />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    {statusReason ?? chatStatusLabel(status)}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            )}
-          </>
+    <WorkspaceHeader
+      ariaLabel={title || "Загрузка чата"}
+      sidebarToggle={<SidebarToggle />}
+      breadcrumbs={title ? [folderName] : []}
+      icon={title ? "chat" : undefined}
+      title={title}
+      statusSlot={
+        title ? (
+          statusNode
         ) : (
           <h1 className="sr-only">Загрузка чата</h1>
-        )}
-      </div>
-      <IconButton
-        label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
-        tooltipAlign="end"
-        aria-pressed={panelOpen}
-        onClick={onTogglePanel}
-      >
-        <Icon name="panel-right" size="md" />
-      </IconButton>
-    </header>
+        )
+      }
+      actions={
+        <div className="flex items-center gap-1">
+          <Popover>
+            <IconButton
+              render={<PopoverTrigger />}
+              label="Участники чата"
+              tooltipAlign="end"
+            >
+              <Icon name="agents" size="lg" />
+            </IconButton>
+            <PopoverContent
+              side="bottom"
+              align="end"
+              className="border-0 bg-transparent p-0 shadow-none"
+            >
+              <Participants
+                orchestrator={{
+                  id: "orchestrator",
+                  letter: "У",
+                  name: "Универсальный",
+                  subtitle: "Оркестратор чата",
+                  color: "var(--accent-ink)",
+                  tint: "var(--accent-tint)",
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+          <IconButton
+            label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
+            tooltipAlign="end"
+            aria-pressed={panelOpen}
+            onClick={onTogglePanel}
+          >
+            <Icon name="panel-right" size="lg" />
+          </IconButton>
+        </div>
+      }
+    />
   );
 }

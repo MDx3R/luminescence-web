@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import {
   CHAPTER_TABLE,
   FOLDER_LEAD_NAME,
@@ -60,72 +61,50 @@ export function DocumentColumn({
       aria-label="Редактор документа"
       className="relative flex h-full min-w-0 flex-1 flex-col bg-surface"
     >
-      <header className="flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-bg px-2.5">
-        <IconButton
-          size="md"
-          label={
-            leftOpen
-              ? "Скрыть панель · Ctrl + \\"
-              : "Показать панель · Ctrl + \\"
-          }
-          aria-pressed={leftOpen}
-          onClick={onToggleLeft}
-        >
-          <Icon name="panel-left" size="lg" />
-        </IconButton>
-        <p
-          className="text-ui ml-1 flex min-w-0 items-center truncate"
-          title={`Путь внутри папки «${folderName}»`}
-        >
-          {path.map((part) => (
-            <span key={part} className="contents">
-              <span className="text-subtle">{part}</span>
-              <span className="mx-2 text-faint" aria-hidden>
-                /
-              </span>
-            </span>
-          ))}
-          <Icon
-            name="document"
-            size="lg"
-            className="mr-2 shrink-0 text-muted"
-          />
-          <span className="truncate font-medium">{fileName}.md</span>
-        </p>
-        {chapter && showsAgentDiff() ? <ChapterMark /> : <SavedMark />}
-        <div className="flex-1" />
-        <div
-          role="radiogroup"
-          aria-label="Вид"
-          className="inline-flex gap-0.5 rounded-md bg-fill p-0.5"
-        >
-          <ViewButton
-            pressed={view === "visual"}
-            label="Визуальный режим"
-            onClick={() => onView("visual")}
-          >
-            <Icon name="align-left" size="md" />
-          </ViewButton>
-          <ViewButton
-            pressed={view === "source"}
-            label="Исходный Markdown"
-            onClick={() => onView("source")}
-          >
-            <Icon name="markdown" size="md" />
-          </ViewButton>
-        </div>
-        <IconButton size="md" label="Оглавление" aria-expanded={false}>
-          <Icon name="list" size="lg" />
-        </IconButton>
-        <IconButton
-          size="md"
-          label={rightOpen ? "Скрыть чат папки" : "Показать чат папки"}
-          aria-pressed={rightOpen}
-          onClick={onToggleRight}
-        >
-          <Icon name="panel-right" size="lg" />
-        </IconButton>
-      </header>
+      <WorkspaceHeader
+        ariaLabel={`${fileName}.md`}
+        sidebarOpen={leftOpen}
+        onToggleSidebar={onToggleLeft}
+        breadcrumbs={path}
+        icon="document"
+        title={`${fileName}.md`}
+        statusSlot={chapter && showsAgentDiff() ? <ChapterMark /> : <SavedMark />}
+        actions={
+          <>
+            <div
+              role="radiogroup"
+              aria-label="Вид"
+              className="inline-flex gap-0.5 rounded-md bg-fill p-0.5"
+            >
+              <ViewButton
+                pressed={view === "visual"}
+                label="Визуальный режим"
+                onClick={() => onView("visual")}
+              >
+                <Icon name="align-left" size="md" />
+              </ViewButton>
+              <ViewButton
+                pressed={view === "source"}
+                label="Исходный Markdown"
+                onClick={() => onView("source")}
+              >
+                <Icon name="markdown" size="md" />
+              </ViewButton>
+            </div>
+            <IconButton size="md" label="Оглавление" aria-expanded={false}>
+              <Icon name="list" size="lg" />
+            </IconButton>
+            <IconButton
+              size="md"
+              label={rightOpen ? "Скрыть чат папки" : "Показать чат папки"}
+              aria-pressed={rightOpen}
+              onClick={onToggleRight}
+            >
+              <Icon name="panel-right" size="lg" />
+            </IconButton>
+          </>
+        }
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {view === "source" ? (
           <pre className="mx-auto max-w-[680px] px-10 pt-10 pb-40 font-mono text-mono whitespace-pre-wrap text-ink">

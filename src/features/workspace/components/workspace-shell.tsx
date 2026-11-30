@@ -1,10 +1,11 @@
 "use client";
 
 import type { Route } from "next";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect } from "react";
 import { Group, Panel } from "react-resizable-panels";
 
+import { CommandPalette } from "@/components/ui/command-palette";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { Toaster } from "@/components/ui/toaster";
 import { AgentDialogs } from "@/features/agents/components/agent-dialogs";
@@ -19,7 +20,7 @@ import {
 } from "@/features/workspace/components/activity-bar";
 import { Sidebar } from "@/features/workspace/components/sidebar";
 import { useActiveSidebarSection } from "@/features/workspace/hooks";
-import { isAgentsPath, isLibraryPath } from "@/lib/routes";
+import { isAgentsPath, isLibraryPath, routes } from "@/lib/routes";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { usePresetPanelsStore } from "@/stores/presets";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -47,6 +48,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <Suspense>
         <TariffDialog />
       </Suspense>
+      <CommandPaletteDialog />
       <Toaster />
     </div>
   );
@@ -79,7 +81,7 @@ function WorkspaceLayout({ children }: { children: ReactNode }) {
       {section && (
         <Panel
           id="sidebar"
-          defaultSize={section === "sources" ? 279 : 260}
+          defaultSize={280}
           minSize={220}
           maxSize={380}
           groupResizeBehavior="preserve-pixel-size"
@@ -134,4 +136,88 @@ function useRememberWorkspacePath() {
       rememberWorkspacePath(pathname as Route);
     }
   }, [pathname, rememberWorkspacePath]);
+}
+
+function CommandPaletteDialog() {
+  const open = useWorkspaceStore((state) => state.commandPaletteOpen);
+  const close = useWorkspaceStore((state) => state.closeCommandPalette);
+  const toggle = useWorkspaceStore((state) => state.toggleCommandPalette);
+  const openSection = useWorkspaceStore((state) => state.openSection);
+  const router = useRouter();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        toggle();
+        return;
+      }
+      if (event.key === "Escape" && open) {
+        event.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, close, toggle]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim pt-[12vh]"
+      onClick={close}
+    >
+      <div onClick={(event) => event.stopPropagation()}>
+        <CommandPalette
+          query=""
+          showCaret
+          onClear={close}
+          groups={[
+            {
+              label: "Действия",
+              items: [
+                {
+                  id: "home",
+                  icon: "chat",
+                  label: "На главную",
+                  onSelect: () => {
+                    close();
+                    router.push(routes.home);
+                  },
+                },
+                {
+                  id: "folders",
+                  icon: "folder",
+                  label: "Открыть папки",
+                  onSelect: () => {
+                    openSection("folders");
+                    close();
+                  },
+                },
+                {
+                  id: "sources",
+                  icon: "sources",
+                  label: "Открыть источники",
+                  onSelect: () => {
+                    openSection("sources");
+                    close();
+                  },
+                },
+                {
+                  id: "agents",
+                  icon: "agents",
+                  label: "Открыть агентов",
+                  onSelect: () => {
+                    openSection("agents");
+                    close();
+                  },
+                },
+              ],
+            },
+          ]}
+        />
+      </div>
+    </div>
+  );
 }

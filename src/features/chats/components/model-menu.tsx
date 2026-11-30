@@ -1,16 +1,9 @@
 "use client";
 
-import { Fragment } from "react";
+import { useState } from "react";
 
 import { Icon } from "@/components/icon";
-import {
-  Menu,
-  MenuContent,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu";
+import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu";
 import { ComposerChip } from "@/features/chats/components/composer-chip";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import {
@@ -18,15 +11,31 @@ import {
   isModelChoice,
   MODEL_OPTIONS,
 } from "@/features/models/catalog";
+import { ModelQuickMenu } from "@/features/models/components/model-picker";
 import { cn } from "@/lib/utils";
 
 /** Модель следующих ответов. Уже данные ответы помнят свою модель. */
 export function ModelMenu() {
   const model = useChatStore((state) => state.assistant.model);
   const updateAssistant = useChatStore((state) => state.updateAssistant);
+  const openPanel = useChatStore((state) => state.openPanel);
+  const [open, setOpen] = useState(false);
+
+  const quickItems = MODEL_OPTIONS.filter((o) => o.id !== "auto").map(
+    (option) => ({
+      id: option.id,
+      providerLetter: option.id.startsWith("gpt") ? "O" : "A",
+      providerTone: option.id.startsWith("gpt")
+        ? ("openai" as const)
+        : ("anthropic" as const),
+      name: option.name,
+      description: option.description,
+      selected: model === option.id,
+    })
+  );
 
   return (
-    <Menu>
+    <Menu open={open} onOpenChange={setOpen}>
       {/* Короткое имя модели не сжимается: уступают чипы источников и пресета. */}
       <ComposerChip
         render={<MenuTrigger />}
@@ -52,42 +61,20 @@ export function ModelMenu() {
         aria-label="Модель ответа"
         side="top"
         align="end"
-        className="w-[300px]"
+        className="w-[var(--sidebar-w)] border-0 bg-transparent p-0 shadow-none"
       >
-        <MenuRadioGroup
-          value={model}
-          onValueChange={(value) => {
+        <ModelQuickMenu
+          selectedId={model}
+          items={quickItems}
+          onSelect={(value) => {
             if (isModelChoice(value)) updateAssistant({ model: value });
+            setOpen(false);
           }}
-        >
-          {MODEL_OPTIONS.map((option) => (
-            <Fragment key={option.id}>
-              <MenuRadioItem
-                value={option.id}
-                className="items-start py-[7px]"
-                indicatorClassName="pt-0.5"
-              >
-                <span className="flex flex-1 flex-col gap-px">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 font-medium",
-                      option.id === "auto" && "text-accent-ink"
-                    )}
-                  >
-                    {option.id === "auto" && (
-                      <Icon name="quick-actions" size="md" />
-                    )}
-                    {option.name}
-                  </span>
-                  <span className="text-ui-meta text-subtle">
-                    {option.description}
-                  </span>
-                </span>
-              </MenuRadioItem>
-              {option.id === "auto" && <MenuSeparator />}
-            </Fragment>
-          ))}
-        </MenuRadioGroup>
+          onConfigure={() => {
+            setOpen(false);
+            openPanel("model");
+          }}
+        />
       </MenuContent>
     </Menu>
   );

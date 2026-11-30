@@ -7,13 +7,13 @@
  */
 export const AGENT_HUES = [
   { label: "Индиго", color: "var(--accent)", tint: "var(--accent-tint)" },
-  { label: "Бирюзовый", color: "var(--info)", tint: "var(--info-tint)" },
-  { label: "Зелёный", color: "var(--success)", tint: "var(--success-tint)" },
-  { label: "Янтарный", color: "var(--wait)", tint: "var(--wait-tint)" },
+  { label: "Бирюзовый", color: "var(--teal)", tint: "var(--teal-tint)" },
+  { label: "Зелёный", color: "var(--csv)", tint: "var(--csv-tint)" },
+  { label: "Янтарный", color: "var(--amber)", tint: "var(--amber-tint)" },
   { label: "Терракота", color: "var(--danger)", tint: "var(--danger-tint)" },
-  { label: "Малиновый", color: "var(--danger)", tint: "var(--danger-tint)" },
-  { label: "Фиолетовый", color: "var(--accent)", tint: "var(--accent-tint)" },
-  { label: "Графит", color: "var(--muted)", tint: "var(--fill)" },
+  { label: "Малиновый", color: "var(--rose)", tint: "var(--rose-tint)" },
+  { label: "Фиолетовый", color: "var(--tag)", tint: "var(--tag-tint)" },
+  { label: "Графит", color: "var(--slate)", tint: "var(--slate-tint)" },
 ] as const;
 
 /** Папка и агент кадра «Агенты папки». */

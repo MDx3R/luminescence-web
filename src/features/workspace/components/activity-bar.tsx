@@ -48,7 +48,7 @@ export function ActivityBarPlaceholder() {
 }
 
 /** Тонкий тулбар разделов: виден всегда, в том числе в библиотеке. */
-export function ActivityBar() {
+export function ActivityBar({ hasUnread = false }: { hasUnread?: boolean } = {}) {
   const pathname = usePathname();
   const inLibrary = isLibraryPath(pathname);
   const onHome = isHomePath(pathname);
@@ -70,7 +70,11 @@ export function ActivityBar() {
         />
       </IconButton>
       {PRIMARY_SECTIONS.map((item) => (
-        <SectionButton key={item.section} item={item} />
+        <SectionButton
+          key={item.section}
+          item={item}
+          unread={item.section === "folders" && hasUnread}
+        />
       ))}
       <IconButton
         size="lg"
@@ -92,7 +96,13 @@ export function ActivityBar() {
   );
 }
 
-function SectionButton({ item }: { item: SectionItem }) {
+function SectionButton({
+  item,
+  unread = false,
+}: {
+  item: SectionItem;
+  unread?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const onDocument = parseScreen(pathname)?.screen === "document";
@@ -182,6 +192,12 @@ function SectionButton({ item }: { item: SectionItem }) {
       onClick={handleClick}
     >
       <Icon name={sectionIcon} size="lg" />
+      {unread ? (
+        <span
+          aria-hidden="true"
+          className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[7px] rounded-full bg-wait shadow-[0_0_0_2px_var(--rail)]"
+        />
+      ) : null}
     </IconButton>
   );
 }

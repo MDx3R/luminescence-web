@@ -9,19 +9,29 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/utils";
 
-type Heading = { pos: number; level: number; text: string };
+export type TocHeading = { pos: number; level: number; text: string };
 
 /** Отступ пункта по уровню заголовка. */
 const LEVEL_INDENT: Record<number, string> = {
-  1: "pl-2.5",
-  2: "pl-6",
-  3: "pl-9",
+  2: "pl-[var(--space-5)]",
+  3: "pl-[var(--space-8)]",
 };
+
+const tocPanelClassName =
+  "flex w-[var(--sidebar-w)] flex-col gap-[var(--space-0-5)] rounded-lg border border-line-strong bg-surface p-[var(--space-1-5)] shadow-pop";
+
+function tocRowClassName(level: number, isCurrent: boolean): string {
+  return cn(
+    "flex w-full cursor-pointer items-center rounded-sm border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-muted hover:bg-hover",
+    LEVEL_INDENT[level],
+    isCurrent && "bg-selected font-medium text-ink"
+  );
+}
 
 /** Заголовок текущий, пока он выше верхней трети видимой области. */
 const CURRENT_LINE = 1 / 3;
 
-function sameHeadings(a: Heading[], b: Heading[] | null): boolean {
+function sameHeadings(a: TocHeading[], b: TocHeading[] | null): boolean {
   return (
     !!b &&
     a.length === b.length &&
@@ -34,11 +44,11 @@ function sameHeadings(a: Heading[], b: Heading[] | null): boolean {
   );
 }
 
-function useHeadings(editor: Editor): Heading[] {
+function useHeadings(editor: Editor): TocHeading[] {
   return useEditorState({
     editor,
     selector: ({ editor: current }) => {
-      const headings: Heading[] = [];
+      const headings: TocHeading[] = [];
       current.state.doc.forEach((node, pos) => {
         if (node.type.name !== "heading") return;
         headings.push({
@@ -56,7 +66,7 @@ function useHeadings(editor: Editor): Heading[] {
 /** Заголовок, до которого дочитан текст: подсвечивается в оглавлении. */
 function useCurrentHeading(
   editor: Editor,
-  headings: Heading[],
+  headings: TocHeading[],
   scrollRef: RefObject<HTMLElement | null>
 ): number | undefined {
   const [current, setCurrent] = useState<number>();
@@ -110,6 +120,45 @@ export function TocMenu({
   return <EditorTocMenu editor={editor} {...props} />;
 }
 
+type TocPopoverProps = {
+  headings: TocHeading[];
+  currentPos?: number;
+  onSelect?: (heading: TocHeading) => void;
+  className?: string;
+};
+
+/** Список заголовков документа в поповере оглавления. */
+export function TocPopover({
+  headings,
+  currentPos,
+  onSelect,
+  className,
+}: TocPopoverProps) {
+  return (
+    <div
+      role="menu"
+      aria-label="Оглавление"
+      className={cn(tocPanelClassName, className)}
+    >
+      {headings.map((heading) => {
+        const isCurrent = heading.pos === currentPos;
+        return (
+          <button
+            key={heading.pos}
+            type="button"
+            role="menuitem"
+            aria-current={isCurrent || undefined}
+            onClick={() => onSelect?.(heading)}
+            className={tocRowClassName(heading.level, isCurrent)}
+          >
+            <span className="min-w-0 flex-1 truncate">{heading.text}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function EditorTocMenu({
   editor,
   scrollRef,
@@ -128,7 +177,11 @@ function EditorTocMenu({
       >
         <Icon name="list" size="md" />
       </IconButton>
-      <MenuContent align="end" aria-label="Оглавление" className="w-[280px]">
+      <MenuContent
+        align="end"
+        aria-label="Оглавление"
+        className="w-[var(--sidebar-w)] gap-[var(--space-0-5)] p-[var(--space-1-5)]"
+      >
         {headings.map((heading) => {
           const isCurrent = heading.pos === current;
           return (
@@ -143,14 +196,11 @@ function EditorTocMenu({
                 }
               }}
               className={cn(
-                "py-1.5 pr-2",
-                LEVEL_INDENT[heading.level],
-                heading.level === 1 && "font-semibold",
-                isCurrent &&
-                  "bg-rail font-medium shadow-[inset_2px_0_0_var(--color-accent)]"
+                "h-auto py-[var(--space-1-5)]",
+                tocRowClassName(heading.level, isCurrent)
               )}
             >
-              <span className="truncate">{heading.text}</span>
+              <span className="min-w-0 flex-1 truncate">{heading.text}</span>
             </MenuItem>
           );
         })}

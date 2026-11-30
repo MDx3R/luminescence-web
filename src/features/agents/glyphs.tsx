@@ -36,7 +36,7 @@ const GLYPH_ICON: Record<AgentGlyph, IconName | null> = {
   star: "star",
   plan: "calendar",
   team: "agents",
-  leaf: null,
+  leaf: "leaf",
   music: "music",
   scale: "scale",
   heart: "heart",
@@ -80,7 +80,7 @@ const MARK_STROKE = { sm: 2.4, md: 1.7, lg: 1.6 } as const;
 
 /** Кольцо выбранного цвета: белый зазор 2px и тёмная обводка 4px. */
 export const HUE_RING =
-  "ring-2 ring-ink ring-offset-2 ring-offset-surface";
+  "shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--ink)]";
 export const HUE_REST = "border border-line";
 
 export type AgentMarkProps = {
@@ -151,6 +151,150 @@ export type IconChoice = {
 };
 
 /** Общий выбор иконки: буква, знак или эмодзи и восемь цветов. */
+export function IconPickerPanel({
+  value,
+  onChange,
+  initialTab,
+  className,
+}: {
+  value: IconChoice;
+  onChange: (next: IconChoice) => void;
+  initialTab?: PickerTab;
+  className?: string;
+}) {
+  const [tab, setTab] = useState<PickerTab>(
+    initialTab ??
+      (value.mark === "letter"
+        ? "letter"
+        : value.mark === "emoji"
+          ? "emoji"
+          : "glyph")
+  );
+
+  return (
+    <div
+      className={cn(
+        "w-[296px] rounded-lg border border-line-strong bg-surface p-[var(--space-2)] shadow-pop",
+        className
+      )}
+    >
+      <div
+        role="tablist"
+        className="flex gap-[var(--space-0-5)] rounded-md bg-fill p-[var(--space-0-5)]"
+      >
+        {PICKER_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={cn(
+              "h-[var(--seg-h)] flex-1 cursor-pointer rounded-sm border-0 bg-transparent text-[12px] leading-[1.5] text-muted hover:text-ink",
+              tab === item.id &&
+                "bg-surface font-medium text-ink shadow-seg"
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "letter" && (
+        <input
+          aria-label="Одна или две буквы"
+          maxLength={2}
+          value={value.letters}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              mark: "letter",
+              letters: event.target.value.slice(0, 2),
+            })
+          }
+          className="mt-[var(--space-2)] h-8 w-full rounded-md border border-line-control bg-surface px-[var(--space-2-5)] text-ui uppercase text-ink outline-none focus:border-transparent focus:ring-2 focus:ring-accent"
+        />
+      )}
+      {tab === "glyph" && (
+        <div
+          role="radiogroup"
+          aria-label="Знак"
+          className="mt-[var(--space-2)] grid grid-cols-[repeat(8,30px)] justify-between gap-y-[var(--space-1)]"
+        >
+          {GLYPH_OPTIONS.slice(0, 24).map((option) => (
+            <button
+              key={option.glyph}
+              type="button"
+              role="radio"
+              aria-label={option.label}
+              title={option.label}
+              aria-checked={
+                value.mark === "glyph" && option.glyph === value.glyph
+              }
+              onClick={() =>
+                onChange({ ...value, mark: "glyph", glyph: option.glyph })
+              }
+              className={cn(
+                "flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink",
+                value.mark === "glyph" &&
+                  option.glyph === value.glyph &&
+                  "bg-selected text-ink"
+              )}
+            >
+              <GlyphIcon glyph={option.glyph} size={18} strokeWidth={1.75} />
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "emoji" && (
+        <div
+          role="radiogroup"
+          aria-label="Эмодзи"
+          className="mt-[var(--space-2)] grid grid-cols-[repeat(8,30px)] justify-between gap-y-[var(--space-1)]"
+        >
+          {AGENT_EMOJIS.slice(0, 24).map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              role="radio"
+              aria-label={emoji}
+              aria-checked={value.mark === "emoji" && value.emoji === emoji}
+              onClick={() => onChange({ ...value, mark: "emoji", emoji })}
+              className={cn(
+                "flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[17px] leading-none hover:bg-hover",
+                value.mark === "emoji" && value.emoji === emoji && "bg-selected"
+              )}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+      <div aria-hidden className="my-[var(--space-2)] h-px w-full bg-hover" />
+      <div
+        role="radiogroup"
+        aria-label="Цвет"
+        className="flex items-center justify-between px-[var(--space-1)] py-[var(--space-0-5)]"
+      >
+        {AGENT_HUES.map((hue, index) => (
+          <button
+            key={hue.label}
+            type="button"
+            role="radio"
+            aria-label={hue.label}
+            aria-checked={value.hue === index}
+            onClick={() => onChange({ ...value, hue: index })}
+            className={cn(
+              "size-[var(--icon-lg)] cursor-pointer rounded-full border-0 p-0 shadow-[inset_0_0_0_1px_rgba(31,30,29,0.08)]",
+              value.hue === index && HUE_RING
+            )}
+            style={{ backgroundColor: hue.color }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function IconPicker({
   value,
   onChange,
@@ -160,13 +304,6 @@ export function IconPicker({
   onChange: (next: IconChoice) => void;
   size?: keyof typeof MARK_SIZE;
 }) {
-  const [tab, setTab] = useState<PickerTab>(
-    value.mark === "letter"
-      ? "letter"
-      : value.mark === "emoji"
-        ? "emoji"
-        : "glyph"
-  );
   return (
     <Popover>
       <PopoverTrigger
@@ -175,124 +312,8 @@ export function IconPicker({
       >
         <AgentMark {...value} size={size} />
       </PopoverTrigger>
-      <PopoverContent
-        aria-label="Иконка"
-        className="rounded-xl shadow-pop! w-[var(--sidebar-w)] p-2"
-      >
-        <div
-          role="tablist"
-          className="bg-fill flex gap-0.5 rounded-lg p-0.5"
-        >
-          {PICKER_TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => setTab(item.id)}
-              className={cn(
-                "text-ui-meta h-[var(--seg-h)] flex-1 cursor-pointer rounded-md px-1.5",
-                tab === item.id
-                  ? "text-ink bg-surface font-medium shadow-hairline"
-                  : "text-muted"
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {tab === "letter" && (
-          <input
-            aria-label="Одна или две буквы"
-            maxLength={2}
-            value={value.letters}
-            onChange={(event) =>
-              onChange({
-                ...value,
-                mark: "letter",
-                letters: event.target.value.slice(0, 2),
-              })
-            }
-            className="border-line-strong text-ui mt-2 h-9 w-full rounded-md border bg-surface px-2 text-center outline-none"
-          />
-        )}
-        {tab === "glyph" && (
-          <div
-            role="radiogroup"
-            aria-label="Знак"
-            className="mt-2 grid grid-cols-8 justify-between gap-y-1"
-          >
-            {GLYPH_OPTIONS.map((option) => (
-              <button
-                key={option.glyph}
-                type="button"
-                role="radio"
-                aria-label={option.label}
-                title={option.label}
-                aria-checked={
-                  value.mark === "glyph" && option.glyph === value.glyph
-                }
-                onClick={() =>
-                  onChange({ ...value, mark: "glyph", glyph: option.glyph })
-                }
-                className={cn(
-                  "text-muted flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-lg hover:bg-hover",
-                  value.mark === "glyph" &&
-                    option.glyph === value.glyph &&
-                    "bg-selected text-ink"
-                )}
-              >
-                <GlyphIcon glyph={option.glyph} size={18} strokeWidth={1.75} />
-              </button>
-            ))}
-          </div>
-        )}
-        {tab === "emoji" && (
-          <div
-            role="radiogroup"
-            aria-label="Эмодзи"
-            className="mt-2 grid grid-cols-8 justify-between gap-y-1"
-          >
-            {AGENT_EMOJIS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                role="radio"
-                aria-label={emoji}
-                aria-checked={value.mark === "emoji" && value.emoji === emoji}
-                onClick={() => onChange({ ...value, mark: "emoji", emoji })}
-                className={cn(
-                  "flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-lg text-ui hover:bg-hover",
-                  value.mark === "emoji" && value.emoji === emoji && "bg-selected"
-                )}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        )}
-        <div aria-hidden className="my-2 h-px w-full shrink-0 bg-hover" />
-        <div
-          role="radiogroup"
-          aria-label="Цвет"
-          className="flex items-center justify-between px-1 py-0.5"
-        >
-          {AGENT_HUES.map((hue, index) => (
-            <button
-              key={hue.label}
-              type="button"
-              role="radio"
-              aria-label={hue.label}
-              aria-checked={value.hue === index}
-              onClick={() => onChange({ ...value, hue: index })}
-              className={cn(
-                "size-[var(--icon-lg)] cursor-pointer rounded-full",
-                value.hue === index ? HUE_RING : HUE_REST
-              )}
-              style={{ backgroundColor: hue.color }}
-            />
-          ))}
-        </div>
+      <PopoverContent aria-label="Иконка" className="border-0 bg-transparent p-0 shadow-none">
+        <IconPickerPanel value={value} onChange={onChange} />
       </PopoverContent>
     </Popover>
   );

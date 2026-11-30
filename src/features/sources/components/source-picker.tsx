@@ -1,17 +1,11 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
-import { Icon } from "@/components/icon";
-import {
-  PopoverClose,
-  PopoverContent,
-  PopoverTitle,
-} from "@/components/ui/popover";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PopoverContent } from "@/components/ui/popover";
 import { sourceQueries } from "@/features/sources/api";
-import { SelectionEditor } from "@/features/sources/components/selection-editor";
+import { SourcePickerPanel } from "@/features/sources/components/source-picker-panel";
 import type { SourceSelection } from "@/features/sources/model";
 import {
   type SelectionItem,
@@ -20,7 +14,6 @@ import {
   selectionSize,
 } from "@/features/sources/selection";
 import { formatCount } from "@/lib/plural";
-import { cn } from "@/lib/utils";
 import { DOCUMENT_FORMS, ITEM_FORMS, SOURCE_FORMS } from "@/lib/word-forms";
 
 /** Подписи выбора для кнопки, которая открывает окно источников. */
@@ -73,10 +66,6 @@ type SourcePickerPopupProps = Pick<
  */
 export function SourcePickerPopup({
   title,
-  subtitle,
-  notice,
-  libraryModeLabel = "Вся библиотека",
-  clearLabel = "Очистить",
   selection,
   onModeChange,
   onToggle,
@@ -87,6 +76,7 @@ export function SourcePickerPopup({
   const { data: scopes } = useSuspenseQuery(sourceQueries.scopes());
   const { data: tags } = useSuspenseQuery(sourceQueries.tags());
 
+  const [query, setQuery] = useState("");
   const size = selectionSize(selection);
   const matched = selectedSources(sources, selection, scopes);
   const library = selection.mode === "library";
@@ -97,113 +87,53 @@ export function SourcePickerPopup({
       ? "Ничего не выбрано: ассистент ответит без ваших источников"
       : `${formatCount(size, ITEM_FORMS)} в объединении → ${formatCount(matched.length, SOURCE_FORMS)}`;
 
-  return (
-    <PopoverContent {...positioning} className="max-h-[600px] w-[384px]">
-      <div className="border-line flex shrink-0 flex-col gap-2.5 border-b p-3 pb-2.5">
-        <div className="flex items-baseline gap-2">
-          <PopoverTitle className="shrink-0">{title}</PopoverTitle>
-          <span className="text-ui-meta text-subtle truncate">
-            {subtitle}
-          </span>
-        </div>
-        <SegmentedControl<SourceSelection["mode"]>
-          label="Режим"
-          value={selection.mode}
-          onValueChange={onModeChange}
-          options={[
-            {
-              value: "library",
-              label: libraryModeLabel,
-              description: formatCount(sources.length, SOURCE_FORMS),
-            },
-            {
-              value: "custom",
-              label: "Выбранные",
-              description:
-                size > 0
-                  ? `${formatCount(size, ITEM_FORMS)} → ${matched.length}`
-                  : "области, теги, документы",
-            },
-          ]}
-          className="rounded-lg"
-        />
-      </div>
-      {notice}
-      {library ? (
-        <LibraryModeNote
-          total={sources.length}
-          savedSelection={
-            size > 0 ? describeSelection(selection, scopes, sources) : null
-          }
-          onRestore={() => onModeChange("custom")}
-        />
-      ) : (
-        <SelectionEditor
-          selection={selection}
-          onToggle={onToggle}
-          sources={sources}
-          scopes={scopes}
-          tags={tags}
-        />
-      )}
-      <div className="border-line flex shrink-0 items-center gap-2 border-t px-3 py-[9px]">
-        <span
-          className={cn(
-            "text-ui-row flex-1 leading-[1.4]",
-            empty ? "text-wait-ink" : "text-muted"
-          )}
-        >
-          {summary}
-        </span>
-        {!library && size > 0 && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="text-ui-row text-muted h-7 cursor-pointer rounded-md px-2 hover:bg-hover"
-          >
-            {clearLabel}
-          </button>
-        )}
-        <PopoverClose className="bg-ink text-ui-row text-bg hover:bg-ink/85 h-7 cursor-pointer rounded-md px-3 font-medium">
-          Готово
-        </PopoverClose>
-      </div>
-    </PopoverContent>
+  const q = query.trim().toLowerCase();
+  const filteredScopes = scopes.filter((scope) =>
+    scope.name.toLowerCase().includes(q)
   );
-}
+  const filteredTags = tags.filter((tag) => tag.toLowerCase().includes(q));
 
-function LibraryModeNote({
-  total,
-  savedSelection,
-  onRestore,
-}: {
-  total: number;
-  /** Подпись сохранённого выбора, к которому можно вернуться. */
-  savedSelection: string | null;
-  onRestore: () => void;
-}) {
   return (
-    <div className="flex flex-col gap-2.5 p-3.5 pb-4 text-ui leading-normal">
-      <p className="flex gap-2.5">
-        <Icon name="sources" size="lg" className="text-ui-meta mt-px shrink-0" />
-        Ассистент ищет по всем {total} источникам библиотеки: любые области
-        знаний и теги. Отдельный выбор в этом режиме не применяется.
-      </p>
-      {savedSelection && (
-        <div className="border-line bg-fill flex items-center gap-2 rounded-lg border px-2.5 py-2">
-          <span className="text-ui-row text-muted min-w-0 flex-1">
-            Ваш выбор сохранён:{" "}
-            <span className="text-ink">{savedSelection}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onRestore}
-            className="border-line-strong text-ui-row h-[26px] shrink-0 cursor-pointer rounded-md border bg-surface px-2 hover:bg-hover"
-          >
-            Вернуть
-          </button>
-        </div>
-      )}
-    </div>
+    <PopoverContent
+      {...positioning}
+      className="w-auto border-0 bg-transparent p-0 shadow-none"
+    >
+      <SourcePickerPanel
+        label={title}
+        query={query}
+        onQueryChange={setQuery}
+        allSelected={library}
+        allCountLabel={formatCount(sources.length, SOURCE_FORMS)}
+        onSelectAll={() => onModeChange("library")}
+        areas={filteredScopes.map((scope) => ({
+          id: scope.id,
+          letter: scope.name.slice(0, 1).toUpperCase(),
+          name: scope.name,
+          count: sources.filter(
+            (s) =>
+              scope.anyOf.some((t) => s.tags.includes(t)) &&
+              !scope.exclude.some((t) => s.tags.includes(t))
+          ).length,
+          selected: !library && selection.scopeIds.includes(scope.id),
+        }))}
+        onToggleArea={(id) => {
+          if (library) onModeChange("custom");
+          onToggle({ kind: "scope", id });
+        }}
+        tags={filteredTags.map((tag) => ({
+          id: tag,
+          name: tag,
+          count: sources.filter((s) => s.tags.includes(tag)).length,
+          selected: !library && selection.tags.includes(tag),
+        }))}
+        onToggleTag={(tag) => {
+          if (library) onModeChange("custom");
+          onToggle({ kind: "tag", tag });
+        }}
+        summaryText={summary}
+        showReset={!library && size > 0}
+        onReset={onClear}
+      />
+    </PopoverContent>
   );
 }

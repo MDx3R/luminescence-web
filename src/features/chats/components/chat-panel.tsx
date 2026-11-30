@@ -1,35 +1,46 @@
 "use client";
 
-import { Icon } from "@/components/icon";
-import { IconButton } from "@/components/ui/icon-button";
-import { AssistantSettings } from "@/features/chats/components/assistant-settings";
+import { useSuspenseQuery } from "@tanstack/react-query";
+
+import { ChatSettingsPanel } from "@/components/ui/panel";
+import { orchestratorName } from "@/features/chats/assistant";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
+import { presetQueries } from "@/features/presets/api";
+import { presetOrDefault } from "@/features/presets/model";
 
 /**
- * Настройки чата. Ширины 340px в токенах нет, колонке не задана своя
- * ширина: её держит содержимое. Скрыта, пока её не откроют.
+ * Настройки чата. Использует общий компонент ChatSettingsPanel.
  */
 export function ChatPanel() {
+  const { data: presets } = useSuspenseQuery(presetQueries.list());
+  const assistant = useChatStore((state) => state.assistant);
+  const updateAssistant = useChatStore((state) => state.updateAssistant);
   const togglePanel = useChatStore((state) => state.togglePanel);
+  const preset = presetOrDefault(presets, assistant.presetId);
 
   return (
-    <aside
-      aria-label="Настройки чата"
-      className="flex h-full w-[340px] shrink-0 flex-col border-l border-line bg-surface text-ink"
-    >
-      <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-4">
-        <span className="min-w-0 flex-1 truncate text-ui-title">
-          Настройки чата
-        </span>
-        <IconButton
-          label="Скрыть панель"
-          tooltipAlign="end"
-          onClick={togglePanel}
-        >
-          <Icon name="close" size="md" />
-        </IconButton>
-      </div>
-      <AssistantSettings />
-    </aside>
+    <ChatSettingsPanel
+      orchestratorName={orchestratorName(preset)}
+      roleLabel={preset.role}
+      autoModel={assistant.model === "auto"}
+      onAutoModelChange={(checked) =>
+        updateAssistant({ model: checked ? "auto" : "sonnet-5.5" })
+      }
+      reasoningDepth={
+        assistant.model === "auto" ? "auto" : assistant.reasoning
+      }
+      onReasoningDepthChange={(reasoning) => {
+        if (reasoning !== "auto") updateAssistant({ reasoning });
+      }}
+      contextStrategy={
+        assistant.context === "sliding-window" ? "window" : "summarize"
+      }
+      onContextStrategyChange={(strategy) =>
+        updateAssistant({
+          context: strategy === "window" ? "sliding-window" : "summarize",
+        })
+      }
+      onClose={togglePanel}
+    />
   );
 }

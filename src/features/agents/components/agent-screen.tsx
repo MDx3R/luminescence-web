@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { agentQueries, useAgentCommands } from "@/features/agents/api";
 import {
   contentSignature,
@@ -149,42 +150,34 @@ function AgentEditor({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex h-[var(--rail-w)] shrink-0 items-center gap-1 border-b border-hover bg-bg px-2.5 text-ui">
-        <IconButton
-          label="Скрыть панель · Ctrl + \\"
-          aria-pressed
-          className="[&_svg]:size-[var(--icon-lg)]"
-          onClick={toggleSidebar}
-        >
-          <Icon name="panel-left" size="md" />
-        </IconButton>
-        <span className="ml-0.5 flex min-w-0 items-center gap-2 text-subtle">
-          <span>{place === "mine" ? "Мои агенты" : "Агенты"}</span>
-          <span className="text-faint" aria-hidden>
-            /
-          </span>
-          <AgentMark
-            glyph={draft.glyph}
-            hue={draft.hue}
-            mark={draft.mark}
-            letters={draft.letters}
-            emoji={draft.emoji}
-            size="sm"
-          />
-          <span className="truncate font-medium text-ink">{draft.name}</span>
-        </span>
-        {!dirty && (
-          <span
-            role="img"
-            title={`Сохранено · v${draft.version}`}
-            aria-label="Сохранено"
-            className="ml-1.5 inline-flex text-success"
-          >
-            <Icon name="check" size="md" />
-          </span>
-        )}
-        <span className="flex-1" />
-      </div>
+      <WorkspaceHeader
+        ariaLabel={draft.name}
+        onToggleSidebar={toggleSidebar}
+        breadcrumbs={[place === "mine" ? "Мои агенты" : "Агенты"]}
+        title={draft.name}
+        statusSlot={
+          <>
+            <AgentMark
+              glyph={draft.glyph}
+              hue={draft.hue}
+              mark={draft.mark}
+              letters={draft.letters}
+              emoji={draft.emoji}
+              size="sm"
+            />
+            {!dirty && (
+              <span
+                role="img"
+                title={`Сохранено · v${draft.version}`}
+                aria-label="Сохранено"
+                className="ml-1.5 inline-flex text-success"
+              >
+                <Icon name="check" size="md" />
+              </span>
+            )}
+          </>
+        }
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex w-full flex-col px-[max(48px,calc((100%-720px)/2))] pt-7 pb-24">
           <AgentHeading agent={draft} onChange={patch} />

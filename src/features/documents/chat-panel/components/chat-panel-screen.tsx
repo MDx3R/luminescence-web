@@ -9,20 +9,20 @@ import { documentQueries } from "@/features/documents/api";
 import { chatPanelQueries } from "@/features/documents/chat-panel/api";
 import { DocumentColumn } from "@/features/documents/chat-panel/components/document-column";
 import { FolderChat } from "@/features/documents/chat-panel/components/folder-chat";
-import { FolderPanel } from "@/features/documents/chat-panel/components/folder-panel";
 import {
   folderSourceChip,
   type PanelThread,
 } from "@/features/documents/chat-panel/model";
 import { useChatPanelStore } from "@/features/documents/chat-panel/store";
 import { folderQueries } from "@/features/folders/api";
+import { FolderPanel } from "@/features/folders/components/folder-panel";
 import {
   listFolderChats,
   listFolderDocuments,
   locateEntry,
 } from "@/features/folders/tree";
 import { sourceQueries } from "@/features/sources/api";
-import { SourceColumn } from "@/features/sources/components/source-column";
+import { SourcesPanel } from "@/features/sources/components/sources-panel";
 import { getNow } from "@/lib/clock";
 import { useToastStore } from "@/stores/toast";
 import { useWorkspaceStore } from "@/stores/workspace";
@@ -138,7 +138,7 @@ export function ChatPanelScreen({ documentId }: { documentId: string }) {
   return (
     <div className="flex h-full min-w-0">
       {leftOpen && column === "sources" ? (
-        <SourceColumn
+        <SourcesPanel
           folderId={location.folder.id}
           zone={sourceZone}
           selectedId={selectedSourceId}
