@@ -353,14 +353,15 @@ function PublishForm({
       </header>
       <div className="grid gap-6 px-[22px] pt-1 pb-5 md:grid-cols-[1fr_312px]">
         <div className="flex flex-col gap-[18px]">
-          <Field label="Доступ">
+          <Field label="Доступ" className="gap-1.5">
             <div className="flex items-center gap-2">
               <SegmentedControl
                 label="Доступ"
                 size="sm"
                 value={visibility}
                 onValueChange={setVisibility}
-                className="shrink-0 [&_button]:px-3.5 [&_button]:whitespace-nowrap"
+                className="shrink-0"
+                itemClassName="px-3.5 whitespace-nowrap"
                 options={[
                   { value: "link", label: "По ссылке" },
                   { value: "all", label: "В библиотеке" },
@@ -368,7 +369,7 @@ function PublishForm({
               />
               {visibility === "all" && (
                 <Menu>
-                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta font-normal text-ink">
+                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui font-normal text-ink">
                     {category}
                     <Icon name="chevron-down" size="md" className="text-subtle" />
                   </MenuTrigger>
@@ -494,7 +495,7 @@ function PublishForm({
                 ваш
               </span>
             </div>
-            <p className="line-clamp-2 min-h-10 text-ui-row leading-[1.6] text-ink">
+            <p className="line-clamp-2 min-h-10 text-[16px] leading-[1.6] text-ink">
               {agent.role}
             </p>
             <div className="text-ui-meta font-normal text-subtle flex flex-wrap items-center gap-x-3 gap-y-1">

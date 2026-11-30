@@ -667,7 +667,11 @@ export function FoldersPanel() {
       )}
 
       {(() => {
-        const runningChat = chats.find((item) => item.status === "running");
+        const runningChat =
+          chats.find(
+            (item) =>
+              item.name === "Идеи для методологии" && item.status === "running"
+          ) ?? chats.find((item) => item.status === "running");
         if (!runningChat) return null;
         return (
           <Link
@@ -720,9 +724,9 @@ export function FoldersPanel() {
         })}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-2 pb-5">
-        <div className="flex h-8 shrink-0 items-center justify-between pr-0.5 pl-2">
-          <span className="text-ui-row font-semibold text-ink">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 pb-5">
+        <div className="flex h-9 shrink-0 items-center justify-between pr-0.5 pl-2">
+          <span className="text-ui-title text-ink">
             {zone === "agents"
               ? "Агенты"
               : zone === "docs"
@@ -730,7 +734,8 @@ export function FoldersPanel() {
                 : "Чаты"}
           </span>
           <IconButton
-            size="xs"
+            size="sm"
+            className="size-[26px]"
             label={
               zone === "agents"
                 ? "Новый агент"
