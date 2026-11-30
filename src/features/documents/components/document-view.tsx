@@ -54,7 +54,7 @@ export function DocumentFigurePlaceholder({
   className?: string;
 }) {
   return (
-    <figure className={cn("m-0 mb-4 text-center", className)}>
+    <figure className={cn("mb-4 text-center", className)}>
       <div
         role="img"
         aria-label={caption}

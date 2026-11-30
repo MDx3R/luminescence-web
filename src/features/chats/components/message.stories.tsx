@@ -70,7 +70,9 @@ export const User: Story = {
   args: { message: BASE_USER_MSG },
   render: () => (
     <div className="flex w-[528px] justify-end">
-      <UserMessageBubble message={BASE_USER_MSG} />
+      <UserMessageBubble message={BASE_USER_MSG}>
+        {BASE_USER_MSG.text}
+      </UserMessageBubble>
     </div>
   ),
 };
@@ -355,7 +357,7 @@ export const StepIcons: Story = {
     <div
       role="list"
       aria-label="Иконки шагов"
-      className="flex w-[439px] flex-wrap gap-x-[var(--space-6)] gap-y-[var(--space-5)]"
+      className="flex w-fit flex-wrap gap-x-[var(--space-6)] gap-y-[var(--space-5)]"
     >
       {(
         [
