@@ -14,7 +14,7 @@
     "visual:test": "vitest run --project visual",
     "visual:update": "vitest run --project visual --update",
     "ds:sync": "node scripts/ds-sync.mjs",
-    "ds:check": "node scripts/ds-sync.mjs --check",
+    "ds:check": "node scripts/ds-sync.mjs --check --strict-components",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

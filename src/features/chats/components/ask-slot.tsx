@@ -28,7 +28,7 @@ export function AskSlot({
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="mx-auto max-w-[720px] rounded-[var(--radius-xl)] border border-line-control bg-surface p-4 text-ink shadow-hairline outline-none"
+        className="mx-auto max-w-[720px] outline-none"
       >
         {children}
       </div>

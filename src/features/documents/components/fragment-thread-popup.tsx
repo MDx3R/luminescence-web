@@ -5,6 +5,7 @@ import { type RefObject, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { AnchoredPopup } from "@/features/documents/components/anchored-popup";
+import { CommentAgentChip } from "@/features/documents/components/comment";
 import {
   type FragmentThread,
   type NoteAgent,
@@ -120,12 +121,12 @@ export function FragmentThreadPopup({
       >
         <div className="flex flex-wrap items-start gap-1.5 px-3.5 pt-3 pb-1">
           {agent && (
-            <span className="text-ui text-accent-ink inline-flex h-6 items-center gap-0.5 rounded-md bg-accent-tint pr-0.5 pl-2 font-medium whitespace-nowrap">
-              @{agent.name}
+            <span className="inline-flex items-center gap-0.5 rounded-pill bg-accent-tint pr-1">
+              <CommentAgentChip name={agent.name} />
               <button
                 type="button"
                 aria-label={`Убрать ${agent.name}`}
-                className="rounded text-accent-ink inline-flex size-5 cursor-pointer items-center justify-center hover:bg-hover"
+                className="inline-flex size-5 cursor-pointer items-center justify-center rounded text-accent-ink hover:bg-hover"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setAgent(null)}
               >

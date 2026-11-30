@@ -1,6 +1,12 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import { Icon } from "@/components/icon";
 import {
@@ -15,6 +21,211 @@ import { AskSlot } from "@/features/chats/components/ask-slot";
 import type { ConfirmationDecision } from "@/features/chats/model";
 import { useChatStore } from "@/features/chats/store/chat-store-context";
 import { cn } from "@/lib/utils";
+
+export type PermissionFile = {
+  name: string;
+  meta: string;
+  active?: boolean;
+};
+
+export type PermissionViewProps = {
+  title: string;
+  subtitle?: string | null;
+  icon: "web" | "delete";
+  danger?: boolean;
+  allowLabel: string;
+  files?: readonly PermissionFile[];
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onReject: () => void;
+  onAllow: () => void;
+  onReplyInWords?: () => void;
+  replaceActionsWhenFilled?: boolean;
+  step?: number;
+  total?: number;
+  canPrev?: boolean;
+  canNext?: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  className?: string;
+};
+
+/** Карточка запроса разрешения (презентационный компонент). */
+export function PermissionView({
+  title,
+  subtitle,
+  icon,
+  danger = false,
+  allowLabel,
+  files,
+  draft,
+  onDraftChange,
+  onReject,
+  onAllow,
+  onReplyInWords,
+  replaceActionsWhenFilled = false,
+  step = 0,
+  total = 1,
+  canPrev = false,
+  canNext = false,
+  onPrev,
+  onNext,
+  className,
+}: PermissionViewProps) {
+  const filled = draft.trim() !== "";
+  const many = total > 1;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
+
+  return (
+    <div
+      className={cn(
+        "rounded-[var(--radius-xl)] border border-line-control bg-surface p-4 text-ink shadow-hairline",
+        className
+      )}
+    >
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-[var(--space-2-5)]">
+          <span
+            aria-hidden
+            className="ml-[11px] size-1.5 shrink-0 rounded-pill bg-wait"
+          />
+          <span className="text-[12px] leading-[1.35] font-medium text-subtle">
+            Нужно разрешение
+          </span>
+        </span>
+        <span className="flex-1" />
+        {many && (
+          <>
+            <PagerButton
+              label="Предыдущий запрос"
+              disabled={!canPrev}
+              onClick={() => onPrev?.()}
+            >
+              <Icon name="chevron-left" size="sm" />
+            </PagerButton>
+            <span className="text-[12px] leading-[1.35] font-medium text-subtle">
+              {`${step + 1} из ${total}`}
+            </span>
+            <PagerButton
+              label="Следующий запрос"
+              disabled={!canNext}
+              onClick={() => onNext?.()}
+            >
+              <Icon name="chevron-right" size="sm" />
+            </PagerButton>
+          </>
+        )}
+      </div>
+      <div className="mt-3 flex items-start gap-2 pb-2">
+        <ConfirmationTile icon={icon} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
+          <h2 className="text-[16px] leading-[1.4] font-semibold">{title}</h2>
+          {subtitle && (
+            <span className="text-[14px] leading-[1.4] text-subtle">
+              {subtitle}
+            </span>
+          )}
+          {files && files.length > 0 && (
+            <div className="mt-1.5 -ml-9 flex w-[calc(100%+36px)] flex-col">
+              {files.map((file) => (
+                <button
+                  key={file.name}
+                  type="button"
+                  className={cn(
+                    "flex h-[var(--row-h)] w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent pr-2 pl-1.5 text-left text-[14px] leading-[1.4] text-ink hover:bg-hover",
+                    file.active && "bg-hover"
+                  )}
+                >
+                  <Icon
+                    name="document"
+                    size="md"
+                    className="text-muted"
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                  <span className="ml-auto shrink-0 text-subtle">
+                    {file.meta}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className={cn("flex items-end gap-1.5", filled && "flex-wrap")}>
+        <label
+          className={cn(
+            "flex min-w-0 flex-1 items-start gap-2 py-1.5",
+            filled && "basis-full pb-0"
+          )}
+        >
+          <span
+            aria-hidden
+            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-faint"
+          >
+            <Icon name="pencil" size="md" />
+          </span>
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={draft}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && filled) {
+                event.preventDefault();
+                event.stopPropagation();
+                onReplyInWords?.();
+              }
+            }}
+            placeholder="Или скажите, что сделать иначе…"
+            aria-label="Свой вариант"
+            className="min-w-0 flex-1 resize-none overflow-hidden border-0 bg-transparent p-0 text-[16px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+          />
+        </label>
+        <div
+          className={cn("flex shrink-0 items-center gap-1.5", filled && "ml-auto")}
+        >
+          {filled && replaceActionsWhenFilled ? (
+            <button
+              type="button"
+              onClick={() => onReplyInWords?.()}
+              className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-md border border-line-strong bg-surface px-3 text-ui-row text-ink hover:bg-hover"
+            >
+              Ответить
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onReject}
+                className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-md border border-transparent bg-transparent px-3 text-ui-row text-muted hover:bg-hover"
+              >
+                Отклонить
+              </button>
+              <button
+                type="button"
+                onClick={onAllow}
+                className={cn(
+                  "inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-md border border-transparent px-3 text-ui-row font-medium text-on-ink",
+                  danger ? "bg-danger" : "bg-ink"
+                )}
+              >
+                {allowLabel}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Запрос разрешения на месте поля ввода. Enter подтверждает, Esc
@@ -34,9 +245,6 @@ export function ConfirmationCard() {
 
   if (!confirmation) return null;
 
-  const words = asks.confirmationDraft.trim();
-  const filled = words !== "";
-  const many = asks.confirmations.length > 1;
   const step = asks.confirmationAt ?? 0;
   const currentDecided = asks.decisions.some(
     (item) => item.confirmationId === confirmation.id
@@ -63,134 +271,26 @@ export function ConfirmationCard() {
       cardRef={cardRef}
       onKeyDown={onKeyDown}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="inline-flex items-center gap-[var(--space-2-5)]">
-          <span
-            aria-hidden
-            className="size-1.5 shrink-0 rounded-full bg-wait"
-          />
-          <span className="text-ui-meta text-subtle">
-            Нужно разрешение
-          </span>
-        </span>
-        <span className="flex-1" />
-        {many && (
-          <>
-            <PagerButton
-              label="Предыдущий запрос"
-              disabled={step === 0}
-              onClick={() => setAsks(showConfirmation(asks, step - 1))}
-            >
-              <Icon name="chevron-left" size="sm" />
-            </PagerButton>
-            <span className="text-ui-meta text-subtle tabular-nums">
-              {step + 1} из {asks.confirmations.length}
-            </span>
-            <PagerButton
-              label="Следующий запрос"
-              disabled={
-                step >= asks.confirmations.length - 1 || !currentDecided
-              }
-              onClick={() => setAsks(showConfirmation(asks, step + 1))}
-            >
-              <Icon name="chevron-right" size="sm" />
-            </PagerButton>
-          </>
-        )}
-      </div>
-      <div className="mt-3 flex items-start gap-2 pb-2">
-        <ConfirmationTile icon={confirmation.icon} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
-          <h2 className="text-ui-title">{confirmation.title}</h2>
-          {confirmation.subtitle && (
-            <span className="text-ui-row text-subtle">
-              {confirmation.subtitle}
-            </span>
-          )}
-          {confirmation.files && confirmation.files.length > 0 && (
-            <div className="mt-1.5 -ml-10 flex flex-col">
-              {confirmation.files.map((file) => (
-                <div
-                  key={file.name}
-                  className="flex h-[var(--row-h)] items-center gap-2 rounded-lg px-2 text-ui-row"
-                >
-                  <Icon
-                    name="document"
-                    size="md"
-                    className="text-muted"
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                  <span className="text-subtle">{file.meta}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-      <div className={cn("flex items-end gap-1.5", filled && "flex-wrap")}>
-        <label
-          className={cn(
-            "flex min-w-0 flex-1 items-start gap-2 py-1.5",
-            filled && "basis-full pb-0"
-          )}
-        >
-          <span
-            aria-hidden
-            className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-faint"
-          >
-            <Icon name="pencil" size="md" />
-          </span>
-          <textarea
-            rows={1}
-            value={asks.confirmationDraft}
-            onChange={(event) =>
-              setAsks(setConfirmationDraft(asks, event.target.value))
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && filled) {
-                event.preventDefault();
-                event.stopPropagation();
-                setAsks(replyInWords(asks));
-              }
-            }}
-            placeholder="Или скажите, что сделать иначе…"
-            aria-label="Свой вариант"
-            className="min-h-6 min-w-0 flex-1 resize-none border-0 bg-transparent text-ui text-ink outline-none placeholder:text-faint"
-          />
-        </label>
-        <div className={cn("flex gap-1.5", filled && "ml-auto")}>
-          {filled ? (
-            <button
-              type="button"
-              onClick={() => setAsks(replyInWords(asks))}
-              className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-3 text-ui-row text-ink hover:bg-hover"
-            >
-              Ответить
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setAsks(rejectConfirmation(asks))}
-                className="inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-3 text-ui-row text-muted hover:bg-hover"
-              >
-                Отклонить
-              </button>
-              <button
-                type="button"
-                onClick={() => setAsks(allowConfirmation(asks))}
-                className={cn(
-                  "inline-flex h-[var(--row-h)] cursor-pointer items-center rounded-lg border border-transparent px-3 text-ui-row font-medium text-on-ink",
-                  confirmation.danger ? "bg-danger" : "bg-ink"
-                )}
-              >
-                {confirmation.allowLabel}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      <PermissionView
+        title={confirmation.title}
+        subtitle={confirmation.subtitle}
+        icon={confirmation.icon}
+        danger={confirmation.danger}
+        allowLabel={confirmation.allowLabel}
+        files={confirmation.files}
+        draft={asks.confirmationDraft}
+        onDraftChange={(value) => setAsks(setConfirmationDraft(asks, value))}
+        onReject={() => setAsks(rejectConfirmation(asks))}
+        onAllow={() => setAsks(allowConfirmation(asks))}
+        onReplyInWords={() => setAsks(replyInWords(asks))}
+        replaceActionsWhenFilled
+        step={step}
+        total={asks.confirmations.length}
+        canPrev={step > 0}
+        canNext={step < asks.confirmations.length - 1 && currentDecided}
+        onPrev={() => setAsks(showConfirmation(asks, step - 1))}
+        onNext={() => setAsks(showConfirmation(asks, step + 1))}
+      />
     </AskSlot>
   );
 }
@@ -212,7 +312,7 @@ function PagerButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-[var(--icon-md)] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent [&_svg]:size-[var(--icon-sm)]"
+      className="inline-flex size-[var(--icon-md)] cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent [&_svg]:size-[var(--icon-sm)]"
     >
       {children}
     </button>
@@ -229,7 +329,7 @@ function ConfirmationTile({ icon }: { icon: "web" | "delete" }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-lg",
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-md",
         danger
           ? "bg-danger-tint text-danger"
           : "bg-cite-tint text-cite"

@@ -1,6 +1,5 @@
 "use client";
 
-import { Icon } from "@/components/icon";
 import {
   highlightName,
   isSpreadsheet,
@@ -16,34 +15,37 @@ export function HashMentionList({
   selected,
   onHover,
   onPick,
+  className,
 }: {
   query: string;
   sources: Source[];
   selected: number;
   onHover: (index: number) => void;
   onPick: (source: Source) => void;
+  className?: string;
 }) {
   return (
     <div
       role="listbox"
       aria-label="Источники"
-      className="z-50 rounded-xl border-line-strong shadow-pop absolute bottom-[calc(100%+8px)] left-0 flex w-[400px] flex-col overflow-hidden border bg-surface"
+      className={cn(
+        "z-50 flex w-[400px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line-strong bg-surface shadow-pop",
+        className ?? "absolute bottom-[calc(100%+8px)] left-0"
+      )}
     >
-      <div className="border-line text-ui-row text-subtle flex h-[34px] items-center gap-1.5 border-b px-3">
-        <span className="min-w-0 flex-1 truncate">
-          {query ? `Источники · «${query}»` : "Источники"}
-        </span>
-        <span className="tabular-nums">{sources.length}</span>
-      </div>
-      <div className="max-h-[300px] overflow-y-auto p-1">
+      <div className="px-[var(--space-1-5)] pt-[2px] pb-[var(--space-1-5)]">
+        <div className="px-[var(--space-2)] pt-[10px] pb-[var(--space-1)] text-[12px] leading-[1.35] text-faint">
+          Источники
+        </div>
         {sources.length === 0 ? (
-          <div className="text-subtle px-2.5 py-2.5 text-ui">
+          <div className="px-[var(--space-2)] py-[var(--space-2)] text-[14px] text-subtle">
             Ничего не нашлось
           </div>
         ) : (
           sources.map((source, index) => {
             const parts = highlightName(source.name, query);
             const on = index === selected;
+            const isWeb = source.origin === "WEB";
             return (
               <button
                 key={source.id}
@@ -56,19 +58,36 @@ export function HashMentionList({
                 }}
                 onMouseEnter={() => onHover(index)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left",
-                  on ? "bg-line" : "hover:bg-rail"
+                  "flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[10px] rounded-[var(--radius-sm)] border-0 px-[var(--space-2)] text-left text-[14px] leading-[1.4] text-ink",
+                  on ? "bg-selected" : "bg-transparent hover:bg-hover"
                 )}
               >
-                <MentionGlyph sheet={isSpreadsheet(source.name)} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-ui truncate">
-                    {parts.pre}
-                    {parts.hit && <b className="font-semibold">{parts.hit}</b>}
-                    {parts.post}
-                  </span>
-                  <span className="text-ui-meta text-subtle truncate">
-                    {mentionMeta(source.tags)}
+                <span
+                  className={cn(
+                    "inline-flex size-[22px] shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[8.5px] font-semibold tracking-[0.02em]",
+                    isWeb ? "bg-cite-tint text-cite" : "bg-danger-tint text-danger"
+                  )}
+                >
+                  {source.origin ?? (isSpreadsheet(source.name) ? "XLS" : "PDF")}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {parts.pre}
+                  {parts.hit && <b className="font-semibold">{parts.hit}</b>}
+                  {parts.post}
+                </span>
+                <span className="min-w-0 flex-initial truncate text-right text-[12px] leading-[1.35] font-normal text-subtle">
+                  {source.folderIds.length > 0 && (
+                    <>
+                      <span className="text-cite">{source.folderIds.join(", ")}</span>
+                      {source.tags.length > 0 && (
+                        <span className="text-faint"> · </span>
+                      )}
+                    </>
+                  )}
+                  <span className="text-tag">
+                    {source.tags[0]?.startsWith("#")
+                      ? source.tags.join(", ")
+                      : mentionMeta(source.tags)}
                   </span>
                 </span>
               </button>
@@ -76,11 +95,8 @@ export function HashMentionList({
           })
         )}
       </div>
-      <div className="border-line text-ui-meta text-subtle flex h-8 items-center gap-1.5 border-t px-3">
-        <KeyHint>Enter</KeyHint>
-        вставить
-        <KeyHint className="ml-2">Esc</KeyHint>
-        закрыть
+      <div className="flex items-center gap-[var(--space-1-5)] border-t border-line p-[var(--space-1-5)] text-[12px] leading-[1.35] text-subtle">
+        <KeyHint>Enter</KeyHint> вставить <KeyHint>Esc</KeyHint> закрыть
       </div>
     </div>
   );
@@ -94,21 +110,75 @@ function KeyHint({
   className?: string;
 }) {
   return (
-    <span
+    <kbd
       className={cn(
-        "text-muted inline-flex h-[18px] items-center rounded-full bg-hover px-[7px] font-medium",
+        "inline-flex h-5 items-center rounded-pill bg-hover px-[var(--space-2)] font-sans text-[12px] leading-none font-medium text-muted",
         className
       )}
     >
       {children}
-    </span>
+    </kbd>
   );
 }
 
-function MentionGlyph({ sheet }: { sheet: boolean }) {
+/** Список агентов по «@» в панели чата. */
+export function AgentMentionList({
+  agents,
+  selected,
+  onPick,
+  className,
+}: {
+  agents: readonly {
+    id: string;
+    initial: string;
+    name: string;
+    description: string;
+  }[];
+  selected: number;
+  onPick: (id: string) => void;
+  className?: string;
+}) {
   return (
-    <span className="bg-info-tint text-cite inline-flex size-6 shrink-0 items-center justify-center rounded-md">
-      <Icon name={sheet ? "layout-grid" : "document"} size="sm" />
-    </span>
+    <div
+      role="listbox"
+      aria-label="Позвать агента"
+      className={cn(
+        "flex w-[400px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-line-strong bg-surface shadow-pop",
+        className
+      )}
+    >
+      <div className="px-[var(--space-1-5)] pt-[2px] pb-[var(--space-1-5)]">
+        <div className="px-[var(--space-2)] pt-[10px] pb-[var(--space-1)] text-[12px] leading-[1.35] text-faint">
+          Позвать в чат
+        </div>
+        {agents.map((agent, index) => {
+          const on = index === selected;
+          return (
+            <button
+              key={agent.id}
+              type="button"
+              role="option"
+              aria-selected={on}
+              onClick={() => onPick(agent.id)}
+              className={cn(
+                "flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[10px] rounded-[var(--radius-sm)] border-0 px-[var(--space-2)] text-left text-[14px] leading-[1.4] text-ink",
+                on ? "bg-selected" : "bg-transparent hover:bg-hover"
+              )}
+            >
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-accent-tint text-[11px] font-semibold text-accent-ink">
+                {agent.initial}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{agent.name}</span>
+              <span className="min-w-0 flex-initial truncate text-right text-[12px] leading-[1.35] font-normal text-subtle">
+                {agent.description}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-[var(--space-1-5)] border-t border-line p-[var(--space-1-5)] text-[12px] leading-[1.35] text-subtle">
+        <KeyHint>Enter</KeyHint> вставить <KeyHint>Esc</KeyHint> закрыть
+      </div>
+    </div>
   );
 }
