@@ -151,7 +151,7 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 
 **Staged VRT workflow:**
 1. **Zero-Defect DS Gate:** no frontend layout or component work while
-   `luminescence-design` has unresolved DS defects (`check:ds`, `make check`,
+   `luminescence-design` has unresolved DS defects (`make lint`, `make check`,
    `make shots`).
 2. **Component refactoring (`WEB-1..WEB-2`):** Component VRT (`make visual`,
    `threshold: 0`, `allowedMismatchedPixels: 0` in

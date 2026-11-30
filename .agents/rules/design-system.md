@@ -37,7 +37,7 @@ Stage 2 lands.
 
 **Zero-Defect DS Gate:** frontend layout and component work in
 `luminescence-web` MUST NOT proceed while `luminescence-design` has
-unresolved DS defects (`check:ds`, `make check`, `make shots`).
+unresolved DS defects (`make lint`, `make check`, `make shots`).
 
 | State                                                   | Verdict                                                                                                                    |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

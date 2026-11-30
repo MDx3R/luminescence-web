@@ -75,7 +75,7 @@ description: Industry-standard engineering principles — strict test pyramid is
   `playwright.config.ts`), or `.github/workflows/ci.yml`.
 - **Zero-Defect DS Gate:** frontend layout and component work in
   `luminescence-web` MUST NOT proceed while `luminescence-design` has
-  unresolved DS defects (`check:ds`, `make check`, `make shots`).
+  unresolved DS defects (`make lint`, `make check`, `make shots`).
 - **Staged VRT workflow:** during component refactoring (`WEB-1..WEB-2`),
   Component VRT (`make visual`, `threshold: 0`, `allowedMismatchedPixels: 0`)
   is the active visual gate and artboard VRT is deferred until final screen
