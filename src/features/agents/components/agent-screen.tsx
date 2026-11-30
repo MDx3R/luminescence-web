@@ -249,7 +249,7 @@ function AgentEditor({
           </Tabs>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
+      <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
           <IslandStatus
             agent={agent}

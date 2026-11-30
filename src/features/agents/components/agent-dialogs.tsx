@@ -369,7 +369,7 @@ function PublishForm({
               />
               {visibility === "all" && (
                 <Menu>
-                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui font-normal text-ink">
+                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta font-normal text-ink">
                     {category}
                     <Icon name="chevron-down" size="md" className="text-subtle" />
                   </MenuTrigger>
