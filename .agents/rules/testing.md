@@ -7,8 +7,10 @@ description: Evidence contract — what Vitest closes, what Playwright closes, a
 # Testing
 
 Two suites, one split. Vitest closes module behaviour; Playwright closes the
-page — artboard match, keyboard scenario, accessibility. Neither substitutes
-for the other, and neither substitutes for the pixel check in
+page — end-state artboard match (`tests/artboards/<Screen>.png`,
+`maxDiffPixelRatio: 0.005`), behavioral scenarios, keyboard flows, and
+accessibility (`axe-core` with zero exclusions). Neither substitutes for the
+other, and neither substitutes for the component pixel check in
 `visual-regression.md`.
 
 ## Vitest — `src/**/*.test.ts`
@@ -38,19 +40,22 @@ A finished page has its spec in `tests/<page>.spec.ts` covering:
 
 1. **Artboard pixel-perfect match.** Live page at 1440×900 compared directly
    against the committed reference PNG in `tests/artboards/<Screen>.png`
-   (copied from `shots/artboards/<Screen>.png` in
-   `MDx3R/luminescence-design`) with `maxDiffPixelRatio: 0.005` (0.5%) in
-   `playwright.config.ts`.
-2. **Scenario.** A separate `test()` per artboard action: open and close,
-   switch state, submit and see the answer. An action the artboard does not
-   have MUST NOT appear in a spec.
+   (synced from `shots/artboards/<Screen>.png` in `MDx3R/luminescence-design`
+   via `make ds-sync`) with `maxDiffPixelRatio: 0.005` (0.5%) in
+   `playwright.config.ts`. Active as a blocking CI gate at final screen
+   assembly (`WEB-3`) across all 12 artboards; deferred during component
+   refactoring (`WEB-1..WEB-2`), where Component VRT (`make visual`) is the
+   active visual gate.
+2. **Behavioral scenario.** A separate `test()` per artboard action: open and
+   close, switch state, submit and see the answer. An action the artboard does
+   not have MUST NOT appear in a spec.
 3. **Accessibility.** `new AxeBuilder({ page }).analyze()` fails on `critical`
-   and `serious`.
+   and `serious` with zero exclusions.
 
 Config rules:
 
-- The comparison frame is the artboard size. A viewport the design does not
-  have MUST NOT be added to `playwright.config.ts`.
+- The comparison frame is the artboard size (1440×900). A viewport the design
+  does not have MUST NOT be added to `playwright.config.ts`.
 - Animations are disabled; motion is `reduce`.
 - Live data — avatar, time, chart — is covered by `mask` or a fixed mock.
 - `webServer` starts `pnpm dev` when no server is running.
@@ -65,14 +70,12 @@ Commands and fixes:
   `pnpm exec playwright test <page>.spec.ts`.
 - `make visual` runs component VRT inside
   `mcr.microsoft.com/playwright:v1.65.1-noble`.
-- `make ds-sync` (`pnpm run ds:sync`) syncs DS-owned baselines from
-  `design-system.version` `<sha>`.
-- A failed frame is read from the diff crop. A missing element and a timeout
-  are a broken scenario: fix the cause, never raise the timeout.
-- `--update-snapshots` runs only inside
-  `mcr.microsoft.com/playwright:v1.65.1-noble` after a human confirms, and only
-  for the regression of a page that already matched. A baseline is never
-  refreshed to turn a test green.
+- `make ds-sync` (`pnpm run ds:sync`) syncs DS-owned baselines (`shots/components/`
+  and `shots/artboards/`) from `design-system.version` `<sha>`.
+- A failed frame is read from the diff crop. A missing element or a timeout is
+  a broken scenario: fix the cause, never raise the timeout.
+- DS-owned baselines in `tests/artboards/<Screen>.png` are updated exclusively
+  via `make ds-sync`, never via `--update-snapshots`.
 
 ## CI, protected zones & merge gate
 
@@ -80,8 +83,9 @@ Commands and fixes:
   byte-for-byte SHA parity check of DS-owned baselines against
   `luminescence-design@<sha>` (from `design-system.version`).
 - **Protected zones:** PRs outside `design-system.version` bumps MUST NOT
-  alter `design-system.version`, DS-owned baselines, VRT/Playwright thresholds,
-  or `.github/workflows/ci.yml`.
+  alter `design-system.version`, DS-owned baselines, VRT/Playwright thresholds
+  (`threshold: 0` in `vitest.config.mts`, `maxDiffPixelRatio: 0.005` in
+  `playwright.config.ts`), or `.github/workflows/ci.yml`.
 - **Mandatory independent review:** every branch MUST be verified by an
   independent reviewer subagent before merging.
 
@@ -93,5 +97,5 @@ Commands and fixes:
 | Page markup, keyboard path, accessibility          | Playwright page spec   |
 | Shared component with shots in the system          | `visual-regression.md` |
 
-A pixel diff against an artboard MUST NOT be written as a Vitest test; a
+A pixel diff against an artboard MUST NOT be written as a Vitest unit test; a
 module contract MUST NOT be written as a Playwright scenario.

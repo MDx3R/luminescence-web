@@ -23,6 +23,10 @@ component reference PNGs are synced directly into `.storybook/baselines/` via
 | `project/<Screen>Notes.dc.html`            | rationale, never part of the interface        |
 
 `design-system/project/README.md` MUST be read before a new screen is started.
+`project/<Screen>.dc.html` artboards define UX, composition, and token
+specifications; their rendered PNGs (`shots/artboards/<Screen>.png`) are synced
+into `tests/artboards/<Screen>.png` via `make ds-sync` as the end-state
+Playwright artboard VRT baselines (`maxDiffPixelRatio: 0.005`).
 
 ## Accepted version
 
@@ -30,6 +34,10 @@ component reference PNGs are synced directly into `.storybook/baselines/` via
 **full 40-character git commit SHA** of `MDx3R/luminescence-design` `main`
 that passed DS CI. `none` or date strings (`YYYY-MM-DD`) are forbidden once
 Stage 2 lands.
+
+**Zero-Defect DS Gate:** frontend layout and component work in
+`luminescence-web` MUST NOT proceed while `luminescence-design` has
+unresolved DS defects (`make lint`, `make check`, `make shots`).
 
 | State                                                   | Verdict                                                                                                                    |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -62,7 +70,9 @@ Stage 2 lands.
 - Screen-level components without a reference folder in `shots/components/`
   (`P-1`, e.g., `HomeComposer`) MUST NOT get a separate VRT baseline in
   `.storybook/baselines/`; they are verified as part of the 1440×900 screen in
-  Playwright and checked against the artboard's tokens and styles.
+  Playwright (end-state artboard VRT against `tests/artboards/<Screen>.png` at
+  `maxDiffPixelRatio: 0.005`, behavioral E2E, and `axe-core`) and checked
+  against the artboard's tokens and styles.
 - Icons MUST come from `assets/Icons/*.svg`. MUST NOT draw a substitute when a
   suitable sign exists.
 - **Single icon rendering method:** icons MUST render as inline `<svg>` with
