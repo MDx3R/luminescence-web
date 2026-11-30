@@ -62,6 +62,13 @@ stay.
 - Colour and size values come from the design system, per `design-system.md`;
   a literal value in a class is that rule's defect, not this one's.
 
+## JSX & Text Rendering
+
+- **Blink LayoutNG Single Text Node Rule:** in JSX, interpolate dynamic
+  counters and labels inside a single template literal (e.g.,
+  ``{`${count} шага`}``) rather than adjacent JSX expressions
+  (`{count} шага`) to avoid multi-`Text`-node shaping kerning diffs in Chromium.
+
 ## Comments and dead code
 
 - A comment explains why the line is what it is, in Russian.

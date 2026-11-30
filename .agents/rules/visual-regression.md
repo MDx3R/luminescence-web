@@ -12,8 +12,9 @@ artboards or contexts, including chat document-edit snippets and agent result
 blocks) MUST be a component in `luminescence-design`
 (`design-system/project/components/<Name>/` + `shots/components/<Name>/`),
 never left only inside `.dc.html` artboards. A component of a single screen
-without a folder in `shots/components` gets no design-VRT test: its frame is
-captured by Playwright on the 1440×900 page (see `testing.md`).
+without a folder in `shots/components` gets no VRT baseline: it is verified by
+layout/token inspection against the `.dc.html` artboard and Playwright
+behavioral E2E on the 1440×900 page (see `testing.md`).
 
 The system lives in
 [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design).
@@ -98,8 +99,10 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
   `toMatchScreenshot("<Name>/<id>")` maps directly to
   `.storybook/baselines/<Name>/<id>.png`. Never infer baseline paths from
   story filenames.
-- Every story MUST render the actual exported React component, never detached
-  HTML markup.
+- **Strict Story Encapsulation:** `*.stories.tsx` MUST mount the real exported
+  production component via props — zero raw HTML/CSS layout markup and zero
+  local helper components inside `render:`; at most one simple sizing frame
+  wrapper is allowed when needed.
 - For hover/focus states in `*.visual.test.tsx`, prefer real CDP interactions
   (`userEvent.hover(...)`, `userEvent.tab()`) from `vitest/browser`. Every hover
   visual test MUST reset the pointer in a `finally` block:
@@ -146,15 +149,28 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 
 ## VRT policy
 
+**Staged VRT workflow:**
+1. **Zero-Defect DS Gate:** no frontend layout or component work while
+   `luminescence-design` has unresolved DS defects (`check:ds`, `make check`,
+   `make shots`).
+2. **Component refactoring (`WEB-1..WEB-2`):** Component VRT (`make visual`,
+   `threshold: 0`, `allowedMismatchedPixels: 0` in
+   `.storybook/baselines/<Name>/<id>.png`) is the active visual gate; artboard
+   VRT is deferred until final screen assembly.
+3. **Final screen assembly (`WEB-3`):** full 1440×900 Artboard VRT
+   (`tests/artboards/<Screen>.png` synced via `make ds-sync`,
+   `maxDiffPixelRatio: 0.005`) + Playwright behavioral E2E + `axe-core` closes
+   all 12 artboards as a blocking CI gate.
+
 A primitive's variation matrix is NOT repeated in this repository when the
 design system already captures it. Every retained VRT case MUST have an explicit
 reason stated as the defect class it catches.
 
-| Level              | Scope & components                                             | Rule                                                                                                                                                             |
-| ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Primitives**  | `Tile`, `Icon`, `Kbd`, `Rail`, `StatusIndicator`               | `Tile`: minimal set; `Icon`: one case per breakage class and `stroke-<size>` + unit test for glyph parity; `Kbd`, `Rail`, `StatusIndicator`: one case per state. |
-| **B. Interactive** | `Button`, `IconButton`, `Menu`, `Popover`, `Tooltip`, `Toast`  | Cover all states defined in `preview.html`.                                                                                                                      |
-| **C. Screens**     | Full 1440×900 pages (including `P-1` single-screen components) | Verified via Playwright against `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005` / 0.5%).                                                              |
+| Level              | Scope & components                                             | Rule                                                                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **A. Primitives**  | `Tile`, `Icon`, `Kbd`, `Rail`, `StatusIndicator`               | `Tile`: minimal set; `Icon`: one case per breakage class and `stroke-<size>` + unit test for glyph parity; `Kbd`, `Rail`, `StatusIndicator`: one case per state.                                                         |
+| **B. Interactive** | `Button`, `IconButton`, `Menu`, `Popover`, `Tooltip`, `Toast`  | Cover all states defined in `preview.html`.                                                                                                                                                                              |
+| **C. Screens**     | Full 1440×900 pages (including `P-1` single-screen components) | Deferred during `WEB-1..WEB-2`; at `WEB-3` final screen assembly, verified via Playwright against `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005` / 0.5%) + behavioral E2E + `axe-core` across all 12 artboards. |
 
 ## Discrepancy taxonomy
 
@@ -172,12 +188,12 @@ Every visual diff MUST be classified before deciding on an action:
 | `WEB-2` | Story, test, font/CSS setup, or interaction harness defect in `luminescence-web`             | Fix in `luminescence-web` (`*.stories.tsx`, `*.visual.test.tsx`, `.storybook/`).           |
 | `H-1`   | Rendering environment difference (font rasterization, anti-aliasing, subpixel rounding)      | Diagnose harness/font setup; escalate if unresolvable at `threshold: 0`.                   |
 | `H-2`   | Capture framing, viewport, timing, or animation artifact in the test harness                 | Fix capture setup in `luminescence-web` test/story harness.                                |
-| `P-1`   | Screen-only component without a `shots/components/` folder (e.g. `HomeComposer`)             | No `.storybook/baselines/` VRT; verify in 1440×900 Playwright page spec & artboard tokens. |
+| `P-1`   | Screen-only component without a `shots/components/` folder (e.g. `HomeComposer`)             | No `.storybook/baselines/` VRT; verify in 1440×900 Playwright page spec (`tests/artboards/<Screen>.png` at `maxDiffPixelRatio: 0.005`) & artboard tokens. |
 
 A `DS-*` discrepancy MUST be resolved via a commit in
-`MDx3R/luminescence-design` (and then copied into `.storybook/baselines/` or
-`tests/artboards/`), NEVER by editing or regenerating the baseline in
-`luminescence-web`.
+`MDx3R/luminescence-design` (and then synced into `.storybook/baselines/` or
+`tests/artboards/` via `make ds-sync`), NEVER by editing or regenerating the
+baseline in `luminescence-web`.
 
 ## Verdicts
 

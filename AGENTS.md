@@ -8,16 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Дизайн-система
+## Design System
 
-Вид продукта задаёт репозиторий [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design): его `design-system/project/` и артборды `project/`. Принятую версию держит `design-system.version`.
+The product's appearance is defined by [MDx3R/luminescence-design](https://github.com/MDx3R/luminescence-design): its `design-system/project/` and `project/` artboards. The accepted version is held in `design-system.version`.
 
-Обязательные правила проекта лежат в `.agents/rules/` и являются единственным источником истины:
+Mandatory project rules live in `.agents/rules/` and are the single source of truth:
 
-- `engineering-standards.md` — пирамида тестов, штатные инструменты без костылей и патчей, единые конвенции и YAGNI.
-- `design-system.md` — токены, принятая версия, компоненты, знаки, текст.
-- `screens.md` — сборка экрана по артборду и вердикты расхождений.
-- `visual-regression.md` — сверка компонента с shots системы.
-- `testing.md` — что закрывает Vitest и Playwright.
-- `code-style.md` — TypeScript, React, модули.
-- `data.md` — Query, Zustand, время, моки.
+- `engineering-standards.md` — test pyramid, stock tooling without workarounds or patches, single canonical conventions, and YAGNI.
+- `design-system.md` — tokens, accepted version, components, icons, copy.
+- `screens.md` — building screens from artboards and discrepancy verdicts.
+- `visual-regression.md` — component verification against design system shots.
+- `testing.md` — what Vitest and Playwright cover.
+- `code-style.md` — TypeScript, React, modules.
+- `data.md` — Query, Zustand, time, mocks.
