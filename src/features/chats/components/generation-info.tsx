@@ -32,9 +32,6 @@ const TOKEN_SHARE: Record<TokenShareKind, { label: string; swatch: string }> = {
   "tool-arguments": { label: "Аргументы вызовов", swatch: "bg-info" },
 };
 
-/** Узкая доля всё равно видна на полосе. */
-const MIN_BAR_PERCENT = 0.6;
-
 /** Сведения о генерации: токены, вызовы, источники, стоимость и время. */
 export function GenerationInfo({
   message,
@@ -120,6 +117,26 @@ export function GenerationInfo({
   );
 }
 
+/** Целые проценты долей, сумма ровно 100%, минимум 1% на каждую долю. */
+function sharePercents(shares: TokenShare[], total: number): number[] {
+  if (shares.length === 0 || total <= 0) return [];
+  const raw = shares.map((s) => Math.max(1, Math.round((s.tokens / total) * 100)));
+  const diff = 100 - raw.reduce((sum, v) => sum + v, 0);
+  if (diff !== 0) {
+    let maxIdx = 0;
+    let maxVal = raw[0] ?? 0;
+    for (let i = 1; i < raw.length; i++) {
+      const val = raw[i] ?? 0;
+      if (val > maxVal) {
+        maxVal = val;
+        maxIdx = i;
+      }
+    }
+    raw[maxIdx] = Math.max(1, maxVal + diff);
+  }
+  return raw;
+}
+
 function TokenBreakdown({
   title,
   shares,
@@ -128,6 +145,7 @@ function TokenBreakdown({
   shares: TokenShare[];
 }) {
   const total = sumTokens(shares);
+  const widths = sharePercents(shares, total);
   const describe = (share: TokenShare) =>
     `${TOKEN_SHARE[share.kind].label} ${formatInteger(share.tokens)}`;
 
@@ -145,7 +163,7 @@ function TokenBreakdown({
         aria-label={shares.map(describe).join(", ")}
         className="flex h-[var(--space-1-5)] gap-[var(--space-0-5)]"
       >
-        {shares.map((share) => (
+        {shares.map((share, i) => (
           <span
             key={share.kind}
             className={cn(
@@ -153,7 +171,7 @@ function TokenBreakdown({
               TOKEN_SHARE[share.kind].swatch
             )}
             style={{
-              width: `${Math.max(MIN_BAR_PERCENT, (share.tokens / total) * 100)}%`,
+              width: `${widths[i] ?? 1}%`,
             }}
           />
         ))}
@@ -178,7 +196,7 @@ function TokenBreakdown({
               )}
             </span>
             <span className="ml-auto tabular-nums">
-              {formatInteger(share.tokens)}
+              {formatInteger(share.tokens).replace(/\u00a0/g, " ")}
             </span>
             <span className="w-[var(--space-8)] shrink-0 text-right text-faint tabular-nums">
               {formatShare(share.tokens, total)}

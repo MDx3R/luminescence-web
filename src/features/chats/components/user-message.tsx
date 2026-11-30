@@ -75,7 +75,8 @@ export function UserMessageBubble({
   return (
     <div
       className={cn(
-        "flex flex-col self-end bg-fill px-[var(--space-4)] py-[var(--space-3)] text-[16px] leading-[1.5]",
+        "self-end bg-fill px-[var(--space-4)] py-[var(--space-3)] text-[16px] leading-[1.5]",
+        message.quote && "flex flex-col",
         compact
           ? "max-w-[88%] rounded-[var(--radius-xl)]"
           : "max-w-[80%] rounded-[14px]"
@@ -92,7 +93,7 @@ export function UserMessageBubble({
         </blockquote>
       )}
       {children ? (
-        <div>{children}</div>
+        children
       ) : (
         <p className="whitespace-pre-wrap">{message.text}</p>
       )}

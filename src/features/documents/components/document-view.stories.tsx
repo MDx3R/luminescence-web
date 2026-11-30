@@ -74,7 +74,7 @@ export const Visual: Story = {
   args: { children: null },
   render: () => (
     <DocumentVisualSurface>
-      <h1 className="relative m-0 mb-4 text-[26px] leading-[1.25] font-semibold tracking-[-0.01em]">
+      <h1 className="relative mb-4 text-[26px] leading-[1.25] font-semibold tracking-[-0.01em]">
         <span className="absolute top-[7px] right-full mr-2 h-5 rounded-xs px-1 text-[12px] leading-[20px] font-semibold text-faint">
           H1
         </span>
@@ -86,7 +86,7 @@ export const Visual: Story = {
         </span>
         1.1 Генерация с извлечением (RAG)
       </h2>
-      <p className="m-0 mb-4">
+      <p className="mb-4">
         Большие языковые модели хорошо справляются с генерацией текста, но
         склонны к <strong>фактическим ошибкам</strong>, когда отвечают{" "}
         <em>«по памяти»</em>{" "}
@@ -107,7 +107,7 @@ export const Visual: Story = {
         </button>
         .
       </p>
-      <p className="m-0 mb-4">
+      <p className="mb-4">
         В образовательном контексте это особенно важно, потому что студентам
         нужны проверяемые ответы со ссылками на конкретные источники, а не
         просто правдоподобный текст. Исследования последних лет показывают, что
@@ -124,8 +124,8 @@ export const Visual: Story = {
         </span>
         1.2 Применение в высшем образовании
       </h2>
-      <p className="m-0 mb-4">Выделяют три основных сценария использования:</p>
-      <ul className="m-0 mb-4 list-disc pl-5">
+      <p className="mb-4">Выделяют три основных сценария использования:</p>
+      <ul className="mb-4 list-disc pl-5">
         <li>ассистент по учебному курсу, отвечающий по материалам дисциплины;</li>
         <li>
           помощь в написании курсовых и выпускных работ{" "}
@@ -136,7 +136,7 @@ export const Visual: Story = {
         </li>
         <li>проверка оформления по стандартам вуза и ГОСТ.</li>
       </ul>
-      <p className="m-0 mb-1 text-[14px] font-medium">
+      <p className="mb-1 text-[14px] font-medium">
         Таблица 1 — Сценарии и требования к источникам
       </p>
       <div className="mb-4 w-full text-[16px] leading-[1.6]" role="table">
@@ -187,30 +187,30 @@ export const Visual: Story = {
           </div>
         ))}
       </div>
-      <p className="m-0 mb-4">
+      <p className="mb-4">
         При этом остаются открытыми вопросы качества источников и академической
         честности.
       </p>
-      <blockquote className="m-0 mb-4 border-l-2 border-line-strong py-1 pl-4">
+      <blockquote className="mb-4 border-l-2 border-line-strong py-1 pl-4">
         Студентам нужны проверяемые ответы со ссылками на конкретные источники,
         а не просто правдоподобный текст.
       </blockquote>
       <hr className="my-4 border-0 border-t border-line" />
-      <pre className="m-0 mb-4 rounded-[10px] border border-line bg-surface px-3.5 py-3 font-mono text-[15px] leading-[1.6] font-normal whitespace-pre-wrap text-ink">
+      <pre className="mb-4 rounded-[10px] border border-line bg-surface px-3.5 py-3 font-mono text-[15px] leading-[1.6] font-normal whitespace-pre-wrap text-ink">
         retrieve(query, k=5)
       </pre>
-      <p className="m-0 mb-4">
+      <p className="mb-4">
         Полноту на верхних позициях,{" "}
         <span className="font-[STIX_Two_Text,Georgia,serif] text-[16px] leading-[1.6]">
           |<span className="italic">Rel</span> ∩{" "}
           <span className="italic">Top</span>
-          <sub className="text-[0.72em] leading-none">k</sub>| / |
+          <sub className="text-[0.72em] leading-[0]">k</sub>| / |
           <span className="italic">Rel</span>|
         </span>
         , считают так:
       </p>
       <div
-        className="m-0 mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 py-3 text-[16px] leading-[1.6] text-ink"
+        className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 py-3 text-[16px] leading-[1.6] text-ink"
         role="math"
         aria-label="Формула 1. Recall at k равно модуль пересечения Rel и Top k, делённый на модуль Rel"
       >
@@ -224,7 +224,7 @@ export const Visual: Story = {
               |<span className="font-[STIX_Two_Text,Georgia,serif] italic">Rel</span>{" "}
               ∩{" "}
               <span className="font-[STIX_Two_Text,Georgia,serif] italic">Top</span>
-              <sub className="text-[0.72em] leading-none">k</sub>|
+              <sub className="text-[0.72em] leading-[0]">k</sub>|
             </span>
             <span className="px-[0.45em] pt-[0.18em]">
               |<span className="font-[STIX_Two_Text,Georgia,serif] italic">Rel</span>|
