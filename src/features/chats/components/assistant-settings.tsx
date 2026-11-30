@@ -70,7 +70,7 @@ export function AssistantSettings() {
           />
           <div className="flex min-w-0 flex-1 flex-col gap-px">
             <Menu>
-              <MenuTrigger className="-ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[14px] leading-tight font-semibold text-ink hover:bg-fill">
+              <MenuTrigger className="-ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 self-start rounded-md border-0 bg-transparent px-1.5 py-0.5 text-[14px] leading-[normal] font-semibold text-ink hover:bg-fill">
                 <span className="truncate">{orchestratorName(preset)}</span>
                 <Icon
                   name="chevron-down"
@@ -83,7 +83,7 @@ export function AssistantSettings() {
                 <PresetOptions />
               </MenuContent>
             </Menu>
-            <span className="truncate text-ui-meta text-subtle">
+            <span className="truncate text-ui-meta font-normal text-subtle">
               {preset.role}
             </span>
           </div>
@@ -175,7 +175,7 @@ function ModelTab() {
     <div className="flex flex-col gap-[18px]">
       <div
         className={cn(
-          "flex items-start gap-3 rounded-xl border p-3",
+          "flex items-start gap-3 rounded-xl border p-[13px]",
           auto ? "border-auto-border bg-auto-surface" : "border-line bg-surface"
         )}
       >
@@ -188,7 +188,7 @@ function ModelTab() {
           ) : (
             <span className="text-ui-row font-medium">{option.name}</span>
           )}
-          <span className="text-ui-meta text-subtle">
+          <span className="text-ui-meta font-normal text-subtle">
             {auto ? "Модель подбирается под каждый запрос" : option.description}
           </span>
         </span>
@@ -224,7 +224,7 @@ function ModelTab() {
         </div>
       )}
       <fieldset className="flex flex-col border-0 p-0">
-        <legend className="mb-1.5 text-ui-meta text-muted">
+        <legend className="mb-1.5 text-ui-meta font-normal text-muted">
           Глубина рассуждений
         </legend>
         <div
@@ -272,7 +272,7 @@ function ModelTab() {
         </div>
       </fieldset>
       <fieldset className="flex flex-col border-0 p-0">
-        <legend className="mb-1.5 text-ui-meta text-muted">
+        <legend className="mb-1.5 text-ui-meta font-normal text-muted">
           Длинная история
         </legend>
         <div
@@ -305,12 +305,12 @@ function ModelTab() {
           )}
         </div>
       </fieldset>
-      <div className="border-t border-line pt-4">
+      <div className="border-t border-fill pt-3.5">
         <button
           type="button"
           aria-expanded={generationOpen}
           onClick={toggleGeneration}
-          className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-ui-row text-muted hover:text-ink"
+          className="-ml-1.5 inline-flex h-7 cursor-pointer items-center gap-1.5 self-start rounded-sm border-0 bg-transparent px-1.5 text-ui-row text-muted hover:text-ink"
         >
           <Icon
             name="chevron-right"

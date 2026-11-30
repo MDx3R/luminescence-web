@@ -134,7 +134,7 @@ export function ReasoningBlock({
                     </TooltipContent>
                   </Tooltip>
                   <span className="flex min-w-0 flex-1 flex-col gap-px pt-0.5">
-                    <span className="text-ui leading-[1.25] font-medium">
+                    <span className="text-[16px] leading-[normal] font-medium">
                       {stepTitle(step)}
                     </span>
                     <span className="text-ui-row text-subtle">

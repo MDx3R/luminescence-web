@@ -19,16 +19,18 @@ export function MessageFeed() {
   const epilogue = confirmationEpilogue(asks);
   const editQuestion = useChatStore((state) => state.editQuestion);
   const hasAsks = asks.questions.length > 0 || asks.confirmations.length > 0;
-  const endRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
 
   // Новое сообщение всегда прокручивает ленту вниз, даже если пользователь
   // читал выше: в демо сообщения появляются только после его же действия.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const el = feedRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
   return (
     <div
+      ref={feedRef}
       className={
         hasAsks
           ? "min-h-0 flex-1 overflow-y-auto"
@@ -41,14 +43,22 @@ export function MessageFeed() {
           как искал ответ.
         </p>
       ) : (
-        <div className="mx-auto flex max-w-[768px] flex-col gap-8 px-6 pt-4 pb-6">
+        <div className="mx-auto flex max-w-[768px] flex-col gap-8 px-6 pt-[17px] pb-6">
           {messages.map((message, index) =>
             message.role === "user" ? (
-              <UserMessageBubble
+              <div
                 key={message.id}
-                message={message}
-                onEditAsk={message.asks ? editQuestion : undefined}
-              />
+                className={
+                  message.asks
+                    ? "contents"
+                    : "flex flex-col [&>*]:max-w-[calc(80%+var(--space-8))]!"
+                }
+              >
+                <UserMessageBubble
+                  message={message}
+                  onEditAsk={message.asks ? editQuestion : undefined}
+                />
+              </div>
             ) : (
               <div key={message.id} className="flex flex-col gap-3">
                 <AssistantMessageView
@@ -67,7 +77,6 @@ export function MessageFeed() {
               </div>
             )
           )}
-          <div ref={endRef} />
         </div>
       )}
     </div>
