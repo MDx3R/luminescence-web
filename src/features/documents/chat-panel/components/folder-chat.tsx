@@ -2,6 +2,12 @@
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { Participants } from "@/components/ui/participants";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { FolderChatPanel } from "@/features/documents/chat-panel/components/folder-chat-panel";
 import {
   editsLabel,
@@ -100,27 +106,55 @@ export function FolderChat({
           <Icon name="arrow-right-left" size="md" />
         </IconButton>
         <div className="flex-1" />
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={false}
-          aria-label={`В этом чате: ${people.map((person) => person.name).join(", ")}`}
-          className="inline-flex h-8 items-center rounded-md px-1.5 hover:bg-fill"
-        >
-          {people.map((person, index) => (
-            <span
-              key={person.name}
-              className={cn(
-                "relative flex items-center justify-center rounded-sm bg-accent-tint text-accent ring-2 ring-bg",
-                index === 0
-                  ? "z-[3] size-[var(--status)]"
-                  : "z-[2] -ml-1 size-5"
-              )}
-            >
-              <Icon name={glyphIcon[person.glyph]} size="sm" />
-            </span>
-          ))}
-        </button>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`В этом чате: ${people.map((person) => person.name).join(", ")}`}
+                className="inline-flex h-8 items-center rounded-md px-1.5 hover:bg-fill"
+              />
+            }
+          >
+            {people.map((person, index) => (
+              <span
+                key={person.name}
+                className={cn(
+                  "relative flex items-center justify-center rounded-sm bg-accent-tint text-accent ring-2 ring-bg",
+                  index === 0
+                    ? "z-[3] size-[var(--status)]"
+                    : "z-[2] -ml-1 size-5"
+                )}
+              >
+                <Icon name={glyphIcon[person.glyph]} size="sm" />
+              </span>
+            ))}
+          </PopoverTrigger>
+          <PopoverContent
+            side="bottom"
+            align="end"
+            className="border-0 bg-transparent p-0 shadow-none"
+          >
+            <Participants
+              orchestrator={{
+                id: "lead",
+                letter: thread.leadName.slice(0, 1),
+                name: thread.leadName,
+                subtitle: "Оркестратор чата",
+                color: "var(--accent-ink)",
+                tint: "var(--accent-tint)",
+              }}
+              members={thread.participants.map((person) => ({
+                id: person.name,
+                letter: person.name.slice(0, 1),
+                name: person.name,
+                color: "var(--accent-ink)",
+                tint: "var(--accent-tint)",
+              }))}
+            />
+          </PopoverContent>
+        </Popover>
         <IconButton size="md" label="Открыть чат на весь экран">
           <Icon name="maximize-2" size="md" />
         </IconButton>

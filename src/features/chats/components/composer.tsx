@@ -124,7 +124,7 @@ export function Composer() {
   }
 
   return (
-    <div className="shrink-0 px-6 pb-[18px]">
+    <div className="shrink-0 pr-8 pb-[18px] pl-6">
       <form
         ref={formRef}
         onSubmit={(event) => {
@@ -142,11 +142,11 @@ export function Composer() {
             onPick={pick}
           />
         )}
-        <ComposerBox className="rounded-xl">
+        <ComposerBox>
           {!voice.recording && (
             <ComposerBanner worker={composerWorker} edits={composerEdits} />
           )}
-          <label className="block px-3.5 pt-2.5 pb-1">
+          <label className="block px-4 pt-[11px] pb-[15px]">
             <span className="sr-only">Сообщение агенту</span>
             <div className="relative">
               <div
@@ -186,7 +186,11 @@ export function Composer() {
             <VoiceRecorder onCancel={voice.cancel} onDone={voice.finish} />
           )}
           <div className="flex items-center gap-1 px-2 pt-1 pb-2">
-            <IconButton label="Прикрепить документ или файл" tooltipSide="top">
+            <IconButton
+              size="sm"
+              label="Прикрепить документ или файл"
+              tooltipSide="top"
+            >
               <Icon name="paperclip" size="md" />
             </IconButton>
             <SourcePicker anchor={formRef} />
@@ -195,6 +199,7 @@ export function Composer() {
             <ToolbarDivider className="mx-0 h-4" />
             <ModelMenu />
             <VoiceInputButton
+              size="sm"
               recording={voice.recording}
               onToggle={voice.toggle}
             />

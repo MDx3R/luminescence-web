@@ -25,23 +25,18 @@ type ChatSettingsPanelProps = {
   className?: string;
 };
 
-/** Боковая панель настроек чата и модели. */
-export function ChatSettingsPanel({
+/** Общая рамка и шапка правой боковой панели. */
+export function PanelShell({
   title = "Настройки чата",
-  orchestratorName,
-  orchestratorIcon = "graduation-cap",
-  roleLabel = "Оркестратор этого чата",
-  autoModel,
-  onAutoModelChange,
-  reasoningDepth,
-  onReasoningDepthChange,
-  contextStrategy,
-  onContextStrategyChange,
   onClose,
-  onSwitchOrchestrator,
-  children,
   className,
-}: ChatSettingsPanelProps) {
+  children,
+}: {
+  title?: string;
+  onClose?: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <aside
       aria-label={title}
@@ -60,6 +55,30 @@ export function ChatSettingsPanel({
           <Icon name="close" size="md" />
         </IconButton>
       </div>
+      {children}
+    </aside>
+  );
+}
+
+/** Боковая панель настроек чата и модели. */
+export function ChatSettingsPanel({
+  title = "Настройки чата",
+  orchestratorName,
+  orchestratorIcon = "graduation-cap",
+  roleLabel = "Оркестратор этого чата",
+  autoModel,
+  onAutoModelChange,
+  reasoningDepth,
+  onReasoningDepthChange,
+  contextStrategy,
+  onContextStrategyChange,
+  onClose,
+  onSwitchOrchestrator,
+  children,
+  className,
+}: ChatSettingsPanelProps) {
+  return (
+    <PanelShell title={title} onClose={onClose} className={className}>
 
       <div className="flex items-center gap-[var(--space-2-5)] px-[var(--space-4)] pt-[var(--space-1)] pb-3.5">
         <span
@@ -162,6 +181,6 @@ export function ChatSettingsPanel({
           {children}
         </div>
       </div>
-    </aside>
+    </PanelShell>
   );
 }

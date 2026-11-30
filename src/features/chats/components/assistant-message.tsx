@@ -32,6 +32,7 @@ import { presetQueries } from "@/features/presets/api";
 import { presetOrDefault } from "@/features/presets/model";
 import { formatClock, formatWholeSeconds } from "@/lib/format";
 import { toggleInSet } from "@/lib/toggle";
+import { cn } from "@/lib/utils";
 
 /**
  * Ответ ассистента: шапка, ход ответа, текст со ссылками, источники и
@@ -48,7 +49,13 @@ export function AssistantMessageView({
   const appendToDraft = useChatStore((state) => state.appendToDraft);
 
   return (
-    <article aria-label="Ответ ассистента" className="flex flex-col gap-3.5">
+    <article
+      aria-label="Ответ ассистента"
+      className={cn(
+        "flex flex-col",
+        message.status === "done" && message.awaitingUser ? "gap-3" : "gap-4"
+      )}
+    >
       <MessageHeader message={message} />
       <ReasoningBlock message={message} tail={reasoningTail} />
       <AnswerBody message={message} />
@@ -95,13 +102,23 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
 
   return (
     <header className="flex items-center gap-2 text-ui-row text-subtle">
-      <EntityAvatar
-        size="xs"
-        className="rounded-[6px] text-ui-xs"
-        initial={face.initial}
-        color={face.color}
-        tint={face.tint}
-      />
+      {face.icon ? (
+        <span
+          aria-hidden
+          className="inline-flex size-[var(--space-5)] shrink-0 items-center justify-center rounded-[6px]"
+          style={{ backgroundColor: face.tint, color: face.color }}
+        >
+          <Icon name={face.icon} size="sm" className="stroke-[2.4]" />
+        </span>
+      ) : (
+        <EntityAvatar
+          size="xs"
+          className="rounded-[6px] text-ui-xs"
+          initial={face.initial}
+          color={face.color}
+          tint={face.tint}
+        />
+      )}
       <span className="font-semibold text-ink">{face.name}</span>
       <Tooltip>
         <TooltipTrigger
@@ -114,7 +131,7 @@ function MessageHeader({ message }: { message: AssistantMessage }) {
           {auto ? `Режим Auto выбрал ${model.name}` : `Ответила ${model.name}`}
         </TooltipContent>
       </Tooltip>
-      {message.status === "done" && (
+      {message.status === "done" && !message.awaitingUser && (
         <span className="text-subtle">
           · {formatClock(message.completedAt)} ·{" "}
           {formatWholeSeconds(answerDuration(message))}
