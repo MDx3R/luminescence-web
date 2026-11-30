@@ -9,6 +9,7 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
 } from "@/components/ui/menu";
+import { NewBadge } from "@/components/ui/new-badge";
 import { getModelOption } from "@/features/models/catalog";
 import { presetQueries } from "@/features/presets/api";
 import type { Preset } from "@/features/presets/model";
@@ -84,7 +85,10 @@ function PresetRadioRow({ preset, name }: { preset: Preset; name: string }) {
         tint={preset.avatar.tint}
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">{name}</span>
+        <span className="flex items-center gap-1.5 font-medium">
+          <span className="truncate">{name}</span>
+          {preset.isNew && <NewBadge />}
+        </span>
         <span className="text-ui-meta text-subtle">
           {preset.role} · {getModelOption(preset.model).shortName}
         </span>

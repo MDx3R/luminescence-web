@@ -96,6 +96,10 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-deep: var(--chart-deep);
+  --color-chart-tint: var(--chart-tint);
   --color-chart-danger: var(--chart-danger);
 
   --radius-xs: 4px;
@@ -236,6 +240,10 @@
   --chart-4: #1ba37a;
   --chart-5: #e0892b;
   --chart-6: #d6649a;
+  --chart-7: #3e9e5c;
+  --chart-8: #d9663b;
+  --chart-deep: #2f2fa8;
+  --chart-tint: #d6d6f4;
   --chart-danger: #d93025;
 
   --space-0-5: 2px;

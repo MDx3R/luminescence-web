@@ -4,6 +4,7 @@ import { type ComponentType, Suspense } from "react";
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { SidebarFrame } from "@/components/ui/sidebar-frame";
 import { AgentsSidebar } from "@/features/agents/components/agents-sidebar";
 import { FoldersPanel } from "@/features/folders/components/folders-panel";
 import { SourcesPanel } from "@/features/sources/components/sources-panel";
@@ -42,7 +43,7 @@ function SectionSidebar({
   const titled = section !== "folders" && section !== "sources";
 
   return (
-    <aside aria-label={title} className="flex h-full min-w-0 flex-col bg-bg">
+    <SidebarFrame title={title}>
       {titled && (
         <header className="border-line flex h-11 shrink-0 items-center gap-0.5 border-b pr-2 pl-3.5">
           <h2 className="text-ui flex-1 truncate font-semibold">{title}</h2>
@@ -54,6 +55,6 @@ function SectionSidebar({
       <Suspense>
         <Panel />
       </Suspense>
-    </aside>
+    </SidebarFrame>
   );
 }

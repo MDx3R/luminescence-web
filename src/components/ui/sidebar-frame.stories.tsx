@@ -26,8 +26,8 @@ export const Zones: Story = {
         runningLabel="Аналитик работает в «Идеи …»"
         zones={[
           { id: "agents", icon: "agents", label: "Агенты" },
-          { id: "chats", icon: "chat", label: "Чаты", active: true },
-          { id: "documents", icon: "document", label: "Документы" },
+          { id: "chats", icon: "chat-graph", label: "Чаты", active: true },
+          { id: "documents", icon: "file-text", label: "Документы" },
         ]}
         listTitle="Чаты"
       />

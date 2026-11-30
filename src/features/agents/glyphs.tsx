@@ -36,7 +36,7 @@ const GLYPH_ICON: Record<AgentGlyph, IconName | null> = {
   star: "star",
   plan: "calendar",
   team: "agents",
-  leaf: null,
+  leaf: "leaf",
   music: "music",
   scale: "scale",
   heart: "heart",
@@ -80,7 +80,7 @@ const MARK_STROKE = { sm: 2.4, md: 1.7, lg: 1.6 } as const;
 
 /** Кольцо выбранного цвета: белый зазор 2px и тёмная обводка 4px. */
 export const HUE_RING =
-  "ring-2 ring-ink ring-offset-2 ring-offset-surface";
+  "shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--ink)]";
 export const HUE_REST = "border border-line";
 
 export type AgentMarkProps = {

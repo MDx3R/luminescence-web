@@ -24,6 +24,23 @@ type SidebarRailShellProps = {
   className?: string;
 };
 
+/** Контейнер боковой панели. */
+export function SidebarFrame({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <aside aria-label={title} className={cn("flex h-full min-w-0 flex-col bg-bg", className)}>
+      {children}
+    </aside>
+  );
+}
+
 /** Общая пара левой рельсы (48px) и сайдбара (280px) в 900px высоте макета. */
 export function SidebarRailShell({
   activeRail,
@@ -118,12 +135,13 @@ export function FolderZonesSidebar({
           <Tile
             size={20}
             radius="check"
-            color="var(--accent-ink)"
+            color="var(--accent)"
             tint="var(--accent-tint)"
+            className="leading-[1.4]"
           >
             {folderLetter}
           </Tile>
-          <span className="min-w-0 flex-1 truncate text-ui-title">
+          <span className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-semibold">
             {folderName}
           </span>
           <Icon name="chevron-down" size="sm" className="shrink-0 text-subtle" />
@@ -157,45 +175,67 @@ export function FolderZonesSidebar({
               zone.active ? "bg-selected" : "bg-transparent hover:bg-hover"
             )}
           >
-            <Icon
-              name={zone.icon}
-              size="md"
-              className={zone.active ? "text-ink" : "text-muted"}
-            />
+            <span className="inline-flex size-[18px] shrink-0 items-center justify-center">
+              <Icon
+                name={zone.icon}
+                size="md"
+                className={zone.active ? "text-ink" : "text-muted"}
+              />
+            </span>
             <span className="min-w-0 flex-1 truncate">{zone.label}</span>
           </button>
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[var(--space-2)] pt-[var(--space-2)] pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-[var(--space-2)] pt-[var(--space-2)] pb-5">
         <div className="flex h-[var(--row-h)] items-center justify-between pr-[2px] pl-[var(--space-2)]">
-          <span className="text-ui-title text-ink">{listTitle}</span>
-          <IconButton size="sm" label="Новый чат">
+          <span className="text-[16px] leading-[1.4] font-semibold text-ink">
+            {listTitle}
+          </span>
+          <IconButton size="sm" label="Новый чат" className="size-[var(--seg-h)]">
             <Icon name="plus" size="md" />
           </IconButton>
         </div>
 
-        <ListSection>Закреплённые</ListSection>
+        <ListSection className="pt-[var(--space-3)] leading-[1.35] text-subtle">
+          Закреплённые
+        </ListSection>
         <ListRow
           icon="chat"
           title="Идеи для методологии"
+          selected
           hovered
           pinned
           onPinToggle={noop}
           onActions={noop}
         />
 
-        <ListSection>Сегодня</ListSection>
+        <ListSection className="pt-[var(--space-3)] leading-[1.35] text-subtle">
+          Сегодня
+        </ListSection>
         <ListRow
           icon="chat"
           title="Структура введения"
           hovered
           onPinToggle={noop}
           onActions={noop}
+          className="[&>svg:first-child]:text-muted"
         />
-        <ListRow icon="chat" title="Формулировка гипотезы" />
-        <ListRow icon="chat" title="Выбор метрик" />
-        <ListRow icon="message-circle-dashed" title="Черновик аннотации" />
+        <ListRow
+          icon="chat"
+          title="Формулировка гипотезы"
+          className="[&>svg:first-child]:text-muted"
+        />
+        <ListRow
+          icon="chat"
+          title="Выбор метрик"
+          className="[&>svg:first-child]:text-muted"
+        />
+        <ListRow
+          icon="message-circle-dashed"
+          title="Черновик аннотации"
+          className="[&>svg:first-child]:text-muted"
+        />
         <div className="flex h-[var(--row-h)] items-center pl-[var(--space-8)] text-[12px] leading-[1.35] text-subtle">
           Ещё 4
         </div>
@@ -221,7 +261,7 @@ export function SourcesSidebarFrame({
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-[2px] pr-[var(--space-2)] pl-[var(--space-4)]">
-        <span className="min-w-0 flex-1 truncate text-ui-title text-ink">
+        <span className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-semibold text-ink">
           Источники
         </span>
         <IconButton size="md" label="Найти в источниках">
@@ -240,52 +280,144 @@ export function SourcesSidebarFrame({
               zone.active ? "bg-selected" : "bg-transparent hover:bg-hover"
             )}
           >
-            <Icon
-              name={zone.icon}
-              size="md"
-              className={zone.active ? "text-ink" : "text-muted"}
-            />
+            <span className="inline-flex size-[18px] shrink-0 items-center justify-center">
+              <Icon
+                name={zone.icon}
+                size="md"
+                className={zone.active ? "text-ink" : "text-muted"}
+              />
+            </span>
             <span className="min-w-0 flex-1 truncate">{zone.label}</span>
           </button>
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[var(--space-2)] pt-[var(--space-2)] pb-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-[var(--space-2)] pt-[var(--space-2)] pb-5">
         <div className="flex h-[var(--row-h)] items-center justify-between pr-[2px] pl-[var(--space-2)]">
-          <span className="text-ui-title text-ink">Источники</span>
+          <span className="text-[16px] leading-[1.4] font-semibold text-ink">
+            Источники
+          </span>
           <div className="flex items-center gap-[2px]">
-            <IconButton size="sm" active label="Фильтр">
+            <IconButton
+              size="sm"
+              active
+              label="Фильтр"
+              className="size-[var(--seg-h)]"
+            >
               <Icon name="funnel" size="md" />
             </IconButton>
-            <IconButton size="sm" label="Добавить источник">
+            <IconButton
+              size="sm"
+              label="Добавить источник"
+              className="size-[var(--seg-h)]"
+            >
               <Icon name="plus" size="md" />
             </IconButton>
           </div>
         </div>
 
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={22} ext color="var(--danger)" tint="var(--danger-tint)">
+          <Tile
+            size={22}
+            ext
+            color="var(--danger)"
+            tint="var(--danger-tint)"
+            className="leading-[1.4]"
+          >
             PDF
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">
-            Lewis et al. RAG.pdf
+            Lewis et al., RAG.pdf
           </span>
         </div>
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={22} color="var(--info)" tint="var(--info-tint)">
+          <Tile size={22} color="var(--cite)" tint="var(--cite-tint)">
             <Icon name="globe" size="md" />
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">
-            arxiv.org/abs/2005.11401
+            arXiv 2409.01234
           </span>
         </div>
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={22} ext color="var(--danger)" tint="var(--danger-tint)">
+          <Tile
+            size={22}
+            ext
+            color="var(--danger)"
+            tint="var(--danger-tint)"
+            className="leading-[1.4]"
+          >
             PDF
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">
             Методичка кафедры.pdf
           </span>
+        </div>
+      </div>
+
+      <div
+        role="menu"
+        aria-label="Фильтр и сортировка"
+        className="absolute top-[272px] right-2 z-[4] flex w-[216px] flex-col rounded-lg border border-line-strong bg-surface p-[5px] shadow-pop"
+      >
+        <div className="relative">
+          <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row font-normal text-ink">
+            <Icon name="arrow-up-down" size="md" className="text-muted" />
+            <span className="min-w-0 flex-1">Сортировка</span>
+            <Icon name="chevron-right" size="sm" className="ml-auto text-subtle" />
+          </div>
+        </div>
+        <div className="relative">
+          <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-hover px-[var(--space-2)] text-ui-row font-normal text-ink">
+            <Icon name="eye" size="md" className="text-muted" />
+            <span className="min-w-0 flex-1">Показать</span>
+            <Icon name="chevron-right" size="sm" className="ml-auto text-subtle" />
+          </div>
+          <div className="absolute top-0 left-full z-[2] pl-[6px]">
+            <div
+              role="menu"
+              aria-label="Показать"
+              className="flex w-[240px] flex-col rounded-lg border border-line-strong bg-surface p-[5px] shadow-pop"
+            >
+              <div className="px-[var(--space-2)] pt-[var(--space-2)] pb-[2px] text-[12px] leading-[1.35] font-medium text-subtle">
+                Тип
+              </div>
+              {[
+                { icon: "layers" as const, label: "Все", checked: true },
+                { icon: "file-text" as const, label: "Файлы" },
+                { icon: "globe" as const, label: "Ссылки" },
+                { icon: "chat" as const, label: "Из чата" },
+                { icon: "file-text" as const, label: "Из документа" },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row font-normal text-ink"
+                >
+                  <Icon name={item.icon} size="md" className="text-muted" />
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  {item.checked ? (
+                    <Icon name="check" size="md" className="ml-auto text-ink" />
+                  ) : null}
+                </div>
+              ))}
+              <div className="mx-[var(--space-1-5)] my-[var(--space-1)] h-px bg-line" />
+              <div className="px-[var(--space-2)] pt-[var(--space-2)] pb-[2px] text-[12px] leading-[1.35] font-medium text-subtle">
+                Статус
+              </div>
+              {[
+                { icon: "circle-x" as const, label: "С ошибкой" },
+                { icon: "sources" as const, label: "Читается" },
+                { icon: "bell" as const, label: "Следим за страницей" },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row font-normal text-ink"
+                >
+                  <Icon name={item.icon} size="md" className="text-muted" />
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </aside>
@@ -308,7 +440,7 @@ export function MyAgentsSidebarFrame({
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-[2px] pr-[var(--space-2)] pl-[var(--space-4)]">
-        <span className="min-w-0 flex-1 truncate text-ui-title text-ink">
+        <span className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-semibold text-ink">
           Мои агенты
         </span>
         <IconButton size="md" label="Новый агент">
@@ -319,12 +451,13 @@ export function MyAgentsSidebarFrame({
         </IconButton>
       </div>
 
-      <div className="px-[var(--space-2)] pb-[var(--space-1)]">
+      <div className="px-[var(--space-2)] pt-[var(--space-1)] pb-[6px]">
         <SegmentedControl
           label="Фильтр агентов"
           value="all"
           onValueChange={noop}
           disableTooltip
+          itemClassName="data-pressed:shadow-hairline"
           options={[
             { value: "all", label: "Все", icon: "layout-grid" },
             { value: "folders", label: "В папках", icon: "agents" },
@@ -333,16 +466,28 @@ export function MyAgentsSidebarFrame({
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[var(--space-2)] pb-5">
-        <ListSection>В папках</ListSection>
+      <div className="flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-[var(--space-2)] pb-5">
+        <ListSection className="pt-[6px] leading-[1.35] text-subtle">
+          В папках
+        </ListSection>
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={18} color="var(--accent)" tint="var(--accent-tint)">
+          <Tile
+            size={18}
+            color="var(--accent-ink)"
+            tint="var(--accent-tint)"
+            className="text-[10px] leading-[1.5]"
+          >
             А
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">Аналитик</span>
         </div>
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={18} color="var(--info)" tint="var(--info-tint)">
+          <Tile
+            size={18}
+            color="var(--cite)"
+            tint="var(--cite-tint)"
+            className="text-[10px] leading-[1.5]"
+          >
             Н
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">
@@ -350,21 +495,28 @@ export function MyAgentsSidebarFrame({
           </span>
         </div>
 
-        <ListSection>Библиотека</ListSection>
+        <ListSection className="pt-[var(--space-3)] leading-[1.35] text-subtle">
+          Библиотека
+        </ListSection>
         <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)]">
-          <Tile size={18} color="var(--info)" tint="var(--info-tint)">
+          <Tile
+            size={18}
+            color="var(--info)"
+            tint="var(--info-tint)"
+            className="text-[10px] leading-[1.5]"
+          >
             Р
           </Tile>
           <span className="min-w-0 flex-1 truncate text-ink">Редактор</span>
         </div>
       </div>
 
-      <div className="border-t border-line p-[var(--space-2)]">
+      <div className="border-t border-hover p-[var(--space-2)]">
         <button
           type="button"
           className="flex h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-muted hover:bg-hover hover:text-ink"
         >
-          <Icon name="layout-grid" size="md" />
+          <Icon name="layout-grid" size="lg" className="size-4" />
           Библиотека агентов
         </button>
       </div>

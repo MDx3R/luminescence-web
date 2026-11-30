@@ -37,6 +37,7 @@ export const LetterAndGlyph: Story = {
               size={size}
               color="var(--amber)"
               tint="var(--amber-tint)"
+              className={size === 36 ? "leading-[1.5]" : undefined}
             >
               А
             </Tile>

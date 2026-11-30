@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { Icon } from "@/components/icon";
 import { Tile } from "@/components/ui/tile";
 import { cn } from "@/lib/utils";
 
 type PickerSwitcherTriggerProps = {
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   letter: string;
   title: string;
   color: string;
@@ -19,6 +20,7 @@ type PickerSwitcherTriggerProps = {
 
 /** Кнопка-переключатель сущности (папки) в шапке или панели. */
 export function PickerSwitcherTrigger({
+  buttonRef,
   letter,
   title,
   color,
@@ -30,6 +32,7 @@ export function PickerSwitcherTrigger({
 }: PickerSwitcherTriggerProps) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-expanded={expanded}
       aria-label={label}

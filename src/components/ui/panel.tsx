@@ -112,8 +112,8 @@ export function ChatSettingsPanel({
             checked={autoModel}
             onCheckedChange={onAutoModelChange}
             aria-label="Auto"
-            className="h-[18px] w-[30px] p-0.5"
-            thumbClassName="size-3.5 shadow-seg group-data-checked:translate-x-3"
+            className="relative h-[18px] w-[30px] p-0!"
+            thumbClassName="absolute top-0.5 left-0.5 size-3.5 [box-shadow:0_1px_2px_rgba(31,30,29,0.2)] transition-none group-data-checked:translate-x-0! group-data-checked:[transform:translateX(12px)]!"
           />
         </div>
 
@@ -125,6 +125,7 @@ export function ChatSettingsPanel({
             label="Глубина рассуждений"
             value={reasoningDepth}
             onValueChange={(value) => onReasoningDepthChange?.(value)}
+            itemClassName="px-0 font-normal data-pressed:font-medium leading-[1.5] disabled:opacity-45"
             options={[
               { value: "auto", label: "Гибкая" },
               { value: "low", label: "Низкая", disabled: autoModel },

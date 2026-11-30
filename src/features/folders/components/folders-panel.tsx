@@ -36,7 +36,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { PickerSwitcherTrigger } from "@/components/ui/picker";
 import {
   Tooltip,
   TooltipContent,
@@ -46,8 +46,8 @@ import {
   folderAgentId,
   folderAgentSeed,
 } from "@/features/agents/model";
+import { orchestratorName } from "@/features/chats/assistant";
 import { draftChatHref } from "@/features/chats/draft";
-import { groupOrchestratorPresets } from "@/features/chats/preset-groups";
 import {
   AGENT_EMOJI,
   AGENT_GLYPH_ICON,
@@ -67,9 +67,13 @@ import {
   folderQueries,
   useRemoveEntry,
   useRenameEntry,
-  useUpdateFolderSettings,
 } from "@/features/folders/api";
 import { ChatStatusIcon } from "@/features/folders/components/chat-status-icon";
+import {
+  FolderPicker,
+  type FolderPickerItem,
+} from "@/features/folders/components/folder-picker";
+import { FolderSettings } from "@/features/folders/components/folder-settings";
 import {
   duplicateLocalDocument,
   insertLocalDocument,
@@ -85,11 +89,8 @@ import type {
 import {
   activeFolderId,
   AGENTS_EMPTY,
-  attentionFor,
   DOCUMENTS_EMPTY,
   documentRows,
-  FOLDER_SEARCH_EMPTY,
-  FOLDER_SEARCH_PLACEHOLDER,
   folderTile,
   groupChats,
   INITIAL_PINNED_FOLDERS,
@@ -113,7 +114,6 @@ import {
   SEARCH_EMPTY_IN_FOLDER,
   SEARCH_PLACEHOLDER_ALL,
   SEARCH_PLACEHOLDER_FOLDER,
-  type SwitcherItem,
   switcherGroups,
   toggleMember,
 } from "@/features/folders/sidebar-model";
@@ -130,28 +130,16 @@ import {
   useAddPreset,
   useUpdatePreset,
 } from "@/features/presets/api";
-import { PresetRadioItems } from "@/features/presets/components/preset-radio-items";
 import {
   DEFAULT_ASSISTANT_CONFIG,
   PRESET_CATEGORIES,
   type PresetCategory,
   presetOrDefault,
 } from "@/features/presets/model";
-import {
-  SourcePickerPopup,
-  useSelectionSummary,
-} from "@/features/sources/components/source-picker";
-import type { SourceSelection } from "@/features/sources/model";
-import {
-  clearSelection,
-  toggleSelectionItem,
-} from "@/features/sources/selection";
 import { useRemoveWithUndo } from "@/features/workspace/use-remove-with-undo";
 import { getNow } from "@/lib/clock";
-import { formatCount } from "@/lib/plural";
 import { isAgentsPath, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { DOCUMENT_FORMS } from "@/lib/word-forms";
 import { FOLDER_SETTINGS } from "@/mocks/folders";
 import { useAgentUiStore } from "@/stores/agent-ui";
 import { renameTarget, useRenameStore } from "@/stores/rename";
@@ -548,6 +536,22 @@ export function FoldersPanel() {
   return (
     <div ref={panelRef} className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative z-30 flex h-12 shrink-0 items-center gap-0.5 px-2">
+        {!loose && attentionCount === 0 ? (
+          <PickerSwitcherTrigger
+            buttonRef={switcherAnchorRef}
+            letter={tile.initial}
+            title={name}
+            color="var(--accent-ink)"
+            tint="var(--accent-tint)"
+            expanded={switcherOpen}
+            label={`Папка ${name}, сменить`}
+            onClick={() => {
+              closeSettings();
+              closePalette();
+              setSwitcherOpen((open) => !open);
+            }}
+          />
+        ) : (
         <FolderChip
           anchorRef={switcherAnchorRef}
           open={switcherOpen}
@@ -591,6 +595,7 @@ export function FoldersPanel() {
             </Tooltip>
           )}
         </FolderChip>
+        )}
         {!loose && (
           <IconButton
             label="Настройки папки"
@@ -1863,322 +1868,60 @@ function FolderSwitcher({
           onPick(items[index].id);
         }
       }}
-      className="z-50 rounded-xl border-line-strong fixed flex w-[300px] flex-col overflow-hidden border bg-surface shadow-[0_16px_40px_rgba(31,30,29,0.16)]"
+      className="fixed z-50"
     >
-      <label className="flex h-10 items-center gap-2 border-b border-hover px-3">
-        <Icon
-          name="search"
-          size="md"
-          className="text-subtle shrink-0"
-          aria-hidden
-        />
-        <span className="sr-only">Найти папку</span>
-        <input
-          value={query}
-          autoFocus
-          placeholder={FOLDER_SEARCH_PLACEHOLDER}
-          onChange={(event) => setQuery(event.target.value)}
-          className="text-ui text-ink placeholder:text-faint min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
-        />
-      </label>
-      <div className="flex max-h-[420px] flex-col gap-px overflow-y-auto px-1.5 pt-1 pb-1.5">
-        {groups.length === 0 ? (
-          <p className="text-subtle px-2.5 py-3.5 text-ui">
-            {FOLDER_SEARCH_EMPTY}
-          </p>
-        ) : (
-          groups.map((group) => (
-            <div key={group.title || "loose"} className="flex flex-col gap-px">
-              <div className="text-ui-meta text-subtle flex items-center px-2 pt-2 pb-0.5">
-                <span className="flex-1">{group.title}</span>
-                {group.count ? (
-                  <span className="text-faint">{group.count}</span>
-                ) : null}
-              </div>
-              {group.items.map((item) => (
-                <SwitcherRow
-                  key={item.id}
-                  item={item}
-                  tree={tree}
-                  current={item.id === currentId}
-                  pinned={pinnedIds.has(item.id)}
-                  onPick={() => onPick(item.id)}
-                  onTogglePin={() => onTogglePin(item.id)}
-                />
-              ))}
-            </div>
-          ))
-        )}
-      </div>
-      <div className="flex items-center gap-2 border-t border-hover p-1.5">
-        <button
-          type="button"
-          onClick={onNewFolder}
-          className="text-ink flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] px-2 text-left text-ui hover:bg-hover"
-        >
-          <span className="text-muted inline-flex size-5 items-center justify-center">
-            <Icon name="plus" size="md" aria-hidden />
-          </span>
-          Новая папка
-        </button>
-        <span className="text-ui-meta text-faint pr-2 whitespace-nowrap">
-          <b className="text-muted font-semibold">↑↓</b>{" "}
-          <b className="text-muted font-semibold">↵</b>
-        </span>
-      </div>
+      <FolderPicker
+        query={query}
+        onQueryChange={setQuery}
+        pinned={groups
+          .filter((g) => g.title === "Закреплённые")
+          .flatMap((g) => g.items)
+          .map(
+            (item): FolderPickerItem => ({
+              id: item.id,
+              name: item.name,
+              letter: item.name.slice(0, 1).toUpperCase(),
+              color: "var(--accent-ink)",
+              tint: "var(--accent-tint)",
+              pinned: pinnedIds.has(item.id),
+              selected: item.id === currentId,
+            })
+          )}
+        recent={groups
+          .filter((g) => g.title !== "Закреплённые")
+          .flatMap((g) => g.items)
+          .map(
+            (item): FolderPickerItem => ({
+              id: item.id,
+              name: item.name,
+              letter: item.name.slice(0, 1).toUpperCase(),
+              color: "var(--accent-ink)",
+              tint: "var(--accent-tint)",
+              pinned: pinnedIds.has(item.id),
+              selected: item.id === currentId,
+            })
+          )}
+        onSelect={(id) => {
+          onPick(id ?? LOOSE_FOLDER_ID);
+          onClose();
+        }}
+        onPinToggle={onTogglePin}
+        onCreate={onNewFolder}
+      />
     </div>,
     document.body
   );
 }
 
-function SwitcherRow({
-  item,
-  tree,
-  current,
-  pinned,
-  onPick,
-  onTogglePin,
-}: {
-  item: SwitcherItem;
-  tree: FolderTree;
-  current: boolean;
-  pinned: boolean;
-  onPick: () => void;
-  onTogglePin: () => void;
-}) {
-  const attention = attentionFor(tree, item.id);
-  const tile = folderTile(item);
-  return (
-    <div className="group/frow relative flex items-center">
-      <button
-        type="button"
-        aria-current={current ? "true" : undefined}
-        onClick={onPick}
-        className={cn(
-          "text-ink flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-[9px] rounded-[7px] pr-[34px] pl-2 text-left text-ui",
-          current ? "bg-line hover:bg-line" : "hover:bg-hover"
-        )}
-      >
-        {item.loose ? (
-          <LooseMark />
-        ) : (
-          <span
-            aria-hidden
-            className={cn(
-              "inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] font-semibold",
-              tile.className
-            )}
-          >
-            {tile.initial}
-          </span>
-        )}
-        <span className="min-w-0 flex-1 truncate">{item.name}</span>
-        {attention.running && (
-          <span
-            aria-label="Работает"
-            className="animate-spin-fast border-accent-glow size-[11px] shrink-0 rounded-full border-[1.6px] border-t-accent"
-          />
-        )}
-        {attention.waiting > 0 && (
-          <Tooltip>
-            <TooltipTrigger
-              render={<span />}
-              aria-label={`Ждёт вас: ${attention.waiting}`}
-              className="text-ui-meta text-wait-ink inline-flex items-center gap-[3px]"
-            >
-              <span className="bg-wait size-[7px] rounded-full" />
-              {attention.waiting}
-            </TooltipTrigger>
-            <TooltipContent>Ждёт вас: {attention.waiting}</TooltipContent>
-          </Tooltip>
-        )}
-        {attention.error && <ChatStatusIcon status="error" />}
-        {attention.unread && !attention.waiting && !attention.error && (
-          <span
-            aria-label="Новое"
-            className="bg-accent size-[7px] shrink-0 rounded-full"
-          />
-        )}
-      </button>
-      {!item.loose && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                aria-label={pinned ? "Открепить" : "Закрепить"}
-                aria-pressed={pinned}
-                onClick={onTogglePin}
-                className={cn(
-                  "absolute right-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-[5px] opacity-0 group-hover/frow:opacity-100 hover:bg-hover focus-visible:opacity-100",
-                  pinned && "opacity-100"
-                )}
-              >
-                <Icon
-                  name="star"
-                  size="md"
-                  aria-hidden
-                  className={cn(
-                    "size-[13px] stroke-[2.4]",
-                    pinned
-                      ? "text-wait fill-note-line"
-                      : "text-faint fill-none"
-                  )}
-                />
-              </button>
-            }
-          />
-          <TooltipContent side="bottom" align="end">
-            {pinned ? "Открепить" : "Закрепить"}
-          </TooltipContent>
-        </Tooltip>
-      )}
-    </div>
-  );
-}
-
-const settingsRowClass =
-  "flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui text-ink hover:bg-rail";
-
 function presetCategory(value: string | undefined): PresetCategory {
   return PRESET_CATEGORIES.find((category) => category === value) ?? "Общие";
-}
-
-function FolderSourcesButton({
-  folderId,
-  selection,
-  documentCount,
-}: {
-  folderId: string;
-  selection: SourceSelection;
-  documentCount: number;
-}) {
-  const update = useUpdateFolderSettings(folderId);
-  const summary = useSelectionSummary(selection);
-  const setSources = (sources: SourceSelection) =>
-    update((current) => ({ ...current, sources }));
-  return (
-    <Popover>
-      <PopoverTrigger className={settingsRowClass}>
-        <span className="bg-info-tint text-cite inline-flex size-6 shrink-0 items-center justify-center rounded-[7px]">
-          <FolderBookIcon />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span>Источники</span>
-          <span className="text-ui-meta text-subtle truncate">
-            {summary.library ? "Все источники" : summary.label}
-          </span>
-        </span>
-        <Icon
-          name="chevron-right"
-          size="sm"
-          className="text-faint"
-          aria-hidden
-        />
-      </PopoverTrigger>
-      <SourcePickerPopup
-        side="bottom"
-        align="start"
-        title="Источники папки"
-        subtitle="для всех чатов папки"
-        libraryModeLabel="Все источники"
-        clearLabel="Сбросить"
-        notice={
-          <p className="border-line text-ui-meta text-muted border-b px-3 py-2">
-            Документы самой папки ассистенты видят всегда:{" "}
-            {formatCount(documentCount, DOCUMENT_FORMS)}
-          </p>
-        }
-        selection={selection}
-        onModeChange={(mode) => setSources({ ...selection, mode })}
-        onToggle={(item) => setSources(toggleSelectionItem(selection, item))}
-        onClear={() => setSources(clearSelection(selection))}
-      />
-    </Popover>
-  );
-}
-
-function FolderOrchestratorButton({
-  folderId,
-  presetId,
-}: {
-  folderId: string;
-  presetId: string;
-}) {
-  const { data: presets } = useSuspenseQuery(presetQueries.list());
-  const preset = presetOrDefault(presets, presetId);
-  const update = useUpdateFolderSettings(folderId);
-  const showToast = useToastStore((state) => state.showToast);
-  const [query, setQuery] = useState("");
-  const groups = groupOrchestratorPresets(presets, preset.id, query);
-  return (
-    <Menu
-      onOpenChange={(open) => {
-        if (!open) setQuery("");
-      }}
-    >
-      <MenuTrigger className={settingsRowClass}>
-        <span
-          aria-hidden
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-[11px] font-semibold"
-          style={{ background: preset.avatar.tint, color: preset.avatar.color }}
-        >
-          {preset.initial}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span>Оркестратор</span>
-          <span className="text-ui-meta text-subtle truncate">
-            {preset.name}
-          </span>
-        </span>
-        <Icon
-          name="chevron-right"
-          size="sm"
-          className="text-faint"
-          aria-hidden
-        />
-      </MenuTrigger>
-      <MenuContent
-        side="bottom"
-        align="start"
-        aria-label="Оркестратор папки"
-        className="w-80 p-0"
-      >
-        <label className="border-line text-subtle flex h-10 shrink-0 items-center gap-2 border-b px-3">
-          <Icon name="search" size="md" className="shrink-0" aria-hidden />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") event.stopPropagation();
-            }}
-            placeholder="Найти агента"
-            aria-label="Поиск агента"
-            className="text-ui text-ink placeholder:text-faint min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
-          />
-        </label>
-        <div className="max-h-80 overflow-y-auto px-1.5 pt-0.5 pb-1.5">
-          <PresetRadioItems
-            value={preset.id}
-            groups={groups}
-            onSelect={(next) => {
-              update((current) => ({ ...current, presetId: next.id }));
-              showToast(
-                `Оркестратор папки — «${next.name}» · в чатах без своего оркестратора`
-              );
-            }}
-          />
-        </div>
-      </MenuContent>
-    </Menu>
-  );
 }
 
 function FolderSettingsDialog({
   anchorRef,
   folder,
   autoComplete,
-  autoFocusName,
+  autoFocusName: _autoFocusName,
   onAutoComplete,
   onClose,
 }: {
@@ -2198,26 +1941,7 @@ function FolderSettingsDialog({
   const removeEntry = useRemoveEntry();
   const removeWithUndo = useRemoveWithUndo();
   const tile = folderTile(folder);
-  const [draft, setDraft] = useState(folder.name);
-  const [seenName, setSeenName] = useState(folder.name);
   const popupRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
-  if (folder.name !== seenName) {
-    setSeenName(folder.name);
-    setDraft(folder.name);
-  }
-
-  const commitName = () => {
-    const next = draft.trim();
-    if (next && next !== folder.name) renameEntry(folder.id, next);
-    else setDraft(folder.name);
-  };
-
-  useEffect(() => {
-    if (!autoFocusName) return;
-    nameRef.current?.focus();
-    nameRef.current?.select();
-  }, [autoFocusName]);
 
   useLayoutEffect(() => {
     const popup = popupRef.current;
@@ -2251,90 +1975,30 @@ function FolderSettingsDialog({
           onClose();
         }
       }}
-      className="z-50 rounded-xl border-line-strong shadow-pop fixed flex w-[300px] flex-col overflow-hidden border bg-surface"
+      className="fixed z-50"
     >
-      <div className="flex items-center gap-2.5 px-3 pt-3 pb-2.5">
-        <span
-          aria-hidden
-          className={cn(
-            "inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-[14px] font-semibold",
-            tile.className
-          )}
-        >
-          {tile.initial}
-        </span>
-        <input
-          ref={nameRef}
-          aria-label="Название папки"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={commitName}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          className="border-line-control text-ui text-ink h-8 min-w-0 flex-1 rounded-lg border bg-surface px-2.5 font-medium outline-none"
-        />
-      </div>
-      <div className="flex flex-col px-1.5 pb-1.5">
-        <div className="text-ui-meta text-faint px-2 py-1">
-          Для всех чатов папки
-        </div>
-        <FolderSourcesButton
-          folderId={folder.id}
-          selection={settings.sources}
-          documentCount={listFolderDocuments(folder).length}
-        />
-        <FolderOrchestratorButton folderId={folder.id} presetId={preset.id} />
-        <button
-          type="button"
-          role="switch"
-          aria-checked={autoComplete}
-          onClick={() => onAutoComplete(!autoComplete)}
-          className="hover:bg-rail flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
-        >
-          <span className="text-muted inline-flex size-6 shrink-0 items-center justify-center">
-            <Icon name="sparkles" size="md" />
-          </span>
-          <span className="min-w-0 flex-1">Автодополнение в документах</span>
-          <span
-            aria-hidden
-            className={cn(
-              "relative h-[18px] w-[30px] shrink-0 rounded-full p-0.5",
-              autoComplete ? "bg-accent" : "bg-line-control"
-            )}
-          >
-            <span
-              className={cn(
-                "block size-3.5 rounded-full bg-surface shadow-[0_1px_2px_rgba(31,30,29,0.2)] transition-transform",
-                autoComplete && "translate-x-3"
-              )}
-            />
-          </span>
-        </button>
-        <div className="mx-0.5 my-1 h-px bg-hover" />
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            removeWithUndo({
-              remove: () => removeEntry(folder.id),
-              message: `Папка «${folder.name}» удалена`,
-              screens: [
-                ...listFolderChats(folder).map((chat) => routes.chat(chat.id)),
-                ...listFolderDocuments(folder).map((document) =>
-                  routes.document(document.id)
-                ),
-              ],
-            });
-          }}
-          className="text-danger hover:bg-rail flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ui"
-        >
-          <span className="inline-flex size-6 shrink-0 items-center justify-center">
-            <FolderTrashIcon />
-          </span>
-          Удалить папку
-        </button>
-      </div>
+      <FolderSettings
+        name={folder.name}
+        letter={tile.initial}
+        orchestratorName={orchestratorName(preset)}
+        orchestratorLetter={preset.initial}
+        autocomplete={autoComplete}
+        onRename={(next) => renameEntry(folder.id, next)}
+        onAutocompleteChange={onAutoComplete}
+        onDelete={() => {
+          onClose();
+          removeWithUndo({
+            remove: () => removeEntry(folder.id),
+            message: `Папка «${folder.name}» удалена`,
+            screens: [
+              ...listFolderChats(folder).map((chat) => routes.chat(chat.id)),
+              ...listFolderDocuments(folder).map((document) =>
+                routes.document(document.id)
+              ),
+            ],
+          });
+        }}
+      />
     </div>,
     document.body
   );
@@ -2349,29 +2013,10 @@ function HeaderLooseMark() {
   );
 }
 
-function LooseMark() {
-  return (
-    <span
-      aria-hidden
-      className="border-line-check text-subtle inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-dashed"
-    >
-      <Icon name="chat" size="sm" />
-    </span>
-  );
-}
-
 function SubfolderIcon() {
   return (
     <Icon name="folder" size="md" className="text-muted shrink-0" />
   );
-}
-
-function FolderBookIcon() {
-  return <Icon name="sources" size="sm" />;
-}
-
-function FolderTrashIcon() {
-  return <Icon name="trash-2" size="md" />;
 }
 
 const AGENT_CATEGORIES: { title: string; items: string[] }[] = [

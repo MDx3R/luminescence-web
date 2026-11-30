@@ -13,6 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const WithMembers: Story = {
   args: {
+    className: "w-[277px]",
     orchestrator: {
       id: "lead",
       letter: "Н",
@@ -43,6 +44,7 @@ export const WithMembers: Story = {
 
 export const OrchestratorOnly: Story = {
   args: {
+    className: "w-[278px]",
     orchestrator: {
       id: "universal",
       letter: "У",

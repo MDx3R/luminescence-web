@@ -50,7 +50,7 @@ export function Participants({
           size={24}
           color={orchestrator.color}
           tint={orchestrator.tint}
-          className="tracking-[-0.01em]"
+          className="leading-[1.5] tracking-[-0.01em]"
         >
           {orchestrator.letter}
         </Tile>
@@ -88,7 +88,7 @@ export function Participants({
                 size={24}
                 color={member.color}
                 tint={member.tint}
-                className="tracking-[-0.01em]"
+                className="leading-[1.5] tracking-[-0.01em]"
               >
                 {member.letter}
               </Tile>
@@ -122,7 +122,7 @@ export function Participants({
       >
         <Icon name="plus" size="md" className="text-muted" />
         <span>Позвать агента</span>
-        <Kbd className="ml-auto">
+        <Kbd className="ml-auto justify-center">
           <span className="block -translate-y-[0.5px]">@</span>
         </Kbd>
       </button>

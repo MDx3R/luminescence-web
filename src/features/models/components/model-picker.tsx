@@ -22,7 +22,7 @@ export type ModelPickerGroup = {
 };
 
 const PROVIDER_COLORS = {
-  anthropic: { color: "var(--amber)", tint: "var(--amber-tint)" },
+  anthropic: { color: "var(--danger)", tint: "var(--danger-tint)" },
   openai: { color: "var(--success)", tint: "var(--success-tint)" },
 } as const;
 
@@ -77,7 +77,7 @@ export function ModelQuickMenu({
             <Icon name="quick-actions" size="lg" className="size-6" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-px">
-            <span className="inline-flex items-center gap-[var(--space-1-5)] text-ui-row font-medium text-accent-ink">
+            <span className="inline-flex h-7 items-center gap-[var(--space-1-5)] self-start text-ui-row font-medium text-accent-ink">
               Auto
             </span>
             <span className="text-[12px] leading-[1.35] text-subtle">
@@ -402,6 +402,7 @@ export function ModelAgentPage({
             label="Глубина рассуждений"
             value={reasoningDepth}
             onValueChange={(value) => onReasoningDepthChange?.(value)}
+            itemClassName="px-0 font-normal data-pressed:font-medium disabled:text-faint disabled:opacity-100"
             options={[
               { value: "auto", label: "Гибкая" },
               { value: "low", label: "Низкая", disabled: autoModel },
@@ -487,6 +488,7 @@ export function ModelAutoOffCard({
         checked={false}
         onCheckedChange={onToggleAuto}
         aria-label="Auto"
+        className="bg-line-control"
       />
     </div>
   );

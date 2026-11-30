@@ -59,12 +59,12 @@ export function FolderSettings({
       role="dialog"
       aria-label="Настройки папки"
       className={cn(
-        "box-border flex w-[var(--sidebar-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface p-[var(--space-4)] shadow-dialog",
+        "box-border flex w-[var(--sidebar-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface p-[var(--space-4)] shadow-[var(--shadow-palette)]",
         className
       )}
     >
       <div className="flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] pt-[var(--space-3)] pb-[var(--space-2-5)]">
-        <Tile size={32} color={color} tint={tint}>
+        <Tile size={32} color={color} tint={tint} className="leading-[1.5]">
           {letter}
         </Tile>
         {editing ? (
@@ -129,7 +129,7 @@ export function FolderSettings({
         <button
           type="button"
           onClick={onOpenSources}
-          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-ink hover:bg-hover"
+          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-4)] py-[var(--space-1-5)] text-left text-ui-row text-ink hover:bg-hover"
         >
           <span
             aria-hidden="true"
@@ -152,9 +152,14 @@ export function FolderSettings({
         <button
           type="button"
           onClick={onOpenOrchestrator}
-          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-ink hover:bg-hover"
+          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-4)] py-[var(--space-1-5)] text-left text-ui-row text-ink hover:bg-hover"
         >
-          <Tile size={24} color="var(--accent)" tint="var(--accent-tint)">
+          <Tile
+            size={24}
+            color="var(--accent)"
+            tint="var(--accent-tint)"
+            className="leading-[1.4]"
+          >
             {orchestratorLetter}
           </Tile>
           <span className="flex min-w-0 flex-1 flex-col">
@@ -168,12 +173,12 @@ export function FolderSettings({
           </span>
         </button>
 
-        <div className="flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2-5)] rounded-md px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-ink">
+        <div className="flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2-5)] rounded-md px-[var(--space-4)] py-[var(--space-1-5)] text-left text-ui-row text-ink">
           <span
             aria-hidden="true"
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-muted"
+            className="inline-block size-6 shrink-0 rounded-[7px] text-muted"
           >
-            <Icon name="sparkles-dashed" size="md" />
+            <Icon name="sparkles-dashed" size="md" className="align-top" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             Автодополнение в документах
@@ -190,13 +195,13 @@ export function FolderSettings({
         <button
           type="button"
           onClick={onDelete}
-          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-danger hover:bg-danger-tint"
+          className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] rounded-md border-0 bg-transparent px-[var(--space-4)] py-[var(--space-1-5)] text-left text-ui-row text-danger hover:bg-danger-tint"
         >
           <span
             aria-hidden="true"
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-danger"
+            className="inline-block size-6 shrink-0 rounded-[7px] text-danger"
           >
-            <Icon name="trash-2" size="md" />
+            <Icon name="trash-2" size="md" className="align-top" />
           </span>
           Удалить папку
         </button>

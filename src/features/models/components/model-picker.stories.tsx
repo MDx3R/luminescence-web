@@ -135,6 +135,7 @@ export const CatalogQuery: Story = {
   render: () => (
     <ModelCatalog
       query="sonnet"
+      onShowMore={noop}
       groups={catalogGroups.map((group) => ({
         ...group,
         items: group.items.map((item) =>

@@ -176,7 +176,7 @@ function FolderRow({
           radius="check"
           color={item.color}
           tint={item.tint}
-          className="leading-[1.5]"
+          className="leading-[1.4]"
         >
           {item.letter}
         </Tile>

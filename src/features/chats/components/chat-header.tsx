@@ -2,6 +2,12 @@
 
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
+import { Participants } from "@/components/ui/participants";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
@@ -112,14 +118,41 @@ export function ChatHeaderFrame({
         )
       }
       actions={
-        <IconButton
-          label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
-          tooltipAlign="end"
-          aria-pressed={panelOpen}
-          onClick={onTogglePanel}
-        >
-          <Icon name="panel-right" size="lg" />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <Popover>
+            <IconButton
+              render={<PopoverTrigger />}
+              label="Участники чата"
+              tooltipAlign="end"
+            >
+              <Icon name="agents" size="lg" />
+            </IconButton>
+            <PopoverContent
+              side="bottom"
+              align="end"
+              className="border-0 bg-transparent p-0 shadow-none"
+            >
+              <Participants
+                orchestrator={{
+                  id: "orchestrator",
+                  letter: "У",
+                  name: "Универсальный",
+                  subtitle: "Оркестратор чата",
+                  color: "var(--accent-ink)",
+                  tint: "var(--accent-tint)",
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+          <IconButton
+            label={panelOpen ? "Скрыть настройки чата" : "Настройки чата"}
+            tooltipAlign="end"
+            aria-pressed={panelOpen}
+            onClick={onTogglePanel}
+          >
+            <Icon name="panel-right" size="lg" />
+          </IconButton>
+        </div>
       }
     />
   );

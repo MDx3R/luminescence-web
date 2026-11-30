@@ -109,7 +109,7 @@ export function AccountMenuPanel({
           hoveredItem === "logout" && "bg-hover"
         )}
       >
-        <Icon name="arrow-left" size="md" className="shrink-0 text-muted" />
+        <Icon name="log-out" size="md" className="shrink-0 text-muted" />
         Выйти
       </button>
     </div>
@@ -215,7 +215,7 @@ export function AccountMenu() {
               }
             >
               <Icon
-                name="arrow-left"
+                name="log-out"
                 size="md"
                 className="shrink-0 text-muted"
               />
