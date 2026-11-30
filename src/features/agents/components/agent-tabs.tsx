@@ -108,7 +108,10 @@ export function InstructionTab({
           <Icon
             name="chevron-right"
             size="sm"
-            className={cn("transition-transform", paramsOpen && "rotate-90")}
+            className={cn(
+              "size-3 transition-transform",
+              paramsOpen && "rotate-90"
+            )}
           />
           Параметры генерации
         </button>
@@ -186,7 +189,7 @@ function ModelCard({
         <>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="inline-flex h-7 items-center gap-2 text-ui-row font-medium text-accent-ink">
-              <Icon name="quick-actions" size="md" />
+              <Icon name="quick-actions" size="lg" className="size-5" />
               Auto
             </span>
             <span className="text-ui-meta font-normal text-muted">

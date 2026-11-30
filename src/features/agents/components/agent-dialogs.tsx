@@ -368,7 +368,7 @@ function PublishForm({
               />
               {visibility === "all" && (
                 <Menu>
-                  <MenuTrigger className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta font-normal text-ink">
+                  <MenuTrigger className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 text-ui-meta font-normal text-ink">
                     {category}
                     <Icon name="chevron-down" size="md" className="text-subtle" />
                   </MenuTrigger>
@@ -430,9 +430,9 @@ function PublishForm({
                 <PublishIconTile className="bg-rail text-muted">
                   <Icon name="book" size="md" />
                 </PublishIconTile>
-                <span className="min-w-0 flex-1">
-                  <span className="text-ui block">Свои знания</span>
-                  <span className="text-ui-meta font-normal text-subtle block">
+                <span className="flex min-w-0 flex-1 flex-col gap-px">
+                  <span className="text-[16px] leading-normal">Свои знания</span>
+                  <span className="text-ui-meta font-normal text-subtle">
                     {shareKnowledge
                       ? `Приложены · ${extra} док.`
                       : `Не прикладываются · ${extra} документов остаются у вас`}
@@ -481,20 +481,22 @@ function PublishForm({
           <div className="flex flex-col gap-2.5 rounded-xl border-line-strong border bg-surface p-4">
             <div className="flex items-center gap-3">
               <AgentMark glyph={agent.glyph} hue={agent.hue} size="card" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-ui-row font-semibold">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="block truncate text-ui leading-[1.4] font-semibold">
                   {agent.name}
                 </span>
-                <span className="text-ui-meta font-normal text-subtle">
+                <span className="text-ui-meta leading-[1.35] font-normal text-subtle">
                   Дмитрий К.
                 </span>
               </span>
-              <span className="ml-auto inline-flex h-5 items-center gap-1 rounded-full bg-success-tint px-[7px] text-ui-xs font-medium text-success">
+              <span className="ml-auto inline-flex h-5 items-center gap-1 rounded-full bg-success-tint px-[7px] text-ui-xs text-success">
                 <Icon name="globe" size="sm" className="size-2.5" aria-hidden />
                 ваш
               </span>
             </div>
-            <p className="line-clamp-2 text-ui-row text-muted">{agent.role}</p>
+            <p className="line-clamp-2 min-h-10 text-[16px] leading-[1.6] text-ink">
+              {agent.role}
+            </p>
             <div className="text-ui-meta font-normal text-subtle flex flex-wrap items-center gap-x-3 gap-y-1">
               <span
                 className={cn(
@@ -509,23 +511,27 @@ function PublishForm({
                 title={enabledToolNames(agent)}
                 className="inline-flex items-center gap-1"
               >
-                <Icon name="settings" size="sm" aria-hidden />
+                <Icon name="settings" size="sm" className="size-3" aria-hidden />
                 {enabledToolCount(agent)}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Icon name="copy" size="md" aria-hidden />
+                <Icon name="copy" size="sm" className="size-3" aria-hidden />
                 {agent.publication?.adds ?? 0}
               </span>
             </div>
           </div>
-          <p className="text-ui-meta font-normal text-subtle mt-1.5 leading-[1.35]">
+          <p className="text-ui-meta font-normal text-subtle px-0.5 pt-1 leading-[1.35]">
             Кто добавит агента, получит свою копию. Новые версии придут к нему
             предложением обновиться.
           </p>
         </aside>
       </div>
       <footer className="border-line flex justify-end gap-2 border-t py-3 pr-4 pl-[22px]">
-        <DialogClose render={<Button className="h-9 rounded-lg px-2.5" />}>
+        <DialogClose
+          render={
+            <Button className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-ink hover:bg-hover" />
+          }
+        >
           Отмена
         </DialogClose>
         <Button
@@ -574,11 +580,9 @@ function PublishRow({
   return (
     <li className="border-line flex min-h-[52px] items-center gap-3 border-b px-3.5 py-2 last:border-b-0">
       {icon}
-      <span className="min-w-0 flex-1">
-        <span className="text-ui block">{title}</span>
-        <span className="text-ui-meta font-normal text-subtle block">
-          {detail}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="text-[16px] leading-normal">{title}</span>
+        <span className="text-ui-meta font-normal text-subtle">{detail}</span>
       </span>
       <Icon name="check" size="md" className="text-success" />
     </li>
@@ -615,11 +619,9 @@ function StayRow({ title, detail }: { title: string; detail: string }) {
       <PublishIconTile className="bg-rail text-muted">
         <Icon name="lock" size="md" />
       </PublishIconTile>
-      <span className="min-w-0 flex-1">
-        <span className="block">{title}</span>
-        <span className="text-ui-meta font-normal text-subtle block">
-          {detail}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="text-[16px] leading-normal">{title}</span>
+        <span className="text-ui-meta font-normal text-subtle">{detail}</span>
       </span>
     </li>
   );
