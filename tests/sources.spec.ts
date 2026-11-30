@@ -48,10 +48,7 @@ test.describe("Источники", () => {
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    const results = await new AxeBuilder({ page })
-      // Декоративные бейджи расширений (PDF/DOC) с aria-hidden используют DS-токены из Tile.
-      .exclude("span[aria-hidden='true']")
-      .analyze();
+    const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (violation) =>
         violation.impact === "critical" || violation.impact === "serious"
