@@ -530,7 +530,7 @@ function PublishForm({
       <footer className="border-line flex justify-end gap-2 border-t py-3 pr-4 pl-[22px]">
         <DialogClose
           render={
-            <Button className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-ink hover:bg-hover" />
+            <Button className="h-9 rounded-lg border border-line-strong bg-surface px-2.5 font-normal text-ink hover:bg-hover" />
           }
         >
           Отмена

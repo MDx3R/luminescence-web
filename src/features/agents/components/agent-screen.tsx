@@ -249,8 +249,8 @@ function AgentEditor({
           </Tabs>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[18px] flex justify-center">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-line-strong bg-surface p-1 shadow-pop">
           <IslandStatus
             agent={agent}
             onPublish={() => openPublish(agent.id)}
@@ -265,7 +265,7 @@ function AgentEditor({
           <Button
             variant={dirty ? "primary" : "ghost"}
             className={cn(
-              "size-[var(--control-sm)] rounded-full p-0",
+              "size-[30px] rounded-full p-0",
               !dirty && "text-faint disabled:opacity-100"
             )}
             aria-label="Сохранить"
@@ -585,7 +585,7 @@ function VersionButton({ version }: { version: number }) {
       <PopoverTrigger
         aria-label="История версий"
         title="История версий"
-        className="inline-flex size-[var(--control-sm)] cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
+        className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
       >
         <Icon name="clock" size="md" />
       </PopoverTrigger>
@@ -613,7 +613,7 @@ function AgentMoreMenu({
     <Menu>
       <MenuTrigger
         aria-label="Ещё"
-        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover"
+        className="inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full text-muted hover:bg-hover"
       >
         <Icon name="ellipsis" size="md" />
       </MenuTrigger>
