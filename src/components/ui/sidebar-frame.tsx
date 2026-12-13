@@ -24,22 +24,10 @@ type SidebarRailShellProps = {
   className?: string;
 };
 
-/** Контейнер боковой панели. */
-export function SidebarFrame({
-  title,
-  children,
-  className,
-}: {
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <aside aria-label={title} className={cn("flex h-full min-w-0 flex-col bg-bg", className)}>
-      {children}
-    </aside>
-  );
-}
+export {
+  SidebarFrame,
+  type SidebarFrameProps,
+} from "@/shared/ui/sidebar-frame";
 
 /** Общая пара левой рельсы (48px) и сайдбара (280px) в 900px высоте макета. */
 export function SidebarRailShell({
@@ -144,7 +132,11 @@ export function FolderZonesSidebar({
           <span className="min-w-0 flex-1 truncate text-[16px] leading-[1.4] font-semibold">
             {folderName}
           </span>
-          <Icon name="chevron-down" size="sm" className="shrink-0 text-subtle" />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            className="shrink-0 text-subtle"
+          />
         </button>
         <IconButton size="md" label="Настройки папки">
           <Icon name="sliders-horizontal" size="lg" />
@@ -192,7 +184,11 @@ export function FolderZonesSidebar({
           <span className="text-[16px] leading-[1.4] font-semibold text-ink">
             {listTitle}
           </span>
-          <IconButton size="sm" label="Новый чат" className="size-[var(--seg-h)]">
+          <IconButton
+            size="sm"
+            label="Новый чат"
+            className="size-[var(--seg-h)]"
+          >
             <Icon name="plus" size="md" />
           </IconButton>
         </div>
@@ -363,14 +359,22 @@ export function SourcesSidebarFrame({
           <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row font-normal text-ink">
             <Icon name="arrow-up-down" size="md" className="text-muted" />
             <span className="min-w-0 flex-1">Сортировка</span>
-            <Icon name="chevron-right" size="sm" className="ml-auto text-subtle" />
+            <Icon
+              name="chevron-right"
+              size="sm"
+              className="ml-auto text-subtle"
+            />
           </div>
         </div>
         <div className="relative">
           <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-hover px-[var(--space-2)] text-ui-row font-normal text-ink">
             <Icon name="eye" size="md" className="text-muted" />
             <span className="min-w-0 flex-1">Показать</span>
-            <Icon name="chevron-right" size="sm" className="ml-auto text-subtle" />
+            <Icon
+              name="chevron-right"
+              size="sm"
+              className="ml-auto text-subtle"
+            />
           </div>
           <div className="absolute top-0 left-full z-[2] pl-[6px]">
             <div
@@ -425,11 +429,7 @@ export function SourcesSidebarFrame({
 }
 
 /** Сайдбар «Мои агенты» с фильтром и списком агентов. */
-export function MyAgentsSidebarFrame({
-  className,
-}: {
-  className?: string;
-}) {
+export function MyAgentsSidebarFrame({ className }: { className?: string }) {
   const noop = () => {};
   return (
     <aside
