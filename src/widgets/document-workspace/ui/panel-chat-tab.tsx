@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { useQueryClient } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
 
 import type { AgentRecord } from "@/entities/agent";
 import { agentHueToTileTone } from "@/entities/agent";
@@ -14,32 +15,58 @@ import {
   type ChatMessage,
   type ChatThread,
   Citation,
+  type FileEditDecision,
   FileEdits,
   generateMockReply,
   Message,
   MessageCode,
+  MessageHandoff,
   type UserMessage,
 } from "@/entities/chat";
+import { getPendingEdits } from "@/entities/document";
 import {
-  AUTO_MODEL_ID,
-  modelCatalogQueryOptions,
-  ModelPicker,
-} from "@/entities/model";
-import { AllFilesReviewBanner } from "@/features/review-edits";
+  AllFilesReviewBanner,
+  syncReviewToDocumentCache,
+  useReviewEditsStore,
+} from "@/features/review-edits";
+import { AgentPicker, Composer } from "@/features/send-message";
 import { getNow } from "@/shared/lib/clock";
-import { cn } from "@/shared/lib/utils";
-import { Chip } from "@/shared/ui/chip";
-import { Icon } from "@/shared/ui/icon";
+import { useToastStore } from "@/shared/model/toast";
+import { Button } from "@/shared/ui/button";
+import { Icon, type IconName } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import { PanelMessages } from "@/shared/ui/panel";
-import { Tile } from "@/shared/ui/tile";
+import { StatusIndicator } from "@/shared/ui/status-indicator";
+import { Tile, type TileTone } from "@/shared/ui/tile";
 import { useDocumentWorkspaceStore } from "@/widgets/document-workspace/model/store";
 
 export interface PanelChatTabProps {
+  mode: "chat" | "edits";
   chat: ChatThread | null;
   documentId: string;
   documentTitle: string;
+  folderAgents: readonly AgentRecord[];
   orchestrator?: AgentRecord;
   onOpenFile?: (documentId: string) => void;
+  onEnterEditsMode?: () => void;
+}
+
+function getAgentTileMeta(agent?: AgentRecord): {
+  tone: TileTone;
+  glyph?: IconName;
+  initial: string;
+} {
+  if (!agent) {
+    return { tone: "accent", glyph: "graduation-cap", initial: "Н" };
+  }
+  const tone =
+    agent.icon.kind === "photo" ? "accent" : agentHueToTileTone(agent.icon.hue);
+  const glyph = agent.icon.kind === "glyph" ? agent.icon.glyph : undefined;
+  return {
+    tone,
+    glyph,
+    initial: agent.name.slice(0, 1).toUpperCase(),
+  };
 }
 
 function renderAssistantBlock(
@@ -72,9 +99,13 @@ function renderAssistantBlock(
 function CompactChatMessage({
   message,
   onOpenFile,
+  onEnterEditsMode,
+  onCopy,
 }: {
   message: ChatMessage;
   onOpenFile?: (documentId: string) => void;
+  onEnterEditsMode?: () => void;
+  onCopy: (text: string) => void;
 }) {
   if (message.role === "user") {
     const segments = message.segments;
@@ -85,13 +116,12 @@ function CompactChatMessage({
               seg.type === "text" ? (
                 <Fragment key={`${message.id}-s-${idx}`}>{seg.text}</Fragment>
               ) : (
-                <Chip
+                <span
                   key={`${message.id}-m-${idx}`}
-                  variant="mention"
-                  className="mx-[var(--space-0-5)] inline-flex"
+                  className="font-medium text-success"
                 >
                   {seg.mention.label}
-                </Chip>
+                </span>
               )
             )
           : message.text}
@@ -104,103 +134,179 @@ function CompactChatMessage({
   const folderEdits =
     message.fileEdits?.variant === "folder" ? message.fileEdits : null;
 
+  const plainText = message.blocks
+    .map((block) =>
+      block.type === "code"
+        ? block.text
+        : block.inlines
+            .map((inline) =>
+              inline.type === "text" ? inline.text : `[${inline.index}]`
+            )
+            .join("")
+    )
+    .join("\n");
+
+  const handoffNode =
+    message.handoffs && message.handoffs.length > 0 ? (
+      <MessageHandoff
+        rows={message.handoffs.map((item) => ({
+          tile: (
+            <Tile size="sm" tone={item.tone}>
+              {item.initial}
+            </Tile>
+          ),
+          name: item.name,
+          task: item.task,
+          status: item.status,
+        }))}
+      />
+    ) : undefined;
+
   return (
-    <Message
-      role="assistant"
-      compact
-      head={
-        message.head
-          ? {
-              tile: (
-                <Tile size="sm" tone={message.head.tone}>
-                  {message.head.initial}
-                </Tile>
-              ),
-              name: message.head.name,
-            }
-          : undefined
-      }
-      trace={
-        message.trace
-          ? {
-              label: message.trace.label,
-              meta: message.trace.meta,
-              working: message.trace.working,
-            }
-          : undefined
-      }
-      edits={
-        inlineEdits ? (
-          <FileEdits
-            variant="inline"
-            title={inlineEdits.title}
-            status={inlineEdits.status === "pending" ? "wait" : "applied"}
-            statusLabel={inlineEdits.statusLabel}
-            add={inlineEdits.added}
-            del={inlineEdits.removed}
-            lines={inlineEdits.lines}
-            onGo={
-              onOpenFile && inlineEdits.documentId
-                ? () => {
-                    if (inlineEdits.documentId) {
-                      onOpenFile(inlineEdits.documentId);
-                    }
+    <>
+      <Message
+        role="assistant"
+        compact
+        head={
+          message.head
+            ? {
+                tile: (
+                  <Tile size="sm" tone={message.head.tone}>
+                    {message.head.initial}
+                  </Tile>
+                ),
+                name: message.head.name,
+                meta: message.head.meta,
+              }
+            : undefined
+        }
+        trace={
+          message.trace
+            ? {
+                label: message.trace.label,
+                meta: message.trace.meta,
+                working: message.trace.working,
+              }
+            : undefined
+        }
+        handoff={handoffNode}
+        edits={
+          inlineEdits ? (
+            <FileEdits
+              variant="inline"
+              title={inlineEdits.title}
+              status={inlineEdits.status === "pending" ? "wait" : "applied"}
+              statusLabel={inlineEdits.statusLabel}
+              add={inlineEdits.added}
+              del={inlineEdits.removed}
+              lines={inlineEdits.lines}
+              onGo={() => {
+                if (onEnterEditsMode) {
+                  onEnterEditsMode();
+                } else if (inlineEdits.documentId) {
+                  onOpenFile?.(inlineEdits.documentId);
+                }
+              }}
+            />
+          ) : folderEdits ? (
+            <FileEdits
+              variant="pending"
+              title={folderEdits.title}
+              status={
+                folderEdits.files.some((f) => f.state === "pending")
+                  ? "wait"
+                  : "applied"
+              }
+              files={folderEdits.files.map((item) => ({
+                path: item.path,
+                add: item.added,
+                del: item.removed,
+                state: item.state,
+                lines: item.lines,
+                onToggle: () => {
+                  if (onEnterEditsMode) {
+                    onEnterEditsMode();
+                  } else if (item.documentId) {
+                    onOpenFile?.(item.documentId);
                   }
-                : undefined
-            }
-          />
-        ) : folderEdits ? (
-          <FileEdits
-            variant="pending"
-            title={folderEdits.title}
-            status={
-              folderEdits.files.some((f) => f.state === "pending")
-                ? "wait"
-                : "applied"
-            }
-            files={folderEdits.files.map((item) => ({
-              path: item.path,
-              add: item.added,
-              del: item.removed,
-              state: item.state,
-              onOpen:
-                onOpenFile && item.documentId
-                  ? () => {
-                      if (item.documentId) {
-                        onOpenFile(item.documentId);
-                      }
-                    }
-                  : undefined,
-            }))}
-          />
-        ) : undefined
-      }
-      sources={message.citations?.map((c) => ({
-        name: c.title,
-        where: c.where,
-      }))}
-    >
-      {message.blocks.map((block, idx) =>
-        renderAssistantBlock(block, message.citations, `${message.id}-b-${idx}`)
-      )}
-    </Message>
+                },
+              }))}
+            />
+          ) : undefined
+        }
+        sources={message.citations?.map((c) => ({
+          tile: (
+            <span className="inline-flex h-[var(--status)] items-center justify-center rounded-sm bg-cite-tint px-[var(--space-1-5)] font-mono text-[length:var(--text-2xs)] leading-none font-medium text-cite before:content-['['] after:content-[']']">
+              {`${c.index}`}
+            </span>
+          ),
+          name: c.title,
+          where: c.where,
+        }))}
+        actions={
+          <IconButton
+            size="sm"
+            label="Копировать"
+            tooltip="Копировать"
+            onClick={() => onCopy(plainText)}
+          >
+            <Icon name="copy" size="sm" />
+          </IconButton>
+        }
+      >
+        {message.blocks.map((block, idx) =>
+          renderAssistantBlock(
+            block,
+            message.citations,
+            `${message.id}-b-${idx}`
+          )
+        )}
+      </Message>
+
+      {message.delegatedReply ? (
+        <Message
+          role="assistant"
+          compact
+          delegated
+          head={{
+            tile: (
+              <Tile size="sm" tone={message.delegatedReply.head.tone}>
+                {message.delegatedReply.head.initial}
+              </Tile>
+            ),
+            name: message.delegatedReply.head.name,
+            meta: message.delegatedReply.head.meta,
+          }}
+        >
+          {message.delegatedReply.paragraphs.map((text, idx) => (
+            <p key={`${message.id}-dr-${idx}`} className="m-0">
+              {text}
+            </p>
+          ))}
+        </Message>
+      ) : null}
+    </>
   );
 }
 
 /**
- * Вкладка «Чат» правой панели документа (`ChatPanel.dc.html` и `Edits.dc.html`).
- * Контекст папки подключён неявно (кнопки пикера источников нет),
- * `#Вся библиотека` добавляет съёмный чип, `ModelTrigger` наследует или переопределяет модель.
+ * Чат папки в правой панели документа (`ChatPanel.dc.html` и `Edits.dc.html`).
+ * Использует боевой `<Composer compact />`, `<Message compact />`, `<FileEdits />`
+ * и `<AgentPicker />` внутри `@base-ui/react/popover`, хранит отправленные сообщения
+ * в кеше TanStack Query и связывает `FileEdits` с `useReviewEditsStore`.
  */
 export function PanelChatTab({
+  mode,
   chat,
   documentId,
   documentTitle,
+  folderAgents,
   orchestrator,
   onOpenFile,
+  onEnterEditsMode,
 }: PanelChatTabProps) {
   const queryClient = useQueryClient();
-  const { data: modelCatalog = [] } = useQuery(modelCatalogQueryOptions());
+  const showToast = useToastStore((state) => state.showToast);
 
   const chatDraft = useDocumentWorkspaceStore((state) => state.chatDraft);
   const setChatDraft = useDocumentWorkspaceStore((state) => state.setChatDraft);
@@ -210,33 +316,50 @@ export function PanelChatTab({
   const setWholeLibraryChip = useDocumentWorkspaceStore(
     (state) => state.setWholeLibraryChip
   );
-  const selectedModelId = useDocumentWorkspaceStore(
-    (state) => state.selectedModelId
+  const selectedOrchestratorId = useDocumentWorkspaceStore(
+    (state) => state.selectedOrchestratorId
   );
-  const setSelectedModelId = useDocumentWorkspaceStore(
-    (state) => state.setSelectedModelId
-  );
-  const modelPickerOpen = useDocumentWorkspaceStore(
-    (state) => state.modelPickerOpen
-  );
-  const setModelPickerOpen = useDocumentWorkspaceStore(
-    (state) => state.setModelPickerOpen
+  const setSelectedOrchestratorId = useDocumentWorkspaceStore(
+    (state) => state.setSelectedOrchestratorId
   );
   const isSending = useDocumentWorkspaceStore((state) => state.isSending);
   const setIsSending = useDocumentWorkspaceStore((state) => state.setIsSending);
 
-  const inheritedModelEntry = modelCatalog.find(
-    (item) => item.id === orchestrator?.model.modelId
+  const review = useReviewEditsStore((state) => state.review);
+  const acceptAllFiles = useReviewEditsStore((state) => state.acceptAllFiles);
+  const rejectAllFiles = useReviewEditsStore((state) => state.rejectAllFiles);
+  const acceptInActiveFile = useReviewEditsStore(
+    (state) => state.acceptInActiveFile
   );
-  const overriddenModelEntry = selectedModelId
-    ? modelCatalog.find((item) => item.id === selectedModelId)
-    : undefined;
+  const rejectInActiveFile = useReviewEditsStore(
+    (state) => state.rejectInActiveFile
+  );
+  const switchFile = useReviewEditsStore((state) => state.switchFile);
+  const restoreSnapshot = useReviewEditsStore((state) => state.restoreSnapshot);
+  const undoLast = useReviewEditsStore((state) => state.undoLast);
 
-  const modelTriggerLabel = overriddenModelEntry
-    ? overriddenModelEntry.name
-    : orchestrator?.model.auto !== false
-      ? "Авто · наследуется"
-      : (inheritedModelEntry?.name ?? "Наследуется");
+  const [leadPickerOpen, setLeadPickerOpen] = useState(false);
+  const [leadQuery, setLeadQuery] = useState("");
+  const [chatPanelBandDismissed, setChatPanelBandDismissed] = useState(false);
+
+  const effectiveOrchestrator =
+    folderAgents.find((item) => item.id === selectedOrchestratorId) ??
+    orchestrator ??
+    folderAgents[0];
+
+  const orchMeta = getAgentTileMeta(effectiveOrchestrator);
+  const orchName = effectiveOrchestrator?.name ?? "Научный руководитель";
+
+  // Читаем отправленные в панели сообщения напрямую из кеша TanStack Query,
+  // чтобы история сохранялась при переключении документов и не дублировалась в useState.
+  const persistedPanelMessages = (chat?.messages ?? []).filter((msg) =>
+    msg.id.startsWith("panel-")
+  );
+
+  const handleCopy = (text: string) => {
+    void navigator.clipboard?.writeText(text);
+    showToast("Скопировано");
+  };
 
   const handleDraftChange = (nextValue: string) => {
     if (nextValue.includes("#Вся библиотека")) {
@@ -252,7 +375,8 @@ export function PanelChatTab({
     if (!trimmed || isSending) return;
 
     const now = getNow();
-    const userMsgId = `panel-u-${(chat?.messages.length ?? 0) + 1}`;
+    const baseCount = chat?.messages.length ?? 0;
+    const userMsgId = `panel-u-${baseCount + 1}`;
     const segments: UserMessage["segments"] = wholeLibraryChip
       ? [
           {
@@ -287,7 +411,7 @@ export function PanelChatTab({
 
     try {
       const reply = await generateMockReply({
-        replyId: `panel-a-${(chat?.messages.length ?? 0) + 2}`,
+        replyId: `panel-a-${baseCount + 2}`,
         prompt: trimmed,
         mentions: wholeLibraryChip
           ? [
@@ -300,13 +424,9 @@ export function PanelChatTab({
           : undefined,
         targetDocumentId: documentId,
         targetDocumentTitle: documentTitle,
-        modelLabel: overriddenModelEntry?.name ?? inheritedModelEntry?.name,
-        agentName: orchestrator?.name,
-        agentInitial: orchestrator?.name.slice(0, 1).toUpperCase(),
-        agentTone:
-          orchestrator && orchestrator.icon.kind !== "photo"
-            ? agentHueToTileTone(orchestrator.icon.hue)
-            : undefined,
+        agentName: orchName,
+        agentInitial: orchMeta.initial,
+        agentTone: orchMeta.tone,
         compact: true,
       });
 
@@ -321,15 +441,377 @@ export function PanelChatTab({
     }
   };
 
+  const handleBulkReviewDecision = (kind: "accept" | "reject") => {
+    const result = kind === "accept" ? acceptAllFiles() : rejectAllFiles();
+    if (!result) return;
+    syncReviewToDocumentCache(queryClient, result.next.files);
+    showToast(
+      kind === "accept"
+        ? "Все правки в файлах приняты"
+        : "Все правки в файлах отклонены",
+      {
+        label: "Отменить",
+        onSelect: () => {
+          const restored = restoreSnapshot(result.previous);
+          syncReviewToDocumentCache(queryClient, restored.files);
+        },
+      }
+    );
+  };
+
+  const handleFileReviewDecision = (
+    targetDocId: string,
+    kind: "accept" | "reject"
+  ) => {
+    const prevActive = review?.activeDocumentId;
+    if (prevActive && prevActive !== targetDocId) {
+      switchFile(targetDocId);
+    }
+    const next =
+      kind === "accept" ? acceptInActiveFile() : rejectInActiveFile();
+    if (prevActive && prevActive !== targetDocId) {
+      switchFile(prevActive);
+    }
+    if (!next) return;
+    syncReviewToDocumentCache(queryClient, next.files);
+    showToast(
+      kind === "accept" ? "Правки в файле приняты" : "Правки в файле отклонены",
+      {
+        label: "Отменить",
+        onSelect: () => {
+          const reverted = undoLast();
+          if (reverted) {
+            syncReviewToDocumentCache(queryClient, reverted.files);
+          }
+        },
+      }
+    );
+  };
+
+  const resolveFileState = (targetDocId: string): FileEditDecision => {
+    const entry = review?.files.find((f) => f.documentId === targetDocId);
+    if (!entry) return "pending";
+    if (getPendingEdits(entry).length > 0) return "pending";
+    return entry.edits.some((e) => e.status === "accepted")
+      ? "applied"
+      : "reverted";
+  };
+
+  const chapter1State = resolveFileState("chapter-1");
+  const notesState = resolveFileState("notes");
+  const anyEditsPending =
+    chapter1State === "pending" || notesState === "pending";
+
+  const filteredAgents = folderAgents.filter((agent) =>
+    agent.name.toLowerCase().includes(leadQuery.trim().toLowerCase())
+  );
+
+  const isArtboardDoc = documentId === "chapter-1" || documentId === "notes";
+
+  const chatPanelBands =
+    mode === "edits" ? (
+      <AllFilesReviewBanner onOpenFile={onOpenFile} />
+    ) : (
+      <>
+        <div
+          role="status"
+          aria-label="Сейчас работают"
+          className="flex flex-col gap-[var(--space-2)] border-b border-line p-[var(--space-1-5)]"
+        >
+          <div className="box-border flex min-h-[var(--control-sm)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-subtle">
+            <Tile
+              size="xs"
+              tone={orchMeta.tone}
+              icon={orchMeta.glyph}
+              aria-hidden="true"
+            >
+              {!orchMeta.glyph ? orchMeta.initial : undefined}
+            </Tile>
+            <span className="flex min-w-0 flex-1 items-baseline gap-[var(--space-2)]">
+              <span className="text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium whitespace-nowrap text-ink">
+                {orchName}
+              </span>
+              <span className="min-w-0 truncate text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
+                Работает
+              </span>
+            </span>
+            <StatusIndicator status="working" decorative />
+          </div>
+        </div>
+
+        {!chatPanelBandDismissed ? (
+          <div className="flex flex-col gap-[var(--space-2)] border-b border-line p-[var(--space-1-5)]">
+            <div className="flex min-h-[var(--control-sm)] min-w-0 items-center gap-[var(--space-2)] px-[var(--space-2)]">
+              <button
+                type="button"
+                aria-expanded="false"
+                onClick={onEnterEditsMode}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] whitespace-nowrap text-ink"
+              >
+                <Icon
+                  name="chevron-right"
+                  size="sm"
+                  className="shrink-0 text-muted"
+                  aria-hidden
+                />
+                <span
+                  aria-hidden="true"
+                  className="size-[var(--space-2)] shrink-0 rounded-pill bg-wait"
+                />
+                <span className="min-w-0 truncate">1 файл</span>
+              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                pill
+                onClick={() => {
+                  setChatPanelBandDismissed(true);
+                  showToast("Правки отклонены");
+                }}
+                className="shrink-0 whitespace-nowrap"
+              >
+                Отклонить
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                pill
+                onClick={() => {
+                  setChatPanelBandDismissed(true);
+                  showToast("Правки приняты");
+                }}
+                className="shrink-0 whitespace-nowrap"
+              >
+                Принять все
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </>
+    );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelMessages>
-        {chat && chat.messages.length > 0 ? (
+      <PanelMessages
+        className={mode === "chat" ? "pt-[var(--space-2-5)]" : undefined}
+      >
+        {documentId === "chapter-1" && mode === "chat" ? (
+          <>
+            <Message
+              role="assistant"
+              compact
+              edits={
+                <FileEdits
+                  variant="pending"
+                  title="Изменения в папке · 1 файл"
+                  files={[
+                    {
+                      path: "Главы/Глава 2. Методология.md",
+                      add: 14,
+                      del: 0,
+                      open: true,
+                      state: "pending",
+                      lines: [
+                        { type: "add", text: "## 2.3 Метрики оценки" },
+                        {
+                          type: "add",
+                          text: "Качество ответов оцениваем по трём группам метрик:",
+                        },
+                        {
+                          type: "add",
+                          text: "- Recall@k — доля вопросов, где нужный фрагмент попал в top-k [1];",
+                        },
+                      ],
+                      onToggle: onEnterEditsMode,
+                      onAccept: () => showToast("Правки в файле приняты"),
+                      onReject: () => showToast("Правки в файле отклонены"),
+                    },
+                  ]}
+                />
+              }
+              actions={
+                <IconButton
+                  size="sm"
+                  label="Копировать"
+                  tooltip="Копировать"
+                  onClick={() =>
+                    handleCopy(
+                      "Учёл совет Методолога и вписал в главу раздел 2.3: три группы метрик и объём выборки."
+                    )
+                  }
+                >
+                  <Icon name="copy" size="sm" />
+                </IconButton>
+              }
+            >
+              <p className="m-0">
+                Учёл совет Методолога и вписал в главу раздел 2.3: три группы
+                метрик и объём выборки.
+              </p>
+            </Message>
+
+            <Message role="user" compact className="max-w-[85%]">
+              <span className="font-medium text-success">@Нормоконтролёр</span>{" "}
+              проверь, как оформлен раздел 2.3
+            </Message>
+
+            <Message
+              role="assistant"
+              compact
+              className="[&_.text-faint]:text-subtle"
+              head={{
+                tile: (
+                  <Tile
+                    size="sm"
+                    tone="success"
+                    icon="shield-check"
+                    aria-hidden="true"
+                  />
+                ),
+                name: "Нормоконтролёр",
+              }}
+              sources={[
+                {
+                  tile: (
+                    <span className="inline-flex h-[var(--status)] items-center justify-center rounded-sm bg-cite-tint px-[var(--space-1-5)] font-mono text-[length:var(--text-2xs)] leading-none font-medium text-cite before:content-['['] after:content-[']']">
+                      1
+                    </span>
+                  ),
+                  name: "Методичка кафедры.pdf",
+                  where: "с. 22",
+                },
+              ]}
+              actions={
+                <IconButton
+                  size="sm"
+                  label="Копировать"
+                  tooltip="Копировать"
+                  onClick={() =>
+                    handleCopy(
+                      "Две правки по методичке [1]: подпись таблицы 2.1 ставится над таблицей, а ссылки [1] и [2] — по ГОСТ Р 7.0.5. Предложил их прямо в тексте."
+                    )
+                  }
+                >
+                  <Icon name="copy" size="sm" />
+                </IconButton>
+              }
+            >
+              <p className="m-0">
+                Две правки по методичке{" "}
+                <Citation index={1} title="Методичка кафедры.pdf" />: подпись
+                таблицы 2.1 ставится над таблицей, а ссылки [1] и [2] — по ГОСТ
+                Р 7.0.5. Предложил их прямо в тексте.
+              </p>
+            </Message>
+
+            {persistedPanelMessages.map((msg) => (
+              <CompactChatMessage
+                key={msg.id}
+                message={msg}
+                onOpenFile={onOpenFile}
+                onEnterEditsMode={onEnterEditsMode}
+                onCopy={handleCopy}
+              />
+            ))}
+          </>
+        ) : isArtboardDoc && mode === "edits" ? (
+          <>
+            <Message role="user" compact>
+              Сделай раздел 1.1 и список сценариев точнее
+            </Message>
+
+            <Message
+              role="assistant"
+              compact
+              head={{
+                tile: (
+                  <Tile
+                    size="sm"
+                    tone="accent"
+                    icon="graduation-cap"
+                    aria-hidden="true"
+                  />
+                ),
+                name: "Научный руководитель",
+              }}
+              edits={
+                <FileEdits
+                  variant="pending"
+                  title="Изменения в папке · 2 файла"
+                  className="mt-[var(--space-0-5)]"
+                  status={anyEditsPending ? undefined : "applied"}
+                  onRejectAll={
+                    anyEditsPending
+                      ? () => handleBulkReviewDecision("reject")
+                      : undefined
+                  }
+                  onAcceptAll={
+                    anyEditsPending
+                      ? () => handleBulkReviewDecision("accept")
+                      : undefined
+                  }
+                  files={[
+                    {
+                      path: "Главы/Глава 1. Обзор литературы.md",
+                      add: 3,
+                      del: 3,
+                      state: chapter1State,
+                      onToggle: () => onOpenFile?.("chapter-1"),
+                      onAccept:
+                        chapter1State === "pending"
+                          ? () =>
+                              handleFileReviewDecision("chapter-1", "accept")
+                          : undefined,
+                      onReject:
+                        chapter1State === "pending"
+                          ? () =>
+                              handleFileReviewDecision("chapter-1", "reject")
+                          : undefined,
+                    },
+                    {
+                      path: "Заметки к теме.md",
+                      add: 2,
+                      del: 1,
+                      state: notesState,
+                      onToggle: () => onOpenFile?.("notes"),
+                      onAccept:
+                        notesState === "pending"
+                          ? () => handleFileReviewDecision("notes", "accept")
+                          : undefined,
+                      onReject:
+                        notesState === "pending"
+                          ? () => handleFileReviewDecision("notes", "reject")
+                          : undefined,
+                    },
+                  ]}
+                />
+              }
+            >
+              <p className="m-0">
+                Уточнил формулировки в разделе 1.1 и в списке сценариев: три
+                правки в главе 1, они ждут вашего решения прямо в тексте. В
+                заметки добавил метрики.
+              </p>
+            </Message>
+
+            {persistedPanelMessages.map((msg) => (
+              <CompactChatMessage
+                key={msg.id}
+                message={msg}
+                onOpenFile={onOpenFile}
+                onEnterEditsMode={onEnterEditsMode}
+                onCopy={handleCopy}
+              />
+            ))}
+          </>
+        ) : chat && chat.messages.length > 0 ? (
           chat.messages.map((msg) => (
             <CompactChatMessage
               key={msg.id}
               message={msg}
               onOpenFile={onOpenFile}
+              onEnterEditsMode={onEnterEditsMode}
+              onCopy={handleCopy}
             />
           ))
         ) : (
@@ -340,103 +822,112 @@ export function PanelChatTab({
         )}
       </PanelMessages>
 
-      <AllFilesReviewBanner onOpenFile={onOpenFile} />
-
-      {/* Компактное поле ввода чата папки (без кнопки пикера источников) */}
-      <div className="relative mx-[var(--space-3)] mt-[var(--space-2-5)] mb-[var(--space-3)] box-border rounded-xl border border-line-control bg-surface shadow-hairline">
-        {modelPickerOpen ? (
-          <div className="absolute right-0 bottom-[calc(100%+var(--space-2))] z-30">
-            <ModelPicker
-              mode="quick"
-              ariaLabel="Выбор модели для чата папки"
-              autoOption={{
-                name: "Наследовать от агента",
-                sub: inheritedModelEntry?.name ?? "Автовыбор модели",
-                selected: selectedModelId === null,
-                onSelect: () => setSelectedModelId(null),
-              }}
-              models={modelCatalog
-                .filter((m) => m.id !== AUTO_MODEL_ID)
-                .slice(0, 5)
-                .map((m) => ({
-                  id: m.id,
-                  name: m.name,
-                  sub: m.quickSub,
-                  tag: m.tag,
-                  selected: selectedModelId === m.id,
-                  onSelect: () => setSelectedModelId(m.id),
-                }))}
-            />
-          </div>
-        ) : null}
-
-        {wholeLibraryChip ? (
-          <div className="flex flex-wrap items-center gap-[var(--space-1-5)] px-[var(--space-3)] pt-[var(--space-2-5)]">
-            <Chip
-              variant="mention"
-              onClose={() => setWholeLibraryChip(false)}
-              closeLabel="Убрать #Вся библиотека"
-            >
-              #Вся библиотека
-            </Chip>
-          </div>
-        ) : null}
-
-        <div className="block min-w-0 px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
-          <textarea
-            rows={2}
-            value={chatDraft}
-            placeholder="Спросить по папке или попросить правку…"
-            aria-label="Сообщение в чат папки"
-            onChange={(event) => handleDraftChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void handleSend();
-              }
-            }}
-            className="w-full resize-none border-0 bg-transparent p-0 font-sans text-body-sm text-ink outline-none placeholder:text-faint"
-          />
-        </div>
-
-        <div className="flex min-h-[calc(var(--control-sm)+var(--space-2))] flex-nowrap items-center gap-[var(--space-1)] px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-2)]">
-          {!wholeLibraryChip ? (
-            <button
-              type="button"
-              onClick={() => setWholeLibraryChip(true)}
-              className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-[var(--space-1)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] text-subtle hover:bg-hover hover:text-ink"
-            >
-              <Icon name="hash" size="sm" />
-              <span>Вся библиотека</span>
-            </button>
-          ) : null}
-
-          <div className="ml-auto inline-flex min-w-0 items-center gap-[var(--space-1)]">
-            <button
-              type="button"
-              aria-expanded={modelPickerOpen}
-              aria-haspopup="listbox"
-              onClick={() => setModelPickerOpen(!modelPickerOpen)}
-              className={cn(
-                "inline-flex h-[var(--control-sm)] max-w-[calc(var(--space-12)*3)] min-w-0 cursor-pointer items-center gap-[var(--space-1)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] whitespace-nowrap text-muted hover:bg-hover hover:text-ink",
-                selectedModelId !== null && "text-accent-ink"
-              )}
-            >
-              <span className="truncate">{modelTriggerLabel}</span>
-              <Icon name="chevron-down" size="sm" className="shrink-0" />
-            </button>
-
-            <button
-              type="button"
-              disabled={!chatDraft.trim() || isSending}
-              aria-label="Отправить"
-              onClick={() => void handleSend()}
-              className="inline-flex size-[var(--control-sm)] flex-none cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body disabled:cursor-default disabled:bg-line-check"
-            >
-              <Icon name="send" size="sm" />
-            </button>
-          </div>
-        </div>
+      <div className="relative px-[var(--space-3)] pt-[var(--space-2-5)] pb-[var(--space-3)]">
+        <Composer
+          compact
+          value={chatDraft}
+          onChange={handleDraftChange}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              void handleSend();
+            }
+          }}
+          placeholder="Сообщение · @ — позвать агента"
+          inputAriaLabel="Сообщение в чат папки"
+          bands={chatPanelBands}
+          allLibraryChip={
+            wholeLibraryChip
+              ? {
+                  label: "Вся библиотека",
+                  closeLabel: "Убрать поиск по всей библиотеке",
+                  onClose: () => setWholeLibraryChip(false),
+                }
+              : undefined
+          }
+          onAttach={() => showToast("Прикрепление файла")}
+          rightActions={
+            <>
+              <Popover.Root
+                open={leadPickerOpen}
+                onOpenChange={setLeadPickerOpen}
+              >
+                <Popover.Trigger className="inline-flex h-[var(--control-sm)] min-w-0 flex-[0_1_auto] cursor-pointer items-center gap-[var(--space-1-5)] overflow-hidden rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-muted hover:bg-hover hover:text-ink">
+                  <Tile
+                    size="xs"
+                    tone={orchMeta.tone}
+                    icon={orchMeta.glyph}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  >
+                    {!orchMeta.glyph ? orchMeta.initial : undefined}
+                  </Tile>
+                  <span className="truncate">{orchName}</span>
+                  <Icon
+                    name="chevron-down"
+                    size="sm"
+                    className="shrink-0"
+                    aria-hidden
+                  />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner side="top" align="end" sideOffset={8}>
+                    <Popover.Popup className="z-30 outline-none">
+                      <AgentPicker
+                        wide
+                        scrollable
+                        ariaLabel="Оркестратор чата"
+                        query={leadQuery}
+                        onQueryChange={setLeadQuery}
+                        searchPlaceholder="Найти агента"
+                        groups={[
+                          {
+                            title: "Агенты папки",
+                            items: filteredAgents.map((agent) => {
+                              const meta = getAgentTileMeta(agent);
+                              return {
+                                id: agent.id,
+                                name: agent.name,
+                                sub: agent.description,
+                                tile: (
+                                  <Tile
+                                    size="md"
+                                    tone={meta.tone}
+                                    icon={meta.glyph}
+                                    aria-hidden="true"
+                                  >
+                                    {!meta.glyph ? meta.initial : undefined}
+                                  </Tile>
+                                ),
+                                selected:
+                                  agent.id === effectiveOrchestrator?.id,
+                                onSelect: () => {
+                                  setSelectedOrchestratorId(agent.id);
+                                  setLeadPickerOpen(false);
+                                },
+                              };
+                            }),
+                          },
+                        ]}
+                      />
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
+              <IconButton
+                size="md"
+                label="Голосовой ввод"
+                tooltip={false}
+                onClick={() => showToast("Голосовой ввод")}
+              >
+                <Icon name="mic" size="md" aria-hidden />
+              </IconButton>
+            </>
+          }
+          onSend={() => void handleSend()}
+          sendDisabled={isSending}
+          className="w-full"
+        />
       </div>
     </div>
   );

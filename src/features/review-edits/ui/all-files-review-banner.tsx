@@ -21,9 +21,8 @@ export interface AllFilesReviewBannerProps {
 }
 
 /**
- * Сводная строка над полем ввода чата папки («2 файла» + «Отклонить» / «Принять все»)
- * согласно доске Edits.dc.html. Пакетное решение сопровождается тостом «Отменить»,
- * восстанавливающим точный снимок состояния до решения.
+ * Верхняя полоса сводки правок внутри `Composer` (`bands` prop, `Edits.dc.html`):
+ * «2 файла» + «Отклонить» / «Принять все» с раскрывающимся списком файлов и Undo-тостом.
  */
 export function AllFilesReviewBanner({
   onOpenFile,
@@ -79,53 +78,54 @@ export function AllFilesReviewBanner({
       role="region"
       aria-label="Сводка правок по файлам"
       className={cn(
-        "mx-[var(--space-3)] mt-[var(--space-2)] overflow-hidden rounded-lg border border-line bg-surface",
+        "flex flex-col gap-[var(--space-2)] border-b border-line p-[var(--space-1-5)]",
         className
       )}
     >
-      <div className="flex min-h-[var(--row-h)] items-center gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)]">
+      <div className="flex min-h-[var(--control-sm)] min-w-0 items-center gap-[var(--space-2)] px-[var(--space-2)]">
         <button
           type="button"
           aria-expanded={allFilesExpanded}
           onClick={toggleAllFilesExpanded}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-1-5)] border-0 bg-transparent p-0 text-left font-sans text-ui-row font-medium text-ink"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] whitespace-nowrap text-ink"
         >
-          <span
-            aria-hidden="true"
-            className="size-[var(--space-1-5)] flex-none rounded-pill bg-wait"
-          />
-          <span className="truncate">
-            {formatFilesCountLabel(pendingFilesCount)}
-          </span>
           <Icon
             name={allFilesExpanded ? "chevron-down" : "chevron-right"}
             size="sm"
-            className="flex-none text-muted"
+            className="shrink-0 text-muted"
+            aria-hidden
           />
+          <span
+            aria-hidden="true"
+            className="size-[var(--space-2)] shrink-0 rounded-pill bg-wait"
+          />
+          <span className="min-w-0 truncate">
+            {formatFilesCountLabel(pendingFilesCount)}
+          </span>
         </button>
 
-        <div className="flex flex-none items-center gap-[var(--space-1)]">
-          <Button
-            variant="ghost"
-            size="sm"
-            pill
-            onClick={() => handleBulkDecision("reject")}
-          >
-            Отклонить
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            pill
-            onClick={() => handleBulkDecision("accept")}
-          >
-            Принять все
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          pill
+          onClick={() => handleBulkDecision("reject")}
+          className="shrink-0 whitespace-nowrap"
+        >
+          Отклонить
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          pill
+          onClick={() => handleBulkDecision("accept")}
+          className="shrink-0 whitespace-nowrap"
+        >
+          Принять все
+        </Button>
       </div>
 
       {allFilesExpanded ? (
-        <div className="border-t border-fill py-[var(--space-1)]">
+        <div className="flex flex-col gap-[var(--space-0-5)]">
           {review.files.map((file) => {
             const pendingCount = getPendingEdits(file).length;
             if (pendingCount === 0) return null;
@@ -136,13 +136,13 @@ export function AllFilesReviewBanner({
                 type="button"
                 onClick={() => handleSelectFile(file.documentId)}
                 className={cn(
-                  "flex min-h-[var(--control-sm)] w-full cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent px-[var(--space-3)] py-[var(--space-1)] text-left font-sans text-ui-row text-ink hover:bg-hover",
+                  "flex min-h-[var(--control-sm)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1)] text-left font-sans text-ui-row text-ink hover:bg-hover",
                   isActive && "bg-selected font-medium"
                 )}
               >
                 <Icon
                   name="file-text"
-                  size="sm"
+                  size="md"
                   className="flex-none text-muted"
                 />
                 <span className="min-w-0 flex-1 truncate">{file.name}</span>

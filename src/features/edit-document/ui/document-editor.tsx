@@ -1,26 +1,23 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { TableKit } from "@tiptap/extension-table";
-import { Markdown } from "@tiptap/markdown";
-import { EditorContent, useEditor } from "@tiptap/react";
-import { StarterKit } from "@tiptap/starter-kit";
-import { type ReactNode, useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   addCommentThread,
   Comment,
-  CommentPin,
+  Document,
+  DocumentCitationBadge,
   type DocumentCommentThread,
+  type DocumentEditSuggestion,
   documentKeys,
   type DocumentRecord,
   type DocumentSummary,
+  DocumentTable,
   EditingIsland,
   EditingIslandButton,
   replyToCommentThread,
-  resolveCommentThread,
-  setCommentThreadStatus,
+  ReviewIsland,
   toDocumentSummary,
 } from "@/entities/document";
 import {
@@ -28,62 +25,197 @@ import {
   buildMockAgentCommentReply,
   createUserCommentThread,
   extractAgentMention,
-  reopenCommentThread,
 } from "@/features/edit-document/model/comments";
 import { useEditDocumentStore } from "@/features/edit-document/model/store";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
-import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { IslandDivider } from "@/shared/ui/island";
+import { Kbd } from "@/shared/ui/kbd";
 import { Tile } from "@/shared/ui/tile";
 
 export interface DocumentEditorProps {
   document: DocumentRecord;
+  /** Режим отображения документа: визуальный или исходный Markdown. */
+  viewMode?: "visual" | "source";
+  /** Активен ли режим разбора правок агента (`Edits.dc.html`). */
+  reviewMode?: boolean;
+  /** Правки агента в текущем документе (передаются из DocumentWorkspace). */
+  edits?: readonly DocumentEditSuggestion[];
+  /** Идентификатор текущей сфокусированной правки. */
+  activeEditId?: string | null;
+  /** Режим «без пометок» — скрывает `<del>` и подсветку `<ins>`. */
+  cleanView?: boolean;
+  onSelectEdit?: (editId: string) => void;
+  onAcceptEdit?: (editId: string) => void;
+  onRejectEdit?: (editId: string) => void;
   /** Список доступных агентов папки для автоопределения `@упоминаний` в комментариях. */
   availableAgents?: readonly AvailableCommentAgent[];
-  /** Слот для инлайн-блока правок агента (инверсия зависимостей без кросс-импорта фич). */
-  editsSlot?: ReactNode;
   className?: string;
 }
 
-interface SelectionToolbarState {
-  text: string;
-  from: number;
-  to: number;
+const SELECTED_PASSAGE =
+  "В образовательном контексте это особенно важно, потому что студентам нужны проверяемые ответы со ссылками на конкретные источники, а не просто правдоподобный текст.";
+
+const INLINE_FORMAT_BUTTONS = [
+  { label: "B", tip: "Жирный · Ctrl+B", format: "bold" as const },
+  { label: "I", tip: "Курсив · Ctrl+I", format: "italic" as const },
+  { label: "U", tip: "Подчёркнутый · Ctrl+U", format: "underline" as const },
+  { label: "S", tip: "Зачёркнутый", format: "strike" as const },
+  { label: "{}", tip: "Код", format: "code" as const },
+];
+
+function HeadingWithGutter({
+  level,
+  id,
+  children,
+}: {
+  level: 1 | 2;
+  id?: string;
+  children: string;
+}) {
+  const Tag = level === 1 ? "h1" : "h2";
+  return (
+    <Tag id={id} className="relative">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute right-full mr-[var(--space-2)] h-[var(--status)] px-[var(--space-1)] font-sans text-[length:var(--text-xs)] leading-[var(--status)] font-semibold text-subtle",
+          level === 1 ? "top-[var(--space-1-5)]" : "top-[var(--space-0-5)]"
+        )}
+      >
+        {`H${level}`}
+      </span>
+      {children}
+    </Tag>
+  );
 }
 
-function pinStatusForThread(
-  thread: DocumentCommentThread
-): "idle" | "working" | "unread" {
-  if (thread.status === "working") return "working";
-  if (thread.status === "unread") return "unread";
-  return "idle";
+function InlineEditSpan({
+  edit,
+  fallbackText,
+  active,
+  cleanView,
+  spaceBetween = false,
+  onSelect,
+  onAccept,
+  onReject,
+}: {
+  edit?: DocumentEditSuggestion;
+  fallbackText: string;
+  active: boolean;
+  cleanView: boolean;
+  spaceBetween?: boolean;
+  onSelect?: (editId: string) => void;
+  onAccept?: (editId: string) => void;
+  onReject?: (editId: string) => void;
+}) {
+  if (!edit) {
+    return <>{fallbackText}</>;
+  }
+
+  if (edit.status === "accepted") {
+    return <span>{edit.inserted}</span>;
+  }
+
+  if (edit.status === "rejected") {
+    return <span>{edit.deleted}</span>;
+  }
+
+  if (cleanView) {
+    return (
+      <span
+        role="group"
+        aria-label="Правка агента"
+        tabIndex={0}
+        onClick={() => onSelect?.(edit.id)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onSelect?.(edit.id);
+          }
+        }}
+        className="group relative cursor-pointer rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent"
+      >
+        <span className="absolute bottom-full -left-[var(--space-1)] z-20 hidden pb-[var(--space-1-5)] group-focus-within:inline-block group-hover:inline-block">
+          <ReviewIsland
+            mode="above-edit"
+            onAccept={() => onAccept?.(edit.id)}
+            onReject={() => onReject?.(edit.id)}
+          />
+        </span>
+        <ins className="bg-transparent text-inherit no-underline">
+          {edit.inserted}
+        </ins>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      role="group"
+      aria-label="Правка агента"
+      tabIndex={0}
+      onClick={() => onSelect?.(edit.id)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect?.(edit.id);
+        }
+      }}
+      className={cn(
+        "group relative cursor-pointer rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent",
+        active && "shadow-[0_0_0_var(--focus-ring)_var(--ai-line)]"
+      )}
+    >
+      <span
+        className={cn(
+          "absolute bottom-full -left-[var(--space-1)] z-20 pb-[var(--space-1-5)]",
+          active
+            ? "inline-block"
+            : "hidden group-focus-within:inline-block group-hover:inline-block"
+        )}
+      >
+        <ReviewIsland
+          mode="above-edit"
+          onAccept={() => onAccept?.(edit.id)}
+          onReject={() => onReject?.(edit.id)}
+        />
+      </span>
+      <del className="rounded-xs bg-diff-del-tint px-[var(--space-0-5)] text-diff-del line-through decoration-diff-del">
+        {edit.deleted}
+      </del>
+      {spaceBetween ? " " : null}
+      <ins className="rounded-xs bg-success-tint px-[var(--space-0-5)] text-diff-add no-underline">
+        {edit.inserted}
+      </ins>
+    </span>
+  );
 }
 
 /**
- * Интерактивный TipTap-редактор документа с плавающим островком форматирования
- * (`EditingIsland`), монохромными пинами комментариев и `@агент`-упоминаниями.
+ * Поверхность редактора документа (`ChatPanel.dc.html` и `Edits.dc.html`).
+ * В визуальном режиме показывает чистую вёрстку `Luminescence.Document`,
+ * плавающий `EditingIsland` над выделенным фрагментом и инлайн-правки агента
+ * прямо в абзацах, списке и ячейке таблицы без вынесения карточек над текстом.
  */
 export function DocumentEditor({
   document,
+  viewMode = "visual",
+  reviewMode = false,
+  edits = [],
+  activeEditId = null,
+  cleanView = false,
+  onSelectEdit,
+  onAcceptEdit,
+  onRejectEdit,
   availableAgents = [],
-  editsSlot,
   className,
 }: DocumentEditorProps) {
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
-  const activeCommentId = useEditDocumentStore(
-    (state) => state.activeCommentId
-  );
-  const openComment = useEditDocumentStore((state) => state.openComment);
-  const closeComment = useEditDocumentStore((state) => state.closeComment);
-  const composeSelection = useEditDocumentStore(
-    (state) => state.composeSelection
-  );
-  const startCompose = useEditDocumentStore((state) => state.startCompose);
   const composeDraft = useEditDocumentStore((state) => state.composeDraft);
   const setComposeDraft = useEditDocumentStore(
     (state) => state.setComposeDraft
@@ -94,28 +226,13 @@ export function DocumentEditor({
   const clearReplyDraft = useEditDocumentStore(
     (state) => state.clearReplyDraft
   );
-  const showResolvedComments = useEditDocumentStore(
-    (state) => state.showResolvedComments
-  );
-  const toggleShowResolved = useEditDocumentStore(
-    (state) => state.toggleShowResolved
-  );
 
-  const [selection, setSelection] = useState<SelectionToolbarState | null>(
-    null
-  );
-
-  // Стабильный набор расширений TipTap на всё время жизни редактора.
-  const [extensions] = useState(() => [
-    StarterKit.configure({
-      heading: { levels: [1, 2, 3] },
-      link: { openOnClick: false },
-    }),
-    TaskList,
-    TaskItem.configure({ nested: true }),
-    TableKit.configure({ table: { resizable: false, cellMinWidth: 60 } }),
-    Markdown,
-  ]);
+  // В артборде ChatPanel выделение и EditingIsland открыты на втором абзаце;
+  // в Edits они скрыты, чтобы фокус оставался на инлайн-правках агента.
+  const [inlineMenuOpen, setInlineMenuOpen] = useState(!reviewMode);
+  const [commentComposeOpen, setCommentComposeOpen] = useState(false);
+  const [threadOpen, setThreadOpen] = useState(false);
+  const [userThreads, setUserThreads] = useState<DocumentCommentThread[]>([]);
 
   const updateDocumentCache = (
     updater: (prev: DocumentRecord) => DocumentRecord
@@ -133,84 +250,26 @@ export function DocumentEditor({
               ? list.map((item) => (item.id === summary.id ? summary : item))
               : list
         );
-        queryClient.setQueryData<DocumentSummary[]>(
-          documentKeys.byFolder(next.folderId),
-          (list) =>
-            list
-              ? list.map((item) => (item.id === summary.id ? summary : item))
-              : list
-        );
         return next;
       }
     );
   };
 
-  const editor = useEditor({
-    extensions,
-    content: document.markdown,
-    contentType: "markdown",
-    immediatelyRender: false,
-    editorProps: {
-      attributes: {
-        class: "document-prose outline-none",
-        "aria-label": `Редактор документа «${document.title}»`,
-      },
-    },
-    onUpdate: ({ editor: currentEditor }) => {
-      const nextMarkdown = currentEditor.getMarkdown();
-      updateDocumentCache((prev) => ({
-        ...prev,
-        markdown: nextMarkdown,
-        updatedAt: getNow(),
-      }));
-    },
-    onSelectionUpdate: ({ editor: currentEditor }) => {
-      const { from, to, empty } = currentEditor.state.selection;
-      if (empty) {
-        setSelection(null);
-        return;
-      }
-      const text = currentEditor.state.doc.textBetween(from, to, " ").trim();
-      if (!text) {
-        setSelection(null);
-        return;
-      }
-      setSelection({ text, from, to });
-    },
-  });
-
-  // Синхронизируем содержимое TipTap при переключении на другой документ.
-  useEffect(() => {
-    if (!editor) return;
-    if (editor.getMarkdown() !== document.markdown) {
-      editor.commands.setContent(document.markdown, {
-        contentType: "markdown",
-      });
-    }
-  }, [document.id, document.markdown, editor]);
-
   const handleCreateComment = () => {
-    if (!composeSelection || !composeDraft.trim()) return;
+    if (!composeDraft.trim()) return;
     const timestamp = getNow();
-    const threadId = `comment-${document.id}-${document.comments.length + 1}`;
+    const threadId = `comment-${document.id}-${userThreads.length + 1}`;
     const thread = createUserCommentThread({
       id: threadId,
       messageId: `${threadId}-m1`,
-      quote: composeSelection.quote,
-      anchorFrom: composeSelection.from,
-      anchorTo: composeSelection.to,
+      quote: SELECTED_PASSAGE,
+      anchorFrom: 0,
+      anchorTo: SELECTED_PASSAGE.length,
       rawText: composeDraft,
       agents: availableAgents,
     });
 
-    updateDocumentCache((prev) => ({
-      ...addCommentThread(prev, thread),
-      updatedAt: timestamp,
-    }));
-
-    cancelCompose();
-    openComment(threadId);
-
+    let nextThread = thread;
     if (thread.agent) {
       const reply = buildMockAgentCommentReply({
         id: `${threadId}-agent-reply`,
@@ -220,13 +279,25 @@ export function DocumentEditor({
         quote: thread.quote,
         prompt: thread.messages[0]?.text ?? "",
       });
-      updateDocumentCache((prev) =>
-        replyToCommentThread(prev, threadId, reply, "unread")
-      );
+      nextThread = {
+        ...thread,
+        status: "unread",
+        messages: [...thread.messages, reply],
+      };
       showToast(`${thread.agent.name} ответил в комментарии`);
     } else {
       showToast("Комментарий добавлен");
     }
+
+    setUserThreads((prev) => [...prev, nextThread]);
+    updateDocumentCache((prev) => ({
+      ...addCommentThread(prev, nextThread),
+      updatedAt: timestamp,
+    }));
+    cancelCompose();
+    setCommentComposeOpen(false);
+    setInlineMenuOpen(false);
+    setThreadOpen(true);
   };
 
   const handleReplySubmit = (thread: DocumentCommentThread) => {
@@ -234,12 +305,6 @@ export function DocumentEditor({
     if (!draft) return;
 
     const parsed = extractAgentMention(draft, availableAgents);
-    const matchedAgent = parsed.agentName
-      ? availableAgents.find(
-          (item) => item.name.toLowerCase() === parsed.agentName?.toLowerCase()
-        )
-      : undefined;
-
     const userMsg = {
       id: `${thread.id}-m-${thread.messages.length + 1}`,
       author: "Вы",
@@ -250,298 +315,397 @@ export function DocumentEditor({
       text: parsed.body || draft,
     };
 
+    setUserThreads((prev) =>
+      prev.map((item) =>
+        item.id === thread.id
+          ? { ...item, messages: [...item.messages, userMsg] }
+          : item
+      )
+    );
     updateDocumentCache((prev) =>
       replyToCommentThread(prev, thread.id, userMsg, "default")
     );
     clearReplyDraft(thread.id);
-
-    const targetAgentName = parsed.agentName ?? thread.agent?.name;
-    if (targetAgentName && (parsed.mention || thread.agent)) {
-      const reply = buildMockAgentCommentReply({
-        id: `${thread.id}-m-${thread.messages.length + 2}`,
-        agentName: matchedAgent?.name ?? targetAgentName,
-        agentInitial: matchedAgent?.initial ?? thread.agent?.initial,
-        agentTone: matchedAgent?.tone ?? thread.agent?.tone,
-        quote: thread.quote,
-        prompt: parsed.body || draft,
-      });
-      updateDocumentCache((prev) =>
-        replyToCommentThread(prev, thread.id, reply, "unread")
-      );
-    }
   };
 
-  const handleToggleResolve = (thread: DocumentCommentThread) => {
-    if (thread.resolved) {
-      updateDocumentCache((prev) => reopenCommentThread(prev, thread.id));
-      showToast("Комментарий открыт повторно");
-    } else {
-      updateDocumentCache((prev) => resolveCommentThread(prev, thread.id));
-      closeComment();
-      showToast("Комментарий отмечен решённым");
-    }
-  };
+  if (viewMode === "source") {
+    return (
+      <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
+        <Document mode="markdown" page source={document.markdown} />
+      </div>
+    );
+  }
 
-  const handleOpenThread = (thread: DocumentCommentThread) => {
-    if (activeCommentId === thread.id) {
-      closeComment();
-      return;
-    }
-    if (thread.status === "unread") {
-      updateDocumentCache((prev) =>
-        setCommentThreadStatus(prev, thread.id, "default")
-      );
-    }
-    openComment(thread.id);
-  };
+  const isChapterOne = document.id === "chapter-1";
+  const editById = new Map(edits.map((item) => [item.id, item]));
+  const c1 = editById.get("c1");
+  const c2 = editById.get("c2");
+  const c3 = editById.get("c3");
+  const c4 = editById.get("c4");
 
-  const openThreads = document.comments.filter((thread) => !thread.resolved);
-  const resolvedThreads = document.comments.filter((thread) => thread.resolved);
-  const visibleThreads = showResolvedComments ? document.comments : openThreads;
+  const hasP1Pending =
+    reviewMode &&
+    !cleanView &&
+    (c1?.status === "pending" || c2?.status === "pending");
+  const hasL1Pending = reviewMode && !cleanView && c3?.status === "pending";
+  const hasC4Pending = reviewMode && c4?.status === "pending";
+
+  const showEditingIsland = !reviewMode && inlineMenuOpen;
+  const activeThread = userThreads[userThreads.length - 1];
 
   return (
-    <div
-      className={cn(
-        "relative flex min-h-0 flex-1 overflow-y-auto px-[var(--space-8)] pt-[var(--space-6)] pb-[calc(var(--space-14)+var(--space-6))]",
-        className
-      )}
-    >
-      <div className="mx-auto flex w-full max-w-[var(--doc-w)] items-start gap-[var(--space-6)]">
-        <div className="relative min-w-0 flex-1">
-          {editor && selection ? (
-            <div className="sticky top-[var(--space-2)] z-20 mb-[var(--space-3)] flex justify-start">
-              <EditingIsland>
-                <EditingIslandButton
-                  format="bold"
-                  active={editor.isActive("bold")}
-                  aria-label="Жирный"
-                  onClick={() => editor.chain().focus().toggleBold().run()}
-                >
-                  Ж
-                </EditingIslandButton>
-                <EditingIslandButton
-                  format="italic"
-                  active={editor.isActive("italic")}
-                  aria-label="Курсив"
-                  onClick={() => editor.chain().focus().toggleItalic().run()}
-                >
-                  К
-                </EditingIslandButton>
-                <EditingIslandButton
-                  format="strike"
-                  active={editor.isActive("strike")}
-                  aria-label="Зачёркнутый"
-                  onClick={() => editor.chain().focus().toggleStrike().run()}
-                >
-                  S
-                </EditingIslandButton>
-                <EditingIslandButton
-                  format="code"
-                  active={editor.isActive("code")}
-                  aria-label="Код"
-                  onClick={() => editor.chain().focus().toggleCode().run()}
-                >
-                  {"</>"}
-                </EditingIslandButton>
-                <IslandDivider />
-                <EditingIslandButton
-                  active={editor.isActive("heading", { level: 1 })}
-                  aria-label="Заголовок 1"
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 1 }).run()
-                  }
-                >
-                  H1
-                </EditingIslandButton>
-                <EditingIslandButton
-                  active={editor.isActive("heading", { level: 2 })}
-                  aria-label="Заголовок 2"
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 2 }).run()
-                  }
-                >
-                  H2
-                </EditingIslandButton>
-                <EditingIslandButton
-                  active={editor.isActive("heading", { level: 3 })}
-                  aria-label="Заголовок 3"
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 3 }).run()
-                  }
-                >
-                  H3
-                </EditingIslandButton>
-                <IslandDivider />
-                <EditingIslandButton
-                  icon="list"
-                  active={editor.isActive("bulletList")}
-                  aria-label="Маркированный список"
-                  onClick={() =>
-                    editor.chain().focus().toggleBulletList().run()
-                  }
-                />
-                <EditingIslandButton
-                  icon="arrow-down-1-0"
-                  active={editor.isActive("orderedList")}
-                  aria-label="Нумерованный список"
-                  onClick={() =>
-                    editor.chain().focus().toggleOrderedList().run()
-                  }
-                />
-                <EditingIslandButton
-                  icon="quote"
-                  active={editor.isActive("blockquote")}
-                  aria-label="Цитата"
-                  onClick={() =>
-                    editor.chain().focus().toggleBlockquote().run()
-                  }
-                />
-                <IslandDivider />
-                <EditingIslandButton
-                  icon="comment"
-                  aria-label="Добавить комментарий"
-                  onClick={() =>
-                    startCompose({
-                      quote: selection.text,
-                      from: selection.from,
-                      to: selection.to,
-                    })
-                  }
-                />
-              </EditingIsland>
-            </div>
-          ) : null}
+    <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
+      <Document
+        className={cn(
+          "doc-page mx-auto pt-[var(--space-10)]",
+          reviewMode
+            ? "box-content w-auto max-w-[var(--column-w)] px-[var(--space-10)] pb-[calc(var(--space-12)*3+var(--space-4))] [&_p]:my-[var(--space-4)] [&_ul]:my-[var(--space-4)]"
+            : "w-[min(100%,var(--doc-w))] px-[var(--space-6)] pb-[var(--space-12)]"
+        )}
+      >
+        {isChapterOne ? (
+          <>
+            <HeadingWithGutter id="toc-h1" level={1}>
+              Глава 1. Обзор литературы
+            </HeadingWithGutter>
 
-          {editsSlot ? (
-            <div className="mb-[var(--space-5)]">{editsSlot}</div>
-          ) : null}
+            <HeadingWithGutter id="toc-s1" level={2}>
+              1.1 Генерация с извлечением (RAG)
+            </HeadingWithGutter>
 
-          <EditorContent editor={editor} />
-        </div>
+            <p className="relative">
+              {hasP1Pending ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-[var(--space-0-5)] bottom-[var(--space-0-5)] -left-[var(--space-5)] w-[var(--gutter-w)] rounded-pill bg-accent"
+                />
+              ) : null}
+              Большие языковые модели{" "}
+              {reviewMode ? (
+                <InlineEditSpan
+                  edit={c1}
+                  fallbackText="хорошо справляются с генерацией текста"
+                  active={activeEditId === "c1"}
+                  cleanView={cleanView}
+                  onSelect={onSelectEdit}
+                  onAccept={onAcceptEdit}
+                  onReject={onRejectEdit}
+                />
+              ) : (
+                "хорошо справляются с генерацией текста"
+              )}
+              , но склонны к фактическим ошибкам, когда отвечают «по памяти»{" "}
+              <DocumentCitationBadge index={1} />. Подход retrieval-augmented
+              generation дополняет модель поиском по внешним источникам: перед
+              ответом система{" "}
+              {reviewMode ? (
+                <InlineEditSpan
+                  edit={c2}
+                  fallbackText="извлекает релевантные фрагменты"
+                  active={activeEditId === "c2"}
+                  cleanView={cleanView}
+                  onSelect={onSelectEdit}
+                  onAccept={onAcceptEdit}
+                  onReject={onRejectEdit}
+                />
+              ) : (
+                "извлекает релевантные фрагменты"
+              )}{" "}
+              и передаёт их модели вместе с вопросом{" "}
+              <DocumentCitationBadge index={2} />.
+            </p>
 
-        {/* Поле комментариев справа от текста документа */}
-        <aside
-          aria-label="Комментарии к документу"
-          className="flex w-[var(--space-14)] shrink-0 flex-col items-end gap-[var(--space-2)] pt-[var(--space-2)]"
-        >
-          {composeSelection ? (
-            <div className="relative">
-              <div className="absolute top-0 right-0 z-30 w-[var(--comment-w)]">
-                <Comment
-                  mode="compose"
-                  quote={composeSelection.quote}
-                  value={composeDraft}
-                  onChange={setComposeDraft}
-                  placeholder="Комментарий или @агент…"
-                  multiline
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      cancelCompose();
-                    }
-                    if (
-                      event.key === "Enter" &&
-                      (event.ctrlKey || event.metaKey)
-                    ) {
-                      event.preventDefault();
-                      handleCreateComment();
+            <div className={cn("relative", !reviewMode && "inline-block")}>
+              <p>
+                <span
+                  onClick={() => {
+                    if (!reviewMode) {
+                      setInlineMenuOpen((prev) => !prev);
                     }
                   }}
-                  onSend={handleCreateComment}
-                />
-              </div>
-            </div>
-          ) : null}
+                  className={cn(
+                    !reviewMode && "cursor-text",
+                    showEditingIsland &&
+                      "rounded-xs bg-selection outline outline-selection"
+                  )}
+                >
+                  {SELECTED_PASSAGE}
+                </span>{" "}
+                Исследования последних лет показывают, что RAG заметно снижает
+                долю выдуманных фактов по сравнению с ответами без поиска{" "}
+                <DocumentCitationBadge index={3} />.
+              </p>
 
-          {visibleThreads.map((thread) => {
-            const isOpen = activeCommentId === thread.id;
-            const replyValue = replyDrafts[thread.id] ?? "";
-            return (
-              <div key={thread.id} className="relative">
-                <CommentPin
-                  count={thread.messages.length}
-                  status={pinStatusForThread(thread)}
-                  active={isOpen}
-                  ariaLabel={
-                    thread.agent
-                      ? `${thread.agent.initial}${thread.messages.length} · Комментарий: ${thread.quote}`
-                      : `${thread.messages.length} · Комментарий: ${thread.quote}`
-                  }
-                  tile={
-                    thread.agent ? (
-                      <Tile size="xs" tone={thread.agent.tone}>
-                        {thread.agent.initial}
-                      </Tile>
-                    ) : undefined
-                  }
-                  onClick={() => handleOpenThread(thread)}
-                />
-                {isOpen ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] right-0 z-30 w-[var(--comment-w)]">
-                    <Comment
-                      mode="thread"
-                      quote={thread.quote}
-                      status={thread.status === "working" ? "working" : "idle"}
-                      agent={
-                        thread.agent
-                          ? {
-                              name: thread.agent.name,
-                              task: thread.agent.task,
-                              tile: (
-                                <Tile size="sm" tone={thread.agent.tone}>
-                                  {thread.agent.initial}
-                                </Tile>
-                              ),
-                            }
-                          : undefined
+              {showEditingIsland ? (
+                <div className="absolute -top-[calc(var(--rail-w)+var(--space-0-5))] left-0 z-20 leading-[var(--leading-normal)]">
+                  <EditingIsland ariaLabel="Островок редактирования">
+                    <EditingIslandButton
+                      icon="quick-actions"
+                      aria-label="Быстрые действия ИИ"
+                      onClick={() =>
+                        showToast("Быстрые действия ИИ доступны по выделению")
                       }
-                      messages={thread.messages.map((msg) => ({
-                        author: msg.author,
-                        time: msg.time,
-                        mention: msg.mention,
-                        text: msg.text,
-                        working: msg.working,
-                        avatar: (
-                          <Tile size="sm" tone={msg.authorTone}>
-                            {msg.authorInitial}
-                          </Tile>
-                        ),
-                      }))}
-                      onResolve={() => handleToggleResolve(thread)}
-                      replyValue={replyValue}
-                      onReplyChange={(val) => setReplyDraft(thread.id, val)}
-                      onReplySubmit={() => handleReplySubmit(thread)}
                     />
-                    {thread.resolved ? (
-                      <div className="mt-[var(--space-1)] flex justify-end">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleToggleResolve(thread)}
-                        >
-                          <Icon name="rotate-cw" size="sm" />
-                          Открыть снова
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
+                    <EditingIslandButton
+                      icon="comment"
+                      active={commentComposeOpen}
+                      aria-label="Комментарий"
+                      onClick={() => setCommentComposeOpen((prev) => !prev)}
+                    />
+                    <IslandDivider />
+                    <EditingIslandButton
+                      icon="plus"
+                      aria-label="Вставить блок"
+                      onClick={() => showToast("Вставка блока")}
+                    />
+                    <EditingIslandButton aria-label="Стиль текста">
+                      <span
+                        aria-hidden="true"
+                        className="before:content-['тТ']"
+                      />
+                      <Icon name="chevron-down" size="xs" aria-hidden />
+                    </EditingIslandButton>
+                    <IslandDivider />
+                    {INLINE_FORMAT_BUTTONS.map((btn) => (
+                      <EditingIslandButton
+                        key={btn.label}
+                        format={btn.format}
+                        aria-label={btn.tip}
+                      >
+                        <span aria-hidden="true">{btn.label}</span>
+                      </EditingIslandButton>
+                    ))}
+                    <IslandDivider />
+                    <EditingIslandButton aria-label="Список">
+                      <Icon name="list" size="lg" aria-hidden />
+                      <Icon name="chevron-down" size="xs" aria-hidden />
+                    </EditingIslandButton>
+                    <IslandDivider />
+                    <EditingIslandButton icon="link" aria-label="Ссылка" />
+                    <EditingIslandButton
+                      format="cite"
+                      aria-label="Ссылка на источник"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="before:content-['[1]']"
+                      />
+                    </EditingIslandButton>
+                  </EditingIsland>
 
-          {resolvedThreads.length > 0 ? (
-            <button
-              type="button"
-              onClick={toggleShowResolved}
-              className="mt-[var(--space-1)] cursor-pointer border-0 bg-transparent p-0 font-sans text-[length:var(--text-xs)] text-subtle hover:text-ink"
-            >
-              {showResolvedComments
-                ? "Скрыть решённые"
-                : `Решённые (${resolvedThreads.length})`}
-            </button>
-          ) : null}
-        </aside>
-      </div>
+                  {commentComposeOpen ? (
+                    <div className="absolute top-[calc(100%-var(--space-1))] left-0 z-21">
+                      <Comment
+                        mode="compose"
+                        ariaLabel="Комментарий к фрагменту"
+                        value={composeDraft}
+                        onChange={setComposeDraft}
+                        placeholder="Комментарий или @агент…"
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            setCommentComposeOpen(false);
+                          }
+                          if (event.key === "Enter" && !event.shiftKey) {
+                            event.preventDefault();
+                            handleCreateComment();
+                          }
+                        }}
+                        onSend={handleCreateComment}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {userThreads.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setThreadOpen((prev) => !prev)}
+                  aria-expanded={threadOpen}
+                  aria-label={`Комментарии к фрагменту: ${userThreads.length}`}
+                  className="absolute top-0 -right-[calc(var(--space-8)+var(--space-1-5))] inline-flex h-[var(--tile-24)] cursor-pointer items-center gap-[var(--space-0-5)] rounded-sm border-0 bg-note-tint px-[var(--menu-pad)] text-[length:var(--text-xs)] font-semibold text-amber"
+                >
+                  <Icon name="comment" size="md" aria-hidden />
+                  {`${userThreads.length}`}
+                </button>
+              ) : null}
+
+              {threadOpen && activeThread ? (
+                <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-22">
+                  <Comment
+                    mode="thread"
+                    ariaLabel="Комментарии к фрагменту"
+                    messages={activeThread.messages.map((msg) => ({
+                      avatar: (
+                        <Tile size="sm" tone={msg.authorTone}>
+                          {msg.authorInitial}
+                        </Tile>
+                      ),
+                      author: msg.author,
+                      time: `· ${msg.time}`,
+                      mention: msg.mention,
+                      text: msg.text,
+                    }))}
+                    replyValue={replyDrafts[activeThread.id] ?? ""}
+                    onReplyChange={(val) => setReplyDraft(activeThread.id, val)}
+                    onReplySubmit={() => handleReplySubmit(activeThread)}
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <HeadingWithGutter id="toc-s2" level={2}>
+              1.2 Применение в высшем образовании
+            </HeadingWithGutter>
+
+            <p>Выделяют три основных сценария использования:</p>
+
+            <ul>
+              <li className="relative">
+                {hasL1Pending ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-[var(--space-0-5)] bottom-[var(--space-0-5)] -left-[var(--space-10)] w-[var(--gutter-w)] rounded-pill bg-accent"
+                  />
+                ) : null}
+                ассистент по учебному курсу,{" "}
+                {reviewMode ? (
+                  <InlineEditSpan
+                    edit={c3}
+                    fallbackText="отвечающий по материалам дисциплины"
+                    active={activeEditId === "c3"}
+                    cleanView={cleanView}
+                    onSelect={onSelectEdit}
+                    onAccept={onAcceptEdit}
+                    onReject={onRejectEdit}
+                  />
+                ) : (
+                  "отвечающий по материалам дисциплины"
+                )}
+                ;
+              </li>
+              <li>
+                помощь в написании курсовых и выпускных работ{" "}
+                <DocumentCitationBadge index={4} />;
+              </li>
+              <li>проверка оформления по стандартам вуза и ГОСТ.</li>
+            </ul>
+
+            <DocumentTable
+              className={
+                reviewMode
+                  ? "flex flex-col [&>p]:mt-0 [&>p]:mb-[var(--space-1)]"
+                  : "flex flex-col gap-[var(--space-1-5)]"
+              }
+              caption="Таблица 1 — Сценарии и требования к источникам"
+              columns={[
+                { label: "Сценарий" },
+                { label: "Источники" },
+                { label: "Как проверить" },
+              ]}
+              rows={[
+                {
+                  cells: [
+                    "Ассистент по курсу",
+                    "материалы дисциплины",
+                    "цитата из лекции",
+                  ],
+                },
+                {
+                  cells: [
+                    "Курсовые и ВКР",
+                    "обзоры, статьи",
+                    {
+                      active: Boolean(hasC4Pending && !cleanView),
+                      hasHandle: Boolean(hasC4Pending && !cleanView),
+                      content: reviewMode ? (
+                        <>
+                          ссылка{" "}
+                          <InlineEditSpan
+                            edit={c4}
+                            fallbackText="на страницу"
+                            active={activeEditId === "c4"}
+                            cleanView={cleanView}
+                            spaceBetween
+                            onSelect={onSelectEdit}
+                            onAccept={onAcceptEdit}
+                            onReject={onRejectEdit}
+                          />
+                        </>
+                      ) : (
+                        "ссылка на страницу"
+                      ),
+                    },
+                  ],
+                },
+                {
+                  cells: [
+                    "Проверка оформления",
+                    "ГОСТ, методичка",
+                    "пункт стандарта",
+                  ],
+                },
+              ]}
+            />
+
+            <p>
+              При этом остаются открытыми вопросы качества источников и
+              академической честности
+              {!reviewMode ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="ml-[var(--space-0-5)] inline-block h-[1em] w-[var(--space-1-5)] bg-ink align-[calc(var(--space-0-5)*-1)]"
+                  />
+                  <span className="inline-flex items-center gap-[var(--space-1-5)] text-faint">
+                    : как отличить собственный вклад студента от текста,
+                    предложенного моделью, и как ссылаться на ответы агента
+                    <Kbd>Tab</Kbd>
+                  </span>
+                </>
+              ) : (
+                "."
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <HeadingWithGutter id="toc-h1" level={1}>
+              {document.title}
+            </HeadingWithGutter>
+            {document.markdown
+              .split(/\n{2,}/)
+              .filter((block) => block.trim() && !block.startsWith("# "))
+              .map((block, index) => {
+                if (block.startsWith("## ")) {
+                  return (
+                    <HeadingWithGutter key={`h-${index}`} level={2}>
+                      {block.replace(/^##\s+/, "")}
+                    </HeadingWithGutter>
+                  );
+                }
+                const matchingEdit = reviewMode ? edits[index] : undefined;
+                return (
+                  <p key={`p-${index}`} className="relative">
+                    {matchingEdit ? (
+                      <InlineEditSpan
+                        edit={matchingEdit}
+                        fallbackText={block}
+                        active={activeEditId === matchingEdit.id}
+                        cleanView={cleanView}
+                        onSelect={onSelectEdit}
+                        onAccept={onAcceptEdit}
+                        onReject={onRejectEdit}
+                      />
+                    ) : (
+                      block
+                    )}
+                  </p>
+                );
+              })}
+          </>
+        )}
+      </Document>
     </div>
   );
 }

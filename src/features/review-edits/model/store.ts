@@ -43,6 +43,7 @@ export interface ReviewEditsState {
   undoLast: () => MultiFileReviewState | null;
   nextEdit: () => void;
   prevEdit: () => void;
+  selectEdit: (editId: string) => void;
   toggleClean: () => void;
   switchFile: (documentId: string) => void;
   nextPendingFile: () => void;
@@ -140,6 +141,12 @@ export const useReviewEditsStore = create<ReviewEditsState>()((set, get) => ({
     const current = get().review;
     if (!current) return;
     set({ review: selectPrevEdit(current) });
+  },
+
+  selectEdit: (editId) => {
+    const current = get().review;
+    if (!current) return;
+    set({ review: { ...current, currentEditId: editId } });
   },
 
   toggleClean: () => {
