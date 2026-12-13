@@ -27,7 +27,10 @@ import {
   useDocumentWorkspaceStore,
   type DocumentRightPanelTab,
 } from "@/widgets/document-workspace";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import {
+  useWorkspaceShellStore,
+  useWorkspaceSidebarState,
+} from "@/widgets/workspace-shell";
 
 export interface DocumentViewProps {
   documentId: string;
@@ -90,8 +93,7 @@ export function DocumentView({
 }: DocumentViewProps) {
   const router = useRouter();
 
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
   const setActiveFolderId = useWorkspaceShellStore(
     (state) => state.setActiveFolderId
   );

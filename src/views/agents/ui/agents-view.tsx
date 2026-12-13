@@ -25,7 +25,7 @@ import { getNow } from "@/shared/lib/clock";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 export interface AgentsViewProps {
   /** Идентификатор агента, переданный маршрутом до чтения query-параметров. */
@@ -63,8 +63,7 @@ export function AgentsView({
   const resolvedFolderId = folderId ?? searchParams.get("folder");
   const shouldOpenPublish = openPublish || searchParams.get("publish") === "1";
 
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
   const selectedAgentId = useManageAgentsStore(
     (state) => state.selectedAgentId

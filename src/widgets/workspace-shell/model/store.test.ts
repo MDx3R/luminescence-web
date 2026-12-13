@@ -1,13 +1,21 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useWorkspaceShellStore } from "./store";
+import {
+  getRouteShellDefaults,
+  resolveRailSection,
+  resolveSidebarOpen,
+  useWorkspaceShellStore,
+} from "./store";
 
 describe("useWorkspaceShellStore", () => {
   beforeEach(() => {
     useWorkspaceShellStore.setState({
       sidebarOpen: true,
-      activeFolderId: "folder-ml",
+      sidebarOverridePath: null,
+      activeFolderId: "ml-coursework",
+      activeFolderOverridePath: null,
       activeRailSection: "folders",
+      railSectionOverridePath: null,
       folderSettingsOpen: false,
     });
   });
@@ -37,5 +45,43 @@ describe("useWorkspaceShellStore", () => {
 
     useWorkspaceShellStore.getState().closeFolderSettings();
     expect(useWorkspaceShellStore.getState().folderSettingsOpen).toBe(false);
+  });
+
+  it("returns collapsed rail-only defaults on /, /library, and /profile", () => {
+    expect(getRouteShellDefaults("/").sidebarOpen).toBe(false);
+    expect(getRouteShellDefaults("/library").sidebarOpen).toBe(false);
+    expect(getRouteShellDefaults("/profile").sidebarOpen).toBe(false);
+  });
+
+  it("returns matching rail section and folder zone for workspace routes", () => {
+    expect(getRouteShellDefaults("/sources/s1")).toEqual({
+      sidebarOpen: true,
+      railSection: "sources",
+      folderZone: "chats",
+    });
+    expect(getRouteShellDefaults("/agents")).toEqual({
+      sidebarOpen: true,
+      railSection: "agents",
+      folderZone: "agents",
+    });
+    expect(getRouteShellDefaults("/documents/chapter-1")).toEqual({
+      sidebarOpen: true,
+      railSection: "folders",
+      folderZone: "documents",
+    });
+    expect(getRouteShellDefaults("/chats/chat-gost-arxiv")).toEqual({
+      sidebarOpen: true,
+      railSection: "folders",
+      folderZone: "chats",
+    });
+  });
+
+  it("honors manual sidebar and rail overrides only on the overridden route", () => {
+    expect(resolveSidebarOpen(true, "/", "/")).toBe(true);
+    expect(resolveSidebarOpen(true, "/", "/library")).toBe(false);
+    expect(resolveRailSection("folders", "/agents", "/agents")).toBe("folders");
+    expect(resolveRailSection("folders", "/agents", "/sources/s1")).toBe(
+      "sources"
+    );
   });
 });

@@ -9,7 +9,7 @@ import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
 import { ChatThread } from "@/widgets/chat-thread";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 import { ChatPending } from "./chat-pending";
 
@@ -27,8 +27,7 @@ export function ChatView({
   defaultSettingsOpen = false,
   className,
 }: ChatViewProps) {
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
   const { data: chat, isPending } = useQuery(chatDetailQueryOptions(chatId));
   const { data: folderTree } = useQuery(folderTreeQueryOptions());

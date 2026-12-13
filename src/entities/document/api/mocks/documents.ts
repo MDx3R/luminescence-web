@@ -26,7 +26,7 @@ const CHAPTER_1_MARKDOWN = `# Глава 1. Обзор литературы
 export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
   {
     id: "chapter-1",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     chatId: "chat-folder-edits",
     title: "Глава 1. Обзор литературы",
     path: "Главы/Глава 1. Обзор литературы.md",
@@ -158,7 +158,7 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
   },
   {
     id: "notes",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     chatId: "chat-folder-edits",
     title: "Заметки к теме",
     path: "Заметки к теме.md",

@@ -8,7 +8,7 @@ import {
   TariffPlansDialog,
 } from "@/features/profile-settings";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 /**
  * Экран «Профиль» (`Profile.dc.html`):
@@ -17,8 +17,7 @@ import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
  * и графики `Chart`) и модальными окнами тарифов (`modal-wide-w: 1040px`) и истории платежей.
  */
 export function ProfileView() {
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-bg">
