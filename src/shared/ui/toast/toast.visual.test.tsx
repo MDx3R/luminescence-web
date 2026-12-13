@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import * as stories from "@/components/ui/toaster.stories";
+import * as stories from "./toast.stories";
 
 const { ChatCreated, DocumentDeleted } = composeStories(stories);
 
