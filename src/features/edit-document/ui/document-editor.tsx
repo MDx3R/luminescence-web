@@ -128,10 +128,17 @@ function InlineEditSpan({
       <span
         role="group"
         aria-label="Правка агента"
+        tabIndex={0}
         onClick={() => onSelect?.(edit.id)}
-        className="group relative cursor-pointer rounded-xs"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onSelect?.(edit.id);
+          }
+        }}
+        className="group relative cursor-pointer rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent"
       >
-        <span className="absolute bottom-full -left-[var(--space-1)] z-20 hidden pb-[var(--space-1-5)] group-hover:inline-block">
+        <span className="absolute bottom-full -left-[var(--space-1)] z-20 hidden pb-[var(--space-1-5)] group-focus-within:inline-block group-hover:inline-block">
           <ReviewIsland
             mode="above-edit"
             onAccept={() => onAccept?.(edit.id)}
@@ -149,16 +156,25 @@ function InlineEditSpan({
     <span
       role="group"
       aria-label="Правка агента"
+      tabIndex={0}
       onClick={() => onSelect?.(edit.id)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect?.(edit.id);
+        }
+      }}
       className={cn(
-        "group relative cursor-pointer rounded-xs",
+        "group relative cursor-pointer rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent",
         active && "shadow-[0_0_0_var(--focus-ring)_var(--ai-line)]"
       )}
     >
       <span
         className={cn(
           "absolute bottom-full -left-[var(--space-1)] z-20 pb-[var(--space-1-5)]",
-          active ? "inline-block" : "hidden group-hover:inline-block"
+          active
+            ? "inline-block"
+            : "hidden group-focus-within:inline-block group-hover:inline-block"
         )}
       >
         <ReviewIsland
@@ -410,7 +426,7 @@ export function DocumentEditor({
                   className={cn(
                     !reviewMode && "cursor-text",
                     showEditingIsland &&
-                      "rounded-xs bg-selection shadow-[0_0_0_1px_var(--selection)]"
+                      "rounded-xs bg-selection outline outline-selection"
                   )}
                 >
                   {SELECTED_PASSAGE}
@@ -578,7 +594,7 @@ export function DocumentEditor({
             <DocumentTable
               className={
                 reviewMode
-                  ? "flex flex-col [&>p]:mt-0 [&>p]:mb-[var(--space-1-5)]"
+                  ? "flex flex-col [&>p]:mt-0 [&>p]:mb-[var(--space-1)]"
                   : "flex flex-col gap-[var(--space-1-5)]"
               }
               caption="Таблица 1 — Сценарии и требования к источникам"

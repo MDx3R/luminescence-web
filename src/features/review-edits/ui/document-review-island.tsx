@@ -8,6 +8,7 @@ import {
   getPendingEdits,
   getReviewFlowMode,
   ReviewIsland,
+  type ReviewIslandAgent,
 } from "@/entities/document";
 import {
   formatEditsCountLabel,
@@ -20,6 +21,8 @@ import { Icon } from "@/shared/ui/icon";
 import { MenuSurface, type MenuSurfaceItem } from "@/shared/ui/menu";
 
 export interface DocumentReviewIslandProps {
+  /** Необязательный ведущий чип агента (если не передан — показывается имя и позиция файла). */
+  agent?: Omit<ReviewIslandAgent, "onClick">;
   onSelectDocument?: (documentId: string) => void;
   className?: string;
 }
@@ -30,6 +33,7 @@ export interface DocumentReviewIslandProps {
  * «Отклонить в файле» / «Принять в файле» и «Следующий файл» с Undo-тостом.
  */
 export function DocumentReviewIsland({
+  agent,
   onSelectDocument,
   className,
 }: DocumentReviewIslandProps) {
@@ -125,14 +129,19 @@ export function DocumentReviewIsland({
       <ReviewIsland
         mode={flowMode === "file-checked" ? "file-checked" : "reviewing"}
         agent={
-          fileLabel
+          agent
             ? {
-                tile: <Icon name="file-text" size="sm" />,
-                name: fileLabel,
-                showChevron: review.files.length > 1,
+                ...agent,
                 onClick: () => setFileMenuOpen(!fileMenuOpen),
               }
-            : undefined
+            : fileLabel
+              ? {
+                  tile: <Icon name="file-text" size="sm" />,
+                  name: fileLabel,
+                  showChevron: review.files.length > 1,
+                  onClick: () => setFileMenuOpen(!fileMenuOpen),
+                }
+              : undefined
         }
         count={countLabel}
         onPrev={prevEdit}

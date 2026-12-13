@@ -23,10 +23,21 @@ export interface DocumentWorkspaceState {
   resetWorkspaceUi: () => void;
 }
 
-const INITIAL_STATE = {
+type DocumentWorkspaceInitialState = Pick<
+  DocumentWorkspaceState,
+  | "rightPanelOpen"
+  | "panelWide"
+  | "viewMode"
+  | "chatDraft"
+  | "wholeLibraryChip"
+  | "selectedOrchestratorId"
+  | "isSending"
+>;
+
+const INITIAL_STATE: DocumentWorkspaceInitialState = {
   rightPanelOpen: true,
   panelWide: false,
-  viewMode: "visual" as DocumentViewMode,
+  viewMode: "visual",
   chatDraft: "",
   wholeLibraryChip: false,
   selectedOrchestratorId: null,

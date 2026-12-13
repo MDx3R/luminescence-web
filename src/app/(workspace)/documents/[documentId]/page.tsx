@@ -29,7 +29,9 @@ async function prefetchDocument(
     queryClient.prefetchQuery(documentsListQueryOptions()),
     documentId === "chapter-1"
       ? queryClient.prefetchQuery(documentDetailQueryOptions("notes"))
-      : Promise.resolve(),
+      : documentId === "notes"
+        ? queryClient.prefetchQuery(documentDetailQueryOptions("chapter-1"))
+        : Promise.resolve(),
   ]);
   return {
     found: document !== null,

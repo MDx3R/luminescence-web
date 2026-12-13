@@ -163,6 +163,10 @@ export function DocumentView({
   const { data: document, isLoading: isDocumentLoading } = useQuery(
     documentDetailQueryOptions(documentId)
   );
+  const { data: chapter1Document } = useQuery({
+    ...documentDetailQueryOptions("chapter-1"),
+    enabled: isEditsMode && documentId === "notes",
+  });
   const { data: notesDocument } = useQuery({
     ...documentDetailQueryOptions("notes"),
     enabled: isEditsMode && documentId === "chapter-1",
@@ -224,23 +228,30 @@ export function DocumentView({
     folderAgents.find((agent) => agent.id === folderSettings?.agentId) ??
     folderAgents[0];
 
+  const isMultiFileEditsDoc =
+    isEditsMode && (document.id === "chapter-1" || document.id === "notes");
+  const resolvedChapter1 =
+    document.id === "chapter-1" ? document : chapter1Document;
+  const resolvedNotes = document.id === "notes" ? document : notesDocument;
+
   const resolvedReviewFiles: readonly FileReviewEntry[] | undefined =
     reviewFiles ??
-    (isEditsMode && document.id === "chapter-1"
+    (isMultiFileEditsDoc
       ? [
           {
-            documentId: document.id,
+            documentId: "chapter-1",
             name: "Глава 1",
-            path: document.path,
+            path:
+              resolvedChapter1?.path ?? "Главы/Глава 1. Обзор литературы.md",
             edits: [...CHAPTER_1_ARTBOARD_EDITS],
           },
           {
-            documentId: notesDocument?.id ?? "notes",
-            name: notesDocument?.title ?? "Заметки к теме",
-            path: notesDocument?.path ?? "Заметки к теме.md",
+            documentId: "notes",
+            name: resolvedNotes?.title ?? "Заметки к теме",
+            path: resolvedNotes?.path ?? "Заметки к теме.md",
             edits:
-              notesDocument && notesDocument.edits.length > 0
-                ? notesDocument.edits
+              resolvedNotes && resolvedNotes.edits.length > 0
+                ? resolvedNotes.edits
                 : [
                     {
                       id: "n-1",

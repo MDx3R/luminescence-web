@@ -41,9 +41,9 @@ test.describe("Правки агента (Edits)", () => {
     await expect(docPage.locator("del")).toHaveCount(4);
     await expect(docPage.locator("ins")).toHaveCount(4);
 
-    // Островок разбора показывает 1 из 4 и 1 из 2 файлов, а полоса в композере — «2 файла».
+    // Островок разбора показывает ведущего агента и 1 из 4, а полоса в композере — «2 файла».
     const island = page.getByRole("toolbar", { name: "Разбор правок" });
-    await expect(island.getByText("Глава 1 · 1 из 2")).toBeVisible();
+    await expect(island.getByText("Научный руководитель")).toBeVisible();
     await expect(island.getByText("1 из 4")).toBeVisible();
 
     const banner = page.getByRole("region", {
