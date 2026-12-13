@@ -12,8 +12,9 @@ An artboard is `project/<Screen>.dc.html` in
 
 ## Routes
 
-Addresses come from `src/lib/routes.ts`; a new screen adds its path there
-rather than inlining a string in a component.
+Addresses come from `@/shared/config/routes`; a new screen adds its path there
+rather than inlining a string in a component. Route files in `src/app/` stay
+thin and render screen compositions from `src/views/` (see `architecture.md`).
 
 | Address          | Screen   |
 | ---------------- | -------- |
@@ -65,11 +66,11 @@ component with shots in the system; such a change starts the algorithm in
 
 ## Closing evidence
 
-| Scope                          | Evidence                                                                                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Function, rule, store          | Vitest — `testing.md`                                                                                                                                |
+| Scope                          | Evidence                                                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Function, rule, store          | Vitest — `testing.md`                                                                                                                                        |
 | Artboard match, scenario, a11y | `make playwright` (`tests/artboards/<Screen>.png` at `maxDiffPixelRatio: 0.005`, behavioral E2E, `axe-core`) in `mcr.microsoft.com/playwright:v1.65.1-noble` |
-| Shared component with shots    | `make visual` / `make ds-sync` — `visual-regression.md`                                                                                              |
+| Shared component with shots    | `make visual` / `make ds-sync` — `visual-regression.md`                                                                                                      |
 
 The 1440×900 screen is verified by layout and token inspection against `project/<Screen>.dc.html` and, at final screen assembly (`WEB-3`), by its Playwright page spec (`make playwright` in `mcr.microsoft.com/playwright:v1.65.1-noble`) against the DS-synced artboard baseline in `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005`), behavioral scenarios, and `axe-core` (zero exclusions) across all 12 artboards. During component refactoring (`WEB-1..WEB-2`), artboard VRT is deferred while Component VRT (`make visual`, `threshold: 0`) is the active visual gate.
 

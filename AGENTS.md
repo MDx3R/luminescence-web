@@ -14,10 +14,12 @@ The product's appearance is defined by [MDx3R/luminescence-design](https://githu
 
 Mandatory project rules live in `.agents/rules/` and are the single source of truth:
 
+- `architecture.md` — Feature-Sliced Design (FSD) layers, slices, segments, public APIs, and Next.js App Router boundaries.
+- `review.md` — mandatory independent subagent review against `.agents/rules/` and task requirements before handoff or merge.
 - `engineering-standards.md` — test pyramid, stock tooling without workarounds or patches, single canonical conventions, and YAGNI.
 - `design-system.md` — tokens, accepted version, components, icons, copy.
 - `screens.md` — building screens from artboards and discrepancy verdicts.
 - `visual-regression.md` — component verification against design system shots.
 - `testing.md` — what Vitest and Playwright cover.
-- `code-style.md` — TypeScript, React, modules.
+- `code-style.md` — TypeScript, React 19, Next.js 16, Tailwind v4, and module conventions.
 - `data.md` — Query, Zustand, time, mocks.

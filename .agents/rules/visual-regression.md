@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: **/src/components/**/*.tsx, **/src/features/**/components/**/*.tsx, **/src/**/*.stories.tsx, **/src/**/*.visual.test.tsx, **/.storybook/**, **/vitest.config.mts
+globs: **/src/shared/ui/**/*.tsx, **/src/entities/**/ui/**/*.tsx, **/src/features/**/ui/**/*.tsx, **/src/widgets/**/ui/**/*.tsx, **/src/views/**/ui/**/*.tsx, **/src/components/**/*.tsx, **/src/**/*.stories.tsx, **/src/**/*.visual.test.tsx, **/.storybook/**, **/vitest.config.mts
 description: Design-shot verification for shared components — system PNG in .storybook/baselines is the truth, verified via Storybook Portable Stories and Vitest Browser Mode
 ---
 
@@ -137,7 +137,7 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 - `make ds-sync` (`pnpm run ds:sync`) syncs DS-owned system baselines from
   `luminescence-design` at `design-system.version` `<sha>`.
 - During local iteration on one component, pass its visual test file:
-  `pnpm exec vitest run --project visual src/components/ui/button.visual.test.tsx`.
+  `pnpm exec vitest run --project visual src/shared/ui/button/button.visual.test.tsx`.
   Before handoff, the full `make visual` suite MUST pass.
 - `make visual-update` (`pnpm run visual:update` inside
   `mcr.microsoft.com/playwright:v1.65.1-noble`) is used ONLY for derived
@@ -150,6 +150,7 @@ the diagnosis that makes a fix purposeful; it never replaces the test.
 ## VRT policy
 
 **Staged VRT workflow:**
+
 1. **Zero-Defect DS Gate:** no frontend layout or component work while
    `luminescence-design` has unresolved DS defects (`make lint`, `make check`,
    `make shots`).
@@ -166,28 +167,28 @@ A primitive's variation matrix is NOT repeated in this repository when the
 design system already captures it. Every retained VRT case MUST have an explicit
 reason stated as the defect class it catches.
 
-| Level              | Scope & components                                             | Rule                                                                                                                                                                                                                     |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **A. Primitives**  | `Tile`, `Icon`, `Kbd`, `Rail`, `StatusIndicator`               | `Tile`: minimal set; `Icon`: one case per breakage class and `stroke-<size>` + unit test for glyph parity; `Kbd`, `Rail`, `StatusIndicator`: one case per state.                                                         |
-| **B. Interactive** | `Button`, `IconButton`, `Menu`, `Popover`, `Tooltip`, `Toast`  | Cover all states defined in `preview.html`.                                                                                                                                                                              |
+| Level              | Scope & components                                             | Rule                                                                                                                                                                                                                        |
+| ------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Primitives**  | `Tile`, `Icon`, `Kbd`, `Rail`, `StatusIndicator`               | `Tile`: minimal set; `Icon`: one case per breakage class and `stroke-<size>` + unit test for glyph parity; `Kbd`, `Rail`, `StatusIndicator`: one case per state.                                                            |
+| **B. Interactive** | `Button`, `IconButton`, `Menu`, `Popover`, `Tooltip`, `Toast`  | Cover all states defined in `preview.html`.                                                                                                                                                                                 |
 | **C. Screens**     | Full 1440×900 pages (including `P-1` single-screen components) | Deferred during `WEB-1..WEB-2`; at `WEB-3` final screen assembly, verified via Playwright against `tests/artboards/<Screen>.png` (`maxDiffPixelRatio: 0.005` / 0.5%) + behavioral E2E + `axe-core` across all 12 artboards. |
 
 ## Discrepancy taxonomy
 
 Every visual diff MUST be classified before deciding on an action:
 
-| Code    | Scope                                                                                        | Resolution                                                                                 |
-| ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `DS-1`  | Token value or CSS variable divergence in `luminescence-design` (`tokens.json` / system CSS) | Fix in `MDx3R/luminescence-design`.                                                        |
-| `DS-2`  | Component markup or styling defect in `design-system/project/components/<Name>/preview.html` | Fix in `MDx3R/luminescence-design`.                                                        |
-| `DS-3`  | Outdated or inconsistent reference PNG in `shots/components/<Name>/` or `shots/artboards/`   | Fix in `MDx3R/luminescence-design`.                                                        |
-| `DS-4`  | Icon SVG asset defect in `design-system/project/assets/Icons/*.svg`                          | Fix in `MDx3R/luminescence-design`.                                                        |
-| `DS-5`  | Screen artboard (`project/<Screen>.dc.html`) discrepancy against DS components or tokens     | Fix in `MDx3R/luminescence-design`.                                                        |
-| `DS-6`  | Missing token, state, or component variant in `luminescence-design`                          | Fix in `MDx3R/luminescence-design`.                                                        |
-| `WEB-1` | Live component markup, class, token, or style regression in `src/` against DS `preview.html` | Fix in `luminescence-web` (`src/`).                                                        |
-| `WEB-2` | Story, test, font/CSS setup, or interaction harness defect in `luminescence-web`             | Fix in `luminescence-web` (`*.stories.tsx`, `*.visual.test.tsx`, `.storybook/`).           |
-| `H-1`   | Rendering environment difference (font rasterization, anti-aliasing, subpixel rounding)      | Diagnose harness/font setup; escalate if unresolvable at `threshold: 0`.                   |
-| `H-2`   | Capture framing, viewport, timing, or animation artifact in the test harness                 | Fix capture setup in `luminescence-web` test/story harness.                                |
+| Code    | Scope                                                                                        | Resolution                                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DS-1`  | Token value or CSS variable divergence in `luminescence-design` (`tokens.json` / system CSS) | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `DS-2`  | Component markup or styling defect in `design-system/project/components/<Name>/preview.html` | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `DS-3`  | Outdated or inconsistent reference PNG in `shots/components/<Name>/` or `shots/artboards/`   | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `DS-4`  | Icon SVG asset defect in `design-system/project/assets/Icons/*.svg`                          | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `DS-5`  | Screen artboard (`project/<Screen>.dc.html`) discrepancy against DS components or tokens     | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `DS-6`  | Missing token, state, or component variant in `luminescence-design`                          | Fix in `MDx3R/luminescence-design`.                                                                                                                       |
+| `WEB-1` | Live component markup, class, token, or style regression in `src/` against DS `preview.html` | Fix in `luminescence-web` (`src/`).                                                                                                                       |
+| `WEB-2` | Story, test, font/CSS setup, or interaction harness defect in `luminescence-web`             | Fix in `luminescence-web` (`*.stories.tsx`, `*.visual.test.tsx`, `.storybook/`).                                                                          |
+| `H-1`   | Rendering environment difference (font rasterization, anti-aliasing, subpixel rounding)      | Diagnose harness/font setup; escalate if unresolvable at `threshold: 0`.                                                                                  |
+| `H-2`   | Capture framing, viewport, timing, or animation artifact in the test harness                 | Fix capture setup in `luminescence-web` test/story harness.                                                                                               |
 | `P-1`   | Screen-only component without a `shots/components/` folder (e.g. `HomeComposer`)             | No `.storybook/baselines/` VRT; verify in 1440×900 Playwright page spec (`tests/artboards/<Screen>.png` at `maxDiffPixelRatio: 0.005`) & artboard tokens. |
 
 A `DS-*` discrepancy MUST be resolved via a commit in
