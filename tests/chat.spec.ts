@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { routes } from "@/lib/routes";
+import { routes } from "@/shared/config/routes";
 
 test.describe("Чат", () => {
   test.beforeEach(async ({ page }) => {
@@ -51,9 +51,7 @@ test.describe("Чат", () => {
     ).toBeVisible();
     await expect(page.getByText("Нормоконтролёр")).toBeVisible();
     await expect(page.getByText("проверяет список литературы")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "2 файла" })
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "2 файла" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Отклонить все" })
     ).toBeVisible();
@@ -65,7 +63,10 @@ test.describe("Чат", () => {
     await page.getByRole("tab", { name: "Знания" }).click();
     await expect(page.getByRole("button", { name: "Изменить" })).toBeVisible();
 
-    await page.locator("form").getByRole("button", { name: "Универсальный" }).click();
+    await page
+      .locator("form")
+      .getByRole("button", { name: "Универсальный" })
+      .click();
     await expect(
       page.getByRole("button", { name: "Библиотека агентов" })
     ).toBeVisible();

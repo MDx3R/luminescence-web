@@ -3,14 +3,26 @@ import {
   HydrationBoundary,
   dehydrate,
 } from "@tanstack/react-query";
+import { Suspense } from "react";
 
-import { agentQueries } from "@/features/agents/queries";
-import { folderQueries } from "@/features/folders/api";
-import { presetQueries } from "@/features/presets/api";
-import { profileQueries } from "@/features/profile/api";
-import { sourceQueries } from "@/features/sources/api";
-import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
-import { makeQueryClient } from "@/lib/query-client";
+import { accountQueries } from "@/entities/account";
+import { myAgentsQueryOptions } from "@/entities/agent";
+import { chatsListQueryOptions } from "@/entities/chat";
+import { documentsListQueryOptions } from "@/entities/document";
+import {
+  folderSettingsListQueryOptions,
+  folderTreeQueryOptions,
+} from "@/entities/folder";
+import {
+  knowledgeBasesQueryOptions,
+  sourceLibraryQueryOptions,
+  sourcesQueryOptions,
+  sourceTagsQueryOptions,
+} from "@/entities/source";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { WorkspaceShell } from "@/widgets/workspace-shell";
+
+import { WorkspaceSidebarSlot } from "./workspace-sidebar-slot";
 
 /**
  * Списки боковой панели загружаются на сервере и уходят в браузер готовыми.
@@ -20,13 +32,16 @@ async function prefetchSidebar(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
   await Promise.all([
-    queryClient.prefetchQuery(folderQueries.tree()),
-    queryClient.prefetchQuery(agentQueries.list()),
-    queryClient.prefetchQuery(presetQueries.list()),
-    queryClient.prefetchQuery(sourceQueries.list()),
-    queryClient.prefetchQuery(sourceQueries.scopes()),
-    queryClient.prefetchQuery(sourceQueries.tags()),
-    queryClient.prefetchQuery(profileQueries.account()),
+    queryClient.prefetchQuery(folderTreeQueryOptions()),
+    queryClient.prefetchQuery(folderSettingsListQueryOptions()),
+    queryClient.prefetchQuery(chatsListQueryOptions()),
+    queryClient.prefetchQuery(documentsListQueryOptions()),
+    queryClient.prefetchQuery(sourceLibraryQueryOptions()),
+    queryClient.prefetchQuery(knowledgeBasesQueryOptions()),
+    queryClient.prefetchQuery(sourceTagsQueryOptions()),
+    queryClient.prefetchQuery(sourcesQueryOptions()),
+    queryClient.prefetchQuery(myAgentsQueryOptions()),
+    queryClient.prefetchQuery(accountQueries.profile()),
   ]);
   return dehydrate(queryClient);
 }
@@ -34,7 +49,11 @@ async function prefetchSidebar(): Promise<DehydratedState> {
 export default async function WorkspaceLayout({ children }: LayoutProps<"/">) {
   return (
     <HydrationBoundary state={await prefetchSidebar()}>
-      <WorkspaceShell>{children}</WorkspaceShell>
+      <Suspense>
+        <WorkspaceShell sidebar={<WorkspaceSidebarSlot />}>
+          {children}
+        </WorkspaceShell>
+      </Suspense>
     </HydrationBoundary>
   );
 }

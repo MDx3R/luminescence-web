@@ -25,23 +25,92 @@ const FORBIDDEN_CLASSES = [
   "text-recording",
 ] as const;
 
-function collectSourceFiles(dir: string): string[] {
-  const files: string[] = [];
+const LEGACY_DIRECTORIES = [
+  "components",
+  "lib",
+  "stores",
+  "mocks",
+  "features/agents",
+  "features/chats",
+  "features/documents",
+  "features/folders",
+  "features/home",
+  "features/library",
+  "features/models",
+  "features/presets",
+  "features/profile",
+  "features/sources",
+  "features/workspace",
+] as const;
+
+const FSD_LAYER_RANK = {
+  shared: 0,
+  entities: 1,
+  features: 2,
+  widgets: 3,
+  views: 4,
+  app: 5,
+} as const;
+
+type FsdLayer = keyof typeof FSD_LAYER_RANK;
+
+const SLICED_LAYERS = new Set<FsdLayer>([
+  "entities",
+  "features",
+  "widgets",
+  "views",
+]);
+
+function isFsdLayer(segment: string | undefined): segment is FsdLayer {
+  return segment !== undefined && segment in FSD_LAYER_RANK;
+}
+
+function collectMatchingFiles(
+  dir: string,
+  predicate: (fileName: string) => boolean
+): string[] {
+  const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...collectSourceFiles(fullPath));
-      continue;
-    }
-    if (
-      /\.(ts|tsx|css)$/.test(entry.name) &&
-      !/\.test\./.test(entry.name) &&
-      entry.name !== "globals.css"
-    ) {
-      files.push(fullPath);
+      results.push(...collectMatchingFiles(fullPath, predicate));
+    } else if (predicate(entry.name)) {
+      results.push(fullPath);
     }
   }
-  return files;
+  return results;
+}
+
+function collectSourceFiles(dir: string): string[] {
+  return collectMatchingFiles(
+    dir,
+    (name) =>
+      /\.(ts|tsx|css)$/.test(name) &&
+      !/\.test\./.test(name) &&
+      name !== "globals.css"
+  );
+}
+
+function collectProductionTsFiles(dir: string): string[] {
+  return collectMatchingFiles(
+    dir,
+    (name) => /\.(ts|tsx)$/.test(name) && !/\.(test|stories)\./.test(name)
+  );
+}
+
+function extractSpecifiers(filePath: string): string[] {
+  const content = fs.readFileSync(filePath, "utf8");
+  const specifiers: string[] = [];
+  const staticRe =
+    /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
+  for (const match of content.matchAll(staticRe)) {
+    if (match[1]) specifiers.push(match[1]);
+  }
+  const dynamicRe = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+  for (const match of content.matchAll(dynamicRe)) {
+    if (match[1]) specifiers.push(match[1]);
+  }
+  return specifiers;
 }
 
 function findMatches(pattern: RegExp): string[] {
@@ -75,31 +144,12 @@ describe("codebase hygiene", () => {
   });
 
   it("reaches every story-imported @/ module from src/app/", () => {
-    const ALLOWED_STAGE_5C_UI_PRIMITIVES = new Set([
-      "components/ui/chip.tsx",
-      "components/ui/kbd.tsx",
-      "components/ui/radio.tsx",
-      "components/ui/status-time.tsx",
-      "components/ui/tile.tsx",
+    // Самостоятельные примитивы дизайн-системы, которые ещё не задействованы
+    // на текущих маршрутах, но имеют эталонные снимки в Storybook VRT.
+    const ALLOWED_STANDALONE_DS_PRIMITIVES = new Set([
       "shared/ui/island/index.ts",
       "shared/ui/radio/index.ts",
     ]);
-
-    const collectMatchingFiles = (
-      dir: string,
-      predicate: (fileName: string) => boolean
-    ): string[] => {
-      const results: string[] = [];
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          results.push(...collectMatchingFiles(fullPath, predicate));
-        } else if (predicate(entry.name)) {
-          results.push(fullPath);
-        }
-      }
-      return results;
-    };
 
     const resolveModuleFile = (basePath: string): string | null => {
       const candidates = [
@@ -117,21 +167,6 @@ describe("codebase hygiene", () => {
       return null;
     };
 
-    const extractSpecifiers = (filePath: string): string[] => {
-      const content = fs.readFileSync(filePath, "utf8");
-      const specifiers: string[] = [];
-      const staticRe =
-        /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
-      for (const match of content.matchAll(staticRe)) {
-        if (match[1]) specifiers.push(match[1]);
-      }
-      const dynamicRe = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
-      for (const match of content.matchAll(dynamicRe)) {
-        if (match[1]) specifiers.push(match[1]);
-      }
-      return specifiers;
-    };
-
     const resolveSpecifier = (
       fromFile: string,
       specifier: string
@@ -147,16 +182,13 @@ describe("codebase hygiene", () => {
       return null;
     };
 
-    const entrypoints = collectMatchingFiles(
-      path.join(SRC_ROOT, "app"),
-      (name) => /\.(ts|tsx)$/.test(name) && !/\.(test|stories)\./.test(name)
-    );
+    const entrypoints = collectProductionTsFiles(path.join(SRC_ROOT, "app"));
 
     const reachable = new Set<string>();
     const queue = [...entrypoints];
     while (queue.length > 0) {
-      const current = queue.pop()!;
-      if (reachable.has(current)) continue;
+      const current = queue.pop();
+      if (!current || reachable.has(current)) continue;
       reachable.add(current);
       for (const spec of extractSpecifiers(current)) {
         const resolved = resolveSpecifier(current, spec);
@@ -182,7 +214,7 @@ describe("codebase hygiene", () => {
         const targetRel = path.relative(SRC_ROOT, resolved).replace(/\\/g, "/");
         if (
           !reachable.has(resolved) &&
-          !ALLOWED_STAGE_5C_UI_PRIMITIVES.has(targetRel)
+          !ALLOWED_STANDALONE_DS_PRIMITIVES.has(targetRel)
         ) {
           unreachable.push(`${storyRel} -> @/${targetRel}`);
         }
@@ -190,5 +222,94 @@ describe("codebase hygiene", () => {
     }
 
     expect(unreachable).toEqual([]);
+  });
+});
+
+describe("FSD architectural boundaries", () => {
+  it("contains zero retired legacy directories", () => {
+    const existing = LEGACY_DIRECTORIES.filter((dir) =>
+      fs.existsSync(path.join(SRC_ROOT, dir))
+    );
+    expect(existing).toEqual([]);
+  });
+
+  it("enforces strictly unidirectional layer imports", () => {
+    const violations: string[] = [];
+    for (const file of collectProductionTsFiles(SRC_ROOT)) {
+      const rel = path.relative(SRC_ROOT, file).replace(/\\/g, "/");
+      const fromLayer = rel.split("/")[0];
+      if (!isFsdLayer(fromLayer)) continue;
+
+      for (const spec of extractSpecifiers(file)) {
+        if (!spec.startsWith("@/")) continue;
+        const targetLayer = spec.slice(2).split("/")[0];
+        if (!isFsdLayer(targetLayer)) continue;
+
+        if (FSD_LAYER_RANK[targetLayer] > FSD_LAYER_RANK[fromLayer]) {
+          violations.push(`${rel} -> ${spec} (${fromLayer} -> ${targetLayer})`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("forbids sibling cross-imports between slices on the same layer", () => {
+    const violations: string[] = [];
+    for (const file of collectProductionTsFiles(SRC_ROOT)) {
+      const rel = path.relative(SRC_ROOT, file).replace(/\\/g, "/");
+      const [fromLayer, fromSlice] = rel.split("/");
+      if (!isFsdLayer(fromLayer) || !SLICED_LAYERS.has(fromLayer) || !fromSlice)
+        continue;
+
+      for (const spec of extractSpecifiers(file)) {
+        if (!spec.startsWith("@/")) continue;
+        const [targetLayer, targetSlice, subSegment, crossConsumer] = spec
+          .slice(2)
+          .split("/");
+        if (targetLayer !== fromLayer || !targetSlice) continue;
+        if (targetSlice === fromSlice) continue;
+
+        // В FSD v2.1 допустимы только явные @x/<consumer> контракты между сущностями.
+        const isAllowedEntityCrossApi =
+          fromLayer === "entities" &&
+          subSegment === "@x" &&
+          crossConsumer === fromSlice;
+        if (!isAllowedEntityCrossApi) {
+          violations.push(`${rel} -> ${spec}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("forbids deep-imports into another slice's internal segments", () => {
+    const violations: string[] = [];
+    for (const file of collectProductionTsFiles(SRC_ROOT)) {
+      const rel = path.relative(SRC_ROOT, file).replace(/\\/g, "/");
+      const [fromLayer, fromSlice] = rel.split("/");
+
+      for (const spec of extractSpecifiers(file)) {
+        if (!spec.startsWith("@/")) continue;
+        const parts = spec.slice(2).split("/");
+        const [targetLayer, targetSlice, subSegment] = parts;
+        if (!isFsdLayer(targetLayer) || !SLICED_LAYERS.has(targetLayer))
+          continue;
+        if (!targetSlice) continue;
+
+        const isSameSlice =
+          fromLayer === targetLayer && fromSlice === targetSlice;
+        if (isSameSlice || parts.length <= 2) continue;
+
+        const isServerEntrypoint =
+          parts.length === 3 &&
+          (subSegment === "server" || subSegment === "index.server");
+        const isCrossEntrypoint = parts.length === 4 && subSegment === "@x";
+
+        if (!isServerEntrypoint && !isCrossEntrypoint) {
+          violations.push(`${rel} -> ${spec}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });

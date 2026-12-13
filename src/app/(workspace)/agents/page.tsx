@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 
-import { AgentsRoute } from "@/features/agents/components/agent-screen";
+import { AgentsView } from "@/views/agents";
 
 /** Агенты папки, моя коллекция и публикация — состояния одного адреса. */
 export default function AgentsPage() {
   return (
     <Suspense>
-      <AgentsRoute />
+      <AgentsView />
     </Suspense>
   );
 }

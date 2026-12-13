@@ -6,36 +6,46 @@ import {
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { documentQueries } from "@/features/documents/api";
-import { SourceScreen } from "@/features/documents/components/source-screen";
-import { fetchSources } from "@/features/sources/api";
-import { makeQueryClient } from "@/lib/query-client";
+import {
+  sourceLibraryQueryOptions,
+  sourceQueryOptions,
+  sourcesQueryOptions,
+} from "@/entities/source";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { SourceView } from "@/views/source";
 
 export async function generateStaticParams() {
-  const sources = await fetchSources();
+  const queryClient = makeQueryClient();
+  const sources = await queryClient.fetchQuery(sourcesQueryOptions());
   return sources.map((source) => ({ sourceId: source.id }));
 }
 
-async function prefetchSource(sourceId: string): Promise<DehydratedState> {
+async function prefetchSource(
+  sourceId: string
+): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery(documentQueries.sourceText(sourceId));
-  return dehydrate(queryClient);
+  const [source] = await Promise.all([
+    queryClient.fetchQuery(sourceQueryOptions(sourceId)),
+    queryClient.prefetchQuery(sourceLibraryQueryOptions()),
+  ]);
+  return {
+    found: source !== null,
+    state: dehydrate(queryClient),
+  };
 }
 
 export default async function SourcePage({
   params,
 }: PageProps<"/sources/[sourceId]">) {
   const { sourceId } = await params;
-  const source = (await fetchSources()).find(
-    (candidate) => candidate.id === sourceId
-  );
-  if (!source) notFound();
+  const result = await prefetchSource(sourceId);
+  if (!result.found) notFound();
 
   return (
-    <HydrationBoundary state={await prefetchSource(sourceId)}>
+    <HydrationBoundary state={result.state}>
       <Suspense>
-        <SourceScreen sourceId={sourceId} />
+        <SourceView sourceId={sourceId} />
       </Suspense>
     </HydrationBoundary>
   );
