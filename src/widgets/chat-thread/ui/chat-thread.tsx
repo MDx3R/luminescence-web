@@ -170,6 +170,134 @@ function InteractiveAskCard({
   >({});
 
   const currentQuestion = ask.questions[stepIndex];
+
+  useEffect(() => {
+    if (!currentQuestion) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.tagName === "INPUT" ||
+          event.target.tagName === "TEXTAREA")
+      ) {
+        return;
+      }
+      const selected = selectedByQuestion[currentQuestion.id] ?? [];
+      const custom = customByQuestion[currentQuestion.id] ?? "";
+      const digit = Number.parseInt(event.key, 10);
+      if (digit >= 1 && digit <= currentQuestion.options.length) {
+        const opt = currentQuestion.options[digit - 1];
+        if (opt) {
+          event.preventDefault();
+          if (currentQuestion.multi) {
+            setSelectedByQuestion((prev) => {
+              const current = prev[currentQuestion.id] ?? [];
+              const exists = current.includes(opt.id);
+              return {
+                ...prev,
+                [currentQuestion.id]: exists
+                  ? current.filter((id) => id !== opt.id)
+                  : [...current, opt.id],
+              };
+            });
+          } else {
+            setSelectedByQuestion((prev) => ({
+              ...prev,
+              [currentQuestion.id]: [opt.id],
+            }));
+            const nextAnswers = {
+              ...answersById,
+              [currentQuestion.id]: opt.label,
+            };
+            const nextOpen = ask.questions.findIndex(
+              (q, idx) => idx > stepIndex && !nextAnswers[q.id]
+            );
+            if (nextOpen >= 0) {
+              setAnswersById(nextAnswers);
+              setStepIndex(nextOpen);
+            } else if (ask.questions.every((q) => Boolean(nextAnswers[q.id]))) {
+              const collected: UserAnswerItem[] = ask.questions.map(
+                (question) => {
+                  const value = nextAnswers[question.id] ?? SKIP_LABEL;
+                  return {
+                    questionId: question.id,
+                    question: question.question,
+                    answer: value,
+                    skipped: value === SKIP_LABEL,
+                  };
+                }
+              );
+              onSubmit(
+                collected,
+                collected.every((item) => item.skipped)
+              );
+            } else {
+              const firstUnanswered = ask.questions.findIndex(
+                (q) => !nextAnswers[q.id]
+              );
+              setAnswersById(nextAnswers);
+              if (firstUnanswered >= 0) setStepIndex(firstUnanswered);
+            }
+          }
+        }
+        return;
+      }
+      if (event.key === "Enter" && currentQuestion.multi) {
+        const chosenLabels = currentQuestion.options
+          .filter((opt) => selected.includes(opt.id))
+          .map((opt) => opt.label);
+        const trimmed = custom.trim();
+        const parts = trimmed ? [...chosenLabels, trimmed] : chosenLabels;
+        if (parts.length > 0) {
+          event.preventDefault();
+          const nextAnswers = {
+            ...answersById,
+            [currentQuestion.id]: parts.join(", "),
+          };
+          const nextOpen = ask.questions.findIndex(
+            (q, idx) => idx > stepIndex && !nextAnswers[q.id]
+          );
+          if (nextOpen >= 0) {
+            setAnswersById(nextAnswers);
+            setStepIndex(nextOpen);
+          } else if (ask.questions.every((q) => Boolean(nextAnswers[q.id]))) {
+            const collected: UserAnswerItem[] = ask.questions.map(
+              (question) => {
+                const value = nextAnswers[question.id] ?? SKIP_LABEL;
+                return {
+                  questionId: question.id,
+                  question: question.question,
+                  answer: value,
+                  skipped: value === SKIP_LABEL,
+                };
+              }
+            );
+            onSubmit(
+              collected,
+              collected.every((item) => item.skipped)
+            );
+          } else {
+            const firstUnanswered = ask.questions.findIndex(
+              (q) => !nextAnswers[q.id]
+            );
+            setAnswersById(nextAnswers);
+            if (firstUnanswered >= 0) setStepIndex(firstUnanswered);
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    answersById,
+    ask.questions,
+    currentQuestion,
+    customByQuestion,
+    onSubmit,
+    selectedByQuestion,
+    stepIndex,
+  ]);
+
   if (!currentQuestion) return null;
 
   const selectedIds = selectedByQuestion[currentQuestion.id] ?? [];
@@ -249,72 +377,56 @@ function InteractiveAskCard({
     selectedIds.length > 0 || customValue.trim().length > 0;
 
   return (
-    <div
-      onKeyDown={(event) => {
-        const target = event.target as HTMLElement | null;
-        if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") {
-          return;
-        }
-        const digit = Number.parseInt(event.key, 10);
-        if (digit >= 1 && digit <= currentQuestion.options.length) {
-          const opt = currentQuestion.options[digit - 1];
-          if (opt) {
-            event.preventDefault();
-            handlePickOption(opt.id, opt.label);
-          }
-          return;
-        }
-        if (event.key === "Enter" && currentQuestion.multi) {
-          event.preventDefault();
-          handleSubmitMulti();
+    <Ask
+      label={ask.label ?? "Вопрос агента"}
+      step={stepIndex + 1}
+      total={ask.questions.length}
+      onPrev={() => setStepIndex((idx) => Math.max(0, idx - 1))}
+      onNext={() => {
+        if (stepIndex < ask.questions.length - 1 && currentAnswer) {
+          setStepIndex((idx) => idx + 1);
         }
       }}
-    >
-      <Ask
-        label={ask.label ?? "Вопрос агента"}
-        step={stepIndex + 1}
-        total={ask.questions.length}
-        onPrev={() => setStepIndex((idx) => Math.max(0, idx - 1))}
-        onNext={() => {
-          if (stepIndex < ask.questions.length - 1 && currentAnswer) {
-            setStepIndex((idx) => idx + 1);
-          }
-        }}
-        question={currentQuestion.question}
-        multi={Boolean(currentQuestion.multi)}
-        options={currentQuestion.options.map((opt) => ({
-          label: opt.label,
-          sub: opt.sub,
-          recommended: opt.recommended,
-          selected: currentQuestion.multi
-            ? selectedIds.includes(opt.id)
-            : currentAnswer === opt.label,
-          onSelect: () => handlePickOption(opt.id, opt.label),
-        }))}
-        customValue={customValue}
-        onCustomChange={(value) =>
-          setCustomByQuestion((prev) => ({
-            ...prev,
-            [currentQuestion.id]: value,
-          }))
+      question={currentQuestion.question}
+      multi={Boolean(currentQuestion.multi)}
+      options={currentQuestion.options.map((opt) => ({
+        label: opt.label,
+        sub: opt.sub,
+        recommended: opt.recommended,
+        selected: currentQuestion.multi
+          ? selectedIds.includes(opt.id)
+          : currentAnswer === opt.label,
+        onSelect: () => handlePickOption(opt.id, opt.label),
+      }))}
+      customValue={customValue}
+      onCustomChange={(value) =>
+        setCustomByQuestion((prev) => ({
+          ...prev,
+          [currentQuestion.id]: value,
+        }))
+      }
+      onCustomKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        const trimmed = customValue.trim();
+        if (currentQuestion.multi) {
+          handleSubmitMulti();
+        } else if (trimmed) {
+          recordAnswer(trimmed);
         }
-        onCustomKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-          const trimmed = customValue.trim();
-          if (currentQuestion.multi) {
-            handleSubmitMulti();
-          } else if (trimmed) {
-            recordAnswer(trimmed);
-          }
-        }}
-        customPlaceholder={currentQuestion.customPlaceholder ?? "Свой вариант…"}
-        canSubmit={canSubmitMulti}
-        onSkip={() => recordAnswer(SKIP_LABEL)}
-        onSubmit={currentQuestion.multi ? handleSubmitMulti : undefined}
-      />
-    </div>
+      }}
+      customPlaceholder={currentQuestion.customPlaceholder ?? "Свой вариант…"}
+      canSubmit={canSubmitMulti}
+      onSkip={() => recordAnswer(SKIP_LABEL)}
+      onSubmit={currentQuestion.multi ? handleSubmitMulti : undefined}
+    />
   );
+}
+
+interface ConfirmStepDecision {
+  item: ConfirmPayload;
+  decision: "allowed-once" | "denied";
+  note?: string;
 }
 
 function InteractiveConfirmCard({
@@ -324,14 +436,12 @@ function InteractiveConfirmCard({
 }: {
   items: readonly ConfirmPayload[];
   fileMeta?: Readonly<Record<string, string>>;
-  onResolve: (
-    item: ConfirmPayload,
-    decision: "allowed-once" | "denied",
-    note?: string
-  ) => void;
+  onResolve: (decisions: readonly ConfirmStepDecision[]) => void;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
-  const [decidedIds, setDecidedIds] = useState<Record<string, boolean>>({});
+  const [decisionsById, setDecisionsById] = useState<
+    Record<string, ConfirmStepDecision>
+  >({});
   const [note, setNote] = useState("");
 
   const current = items[stepIndex];
@@ -343,14 +453,25 @@ function InteractiveConfirmCard({
     decision: "allowed-once" | "denied",
     overrideNote?: string
   ) => {
-    const nextDecided = { ...decidedIds, [current.id]: true };
-    setDecidedIds(nextDecided);
+    const stepRecord: ConfirmStepDecision = {
+      item: current,
+      decision,
+      note: overrideNote ?? trimmedNote,
+    };
+    const nextDecisions: Record<string, ConfirmStepDecision> = {
+      ...decisionsById,
+      [current.id]: stepRecord,
+    };
+    setDecisionsById(nextDecisions);
     setNote("");
     if (stepIndex < items.length - 1) {
       setStepIndex((idx) => idx + 1);
       return;
     }
-    onResolve(current, decision, overrideNote ?? trimmedNote);
+    const ordered = items
+      .map((item) => nextDecisions[item.id])
+      .filter((entry): entry is ConfirmStepDecision => entry !== undefined);
+    onResolve(ordered);
   };
 
   return (
@@ -360,7 +481,7 @@ function InteractiveConfirmCard({
       total={items.length}
       onPrev={() => setStepIndex((idx) => Math.max(0, idx - 1))}
       onNext={() => {
-        if (stepIndex < items.length - 1 && decidedIds[current.id]) {
+        if (stepIndex < items.length - 1 && decisionsById[current.id]) {
           setStepIndex((idx) => idx + 1);
         }
       }}
@@ -656,7 +777,6 @@ export function ChatThread({
     event: ReactKeyboardEvent<HTMLDivElement>
   ) => {
     if (!activeConfirm) return;
-    const target = event.target as HTMLElement | null;
     if (event.key === "Escape") {
       event.preventDefault();
       resolveConfirm.mutate({
@@ -671,7 +791,12 @@ export function ChatThread({
       });
       return;
     }
-    if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") return;
+    if (
+      event.target instanceof HTMLElement &&
+      (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA")
+    ) {
+      return;
+    }
     if (event.key === "Enter" && activeConfirmItems.length === 1) {
       event.preventDefault();
       resolveConfirm.mutate({
@@ -875,12 +1000,7 @@ export function ChatThread({
 
     const inlineQuote = inlineQuotes?.[msg.id];
     const isWriting = msg.status === "writing";
-    const showActions =
-      msg.status === "ready" &&
-      !msg.ask &&
-      !msg.confirm &&
-      chat.id !== "chat-ask-review" &&
-      chat.id !== "chat-confirm-web";
+    const showActions = msg.status === "ready" && !msg.ask && !msg.confirm;
 
     return (
       <div key={msg.id} className="flex flex-col gap-[var(--space-3)]">
@@ -1180,19 +1300,21 @@ export function ChatThread({
                 key={activeConfirm.messageId}
                 items={activeConfirmItems}
                 fileMeta={confirmFileMeta}
-                onResolve={(item, decision, note) =>
-                  resolveConfirm.mutate({
-                    chatId: chat.id,
-                    messageId: activeConfirm.messageId,
-                    permissionId: item.permissionId,
-                    decision,
-                    note,
-                    modelLabel,
-                    agentName: resolvedOrchestrator.name,
-                    agentInitial: resolvedOrchestrator.initial,
-                    agentTone: resolvedOrchestrator.tone,
-                  })
-                }
+                onResolve={(decisions) => {
+                  for (const entry of decisions) {
+                    resolveConfirm.mutate({
+                      chatId: chat.id,
+                      messageId: activeConfirm.messageId,
+                      permissionId: entry.item.permissionId,
+                      decision: entry.decision,
+                      note: entry.note,
+                      modelLabel,
+                      agentName: resolvedOrchestrator.name,
+                      agentInitial: resolvedOrchestrator.initial,
+                      agentTone: resolvedOrchestrator.tone,
+                    });
+                  }
+                }}
               />
             ) : (
               <>

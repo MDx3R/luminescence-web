@@ -9,13 +9,22 @@ test.describe("Чат", () => {
   });
 
   test("регрессия против эталона артборда ChatDS", async ({ page }) => {
-    // На ChatDS левый сайдбар скрыт, правая панель «Настройки чата» и трасса a1 открыты по умолчанию.
+    // Layer 3: геометрия 1440×900 — Rail 48px, левый сайдбар скрыт, правая панель и трасса a1 открыты.
+    const railBox = await page
+      .getByRole("navigation", { name: "Основные разделы" })
+      .boundingBox();
+    expect(railBox?.x).toBe(0);
+    expect(railBox?.width).toBe(48);
+
     await expect(
       page.getByRole("complementary", { name: "Панель папки" })
     ).toHaveCount(0);
-    await expect(
-      page.getByRole("complementary", { name: "Настройки чата" })
-    ).toBeVisible();
+    const panel = page.getByRole("complementary", { name: "Настройки чата" });
+    await expect(panel).toBeVisible();
+    const panelBox = await panel.boundingBox();
+    expect(panelBox?.width).toBeGreaterThan(250);
+    expect((panelBox?.x ?? 0) + (panelBox?.width ?? 0)).toBe(1440);
+
     const traceBtn = page
       .getByRole("button", { name: /Рассуждения и действия/ })
       .first();
@@ -104,12 +113,21 @@ test.describe("Вопрос агента", () => {
   });
 
   test("регрессия против эталона артборда Ask", async ({ page }) => {
-    // Во время активного Ask сайдбар скрыт, Ask в доке, Composer скрыт, на шаге 1 нет кнопки «Ответить».
+    // Layer 3: Rail 48px, сайдбар скрыт, Ask в нижнем доке (.chat-dock), Composer скрыт, без «Ответить» на шаге 1.
+    const railBox = await page
+      .getByRole("navigation", { name: "Основные разделы" })
+      .boundingBox();
+    expect(railBox?.x).toBe(0);
+    expect(railBox?.width).toBe(48);
+
     await expect(
       page.getByRole("complementary", { name: "Панель папки" })
     ).toHaveCount(0);
     const card = page.getByRole("group", { name: "Вопрос агента" });
     await expect(card).toBeVisible();
+    const cardBox = await card.boundingBox();
+    expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeGreaterThan(850);
+    expect(cardBox?.width).toBeLessThanOrEqual(720);
     await expect(
       page.getByRole("textbox", { name: "Сообщение агенту" })
     ).toHaveCount(0);
@@ -118,6 +136,25 @@ test.describe("Вопрос агента", () => {
     await expect(page).toHaveScreenshot("Ask.png", {
       animations: "disabled",
     });
+  });
+
+  test("клавиатурный сценарий Ask: клавиша 1 переводит на шаг 2, Enter отправляет ответы", async ({
+    page,
+  }) => {
+    const card = page.getByRole("group", { name: "Вопрос агента" });
+    await expect(card).toBeVisible();
+
+    await page.keyboard.press("1");
+    await expect(card.getByText("Где искать публикации?")).toBeVisible();
+
+    await page.keyboard.press("Enter");
+    await expect(card).toHaveCount(0);
+    await expect(
+      page.getByText("Последние 3 года", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Источники папки, Интернет", { exact: true })
+    ).toBeVisible();
   });
 
   test("ответ на вопросы и продолжение диалога", async ({ page }) => {
@@ -160,12 +197,21 @@ test.describe("Подтверждение действия", () => {
   });
 
   test("регрессия против эталона артборда Confirm", async ({ page }) => {
-    // Во время Confirm сайдбар скрыт, Permission в доке, Composer скрыт, без внешней кнопки «Разрешить в этом чате».
+    // Layer 3: Rail 48px, сайдбар скрыт, Permission в нижнем доке (.chat-dock), Composer скрыт, без внешней кнопки.
+    const railBox = await page
+      .getByRole("navigation", { name: "Основные разделы" })
+      .boundingBox();
+    expect(railBox?.x).toBe(0);
+    expect(railBox?.width).toBe(48);
+
     await expect(
       page.getByRole("complementary", { name: "Панель папки" })
     ).toHaveCount(0);
     const card = page.getByRole("group", { name: "Нужно разрешение" });
     await expect(card).toBeVisible();
+    const cardBox = await card.boundingBox();
+    expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeGreaterThan(850);
+    expect(cardBox?.width).toBeLessThanOrEqual(720);
     await expect(card.getByText("1 из 2")).toBeVisible();
     await expect(
       page.getByRole("textbox", { name: "Сообщение агенту" })
@@ -207,7 +253,12 @@ test.describe("Подтверждение действия", () => {
 
     await card.getByRole("button", { name: "Отклонить" }).click();
     await expect(card).toHaveCount(0);
-    await expect(page.getByText(/отклонено/i).first()).toBeVisible();
+    await expect(
+      page.getByText("Поиск в интернете · разрешено один раз").first()
+    ).toBeVisible();
+    await expect(
+      page.getByText("Удаление документов · отклонено").first()
+    ).toBeVisible();
     await expect(
       page.getByRole("textbox", { name: "Сообщение агенту" })
     ).toBeVisible();

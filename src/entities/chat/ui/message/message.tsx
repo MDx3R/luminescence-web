@@ -63,26 +63,6 @@ export function MessageCaret() {
   );
 }
 
-/** Цитата стандарта или источника внутри ответа ассистента (.msg-quote). */
-export function MessageQuote({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <blockquote
-      className={cn(
-        "m-0 rounded-r-sm border-l-[length:var(--focus-ring)] border-accent bg-fill px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body",
-        className
-      )}
-    >
-      {children}
-    </blockquote>
-  );
-}
-
 /** Блок кода / библиографического примера внутри ответа ассистента. */
 export function MessageCode({
   children,
