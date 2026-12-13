@@ -33,9 +33,13 @@ describe("entities/agent permissions", () => {
     expect(isPermissionId("unknown")).toBe(false);
   });
 
-  it("enforces mode constraints for search (no ask) and del (no always)", () => {
+  it("enforces mode constraints for search/edit (no ask) and del (no always)", () => {
     expect(isPermissionModeAllowed("search", "ask")).toBe(false);
     expect(normalizePermissionMode("search", "ask")).toBe("always");
+
+    expect(isPermissionModeAllowed("edit", "ask")).toBe(false);
+    expect(normalizePermissionMode("edit", "ask")).toBe("always");
+    expect(normalizePermissionMode("edit", "no")).toBe("no");
 
     expect(isPermissionModeAllowed("del", "always")).toBe(false);
     expect(normalizePermissionMode("del", "always")).toBe("ask");

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import {
   getRouteShellDefaults,
@@ -23,6 +23,7 @@ export interface WorkspaceSidebarState {
 /** Вычисляет состояние сайдбара и рельсы для текущего маршрута с учётом ручных переключений. */
 export function useWorkspaceSidebarState(): WorkspaceSidebarState {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
   const sidebarOverridePath = useWorkspaceShellStore(
     (state) => state.sidebarOverridePath
@@ -37,16 +38,24 @@ export function useWorkspaceSidebarState(): WorkspaceSidebarState {
     (state) => state.toggleSidebar
   );
 
+  const isAgentsWithFolder =
+    (pathname === "/agents" || pathname.startsWith("/agents/")) &&
+    Boolean(searchParams.get("folder"));
+
   const effectiveSidebarOpen = resolveSidebarOpen(
     sidebarOpen,
     sidebarOverridePath,
     pathname
   );
-  const effectiveRailSection = resolveRailSection(
-    activeRailSection,
-    railSectionOverridePath,
-    pathname
-  );
+  const railSectionOverridden = railSectionOverridePath === pathname;
+  const effectiveRailSection =
+    isAgentsWithFolder && !railSectionOverridden
+      ? "folders"
+      : resolveRailSection(
+          activeRailSection,
+          railSectionOverridePath,
+          pathname
+        );
   const { folderZone: defaultFolderZone } = getRouteShellDefaults(pathname);
 
   const toggleSidebar = () => {
@@ -57,7 +66,7 @@ export function useWorkspaceSidebarState(): WorkspaceSidebarState {
     pathname,
     sidebarOpen: effectiveSidebarOpen,
     railSection: effectiveRailSection,
-    railSectionOverridden: railSectionOverridePath === pathname,
+    railSectionOverridden,
     defaultFolderZone,
     toggleSidebar,
   };

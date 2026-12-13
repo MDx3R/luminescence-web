@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: "list",
   expect: {
     toHaveScreenshot: {
-      maxDiffPixelRatio: 0.005,
+      maxDiffPixelRatio: 0,
       animations: "disabled",
       caret: "hide",
       scale: "css",

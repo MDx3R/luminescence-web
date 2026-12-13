@@ -47,8 +47,11 @@ describe("useWorkspaceShellStore", () => {
     expect(useWorkspaceShellStore.getState().folderSettingsOpen).toBe(false);
   });
 
-  it("returns collapsed rail-only defaults on /, /library, and /profile", () => {
+  it("returns collapsed rail-only defaults on /, /chats/*, /library, and /profile", () => {
     expect(getRouteShellDefaults("/").sidebarOpen).toBe(false);
+    expect(getRouteShellDefaults("/chats/chat-gost-arxiv").sidebarOpen).toBe(
+      false
+    );
     expect(getRouteShellDefaults("/library").sidebarOpen).toBe(false);
     expect(getRouteShellDefaults("/profile").sidebarOpen).toBe(false);
   });
@@ -70,7 +73,7 @@ describe("useWorkspaceShellStore", () => {
       folderZone: "documents",
     });
     expect(getRouteShellDefaults("/chats/chat-gost-arxiv")).toEqual({
-      sidebarOpen: true,
+      sidebarOpen: false,
       railSection: "folders",
       folderZone: "chats",
     });

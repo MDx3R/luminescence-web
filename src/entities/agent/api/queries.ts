@@ -35,16 +35,16 @@ export function folderAgentsQueryOptions(folderId: string) {
   return queryOptions<AgentRecord[]>({
     queryKey: agentQueryKeys.folderList(folderId),
     queryFn: () => {
+      const local = createMockFolderLocalAgents().filter(
+        (agent) =>
+          agent.scope.kind === "local" && agent.scope.folderId === folderId
+      );
       const shared = createMockMyAgents().filter(
         (agent) =>
           agent.scope.kind === "global" &&
           agent.scope.linkedFolderIds.includes(folderId)
       );
-      const local = createMockFolderLocalAgents().filter(
-        (agent) =>
-          agent.scope.kind === "local" && agent.scope.folderId === folderId
-      );
-      return respond([...shared, ...local]);
+      return respond([...local, ...shared]);
     },
   });
 }

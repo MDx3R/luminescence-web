@@ -8,6 +8,14 @@ export const routes = {
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
   library: "/library" as const satisfies Route,
   agents: "/agents" as const satisfies Route,
+  agent: (params: { folder?: string | null; agent?: string | null }): Route => {
+    const search = new URLSearchParams();
+    if (params.folder) search.set("folder", params.folder);
+    if (params.agent) search.set("agent", params.agent);
+    const qs = search.toString();
+    // Next.js typedRoutes проверяет базовый сегмент `/agents`, а query-строка добавляется поверх.
+    return (qs ? `/agents?${qs}` : "/agents") as Route;
+  },
   profile: "/profile" as const satisfies Route,
 };
 

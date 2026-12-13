@@ -11,13 +11,6 @@ export interface RouteShellDefaults {
 
 /** Значения сайдбара и рельсы по умолчанию для каждого маршрута артбордов. */
 export function getRouteShellDefaults(pathname: string): RouteShellDefaults {
-  if (pathname === "/" || pathname === "/library" || pathname === "/profile") {
-    return {
-      sidebarOpen: false,
-      railSection: pathname === "/library" ? "agents" : "folders",
-      folderZone: "chats",
-    };
-  }
   if (pathname.startsWith("/sources/")) {
     return {
       sidebarOpen: true,
@@ -39,8 +32,9 @@ export function getRouteShellDefaults(pathname: string): RouteShellDefaults {
       folderZone: "documents",
     };
   }
+  // Главная, чаты, библиотека и профиль по умолчанию открываются без сайдбара.
   return {
-    sidebarOpen: true,
+    sidebarOpen: false,
     railSection: "folders",
     folderZone: "chats",
   };

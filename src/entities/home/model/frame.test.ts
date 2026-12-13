@@ -20,7 +20,9 @@ describe("home frame helpers", () => {
   });
 
   it("resolves a folder choice by id or falls back to Без папки", () => {
-    expect(folderChoice("ml", HOME_FOLDER_CHOICES).name).toBe("ML-курсовая");
+    expect(folderChoice("ml-coursework", HOME_FOLDER_CHOICES).name).toBe(
+      "ML-курсовая"
+    );
     expect(folderChoice("unknown", HOME_FOLDER_CHOICES)).toEqual(
       HOME_FOLDER_NONE
     );

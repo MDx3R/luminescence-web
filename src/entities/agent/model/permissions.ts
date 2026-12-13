@@ -48,8 +48,8 @@ const EDIT_PERMISSION: PermissionDescriptor = {
   label: "Правка документов",
   shortLabel: "Правка документов",
   icon: "pencil",
-  allowedModes: ["always", "ask", "no"],
-  defaultMode: "ask",
+  allowedModes: ["always", "no"],
+  defaultMode: "always",
 };
 
 const CREATE_PERMISSION: PermissionDescriptor = {
@@ -118,7 +118,7 @@ export function isPermissionModeAllowed(
 
 /**
  * Приводит режим к допустимому для данного разрешения:
- * `search` не поддерживает `ask`, а `del` никогда не бывает `always`.
+ * `search` и `edit` не поддерживают `ask`, а `del` никогда не бывает `always`.
  */
 export function normalizePermissionMode(
   id: PermissionId,
@@ -136,7 +136,7 @@ export function createDefaultPermissionPolicy(
   return {
     search: normalizePermissionMode("search", overrides?.search ?? "always"),
     web: normalizePermissionMode("web", overrides?.web ?? "ask"),
-    edit: normalizePermissionMode("edit", overrides?.edit ?? "ask"),
+    edit: normalizePermissionMode("edit", overrides?.edit ?? "always"),
     create: normalizePermissionMode("create", overrides?.create ?? "ask"),
     del: normalizePermissionMode("del", overrides?.del ?? "ask"),
     code: normalizePermissionMode("code", overrides?.code ?? "no"),

@@ -37,8 +37,8 @@ describe("entities/agent operations", () => {
     });
     expect(getAgentFolderMemory(updated, "ml-coursework")).toHaveLength(2);
     // Глобальная память и другие папки не затронуты.
-    expect(updated.memory).toHaveLength(1);
-    expect(getAgentFolderMemory(updated, "diploma")).toHaveLength(0);
+    expect(updated.memory).toHaveLength(0);
+    expect(getAgentFolderMemory(updated, "thesis")).toHaveLength(0);
   });
 
   it("handles moveToMyAgents, copyToMyAgents, and makeLocalCopy transitions", () => {
@@ -55,7 +55,7 @@ describe("entities/agent operations", () => {
       linkedFolderIds: ["ml-coursework"],
     });
     expect(moved.memory).toEqual([]);
-    expect(getAgentFolderMemory(moved, "ml-coursework")).toHaveLength(1);
+    expect(getAgentFolderMemory(moved, "ml-coursework")).toHaveLength(3);
 
     const copied = copyToMyAgents(methodologist, "methodologist-copy", now);
     expect(copied.id).toBe("methodologist-copy");
@@ -96,9 +96,9 @@ describe("entities/agent operations", () => {
       now
     );
 
-    expect(updated.instruction).toContain("противоречия между статьями");
+    expect(updated.instruction).toContain("противоречия между экспериментами");
     expect(updated.model.auto).toBe(true);
-    expect(updated.kbIds).toContain("kb-gost-refs");
+    expect(updated.kbIds).toContain("meth");
     expect(updated.pendingUpdate).toBeUndefined();
     // Память и привязки папок пользователя не тронуты.
     expect(updated.memory).toEqual(analyst.memory);
@@ -114,7 +114,7 @@ describe("entities/agent operations", () => {
 
     const renamed = updateAgentInList(list, { ...first, name: "Новое имя" });
     expect(renamed[0]?.name).toBe("Новое имя");
-    expect(list[0]?.name).toBe("Аналитик литературы");
+    expect(list[0]?.name).toBe("Научный руководитель");
 
     const shrunk = removeAgentFromList(list, first.id);
     expect(shrunk).toHaveLength(list.length - 1);

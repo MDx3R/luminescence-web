@@ -68,6 +68,9 @@ export function WorkspaceSidebarSlot() {
       ? "folders"
       : railSection;
 
+  const effectiveDefaultFolderZone =
+    isAgentsRoute && queryFolderId ? "agents" : defaultFolderZone;
+
   let routeFolderId: string | null | undefined;
   if (queryFolderId) {
     routeFolderId = queryFolderId;
@@ -96,7 +99,7 @@ export function WorkspaceSidebarSlot() {
       section={effectiveSection}
       activeFolderId={effectiveFolderId}
       activeItemId={activeItemId}
-      defaultFolderZone={defaultFolderZone}
+      defaultFolderZone={effectiveDefaultFolderZone}
       folderSettingsOpen={folderSettingsOpen}
       onSelectFolder={(folderId) => setActiveFolderId(folderId, pathname)}
       onFolderSettingsOpenChange={setFolderSettingsOpen}
