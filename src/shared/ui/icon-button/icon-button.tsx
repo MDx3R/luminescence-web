@@ -3,12 +3,8 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps, ReactNode } from "react";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 const iconButtonVariants = cva(
   "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-offset-[var(--focus-ring)] hover:not-disabled:bg-hover hover:not-disabled:text-ink focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent active:not-disabled:bg-selected active:not-disabled:text-ink disabled:cursor-default disabled:opacity-40 aria-disabled:cursor-default aria-disabled:opacity-40 data-disabled:cursor-default data-disabled:opacity-40",

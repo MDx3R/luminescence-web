@@ -81,6 +81,8 @@ describe("codebase hygiene", () => {
       "components/ui/radio.tsx",
       "components/ui/status-time.tsx",
       "components/ui/tile.tsx",
+      "shared/ui/island/index.ts",
+      "shared/ui/radio/index.ts",
     ]);
 
     const collectMatchingFiles = (
@@ -147,9 +149,7 @@ describe("codebase hygiene", () => {
 
     const entrypoints = collectMatchingFiles(
       path.join(SRC_ROOT, "app"),
-      (name) =>
-        /\.(ts|tsx)$/.test(name) &&
-        !/\.(test|stories)\./.test(name)
+      (name) => /\.(ts|tsx)$/.test(name) && !/\.(test|stories)\./.test(name)
     );
 
     const reachable = new Set<string>();
