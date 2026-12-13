@@ -128,9 +128,9 @@ export function MenuSwitchItem({
       {children}
       <span
         aria-hidden
-        className="ml-auto inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 items-center justify-start rounded-full bg-fill p-[var(--space-0-5)] group-data-checked:justify-end group-data-checked:bg-accent"
+        className="ml-auto inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 items-center justify-start rounded-pill bg-fill p-[var(--space-0-5)] group-data-checked:justify-end group-data-checked:bg-accent"
       >
-        <span className="size-[var(--icon-md)] rounded-full bg-surface shadow-hairline" />
+        <span className="size-[var(--icon-md)] rounded-pill bg-surface shadow-hairline" />
       </span>
     </MenuPrimitive.CheckboxItem>
   );

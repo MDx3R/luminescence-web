@@ -87,10 +87,8 @@ export function ContextMenu({
           <ContextMenuPrimitive.Popup
             aria-label={title}
             className={cn(
-              "flex flex-col rounded-lg border border-line-strong bg-surface shadow-pop outline-none",
-              plain
-                ? "w-[232px] p-[var(--menu-pad)]"
-                : "w-[var(--popover-w)] p-[var(--space-1)]"
+              "flex w-[var(--popover-w)] flex-col rounded-lg border border-line-strong bg-surface shadow-pop outline-none",
+              plain ? "p-[var(--menu-pad)]" : "p-[var(--space-1)]"
             )}
           >
             {!plain ? (

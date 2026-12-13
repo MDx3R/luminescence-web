@@ -1,12 +1,69 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { type ReactNode, useId } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { Icon, type IconName } from "@/shared/ui/icon";
 
-export type DialogActionButtonProps = {
-  variant?: "fill" | "line" | "quiet" | "danger-fill";
+const dialogActionButtonVariants = cva(
+  "box-border inline-flex h-[var(--row-h)] cursor-pointer items-center justify-center gap-[var(--space-1-5)] rounded-sm border border-transparent px-[var(--space-3)] text-ui-row whitespace-nowrap",
+  {
+    variants: {
+      variant: {
+        fill: "bg-ink text-on-ink hover:bg-ink-body",
+        line: "border-line-strong bg-surface text-ink hover:bg-hover",
+        quiet: "bg-transparent text-ink hover:bg-hover",
+        "danger-fill": "bg-danger font-medium text-on-ink hover:opacity-92",
+      },
+    },
+    defaultVariants: { variant: "line" },
+  }
+);
+
+const publishTagPillVariants = cva(
+  "inline-flex h-[var(--tile-24)] cursor-pointer items-center rounded-pill border px-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-none)] font-medium whitespace-nowrap",
+  {
+    variants: {
+      tone: {
+        all: "",
+        tag: "",
+      },
+      active: {
+        true: "",
+        false: "",
+      },
+    },
+    compoundVariants: [
+      {
+        tone: "all",
+        active: true,
+        className: "border-ink bg-ink text-on-ink",
+      },
+      {
+        tone: "all",
+        active: false,
+        className:
+          "border-transparent bg-fill text-muted hover:bg-hover hover:text-ink",
+      },
+      {
+        tone: "tag",
+        active: true,
+        className: "border-tag bg-tag text-on-ink",
+      },
+      {
+        tone: "tag",
+        active: false,
+        className: "border-transparent bg-tag-tint text-tag hover:border-tag",
+      },
+    ],
+    defaultVariants: { tone: "tag", active: false },
+  }
+);
+
+export type DialogActionButtonProps = VariantProps<
+  typeof dialogActionButtonVariants
+> & {
   onClick?: () => void;
   children: ReactNode;
   className?: string;
@@ -23,16 +80,7 @@ export function DialogActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "box-border inline-flex h-[var(--row-h)] cursor-pointer items-center justify-center gap-[var(--space-1-5)] rounded-sm border border-transparent px-[var(--space-3)] text-ui-row whitespace-nowrap",
-        variant === "fill" && "bg-ink text-on-ink hover:bg-ink-body",
-        variant === "line" &&
-          "border-line-strong bg-surface text-ink hover:bg-hover",
-        variant === "quiet" && "bg-transparent text-ink hover:bg-hover",
-        variant === "danger-fill" &&
-          "bg-danger font-medium text-on-ink hover:opacity-92",
-        className
-      )}
+      className={cn(dialogActionButtonVariants({ variant }), className)}
     >
       {children}
     </button>
@@ -246,6 +294,8 @@ export function DialogPublishBody({
   knowledgeItems,
   commentDefaultValue,
 }: DialogPublishBodyProps) {
+  const commentId = useId();
+
   return (
     <div className="flex flex-col gap-[var(--space-4)] px-[var(--space-5)] pt-[var(--space-1)] pb-[var(--space-4)]">
       <div
@@ -336,16 +386,10 @@ export function DialogPublishBody({
               key={tag.id}
               type="button"
               aria-pressed={Boolean(tag.active)}
-              className={cn(
-                "inline-flex h-[var(--tile-24)] cursor-pointer items-center rounded-pill border px-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-none)] font-medium whitespace-nowrap",
-                tag.isAll
-                  ? tag.active
-                    ? "border-ink bg-ink text-on-ink"
-                    : "border-transparent bg-fill text-muted hover:bg-hover hover:text-ink"
-                  : tag.active
-                    ? "border-tag bg-tag text-on-ink"
-                    : "border-transparent bg-tag-tint text-tag hover:border-tag"
-              )}
+              className={publishTagPillVariants({
+                tone: tag.isAll ? "all" : "tag",
+                active: Boolean(tag.active),
+              })}
             >
               {tag.label}
             </button>
@@ -360,7 +404,8 @@ export function DialogPublishBody({
             >
               <input
                 type="checkbox"
-                defaultChecked={item.checked}
+                checked={item.checked}
+                readOnly
                 className="sr-only"
               />
               <span
@@ -396,14 +441,14 @@ export function DialogPublishBody({
 
       <div className="flex w-full flex-col gap-[var(--space-1)]">
         <label
-          htmlFor="publish-comment"
+          htmlFor={commentId}
           className="flex items-baseline gap-[var(--space-1-5)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-muted"
         >
           Примечание к версии{" "}
           <span className="font-normal text-subtle">необязательно</span>
         </label>
         <textarea
-          id="publish-comment"
+          id={commentId}
           rows={2}
           placeholder="Что нового или чем полезен агент…"
           defaultValue={commentDefaultValue}

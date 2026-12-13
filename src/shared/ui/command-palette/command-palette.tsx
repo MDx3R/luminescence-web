@@ -65,6 +65,7 @@ export function CommandPalette({
   scope,
   query,
   placeholder = "Поиск и команды…",
+  showCaret: _showCaret,
   onQueryChange,
   onKeyDown,
   onClear,
@@ -151,7 +152,11 @@ export function CommandPalette({
         ) : null}
       </div>
 
-      <div className="flex max-h-[calc(var(--space-10)*10)] flex-col overflow-y-auto px-[var(--space-2)] pt-[var(--space-1-5)] pb-[var(--space-2)] [&_mark]:rounded-xs [&_mark]:bg-highlight [&_mark]:text-inherit">
+      <div
+        role="listbox"
+        aria-label="Результаты поиска"
+        className="flex max-h-[calc(var(--space-10)*10)] flex-col overflow-y-auto px-[var(--space-2)] pt-[var(--space-1-5)] pb-[var(--space-2)] [&_mark]:rounded-xs [&_mark]:bg-highlight [&_mark]:text-inherit"
+      >
         {hasItems ? (
           groups.map((group, groupIndex) => {
             const groupTitle = group.title ?? group.label;

@@ -13,6 +13,7 @@ import { Icon } from "@/shared/ui/icon";
 export type PickerSearchConfig = {
   value?: string;
   placeholder?: string;
+  ariaLabel?: string;
   autoFocus?: boolean;
   leading?: ReactNode;
   prefix?: ReactNode;
@@ -96,6 +97,7 @@ export function Picker({
             type="text"
             value={search.value}
             placeholder={search.placeholder ?? "Найти…"}
+            aria-label={search.ariaLabel}
             autoFocus={search.autoFocus}
             onChange={
               search.onChange
@@ -110,7 +112,7 @@ export function Picker({
               type="button"
               aria-label="Очистить"
               onClick={search.onClear}
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-muted hover:bg-hover hover:text-ink"
+              className="inline-flex size-[var(--seg-h)] shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-muted hover:bg-hover hover:text-ink"
             >
               <Icon name="close" size="sm" aria-hidden />
             </button>
@@ -411,6 +413,7 @@ export function PickerPanel({
   query,
   onQueryChange,
   placeholder,
+  searchLabel,
   footer,
   footerAlign = "start",
   children,
@@ -419,7 +422,12 @@ export function PickerPanel({
   return (
     <Picker
       aria-label={label}
-      search={{ value: query, placeholder, onChange: onQueryChange }}
+      search={{
+        value: query,
+        placeholder,
+        ariaLabel: searchLabel,
+        onChange: onQueryChange,
+      }}
       footer={footer}
       footerClassName={footerAlign === "end" ? "justify-end" : undefined}
       className={className}

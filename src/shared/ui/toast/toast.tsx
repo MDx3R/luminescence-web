@@ -56,7 +56,7 @@ export function Toast({
       className={cn(
         "inline-flex items-center bg-ink text-on-ink",
         profile
-          ? "h-[38px] gap-[var(--space-3)] rounded-card pr-[var(--space-2)] pl-[var(--toast-pad-x)] text-ui-row shadow-palette"
+          ? "min-h-[var(--row-h)] gap-[var(--space-3)] rounded-card py-[var(--space-2)] pr-[var(--space-2)] pl-[var(--toast-pad-x)] text-ui-row shadow-palette"
           : "gap-[var(--space-2)] rounded-md px-[var(--toast-pad-x)] py-[var(--space-2)] text-ui-row shadow-pop",
         className
       )}
@@ -122,10 +122,8 @@ function ToastCard({ toast }: { toast: ToastRecord }) {
       onFocus={profile ? undefined : () => setPaused(true)}
       onBlur={profile ? undefined : () => setPaused(false)}
       className={cn(
-        "fixed z-50 -translate-x-1/2",
-        profile
-          ? "bottom-7 left-[calc(50%+24px)]"
-          : "bottom-[var(--space-6)] left-1/2"
+        "fixed bottom-[var(--space-6)] z-50 -translate-x-1/2",
+        profile ? "left-[calc(50%+var(--rail-w)/2)]" : "left-1/2"
       )}
     >
       <Toast
