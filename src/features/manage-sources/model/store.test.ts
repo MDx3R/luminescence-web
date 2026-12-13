@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Source } from "@/entities/source";
 
 import {
+  filterAndSortSources,
   filterSourcesByZone,
   isSourceDirty,
   useManageSourcesStore,
@@ -121,5 +122,50 @@ describe("manage-sources store and zone filters", () => {
     expect(
       useManageSourcesStore.getState().draftsBySourceId["src-2"]
     ).toBeUndefined();
+  });
+
+  it("filters by kind/status and sorts by name or error priority", () => {
+    const sources = [
+      makeSource({
+        id: "s1",
+        name: "Якорь.pdf",
+        kind: "file",
+        status: "ready",
+      }),
+      makeSource({
+        id: "s2",
+        name: "Алгоритмы.pdf",
+        kind: "file",
+        status: "error",
+      }),
+      makeSource({
+        id: "s3",
+        name: "LangChain",
+        kind: "link",
+        status: "ready",
+        watchFrequency: "day",
+      }),
+    ];
+
+    expect(
+      filterAndSortSources(sources, {
+        zone: { kind: "all" },
+        sort: "name",
+      }).map((item) => item.id)
+    ).toEqual(["s2", "s1", "s3"]);
+
+    expect(
+      filterAndSortSources(sources, {
+        zone: { kind: "all" },
+        sort: "err",
+      }).map((item) => item.id)
+    ).toEqual(["s2", "s1", "s3"]);
+
+    expect(
+      filterAndSortSources(sources, {
+        zone: { kind: "all" },
+        status: { watch: true },
+      }).map((item) => item.id)
+    ).toEqual(["s3"]);
   });
 });
