@@ -461,7 +461,11 @@ export function DocumentEditor({
                   count={thread.messages.length}
                   status={pinStatusForThread(thread)}
                   active={isOpen}
-                  ariaLabel={`Комментарий: ${thread.quote}`}
+                  ariaLabel={
+                    thread.agent
+                      ? `${thread.agent.initial}${thread.messages.length} · Комментарий: ${thread.quote}`
+                      : `${thread.messages.length} · Комментарий: ${thread.quote}`
+                  }
                   tile={
                     thread.agent ? (
                       <Tile size="xs" tone={thread.agent.tone}>

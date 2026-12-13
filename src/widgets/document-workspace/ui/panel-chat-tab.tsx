@@ -117,7 +117,6 @@ function CompactChatMessage({
                 </Tile>
               ),
               name: message.head.name,
-              meta: message.head.meta,
             }
           : undefined
       }

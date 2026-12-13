@@ -150,6 +150,18 @@ export function HomeView({ className }: HomeViewProps) {
     return () => window.clearInterval(timer);
   }, [recording.active]);
 
+  useEffect(() => {
+    if (activePicker === "none") return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setActivePicker("none");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activePicker]);
+
   const folderOptions: FolderOption[] =
     folderTree && folderTree.folders.length > 0
       ? [
@@ -206,8 +218,9 @@ export function HomeView({ className }: HomeViewProps) {
         }));
 
   const activeAgent: AgentOption = agentOptions.find(
-    (item) => item.id === selectedAgentId
+    (item) => item.id === (selectedAgentId ?? "universal")
   ) ??
+    agentOptions.find((item) => item.id === "univ") ??
     agentOptions[0] ?? {
       id: "universal",
       name: "Универсальный",
@@ -362,10 +375,7 @@ export function HomeView({ className }: HomeViewProps) {
   };
 
   return (
-    <main
-      aria-label="Главная"
-      className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}
-    >
+    <div className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}>
       <div className="min-h-0 flex-1 overflow-y-auto px-[var(--space-6)]">
         <div className="mx-auto flex w-full max-w-[var(--column-w)] flex-col gap-[var(--space-5)] pt-[calc(var(--space-14)*3+var(--space-6))] pb-[var(--space-12)]">
           <div className="flex flex-col gap-[var(--space-5)]">
@@ -702,7 +712,7 @@ export function HomeView({ className }: HomeViewProps) {
                   <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
                     {item.title}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-faint">
+                  <span className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-subtle">
                     {`${item.folderName} · ${item.when}`}
                   </span>
                   {item.status === "working" ? (
@@ -723,6 +733,6 @@ export function HomeView({ className }: HomeViewProps) {
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
