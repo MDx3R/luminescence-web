@@ -17,7 +17,8 @@ const FUNDAMENTAL_PRIMITIVES = new Set([
   "StatusIndicator",
   "Dialog",
   "Menu",
-  "Popover",
+  "TextInput",
+  "Textarea",
   "Tooltip",
   "Toast",
   "Chip",
@@ -88,7 +89,12 @@ function resolveGitDir(rootDir, sha) {
     return resolved;
   }
 
-  const cacheDir = path.join(rootDir, ".git", "ds-cache");
+  const gitCommonDir = execFileSync(
+    "git",
+    ["-C", rootDir, "rev-parse", "--git-common-dir"],
+    { encoding: "utf8" }
+  ).trim();
+  const cacheDir = path.resolve(rootDir, gitCommonDir, "ds-cache");
   if (!fs.existsSync(cacheDir)) {
     fs.mkdirSync(cacheDir, { recursive: true });
     execFileSync("git", ["init", "--bare", cacheDir], { stdio: "inherit" });
@@ -197,6 +203,9 @@ function checkTokenParity(rootDir, gitDir, sha, errors) {
     ["radius.tokens", tokens.radius?.tokens ?? []],
     ["shadow.tokens", tokens.shadow?.tokens ?? []],
     ["size.tokens", tokens.size?.tokens ?? []],
+    ["font-size.tokens", tokens["font-size"]?.tokens ?? []],
+    ["font-weight.tokens", tokens["font-weight"]?.tokens ?? []],
+    ["line-height.tokens", tokens["line-height"]?.tokens ?? []],
     ["stroke.tokens", tokens.stroke?.tokens ?? []],
     ["motion.tokens", tokens.motion?.tokens ?? []],
   ]) {
