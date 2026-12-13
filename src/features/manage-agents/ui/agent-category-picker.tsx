@@ -191,11 +191,7 @@ export function AgentCategoryPicker({
           sideOffset={6}
           className="z-50"
         >
-          <PopoverPrimitive.Popup
-            role="listbox"
-            aria-label="Категория"
-            className="box-border flex w-[var(--popover-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop outline-none"
-          >
+          <PopoverPrimitive.Popup className="box-border flex w-[var(--popover-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop outline-none">
             <label className="flex items-center gap-[var(--space-2)] border-b border-line px-[var(--space-3)] py-[var(--space-2)]">
               <Icon
                 name="search"
@@ -213,15 +209,27 @@ export function AgentCategoryPicker({
               />
             </label>
 
-            <div className="flex max-h-[calc(var(--row-h)*7)] flex-col overflow-y-auto p-[var(--space-1)]">
+            <div
+              role="listbox"
+              aria-label="Категория"
+              className="flex max-h-[calc(var(--row-h)*7)] flex-col overflow-y-auto p-[var(--space-1)]"
+            >
               {filteredGroups.length === 0 ? (
                 <div className="px-[var(--space-2)] py-[var(--space-3)] text-center text-[length:var(--text-sm)] text-subtle">
                   Нет такой категории
                 </div>
               ) : (
                 filteredGroups.map((group) => (
-                  <div key={group.title} className="flex flex-col">
-                    <div className="px-[var(--space-2)] pt-[var(--space-2)] pb-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle">
+                  <div
+                    key={group.title}
+                    role="group"
+                    aria-label={group.title}
+                    className="flex flex-col"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="px-[var(--space-2)] pt-[var(--space-2)] pb-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle"
+                    >
                       {group.title}
                     </div>
                     {group.items.map((item) => {

@@ -839,6 +839,7 @@ export function AgentEditor({
                     max: 200,
                     step: 1,
                     onChange: (value) => {
+                      if (isReadOnlyInFolder) return;
                       setTopK(value);
                       markDirty(true);
                     },
@@ -864,6 +865,7 @@ export function AgentEditor({
                     min: 0,
                     step: 1,
                     onChange: (value) => {
+                      if (isReadOnlyInFolder) return;
                       setSeed(value);
                       markDirty(true);
                     },
@@ -875,6 +877,7 @@ export function AgentEditor({
                     max: 2,
                     step: 0.1,
                     onChange: (value) => {
+                      if (isReadOnlyInFolder) return;
                       setRepetitionPenalty(value);
                       markDirty(true);
                     },
@@ -954,17 +957,20 @@ export function AgentEditor({
                             {allTags.map((tag) => {
                               const active = agent.tags.includes(tag.name);
                               return (
-                                <Chip
+                                <button
                                   key={tag.id}
-                                  variant="tag"
+                                  type="button"
+                                  aria-pressed={active}
                                   onClick={() => toggleTag(tag.name)}
-                                  className={cn(
-                                    "cursor-pointer",
-                                    !active && "opacity-60"
-                                  )}
+                                  className="cursor-pointer rounded-pill border-0 bg-transparent p-0 outline-offset-[var(--focus-ring)] focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent"
                                 >
-                                  {formatTagHash(tag.name)}
-                                </Chip>
+                                  <Chip
+                                    variant="tag"
+                                    className={cn(!active && "opacity-60")}
+                                  >
+                                    {formatTagHash(tag.name)}
+                                  </Chip>
+                                </button>
                               );
                             })}
                           </div>

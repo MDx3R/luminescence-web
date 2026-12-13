@@ -23,9 +23,8 @@ import {
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { Button, buttonVariants } from "@/shared/ui/button";
-import { Icon } from "@/shared/ui/icon";
-import { IconButton } from "@/shared/ui/icon-button";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
+import { WorkspaceHeader } from "@/shared/ui/workspace-header";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 export interface AgentsViewProps {
@@ -213,56 +212,27 @@ export function AgentsView({
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col bg-surface">
-      <header
-        aria-label="Агент"
-        className="box-border flex h-[var(--header-h)] w-full shrink-0 items-center gap-[var(--space-1)] border-b border-line bg-bg px-[var(--space-2-5)]"
-      >
-        <IconButton
-          size="md"
-          label={sidebarOpen ? "Скрыть панель" : "Показать панель"}
-          tooltip={
-            sidebarOpen
-              ? "Скрыть панель · Ctrl + \\"
-              : "Показать панель · Ctrl + \\"
-          }
-          aria-pressed={sidebarOpen}
-          onClick={toggleSidebar}
-        >
-          <Icon name="panel-left" size="md" />
-        </IconButton>
-
-        <span className="ml-[var(--space-1)] flex min-w-0 flex-1 items-center gap-[var(--space-1-5)] overflow-visible text-ui-row whitespace-nowrap text-ink">
-          <span className="flex-none text-muted">{headerScope}</span>
-          <span aria-hidden="true" className="flex-none text-faint">
-            /
-          </span>
-          <span className="inline-flex min-w-0 flex-initial items-center gap-[var(--space-1-5)] overflow-hidden font-medium">
-            {activeAgent ? (
-              <AgentGlyph icon={activeAgent.icon} size="xs" />
-            ) : null}
-            <span className="min-w-0 truncate">
-              {activeAgent?.name ?? headerScope}
+      <WorkspaceHeader
+        ariaLabel="Агент"
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={toggleSidebar}
+        breadcrumbs={[headerScope]}
+        tileSlot={
+          activeAgent ? <AgentGlyph icon={activeAgent.icon} size="xs" /> : null
+        }
+        title={activeAgent?.name ?? headerScope}
+        savedLabel={activeAgent && !isActiveDirty ? "Сохранено" : undefined}
+        statusSlot={
+          activeAgent && isActiveDirty ? (
+            <span
+              title="Есть несохранённые правки"
+              className="inline-flex flex-none items-center justify-center"
+            >
+              <StatusIndicator status="dot-accent" decorative />
             </span>
-          </span>
-          {activeAgent ? (
-            isActiveDirty ? (
-              <span
-                title="Есть несохранённые правки"
-                className="inline-flex flex-none items-center justify-center"
-              >
-                <StatusIndicator status="dot-accent" decorative />
-              </span>
-            ) : (
-              <span
-                title="Сохранено"
-                className="inline-flex flex-none items-center justify-center text-success"
-              >
-                <Icon name="check" size="md" />
-              </span>
-            )
-          ) : null}
-        </span>
-      </header>
+          ) : undefined
+        }
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {activeAgent ? (
