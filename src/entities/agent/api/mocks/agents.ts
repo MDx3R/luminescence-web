@@ -86,7 +86,7 @@ export function createMockMyAgents(): AgentRecord[] {
         version: 3,
         updatedAt: now,
         author: "Luminescence",
-        note: "Добавлена проверка противоречий между экспериментами и обновлена рекомендация модели.",
+        note: "Выводы теперь сверяются с задачами из введения. Добавлены актуальные материалы по RAG и обновлён ГОСТ.",
         instruction: {
           before:
             "Ты — научный руководитель студента. Помогай довести работу до защиты, а не пиши её за студента.",
@@ -130,6 +130,13 @@ export function createMockMyAgents(): AgentRecord[] {
       folderMemory: {},
       createdAt: "2026-10-12T10:00:00+03:00",
       updatedAt: now,
+      publication: {
+        publishedAt: "2026-10-12T09:00:00+03:00",
+        version: 4,
+        copiesCount: 27,
+        changelog:
+          "Уточнены правила редактуры терминов и академического стиля.",
+      },
     },
     {
       id: "st",
@@ -154,12 +161,6 @@ export function createMockMyAgents(): AgentRecord[] {
       folderMemory: {},
       createdAt: "2026-10-18T12:00:00+03:00",
       updatedAt: now,
-      publication: {
-        publishedAt: "2026-10-12T09:00:00+03:00",
-        version: 2,
-        copiesCount: 12,
-        changelog: "Добавлена поддержка непараметрических критериев.",
-      },
     },
     {
       id: "rv",
@@ -235,6 +236,7 @@ export function createMockMyAgents(): AgentRecord[] {
       createdAt: "2026-10-14T11:00:00+03:00",
       updatedAt: now,
       librarySourceId: "l13",
+      hiddenInMyAgents: true,
     },
     {
       id: "mt",
@@ -263,6 +265,7 @@ export function createMockMyAgents(): AgentRecord[] {
       folderMemory: {},
       createdAt: "2026-10-01T11:00:00+03:00",
       updatedAt: now,
+      hiddenInMyAgents: true,
     },
     {
       id: "universal",
@@ -288,6 +291,7 @@ export function createMockMyAgents(): AgentRecord[] {
       createdAt: "2026-09-10T10:00:00+03:00",
       updatedAt: now,
       librarySourceId: "l5",
+      hiddenInMyAgents: true,
     },
   ];
 }

@@ -173,9 +173,12 @@ export function AgentEditor({
   );
   const isLocal = agent.scope.kind === "local";
   const showFoldersTab = agent.scope.kind === "global" && !isFolderMode;
+  // В «Моих агентах» память привязана к конкретной папке и открывается на вкладке «Папки» (MyAgents.dc.html).
+  const showMemoryTab = !showFoldersTab;
 
   const effectiveTab: AgentEditorTab =
-    !showFoldersTab && activeEditorTab === "folders"
+    (!showFoldersTab && activeEditorTab === "folders") ||
+    (!showMemoryTab && activeEditorTab === "mem")
       ? "instr"
       : activeEditorTab;
 
@@ -631,14 +634,12 @@ export function AgentEditor({
               <div className="flex flex-none items-center gap-[var(--space-2)]">
                 <Button
                   variant="ghost"
-                  size="sm"
                   onClick={() => setDismissedUpdate(true)}
                 >
                   Не сейчас
                 </Button>
                 <Button
                   variant="primary"
-                  size="sm"
                   onClick={() => openUpdateDialog(agent)}
                 >
                   Обновить
@@ -660,13 +661,9 @@ export function AgentEditor({
           <TabsList variant="underline">
             <TabsTab value="instr">Инструкция и модель</TabsTab>
             <TabsTab value="know">Знания</TabsTab>
-            <TabsTab value="mem">Память</TabsTab>
+            {showMemoryTab ? <TabsTab value="mem">Память</TabsTab> : null}
             <TabsTab value="perm">Права</TabsTab>
-            {showFoldersTab ? (
-              <TabsTab value="folders">
-                {`Папки (${linkedFolders.length})`}
-              </TabsTab>
-            ) : null}
+            {showFoldersTab ? <TabsTab value="folders">Папки</TabsTab> : null}
           </TabsList>
 
           {/* 1. Инструкция и модель */}
