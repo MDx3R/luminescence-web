@@ -1,38 +1,40 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { PermissionView } from "@/features/chats/components/confirmation-card";
+import { Tile } from "@/shared/ui/tile";
+
+import { Permission } from "./permission";
+
+const noop = () => {};
 
 const meta = {
   title: "components/Permission",
-  component: PermissionView,
+  component: Permission,
   decorators: [
     (Story) => (
-      <div className="w-[720px]">
+      <div className="w-[var(--column-w)] max-w-full">
         <Story />
       </div>
     ),
   ],
-} satisfies Meta<typeof PermissionView>;
+} satisfies Meta<typeof Permission>;
 
 export default meta;
-
 type Story = StoryObj<typeof meta>;
-
-const noop = () => {};
 
 export const Safe: Story = {
   args: {
-    title: "Искать в интернете?",
-    subtitle: "Запрос «RAG evaluation benchmark 2025–2026», откроет до 5 страниц.",
-    icon: "web",
-    allowLabel: "Разрешить",
-    draft:
-      "Искать только в открытых обзорах и не открывать страницы издательств, даже если они есть в выдаче",
-    step: 0,
+    label: "Нужно разрешение",
+    step: 1,
     total: 2,
-    canPrev: false,
-    canNext: true,
-    onDraftChange: noop,
+    onPrev: noop,
+    onNext: noop,
+    icon: <Tile size="md" tone="info" icon="globe" />,
+    title: "Искать в интернете?",
+    subtitle:
+      "Запрос «RAG evaluation benchmark 2025–2026», откроет до 5 страниц.",
+    noteValue:
+      "Искать только в открытых обзорах и не открывать страницы издательств, даже если они есть в выдаче",
+    onNoteChange: noop,
     onReject: noop,
     onAllow: noop,
   },
@@ -40,27 +42,28 @@ export const Safe: Story = {
 
 export const Dangerous: Story = {
   args: {
+    label: "Нужно разрешение",
+    step: 2,
+    total: 2,
+    onPrev: noop,
+    onNext: noop,
+    icon: <Tile size="md" tone="pdf" icon="trash-2" />,
     title: "Удалить 2 файла из папки?",
-    icon: "delete",
     danger: true,
-    allowLabel: "Удалить",
     files: [
       {
         name: "Черновик введения (старый).md",
         meta: "изменён 12 сен",
-        active: true,
+        hover: true,
+        onClick: noop,
       },
       {
         name: "Глава 2 — копия.md",
         meta: "изменён 3 окт",
+        onClick: noop,
       },
     ],
-    draft: "",
-    step: 1,
-    total: 2,
-    canPrev: true,
-    canNext: false,
-    onDraftChange: noop,
+    notePlaceholder: "Или скажите, что сделать иначе…",
     onReject: noop,
     onAllow: noop,
   },

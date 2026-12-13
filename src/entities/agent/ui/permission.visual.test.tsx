@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import * as stories from "@/features/chats/components/confirmation-card.stories";
+import * as stories from "./permission.stories";
 
 const { Safe, Dangerous } = composeStories(stories);
 

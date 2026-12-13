@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import * as stories from "@/features/library/components/agent-card.stories";
+import * as stories from "./agent-card.stories";
 
 const { Card } = composeStories(stories);
 
