@@ -315,10 +315,7 @@ export function DraftChatView({
   };
 
   return (
-    <main
-      aria-label="Новый чат"
-      className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}
-    >
+    <div className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}>
       <ChatHeader
         title="Новый чат"
         scopeLabel={activeFolder.name}
@@ -606,6 +603,6 @@ export function DraftChatView({
           />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

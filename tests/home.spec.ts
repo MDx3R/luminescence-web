@@ -12,40 +12,7 @@ test.describe("Главная", () => {
     });
   });
 
-  test("пустой Enter не создаёт чат, текст с Enter показывает тост", async ({
-    page,
-  }) => {
-    const field = page.getByRole("textbox", { name: "Сообщение агенту" });
-    await field.press("Enter");
-    await expect(page.getByText("Чат создан")).toHaveCount(0);
-
-    await field.fill("Проверка поля");
-    await field.press("Enter");
-    await expect(page.getByText("Чат создан в «Без папки»")).toBeVisible();
-    await expect(field).toHaveValue("");
-  });
-
-  test("выбор папки меняет чип", async ({ page }) => {
-    await page.getByRole("button", { name: "Без папки" }).click();
-    await page.getByRole("option", { name: "Диплом" }).click();
-    await expect(page.getByRole("button", { name: "Диплом" })).toBeVisible();
-    await expect(
-      page.getByRole("listbox", { name: "Где создать чат" })
-    ).toHaveCount(0);
-  });
-
-  test("Escape закрывает выбор папки", async ({ page }) => {
-    await page.getByRole("button", { name: "Без папки" }).click();
-    await expect(
-      page.getByRole("listbox", { name: "Где создать чат" })
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("listbox", { name: "Где создать чат" })
-    ).toHaveCount(0);
-  });
-
-  test("клик по новости показывает тост, крестик прячет пилюлю", async ({
+  test("клик по новости показывает тост, крестик скрывает пилюлю", async ({
     page,
   }) => {
     await page.getByRole("button", { name: /Новое в 0\.9/ }).click();
@@ -56,19 +23,70 @@ test.describe("Главная", () => {
     ).toHaveCount(0);
   });
 
-  test("строка «Ждёт вас» открывается тостом и пропадает", async ({ page }) => {
-    await page.getByRole("button", { name: /Идеи для методологии/ }).click();
-    await expect(page.getByText("Открыт «Идеи для методологии»")).toBeVisible();
+  test("переключатель папки и чип #Вся библиотека", async ({ page }) => {
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "Без папки" }).click();
+
+    const picker = page.getByRole("dialog", { name: "Где создать чат" });
+    await expect(picker).toBeVisible();
+    await picker.getByRole("button", { name: "ML-курсовая" }).click();
     await expect(
-      page.getByRole("button", { name: /Идеи для методологии/ })
+      main.getByRole("button", { name: "ML-курсовая" })
+    ).toBeVisible();
+    await expect(picker).toHaveCount(0);
+
+    await main.getByRole("button", { name: "ML-курсовая" }).click();
+    await expect(picker).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+
+    const field = page.getByRole("textbox", { name: "Сообщение агенту" });
+    await field.fill("#Вся библиотека ");
+    await expect(
+      main.getByRole("button", { name: "Убрать «Вся библиотека»" })
+    ).toBeVisible();
+    await main.getByRole("button", { name: "Убрать «Вся библиотека»" }).click();
+    await expect(
+      main.getByRole("button", { name: "Убрать «Вся библиотека»" })
     ).toHaveCount(0);
   });
 
-  test("строка «Недавнее» открывается тостом и остаётся", async ({ page }) => {
-    await page.getByRole("button", { name: /Введение\.md/ }).click();
-    await expect(page.getByText("Открыт «Введение.md»")).toBeVisible();
+  test("пустой Enter не создаёт чат, текст с Enter создаёт чат и переходит в /chats/", async ({
+    page,
+  }) => {
+    const field = page.getByRole("textbox", { name: "Сообщение агенту" });
+    await field.press("Enter");
+    await expect(page.getByText(/Чат создан/)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+
+    await field.fill("Проверка поля");
+    await field.press("Enter");
+    await expect(page.getByText("Чат создан в «Без папки»")).toBeVisible();
+    await expect(page).toHaveURL(/\/chats\/chat-home-/);
+  });
+
+  test("блоки «Ждёт вас» и 4 ссылки «Недавнее»", async ({ page }) => {
+    const waits = page.getByLabel("Ждёт вас");
     await expect(
-      page.getByRole("button", { name: /Введение\.md/ })
+      waits.getByRole("link", { name: /Идеи для методологии/ })
+    ).toBeVisible();
+    await expect(
+      waits.getByRole("link", { name: /Проверка оформления по ГОСТ/ })
+    ).toBeVisible();
+
+    const recent = page.getByRole("region", { name: "Недавнее" });
+    await expect(recent.getByRole("link")).toHaveCount(4);
+    await expect(
+      recent.getByRole("link", { name: /Курсовая работа: структура и план/ })
+    ).toBeVisible();
+    await expect(
+      recent.getByRole("link", { name: /Метрики качества ответов/ })
+    ).toBeVisible();
+    await expect(
+      recent.getByRole("link", { name: /Глава 1\. Обзор литературы\.md/ })
+    ).toBeVisible();
+    await expect(
+      recent.getByRole("link", { name: /Введение\.md/ })
     ).toBeVisible();
   });
 

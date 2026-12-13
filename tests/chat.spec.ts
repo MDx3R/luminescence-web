@@ -5,11 +5,11 @@ import { routes } from "@/shared/config/routes";
 
 test.describe("Чат", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/chats/bibliography-format");
+    await page.goto(routes.chat("chat-gost-arxiv"));
   });
 
   test("регрессия против эталона артборда ChatDS", async ({ page }) => {
-    await page.getByRole("button", { name: "Настройки чата" }).click();
+    await page.getByRole("button", { name: "Показать настройки чата" }).click();
     await page
       .getByRole("button", { name: /Рассуждения и действия/ })
       .first()
@@ -39,54 +39,48 @@ test.describe("Чат", () => {
     await expect(field).toHaveValue("");
   });
 
-  test("лента и поле совпадают с составом артборда", async ({ page }) => {
-    await expect(
-      page.getByText("Добавь в источник пример для статьи с DOI")
-    ).toHaveCount(0);
-    await expect(page.getByText("Изменения в источнике")).toHaveCount(0);
-    await expect(
-      page.getByText(
-        "п. 5.6 — вид содержания и средство доступа: «Текст : электронный»"
-      )
-    ).toBeVisible();
-    await expect(page.getByText("Нормоконтролёр")).toBeVisible();
-    await expect(page.getByText("проверяет список литературы")).toBeVisible();
-    await expect(page.getByRole("button", { name: "2 файла" })).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Отклонить все" })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Принять все" })
-    ).toBeVisible();
-
-    await page.getByRole("button", { name: "Настройки чата" }).click();
-    await page.getByRole("tab", { name: "Знания" }).click();
-    await expect(page.getByRole("button", { name: "Изменить" })).toBeVisible();
-
-    await page
-      .locator("form")
-      .getByRole("button", { name: "Универсальный" })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Библиотека агентов" })
-    ).toBeVisible();
-  });
-
-  test("Enter на кнопке шапки открывает и закрывает настройки", async ({
+  test("Enter на кнопке шапки открывает и закрывает настройки и вкладку «Знания»", async ({
     page,
   }) => {
-    const open = page.getByRole("button", { name: "Настройки чата" });
+    const open = page.getByRole("button", { name: "Показать настройки чата" });
     await open.focus();
     await page.keyboard.press("Enter");
+    const panel = page.getByRole("complementary", { name: "Настройки чата" });
+    await expect(panel).toBeVisible();
+
+    await panel.getByRole("tab", { name: "Знания" }).click();
     await expect(
-      page.getByRole("complementary", { name: "Настройки чата" })
+      panel.getByRole("button", { name: "Выбрать источники" })
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Скрыть настройки чата" }).focus();
     await page.keyboard.press("Enter");
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("переопределение и сброс модели через ModelTrigger", async ({
+    page,
+  }) => {
+    const trigger = page.getByRole("button", { name: /по агенту/i });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const picker = page.getByRole("menu", { name: "Модель для этого чата" });
+    await expect(picker).toBeVisible();
+    await picker
+      .getByRole("menuitemradio", { name: /Claude Opus 5\.5/ })
+      .click();
+    await expect(picker).toHaveCount(0);
+
     await expect(
-      page.getByRole("complementary", { name: "Настройки чата" })
-    ).toHaveCount(0);
+      page.getByRole("button", { name: /Claude Opus 5\.5/ })
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: /Сбросить|Вернуть по агенту/i })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /по агенту/i })
+    ).toBeVisible();
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
@@ -100,7 +94,7 @@ test.describe("Чат", () => {
 
 test.describe("Вопрос агента", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/chats/rag-literature-review");
+    await page.goto(routes.chat("chat-ask-review"));
   });
 
   test("регрессия против эталона артборда Ask", async ({ page }) => {
@@ -109,23 +103,22 @@ test.describe("Вопрос агента", () => {
     });
   });
 
-  test("короткая реплика без кнопок копирования и сведений", async ({
-    page,
-  }) => {
-    await expect(page.getByRole("button", { name: "Копировать" })).toHaveCount(
-      0
-    );
-    await expect(
-      page.getByRole("button", { name: "Сведения о генерации" })
-    ).toHaveCount(0);
-  });
-
-  test("цифра 1 отвечает на первый вопрос", async ({ page }) => {
+  test("ответ на вопросы и продолжение диалога", async ({ page }) => {
     const card = page.getByRole("group", { name: "Вопрос агента" });
-    await card.focus();
-    await page.keyboard.press("1");
-    await expect(page.getByText("Где искать публикации?")).toBeVisible();
-    await expect(page.getByText("Последние 3 года")).toHaveCount(0);
+    await expect(card).toBeVisible();
+
+    await card.getByRole("option", { name: /Последние 3 года/ }).click();
+    await card.getByRole("button", { name: "Ответить" }).click();
+
+    await expect(card.getByText("Где искать публикации?")).toBeVisible();
+    await card.getByRole("option", { name: /Интернет/ }).click();
+    await card.getByRole("button", { name: "Ответить" }).click();
+
+    await expect(card).toHaveCount(0);
+    await expect(
+      page.getByText("Последние 3 года", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText("Интернет", { exact: true })).toBeVisible();
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
@@ -138,84 +131,46 @@ test.describe("Вопрос агента", () => {
 });
 
 test.describe("Подтверждение действия", () => {
-  test("короткая реплика без кнопок копирования и сведений", async ({
-    page,
-  }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
-    await expect(page.getByRole("button", { name: "Копировать" })).toHaveCount(
-      0
-    );
-    await expect(
-      page.getByRole("button", { name: "Сведения о генерации" })
-    ).toHaveCount(0);
+  test.beforeEach(async ({ page }) => {
+    await page.goto(routes.chat("chat-confirm-web"));
   });
 
   test("регрессия против эталона артборда Confirm", async ({ page }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
     await expect(page).toHaveScreenshot("Confirm.png", {
       animations: "disabled",
     });
   });
 
-  test("Enter разрешает и показывает следующий запрос", async ({ page }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
-    const card = page.getByRole("alertdialog", { name: "Искать в интернете?" });
-    await card.focus();
-    await page.keyboard.press("Enter");
+  test("«Разрешить в этом чате» добавляет временное разрешение в настройки чата", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Разрешить в этом чате" }).click();
     await expect(
-      page.getByRole("alertdialog", { name: "Удалить 2 файла из папки?" })
-    ).toBeVisible();
-    await expect(
-      page.getByText("Поиск в интернете · разрешено один раз")
-    ).toBeVisible();
-    await expect(
-      page.getByText("Нашёл три свежие работы", { exact: false })
-    ).toBeVisible();
-    await expect(
-      page.getByText("Файлы можно вернуть из корзины в течение 30 дней")
+      page.getByRole("button", { name: "Разрешить в этом чате" })
     ).toHaveCount(0);
-  });
 
-  test("после Enter и Escape лента дописывает завершение", async ({ page }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
-    const card = page.getByRole("alertdialog", { name: "Искать в интернете?" });
-    await card.focus();
-    await page.keyboard.press("Enter");
-    const deletion = page.getByRole("alertdialog", {
-      name: "Удалить 2 файла из папки?",
+    await page.getByRole("button", { name: "Показать настройки чата" }).click();
+    const panel = page.getByRole("complementary", { name: "Настройки чата" });
+    const perms = panel.getByRole("region", {
+      name: "Временные разрешения чата",
     });
-    await deletion.focus();
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByText(
-        "Нашёл три свежие работы 2025–2026 годов и добавил их в «Заметки к теме». Устаревших черновиков два — они повторяют текст главы 1."
-      )
-    ).toBeVisible();
-    await expect(
-      page.getByText("Готово: заметки обновлены, черновики оставил на месте.")
-    ).toBeVisible();
-    await expect(page.getByText("6 шагов · 21,7 с")).toBeVisible();
-    await expect(
-      page.getByText("Удаление черновиков · отклонено")
-    ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Сообщение агенту" })
-    ).toBeVisible();
+    await expect(perms.getByText("В этом чате")).toBeVisible();
+
+    await perms.getByRole("button", { name: "Сбросить" }).click();
+    await expect(perms.getByText("В этом чате")).toHaveCount(0);
   });
 
-  test("Escape отклоняет запрос", async ({ page }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
-    const card = page.getByRole("alertdialog", { name: "Искать в интернете?" });
-    await card.focus();
-    await page.keyboard.press("Escape");
-    await expect(page.getByText("Поиск в интернете · отклонено")).toBeVisible();
+  test("«Отклонить» фиксирует отказ и убирает карточку подтверждения", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Отклонить" }).click();
     await expect(
-      page.getByRole("alertdialog", { name: "Удалить 2 файла из папки?" })
-    ).toBeVisible();
+      page.getByRole("button", { name: "Разрешить в этом чате" })
+    ).toHaveCount(0);
+    await expect(page.getByText(/отклонено/i).first()).toBeVisible();
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {
-    await page.goto("/chats/fresh-papers-cleanup");
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"
@@ -232,17 +187,14 @@ test.describe("Новый чат", () => {
     const field = page.getByRole("textbox", { name: "Сообщение агенту" });
     await expect(field).toBeVisible();
 
-    await field.fill("Помоги оформить библиографию");
-    await field.press("Enter");
-    await expect(
-      page.getByText("Помоги оформить библиографию", { exact: true })
-    ).toBeVisible();
-    await expect(field).toHaveValue("");
-
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations.filter(
       (item) => item.impact === "critical" || item.impact === "serious"
     );
     expect(blocking).toEqual([]);
+
+    await field.fill("Помоги оформить библиографию");
+    await field.press("Enter");
+    await expect(page).toHaveURL(/\/chats\/chat-draft-/);
   });
 });
