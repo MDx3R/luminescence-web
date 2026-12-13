@@ -1,0 +1,406 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import {
+  CANONICAL_PERMISSIONS,
+  chatKeys,
+  PERMISSION_LABELS,
+  resetChatPermissions,
+  setChatModelOverride,
+  type ChatThread,
+} from "@/entities/chat";
+import {
+  AUTO_MODEL_ID,
+  DEFAULT_GENERATION_PARAMS,
+  DEFAULT_MODEL_ID,
+  isGenerationParamsDirty,
+  LONG_HISTORY_OPTIONS,
+  ModelConfig,
+  modelCatalogQueryOptions,
+  ModelPicker,
+  REASONING_DEPTH_OPTIONS,
+  type GenerationParams,
+  type LongHistoryMode,
+  type ReasoningDepth,
+} from "@/entities/model";
+import {
+  countSourcesInKnowledgeBase,
+  knowledgeBasesQueryOptions,
+  sourcesQueryOptions,
+} from "@/entities/source";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
+import {
+  Panel,
+  PanelBody,
+  PanelHead,
+  PanelKnowledge,
+  PanelOrchestrator,
+  PanelSectionTitle,
+  PanelTitle,
+} from "@/shared/ui/panel";
+import { Tabs, TabsList, TabsTab } from "@/shared/ui/tabs";
+import { Tile, type TileTone } from "@/shared/ui/tile";
+
+type SettingsTab = "model" | "knowledge";
+
+export interface ChatSettingsOrchestratorInfo {
+  name: string;
+  role: string;
+  initial: string;
+  tone: TileTone;
+}
+
+export interface ChatSettingsPanelProps {
+  chat: ChatThread;
+  orchestrator: ChatSettingsOrchestratorInfo;
+  /** Признак, что поповер выбора оркестратора сейчас открыт (контролируется родителем). */
+  orchestratorPickerOpen?: boolean;
+  onToggleOrchestratorPicker?: () => void;
+  onOpenSources?: () => void;
+  onClose?: () => void;
+  className?: string;
+}
+
+/** Правая панель настроек чата: модель (синхронизирована с modelOverride), знания и временные разрешения. */
+export function ChatSettingsPanel({
+  chat,
+  orchestrator,
+  orchestratorPickerOpen = false,
+  onToggleOrchestratorPicker,
+  onOpenSources,
+  onClose,
+  className,
+}: ChatSettingsPanelProps) {
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<SettingsTab>("model");
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const [depth, setDepth] = useState<ReasoningDepth>("flex");
+  const [longHistory, setLongHistory] = useState<LongHistoryMode>("compress");
+  const [paramsOpen, setParamsOpen] = useState(false);
+  const [params, setParams] = useState<GenerationParams>(
+    DEFAULT_GENERATION_PARAMS
+  );
+
+  const { data: catalog = [] } = useQuery(modelCatalogQueryOptions());
+  const { data: knowledgeBases = [] } = useQuery(knowledgeBasesQueryOptions());
+  const { data: sources = [] } = useQuery(sourcesQueryOptions());
+
+  const isAuto =
+    chat.modelOverride === null || chat.modelOverride === AUTO_MODEL_ID;
+  const activeModelId = isAuto ? DEFAULT_MODEL_ID : chat.modelOverride;
+  const selectedEntry =
+    catalog.find((entry) => entry.id === activeModelId) ?? catalog[0];
+
+  const updateModelOverride = (modelId: string | null) => {
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chat.id), (current) =>
+      current ? setChatModelOverride(current, modelId) : current
+    );
+  };
+
+  const handleToggleAuto = (checked: boolean) => {
+    setModelPickerOpen(false);
+    if (checked) {
+      updateModelOverride(null);
+      setDepth("flex");
+    } else {
+      updateModelOverride(selectedEntry?.id ?? DEFAULT_MODEL_ID);
+    }
+  };
+
+  const handleSelectModel = (modelId: string) => {
+    setModelPickerOpen(false);
+    if (modelId === AUTO_MODEL_ID) {
+      updateModelOverride(null);
+      setDepth("flex");
+    } else {
+      updateModelOverride(modelId);
+    }
+  };
+
+  const handleResetPermissions = () => {
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chat.id), (current) =>
+      current ? resetChatPermissions(current) : current
+    );
+  };
+
+  const { folderId } = chat;
+  const folderKbs = folderId
+    ? knowledgeBases.filter((kb) => kb.folderIds.includes(folderId))
+    : knowledgeBases;
+  const knowledgeRows = folderKbs.map((kb) => ({
+    isBase: true,
+    icon: "database" as const,
+    label: kb.name,
+    meta: `${countSourcesInKnowledgeBase(sources, kb.id)} док.`,
+  }));
+
+  const grantedIds = new Set(
+    chat.temporaryPermissions.map((grant) => grant.permissionId)
+  );
+
+  const depthOptions = REASONING_DEPTH_OPTIONS.map((option) => ({
+    value: option.value,
+    label: option.label,
+    disabled: isAuto && option.value !== "flex",
+  }));
+
+  const historyOptions = LONG_HISTORY_OPTIONS.map((option) => ({
+    value: option.value,
+    label: option.label,
+  }));
+
+  return (
+    <Panel
+      variant="settings"
+      aria-label="Настройки чата"
+      className={cn("h-full shrink-0", className)}
+    >
+      <PanelHead>
+        <PanelTitle>Настройки чата</PanelTitle>
+        <IconButton size="sm" label="Скрыть панель" onClick={onClose}>
+          <Icon name="close" size="md" aria-hidden />
+        </IconButton>
+      </PanelHead>
+
+      <PanelOrchestrator
+        tile={
+          <Tile size="lg" tone={orchestrator.tone}>
+            {orchestrator.initial}
+          </Tile>
+        }
+        name={orchestrator.name}
+        role={orchestrator.role}
+        expanded={orchestratorPickerOpen}
+        onClick={onToggleOrchestratorPicker}
+      />
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === "model" || value === "knowledge") {
+            setActiveTab(value);
+          }
+        }}
+        className="border-b border-line px-[var(--space-4)]"
+      >
+        <TabsList aria-label="Раздел настроек">
+          <TabsTab value="model">Модель</TabsTab>
+          <TabsTab value="knowledge">Знания</TabsTab>
+        </TabsList>
+      </Tabs>
+
+      <PanelBody>
+        {activeTab === "model" ? (
+          <>
+            <div className="flex items-center justify-between gap-[var(--space-2)]">
+              <PanelSectionTitle>Модель в этом чате</PanelSectionTitle>
+              {!isAuto ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => updateModelOverride(null)}
+                >
+                  По агенту
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="relative">
+              <ModelConfig
+                panel
+                auto={isAuto}
+                autoDesc="Модель подбирается под каждый запрос"
+                onToggleAuto={handleToggleAuto}
+                model={
+                  selectedEntry
+                    ? {
+                        tile: (
+                          <Tile size="md" tone={selectedEntry.providerTone}>
+                            {selectedEntry.providerLetter}
+                          </Tile>
+                        ),
+                        name: selectedEntry.name,
+                        sub: selectedEntry.quickSub,
+                        expanded: modelPickerOpen,
+                        onSelect: () => setModelPickerOpen((open) => !open),
+                      }
+                    : undefined
+                }
+                depthOptions={depthOptions}
+                depthValue={isAuto ? "flex" : depth}
+                onDepthChange={(value) => {
+                  if (
+                    value === "flex" ||
+                    value === "low" ||
+                    value === "mid" ||
+                    value === "high"
+                  ) {
+                    setDepth(value);
+                  }
+                }}
+                historyOptions={historyOptions}
+                historyValue={longHistory}
+                onHistoryChange={(value) => {
+                  if (value === "compress" || value === "window") {
+                    setLongHistory(value);
+                  }
+                }}
+                paramsOpen={paramsOpen}
+                onToggleParams={() => setParamsOpen((open) => !open)}
+                paramsDirty={isGenerationParamsDirty(params)}
+                onResetParams={() => setParams(DEFAULT_GENERATION_PARAMS)}
+                params={[
+                  {
+                    label: "Температура",
+                    value: String(params.temperature),
+                    min: 0,
+                    max: 2,
+                    step: 0.1,
+                    onChange: (raw) => {
+                      const next = Number(raw);
+                      if (!Number.isNaN(next)) {
+                        setParams((prev) => ({ ...prev, temperature: next }));
+                      }
+                    },
+                  },
+                  {
+                    label: "Top-p",
+                    value: String(params.topP),
+                    min: 0,
+                    max: 1,
+                    step: 0.05,
+                    onChange: (raw) => {
+                      const next = Number(raw);
+                      if (!Number.isNaN(next)) {
+                        setParams((prev) => ({ ...prev, topP: next }));
+                      }
+                    },
+                  },
+                  {
+                    label: "Макс. токенов",
+                    value: String(params.maxTokens),
+                    min: 256,
+                    max: 32768,
+                    step: 256,
+                    onChange: (raw) => {
+                      const next = Number(raw);
+                      if (!Number.isNaN(next)) {
+                        setParams((prev) => ({ ...prev, maxTokens: next }));
+                      }
+                    },
+                  },
+                ]}
+              />
+
+              {modelPickerOpen ? (
+                <div className="absolute top-[calc(var(--row-h)*2+var(--space-2))] right-0 left-0 z-30">
+                  <ModelPicker
+                    ariaLabel="Выбор модели чата"
+                    autoOption={{
+                      name: "Auto",
+                      sub: "Подбирается под каждый запрос",
+                      selected: isAuto,
+                      onSelect: () => handleSelectModel(AUTO_MODEL_ID),
+                    }}
+                    groups={[
+                      {
+                        title: "Доступные модели",
+                        items: catalog.map((entry) => ({
+                          id: entry.id,
+                          tile: (
+                            <Tile size="md" tone={entry.providerTone}>
+                              {entry.providerLetter}
+                            </Tile>
+                          ),
+                          name: entry.name,
+                          sub: entry.quickSub,
+                          tag: entry.tag,
+                          selected: !isAuto && entry.id === selectedEntry?.id,
+                          onSelect: () => handleSelectModel(entry.id),
+                        })),
+                      },
+                    ]}
+                    className="w-full"
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <section
+              aria-label="Временные разрешения чата"
+              className="flex flex-col gap-[var(--space-2-5)] border-t border-line pt-[var(--space-4)]"
+            >
+              <div className="flex items-center justify-between gap-[var(--space-2)]">
+                <PanelSectionTitle>Разрешения в чате</PanelSectionTitle>
+                {chat.temporaryPermissions.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleResetPermissions}
+                  >
+                    Сбросить
+                  </Button>
+                ) : null}
+              </div>
+
+              <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                {CANONICAL_PERMISSIONS.map((perm) => {
+                  const grant = chat.temporaryPermissions.find(
+                    (item) => item.permissionId === perm.id
+                  );
+                  const active = grantedIds.has(perm.id);
+                  return (
+                    <div
+                      key={perm.id}
+                      className="box-border flex min-h-[var(--row-h)] items-center justify-between gap-[var(--space-2)] border-t border-fill px-[var(--space-3)] py-[var(--space-2)] first:border-t-0"
+                    >
+                      <span
+                        className={cn(
+                          "min-w-0 truncate text-ui-row",
+                          active ? "font-medium text-ink" : "text-subtle"
+                        )}
+                      >
+                        {PERMISSION_LABELS[perm.id]}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 text-[length:var(--text-xs)]",
+                          active ? "font-medium text-accent-ink" : "text-faint"
+                        )}
+                      >
+                        {grant
+                          ? grant.scope === "chat"
+                            ? "В этом чате"
+                            : "Один раз"
+                          : "По агенту"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            <PanelKnowledge
+              title="Где чат ищет"
+              meta={chat.folderId ? "Базы папки" : "Вся библиотека"}
+              folderDocs={Boolean(chat.folderId)}
+              sources={knowledgeRows}
+            />
+            {onOpenSources ? (
+              <Button variant="outline" size="sm" onClick={onOpenSources}>
+                Выбрать источники
+              </Button>
+            ) : null}
+          </>
+        )}
+      </PanelBody>
+    </Panel>
+  );
+}

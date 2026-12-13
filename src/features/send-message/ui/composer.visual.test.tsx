@@ -2,29 +2,41 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import * as stories from "@/features/chats/components/composer.stories";
+import * as stories from "./composer.stories";
 
 const {
-  IdleHome,
+  Default,
+  Home,
+  Compact,
   Recording,
-  MentionPanel,
-  SourceList,
   WorkingAndEdits,
   TwoWorking,
   ManyAgents,
   ManyAgentsOpen,
   EditsOpen,
-  HashField,
   SourceSelected,
   AgentMention,
-  Panel,
 } = composeStories(stories);
 
 describe("Composer", () => {
-  test("idle-home", async () => {
-    await IdleHome.run();
+  test("default", async () => {
+    await Default.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Composer/idle-home"
+      "Composer/default"
+    );
+  });
+
+  test("home", async () => {
+    await Home.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Composer/home"
+    );
+  });
+
+  test("compact", async () => {
+    await Compact.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Composer/compact"
     );
   });
 
@@ -32,20 +44,6 @@ describe("Composer", () => {
     await Recording.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "Composer/recording"
-    );
-  });
-
-  test("mention-panel", async () => {
-    await MentionPanel.run();
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Composer/mention-panel"
-    );
-  });
-
-  test("source-list", async () => {
-    await SourceList.run();
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Composer/source-list"
     );
   });
 
@@ -84,13 +82,6 @@ describe("Composer", () => {
     );
   });
 
-  test("hash-field", async () => {
-    await HashField.run();
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Composer/hash-field"
-    );
-  });
-
   test("source-selected", async () => {
     await SourceSelected.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
@@ -102,13 +93,6 @@ describe("Composer", () => {
     await AgentMention.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "Composer/agent-mention"
-    );
-  });
-
-  test("panel", async () => {
-    await Panel.run();
-    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
-      "Composer/panel"
     );
   });
 });
