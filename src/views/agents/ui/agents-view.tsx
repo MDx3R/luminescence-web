@@ -6,13 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import {
+  AgentGlyph,
   agentDetailQueryOptions,
   createDefaultPermissionPolicy,
   folderAgentsQueryOptions,
   myAgentsQueryOptions,
   type AgentRecord,
 } from "@/entities/agent";
-import { folderTreeQueryOptions } from "@/entities/folder";
 import {
   AgentEditor,
   AgentPublishDialog,
@@ -24,7 +24,8 @@ import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
-import { WorkspaceHeader } from "@/shared/ui/workspace-header";
+import { IconButton } from "@/shared/ui/icon-button";
+import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 export interface AgentsViewProps {
@@ -48,9 +49,9 @@ function nextCustomAgentId(existing: readonly AgentRecord[]): string {
 }
 
 /**
- * Экран «Мои агенты» (`MyAgents.dc.html` и `AgentPublish.dc.html`):
- * шапка `WorkspaceHeader`, редактор выбранного агента (`AgentEditor`),
- * диалоги публикации (`AgentPublishDialog`) и выборочного обновления (`AgentUpdateDialog`).
+ * Экран агента (`Agents.dc.html@37f6649` в контексте папки и `MyAgents.dc.html@37f6649` глобально):
+ * единая шапка `WorkspaceHeader` со scope «Агенты» / «Мои агенты» и плиткой агента,
+ * полноширинный лист `.agent-sheet` на `bg-surface` с плавающим островком действий внизу.
  */
 export function AgentsView({
   initialAgentId = null,
@@ -84,7 +85,6 @@ export function AgentsView({
     ...agentDetailQueryOptions(queryAgentId ?? ""),
     enabled: Boolean(queryAgentId),
   });
-  const { data: folderTree } = useQuery(folderTreeQueryOptions());
 
   const { createAgent } = useAgentMutations();
 
@@ -108,6 +108,11 @@ export function AgentsView({
     agentId: string | null;
   } | null>(null);
 
+  const [dirtyState, setDirtyState] = useState<{
+    agentId: string | null;
+    dirty: boolean;
+  }>({ agentId: null, dirty: false });
+
   // Синхронизируем выбор агента при смене `?agent=<id>` в URL, не перетирая ручной выбор.
   const syncedQueryAgentRef = useRef<string | null>(null);
   useEffect(() => {
@@ -130,6 +135,11 @@ export function AgentsView({
     allAgents[0] ??
     null;
 
+  const isActiveDirty =
+    Boolean(activeAgent) &&
+    dirtyState.agentId === activeAgent?.id &&
+    dirtyState.dirty;
+
   // Открываем диалог публикации один раз при входе по `?publish=1`, дождавшись нужного `?agent=<id>`.
   const openedPublishForRef = useRef<string | null>(null);
   useEffect(() => {
@@ -147,13 +157,7 @@ export function AgentsView({
     }
   }, [shouldOpenPublish, queryAgentId, activeAgent, openPublishDialog]);
 
-  const localScopeFolderId =
-    activeAgent?.scope.kind === "local" ? activeAgent.scope.folderId : null;
-  const breadcrumbFolderId = localScopeFolderId ?? resolvedFolderId;
-  const activeFolderName = breadcrumbFolderId
-    ? (folderTree?.folders.find((folder) => folder.id === breadcrumbFolderId)
-        ?.name ?? "Папка")
-    : "Мои агенты";
+  const headerScope = resolvedFolderId ? "Агенты" : "Мои агенты";
 
   const publishTargetAgent =
     (publishDialog.agentId
@@ -208,43 +212,72 @@ export function AgentsView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-bg">
-      <WorkspaceHeader
-        ariaLabel="Агент"
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={toggleSidebar}
-        breadcrumbs={[activeFolderName]}
-        icon="agents"
-        title={activeAgent?.name ?? "Мои агенты"}
-        savedLabel={activeAgent ? "Сохранено" : undefined}
-        actions={
-          <div className="flex items-center gap-[var(--space-1-5)]">
-            <Link
-              href={routes.library}
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              <Icon name="layout-grid" size="sm" aria-hidden />
-              Библиотека
-            </Link>
-            <Button variant="outline" size="sm" onClick={handleCreateAgent}>
-              <Icon name="plus" size="sm" aria-hidden />
-              Новый агент
-            </Button>
-          </div>
-        }
-      />
+    <div className="relative flex h-full min-h-0 flex-1 flex-col bg-surface">
+      <header
+        aria-label="Агент"
+        className="box-border flex h-[var(--header-h)] w-full shrink-0 items-center gap-[var(--space-1)] border-b border-line bg-bg px-[var(--space-2-5)]"
+      >
+        <IconButton
+          size="md"
+          label={sidebarOpen ? "Скрыть панель" : "Показать панель"}
+          tooltip={
+            sidebarOpen
+              ? "Скрыть панель · Ctrl + \\"
+              : "Показать панель · Ctrl + \\"
+          }
+          aria-pressed={sidebarOpen}
+          onClick={toggleSidebar}
+        >
+          <Icon name="panel-left" size="md" />
+        </IconButton>
+
+        <span className="ml-[var(--space-1)] flex min-w-0 flex-1 items-center gap-[var(--space-1-5)] overflow-visible text-ui-row whitespace-nowrap text-ink">
+          <span className="flex-none text-muted">{headerScope}</span>
+          <span aria-hidden="true" className="flex-none text-faint">
+            /
+          </span>
+          <span className="inline-flex min-w-0 flex-initial items-center gap-[var(--space-1-5)] overflow-hidden font-medium">
+            {activeAgent ? (
+              <AgentGlyph icon={activeAgent.icon} size="xs" />
+            ) : null}
+            <span className="min-w-0 truncate">
+              {activeAgent?.name ?? headerScope}
+            </span>
+          </span>
+          {activeAgent ? (
+            isActiveDirty ? (
+              <span
+                title="Есть несохранённые правки"
+                className="inline-flex flex-none items-center justify-center"
+              >
+                <StatusIndicator status="dot-accent" decorative />
+              </span>
+            ) : (
+              <span
+                title="Сохранено"
+                className="inline-flex flex-none items-center justify-center text-success"
+              >
+                <Icon name="check" size="md" />
+              </span>
+            )
+          ) : null}
+        </span>
+      </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[var(--column-w)] flex-col px-[var(--space-6)] py-[var(--space-6)]">
-          {activeAgent ? (
-            <AgentEditor
-              key={activeAgent.id}
-              agent={activeAgent}
-              folderId={resolvedFolderId ?? undefined}
-              onDeleted={handleAgentDeleted}
-              onSelectAgent={handleSelectAgent}
-            />
-          ) : (
+        {activeAgent ? (
+          <AgentEditor
+            key={activeAgent.id}
+            agent={activeAgent}
+            folderId={resolvedFolderId ?? undefined}
+            onDirtyChange={(dirty) =>
+              setDirtyState({ agentId: activeAgent.id, dirty })
+            }
+            onDeleted={handleAgentDeleted}
+            onSelectAgent={handleSelectAgent}
+          />
+        ) : (
+          <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col px-[var(--space-10)] py-[var(--space-10)]">
             <section
               aria-label="Пустой список агентов"
               className="flex flex-col items-start gap-[var(--space-3)] rounded-lg border border-line bg-surface p-[var(--space-6)]"
@@ -265,8 +298,8 @@ export function AgentsView({
                 </Link>
               </div>
             </section>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <AgentPublishDialog agent={publishTargetAgent} />
