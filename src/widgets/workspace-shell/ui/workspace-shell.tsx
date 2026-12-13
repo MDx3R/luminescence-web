@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
@@ -27,6 +27,7 @@ import {
 } from "@/shared/ui/menu";
 import { Rail, RailDot } from "@/shared/ui/rail";
 import { Toaster } from "@/shared/ui/toast";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell/lib/use-workspace-sidebar-state";
 import {
   type RailSection,
   useWorkspaceShellStore,
@@ -49,13 +50,13 @@ export function WorkspaceShell({
   children,
   className,
 }: WorkspaceShellProps) {
-  const pathname = usePathname();
   const router = useRouter();
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const activeRailSection = useWorkspaceShellStore(
-    (state) => state.activeRailSection
-  );
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const {
+    pathname,
+    sidebarOpen,
+    railSection: activeRailSection,
+    toggleSidebar,
+  } = useWorkspaceSidebarState();
   const setActiveFolderId = useWorkspaceShellStore(
     (state) => state.setActiveFolderId
   );
@@ -72,8 +73,8 @@ export function WorkspaceShell({
       toggleSidebar();
       return;
     }
-    setActiveRailSection(section);
-    if (section === "agents") {
+    setActiveRailSection(section, pathname);
+    if (section === "agents" && pathname !== routes.agents) {
       router.push(routes.agents);
     }
   };
@@ -208,8 +209,8 @@ export function WorkspaceShell({
 
       <CommandPaletteDialog
         onSelectFolder={(folderId) => {
-          setActiveFolderId(folderId);
-          setActiveRailSection("folders");
+          setActiveFolderId(folderId, pathname);
+          setActiveRailSection("folders", pathname);
         }}
       />
 

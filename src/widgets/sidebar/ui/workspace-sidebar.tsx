@@ -88,6 +88,7 @@ export interface WorkspaceSidebarProps {
   section: SidebarSection;
   activeFolderId: string | null;
   activeItemId?: string | null;
+  defaultFolderZone?: FolderZone;
   folderSettingsOpen: boolean;
   onSelectFolder: (folderId: string | null) => void;
   onFolderSettingsOpenChange: (open: boolean) => void;
@@ -114,6 +115,7 @@ export function WorkspaceSidebar({
   section,
   activeFolderId,
   activeItemId,
+  defaultFolderZone = "chats",
   folderSettingsOpen,
   onSelectFolder,
   onFolderSettingsOpenChange,
@@ -133,7 +135,17 @@ export function WorkspaceSidebar({
 
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
   const [folderQuery, setFolderQuery] = useState("");
-  const [folderZone, setFolderZone] = useState<FolderZone>("chats");
+  const [folderZoneOverride, setFolderZoneOverride] = useState<{
+    forDefault: FolderZone;
+    zone: FolderZone;
+  } | null>(null);
+  const folderZone =
+    folderZoneOverride && folderZoneOverride.forDefault === defaultFolderZone
+      ? folderZoneOverride.zone
+      : defaultFolderZone;
+  const setFolderZone = (zone: FolderZone) => {
+    setFolderZoneOverride({ forDefault: defaultFolderZone, zone });
+  };
   const [sourcesZone, setSourcesZone] = useState<SourcesZone>("kbs");
   const [agentsFilter, setAgentsFilter] = useState<AgentsFilter>("all");
   const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([]);

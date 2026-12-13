@@ -42,7 +42,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Tile, type TileTone } from "@/shared/ui/tile";
 import { ChatHeader } from "@/widgets/chat-thread";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 const NO_FOLDER_ID = "none";
 const NO_FOLDER_LABEL = "Без папки";
@@ -107,8 +107,7 @@ export function DraftChatView({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
   const { data: agents = [] } = useQuery(myAgentsQueryOptions());

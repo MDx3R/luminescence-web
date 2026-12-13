@@ -12,7 +12,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
   {
     id: "chat-gost-arxiv",
     title: "Оформление препринта arXiv по ГОСТ",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     agentId: "universal",
     modelOverride: null,
     status: "idle",
@@ -201,7 +201,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
   {
     id: "chat-ask-review",
     title: "Подбор литературы по RAG",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     agentId: "literature-analyst",
     modelOverride: null,
     status: "waiting",
@@ -288,7 +288,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
   {
     id: "chat-confirm-web",
     title: "Проверка бенчмарков RAG 2025–2026",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     agentId: "literature-analyst",
     modelOverride: null,
     status: "waiting",
@@ -332,7 +332,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
   {
     id: "chat-folder-edits",
     title: "Правки в Главе 1 и Заметках",
-    folderId: "folder-ml-coursework",
+    folderId: "ml-coursework",
     agentId: "folder-editor",
     modelOverride: null,
     status: "idle",

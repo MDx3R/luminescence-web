@@ -111,6 +111,7 @@ export function Ask({
         </div>
         <div
           role="listbox"
+          aria-label="Варианты ответа"
           aria-multiselectable={multi ? "true" : undefined}
           className="-mx-[var(--space-2)] flex flex-col"
         >

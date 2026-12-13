@@ -13,7 +13,7 @@ import { routes } from "@/shared/config/routes";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 /**
  * Экран «Библиотека агентов» (`AgentLibrary.dc.html`):
@@ -22,8 +22,7 @@ import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
  * в «Мои агенты» и диалогом выборочного обновления `AgentUpdateDialog`.
  */
 export function LibraryView() {
-  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
-  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
   const selectAgent = useManageAgentsStore((state) => state.selectAgent);
   const updateDialog = useManageAgentsStore((state) => state.updateDialog);

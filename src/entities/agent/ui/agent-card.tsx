@@ -179,7 +179,7 @@ export function AgentCard({
     return (
       <button
         type="button"
-        aria-label={ariaLabel ?? name}
+        aria-label={ariaLabel}
         onClick={onClick}
         className={cardClassName}
       >
