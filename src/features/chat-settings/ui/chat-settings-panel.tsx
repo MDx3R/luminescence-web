@@ -128,8 +128,9 @@ export function ChatSettingsPanel({
     );
   };
 
-  const folderKbs = chat.folderId
-    ? knowledgeBases.filter((kb) => kb.folderIds.includes(chat.folderId!))
+  const { folderId } = chat;
+  const folderKbs = folderId
+    ? knowledgeBases.filter((kb) => kb.folderIds.includes(folderId))
     : knowledgeBases;
   const knowledgeRows = folderKbs.map((kb) => ({
     isBase: true,

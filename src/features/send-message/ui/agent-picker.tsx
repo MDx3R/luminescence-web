@@ -78,10 +78,10 @@ export function AgentPicker({
   const isMention = variant === "mention";
   const hasItems = groups.some((group) => group.items.length > 0);
 
-  const hasFooterActions = Boolean(footerActions && footerActions.length > 0);
-  const hasKbdHints = Boolean(
-    !hasFooterActions && kbdHints && kbdHints.length > 0
-  );
+  const resolvedFooterActions =
+    footerActions && footerActions.length > 0 ? footerActions : null;
+  const resolvedKbdHints =
+    !resolvedFooterActions && kbdHints && kbdHints.length > 0 ? kbdHints : null;
 
   return (
     <Picker
@@ -102,8 +102,8 @@ export function AgentPicker({
       empty={!hasItems}
       emptyText={emptyText}
       footer={
-        hasFooterActions
-          ? footerActions!.map((action, index) => (
+        resolvedFooterActions
+          ? resolvedFooterActions.map((action, index) => (
               <ListRow
                 key={`${action.label}-${index}`}
                 leading={
@@ -122,8 +122,8 @@ export function AgentPicker({
                 className="py-[var(--space-1-5)]"
               />
             ))
-          : hasKbdHints
-            ? kbdHints!.map((hint, index) => (
+          : resolvedKbdHints
+            ? resolvedKbdHints.map((hint, index) => (
                 <Fragment key={hint.key ?? `${hint.label}-${index}`}>
                   {hint.key ? <Kbd>{hint.key}</Kbd> : null}
                   {hint.label}
@@ -131,9 +131,9 @@ export function AgentPicker({
               ))
             : undefined
       }
-      footerStack={hasFooterActions}
+      footerStack={Boolean(resolvedFooterActions)}
       footerClassName={
-        hasKbdHints
+        resolvedKbdHints
           ? "px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-xs)] text-subtle"
           : undefined
       }

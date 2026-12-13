@@ -440,6 +440,7 @@ export function ChatThread({
           onRejectAll={() => handleFileEditDecision(msg.id, "reverted")}
           files={msg.fileEdits.files.map((file) => {
             const diffKey = `${msg.id}:${file.id}`;
+            const fileDocumentId = file.documentId;
             return {
               path: file.path,
               add: file.added,
@@ -452,8 +453,8 @@ export function ChatThread({
                   ...prev,
                   [diffKey]: !prev[diffKey],
                 })),
-              onOpen: file.documentId
-                ? () => router.push(routes.document(file.documentId!))
+              onOpen: fileDocumentId
+                ? () => router.push(routes.document(fileDocumentId))
                 : undefined,
               onAccept: () =>
                 handleFileEditDecision(msg.id, "applied", file.id),
@@ -466,6 +467,10 @@ export function ChatThread({
         />
       )
     ) : undefined;
+
+    const pendingAsk = msg.ask?.status === "pending" ? msg.ask : null;
+    const pendingConfirm =
+      msg.confirm?.status === "pending" ? msg.confirm : null;
 
     return (
       <div key={msg.id} className="flex flex-col gap-[var(--space-3)]">
@@ -542,11 +547,12 @@ export function ChatThread({
               return { status: "work", label: item.label };
             }
             if (item.kind === "saved") {
+              const savedSourceId = item.sourceId;
               return {
                 status: "done",
                 label: item.label,
-                onClick: item.sourceId
-                  ? () => router.push(routes.source(item.sourceId!))
+                onClick: savedSourceId
+                  ? () => router.push(routes.source(savedSourceId))
                   : undefined,
               };
             }
@@ -688,9 +694,9 @@ export function ChatThread({
           </Message>
         ) : null}
 
-        {msg.ask?.status === "pending" ? (
+        {pendingAsk ? (
           <InteractiveAskCard
-            ask={msg.ask}
+            ask={pendingAsk}
             onSubmit={(answers) =>
               resolveAsk.mutate({
                 chatId: chat.id,
@@ -707,7 +713,7 @@ export function ChatThread({
               resolveAsk.mutate({
                 chatId: chat.id,
                 messageId: msg.id,
-                answers: msg.ask!.questions.map((q) => ({
+                answers: pendingAsk.questions.map((q) => ({
                   questionId: q.id,
                   question: q.question,
                   answer: "Пропущено",
@@ -723,14 +729,14 @@ export function ChatThread({
           />
         ) : null}
 
-        {msg.confirm?.status === "pending" ? (
+        {pendingConfirm ? (
           <InteractiveConfirmCard
-            confirm={msg.confirm}
+            confirm={pendingConfirm}
             onDecision={(decision, note) =>
               resolveConfirm.mutate({
                 chatId: chat.id,
                 messageId: msg.id,
-                permissionId: msg.confirm!.permissionId,
+                permissionId: pendingConfirm.permissionId,
                 decision,
                 note,
                 modelLabel,
