@@ -168,23 +168,23 @@ export function AgentPublishDialog({ agent }: AgentPublishDialogProps) {
           },
         ]
       : [
-          ...attachedKbs.map((kb) => ({
+          ...attachedKbs.map((kb): PublishKnowledgeItem => ({
             id: kb.id,
-            kind: "kb" as const,
+            kind: "kb",
             title: kb.name,
             meta: `${countSourcesInKnowledgeBase(allSources, kb.id)} док.`,
-            tags: [] as readonly string[],
+            tags: [],
           })),
           ...allSources
             .filter((src) =>
               src.kbIds.some((kbId) => agent.kbIds.includes(kbId))
             )
             .slice(0, 4)
-            .map((src) => {
+            .map((src): PublishKnowledgeItem => {
               const formattedTags = src.tags.map((tag) => formatTagHash(tag));
               return {
                 id: `file-${src.id}`,
-                kind: "file" as const,
+                kind: "file",
                 title: src.name,
                 meta: formattedTags[0] ?? src.ext ?? "PDF",
                 ext: src.ext ?? "PDF",

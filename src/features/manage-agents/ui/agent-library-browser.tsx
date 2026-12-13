@@ -165,7 +165,7 @@ export function AgentLibraryBrowser({
   return (
     <div className="mx-auto flex w-full max-w-[var(--catalog-w)] flex-col gap-[var(--space-5)] px-[var(--space-12)] pt-[var(--space-8)] pb-[var(--space-10)]">
       <div className="flex items-center gap-[var(--space-3)]">
-        <h1 className="m-0 flex-1 text-[length:var(--text-2xl)] leading-[var(--leading-tight)] font-semibold tracking-[-0.01em] text-ink">
+        <h1 className="m-0 flex-1 text-doc-title text-ink">
           Библиотека агентов
         </h1>
         <Link
@@ -324,11 +324,7 @@ export function AgentLibraryBrowser({
               />
               <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Positioner align="start" sideOffset={6}>
-                  <PopoverPrimitive.Popup
-                    role="listbox"
-                    aria-label="Категории агентов"
-                    className="z-50 box-border flex w-[var(--popover-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none"
-                  >
+                  <PopoverPrimitive.Popup className="z-50 box-border flex w-[var(--popover-w)] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none">
                     <div className="flex items-center gap-[var(--space-2)] border-b border-line px-[var(--space-3)] py-[var(--space-2)]">
                       <Icon
                         name="search"
@@ -345,11 +341,23 @@ export function AgentLibraryBrowser({
                         className="min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-[length:var(--text-sm)] text-ink outline-none placeholder:text-faint"
                       />
                     </div>
-                    <div className="max-h-[calc(var(--row-h)*7)] overflow-y-auto p-[var(--space-1-5)]">
+                    <div
+                      role="listbox"
+                      aria-label="Категории агентов"
+                      className="max-h-[calc(var(--row-h)*7)] overflow-y-auto p-[var(--space-1-5)]"
+                    >
                       {moreGroups.length > 0 ? (
                         moreGroups.map((group) => (
-                          <div key={group.title} className="flex flex-col">
-                            <div className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
+                          <div
+                            key={group.title}
+                            role="group"
+                            aria-label={group.title}
+                            className="flex flex-col"
+                          >
+                            <div
+                              aria-hidden="true"
+                              className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint"
+                            >
                               {group.title}
                             </div>
                             {group.items.map((option) => (
