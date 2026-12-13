@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import {
@@ -57,6 +57,7 @@ export function AgentsView({
   folderId = null,
   openPublish = false,
 }: AgentsViewProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const queryAgentId = initialAgentId ?? searchParams.get("agent");
   const resolvedFolderId = folderId ?? searchParams.get("folder");
@@ -111,25 +112,29 @@ export function AgentsView({
     }
   }, [queryAgentId, selectAgent]);
 
+  // Приоритет `?agent=<id>` над устаревшим `selectedAgentId` исключает гонку на первом рендере.
   const activeAgent =
-    (selectedAgentId ? agentById.get(selectedAgentId) : undefined) ??
     (queryAgentId ? agentById.get(queryAgentId) : undefined) ??
+    (selectedAgentId ? agentById.get(selectedAgentId) : undefined) ??
     allAgents[0] ??
     null;
 
-  // Открываем диалог публикации один раз при входе по `?publish=1`.
+  // Открываем диалог публикации один раз при входе по `?publish=1`, дождавшись нужного `?agent=<id>`.
   const openedPublishForRef = useRef<string | null>(null);
   useEffect(() => {
+    const matchesRequestedAgent =
+      !queryAgentId || activeAgent?.id === queryAgentId;
     if (
       shouldOpenPublish &&
       activeAgent &&
+      matchesRequestedAgent &&
       activeAgent.scope.kind === "global" &&
       openedPublishForRef.current !== activeAgent.id
     ) {
       openedPublishForRef.current = activeAgent.id;
       openPublishDialog(activeAgent);
     }
-  }, [shouldOpenPublish, activeAgent, openPublishDialog]);
+  }, [shouldOpenPublish, queryAgentId, activeAgent, openPublishDialog]);
 
   const localScopeFolderId =
     activeAgent?.scope.kind === "local" ? activeAgent.scope.folderId : null;
@@ -146,6 +151,13 @@ export function AgentsView({
   const updateTargetAgent =
     (updateDialog.agentId ? agentById.get(updateDialog.agentId) : undefined) ??
     activeAgent;
+
+  function handleSelectAgent(nextId: string | null) {
+    selectAgent(nextId);
+    if (queryAgentId && nextId !== queryAgentId) {
+      router.replace(routes.agents);
+    }
+  }
 
   function handleCreateAgent() {
     const now = getNow();
@@ -175,12 +187,12 @@ export function AgentsView({
       createdAt: now,
       updatedAt: now,
     });
-    selectAgent(created.id);
+    handleSelectAgent(created.id);
   }
 
   function handleAgentDeleted() {
     const remaining = allAgents.filter((item) => item.id !== activeAgent?.id);
-    selectAgent(remaining[0]?.id ?? null);
+    handleSelectAgent(remaining[0]?.id ?? null);
   }
 
   return (
@@ -218,7 +230,7 @@ export function AgentsView({
               agent={activeAgent}
               folderId={resolvedFolderId ?? undefined}
               onDeleted={handleAgentDeleted}
-              onSelectAgent={(nextId) => selectAgent(nextId)}
+              onSelectAgent={handleSelectAgent}
             />
           ) : (
             <section

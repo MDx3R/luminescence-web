@@ -61,7 +61,7 @@ export function LibraryView() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[var(--catalog-w)] flex-col gap-[var(--space-5)] px-[var(--space-12)] pt-[var(--space-8)] pb-[var(--space-10)]">
           <div className="flex items-center gap-[var(--space-3)]">
-            <h1 className="m-0 flex-1 text-[length:var(--text-2xl)] leading-[var(--leading-tight)] font-semibold tracking-[-0.01em] text-ink">
+            <h1 className="m-0 flex-1 text-doc-title text-ink">
               Библиотека агентов
             </h1>
             <Link
@@ -81,7 +81,7 @@ export function LibraryView() {
               {agentsWithUpdates.map((agent) => (
                 <div
                   key={agent.id}
-                  className="flex items-center justify-between gap-[var(--space-3)] rounded-lg border border-info/30 bg-info-tint px-[var(--space-3)] py-[var(--space-2-5)]"
+                  className="flex items-center justify-between gap-[var(--space-3)] rounded-lg border border-line bg-info-tint px-[var(--space-3)] py-[var(--space-2-5)]"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-[length:var(--text-sm)] font-medium text-ink">
