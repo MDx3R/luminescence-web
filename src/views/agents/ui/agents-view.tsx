@@ -139,7 +139,7 @@ export function AgentsView({
     dirtyState.agentId === activeAgent?.id &&
     dirtyState.dirty;
 
-  // Открываем диалог публикации один раз при входе по `?publish=1`, дождавшись нужного `?agent=<id>`.
+  // Открываем диалог публикации один раз при входе по `?publish=1` для глобального или локального агента.
   const openedPublishForRef = useRef<string | null>(null);
   useEffect(() => {
     const matchesRequestedAgent =
@@ -148,7 +148,6 @@ export function AgentsView({
       shouldOpenPublish &&
       activeAgent &&
       matchesRequestedAgent &&
-      activeAgent.scope.kind === "global" &&
       openedPublishForRef.current !== activeAgent.id
     ) {
       openedPublishForRef.current = activeAgent.id;

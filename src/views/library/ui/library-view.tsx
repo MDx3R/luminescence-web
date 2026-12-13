@@ -1,28 +1,31 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
-import { myAgentsQueryOptions } from "@/entities/agent";
+import {
+  libraryAgentsQueryOptions,
+  myAgentsQueryOptions,
+} from "@/entities/agent";
 import {
   AgentLibraryBrowser,
+  AgentLibraryDetail,
   AgentUpdateDialog,
   useManageAgentsStore,
 } from "@/features/manage-agents";
 import { routes } from "@/shared/config/routes";
-import { Button, buttonVariants } from "@/shared/ui/button";
-import { Icon } from "@/shared/ui/icon";
-import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 /**
- * Экран «Библиотека агентов» (`AgentLibrary.dc.html`):
- * полноширинная сетка `catalog-w: 1120px` с шапкой `WorkspaceHeader`, поиском,
- * фильтрами по категориям и плоским `#тегам`, предпросмотром, установкой
- * в «Мои агенты» и диалогом выборочного обновления `AgentUpdateDialog`.
+ * Экран «Библиотека агентов» (`AgentLibrary.dc.html@37f6649`):
+ * полноэкранный контейнер без `WorkspaceHeader` и без сайдбара.
+ * `/library` открывает 3-колоночный каталог из 18 агентов, а выбор карточки
+ * или `/library?agent=l1` — полностраничный просмотр агента со встроенной аналитикой.
  */
 export function LibraryView() {
-  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryAgentId = searchParams.get("agent");
 
   const selectAgent = useManageAgentsStore((state) => state.selectAgent);
   const updateDialog = useManageAgentsStore((state) => state.updateDialog);
@@ -30,84 +33,60 @@ export function LibraryView() {
     (state) => state.openUpdateDialog
   );
 
+  const [localOverride, setLocalOverride] = useState<{
+    forQuery: string | null;
+    agentId: string | null;
+  } | null>(null);
+
+  const selectedLibraryId =
+    localOverride && localOverride.forQuery === queryAgentId
+      ? localOverride.agentId
+      : queryAgentId;
+
+  const { data: libraryItems = [] } = useQuery(libraryAgentsQueryOptions());
   const { data: myAgents = [] } = useQuery(myAgentsQueryOptions());
 
-  const agentsWithUpdates = myAgents.filter((agent) =>
-    Boolean(agent.pendingUpdate)
-  );
+  const activeLibraryItem =
+    (selectedLibraryId
+      ? libraryItems.find((item) => item.id === selectedLibraryId)
+      : undefined) ?? null;
+
+  const installedAgent = activeLibraryItem
+    ? (myAgents.find(
+        (agent) =>
+          agent.id === activeLibraryItem.installedAgentId ||
+          agent.librarySourceId === activeLibraryItem.id
+      ) ?? null)
+    : null;
+
   const updateTargetAgent =
     myAgents.find((agent) => agent.id === updateDialog.agentId) ?? null;
 
+  function handleSelectAgent(agentId: string) {
+    setLocalOverride({ forQuery: queryAgentId, agentId });
+    router.replace(`${routes.library}?agent=${encodeURIComponent(agentId)}`);
+  }
+
+  function handleBackToCatalog() {
+    setLocalOverride({ forQuery: queryAgentId, agentId: null });
+    router.replace(routes.library);
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-bg">
-      <WorkspaceHeader
-        ariaLabel="Библиотека агентов"
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={toggleSidebar}
-        icon="layout-grid"
-        title="Библиотека агентов"
-        actions={
-          <Link
-            href={routes.agents}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            <Icon name="agents" size="sm" aria-hidden />
-            Мои агенты
-          </Link>
-        }
-      />
-
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[var(--catalog-w)] flex-col gap-[var(--space-5)] px-[var(--space-12)] pt-[var(--space-8)] pb-[var(--space-10)]">
-          <div className="flex items-center gap-[var(--space-3)]">
-            <h1 className="m-0 flex-1 text-doc-title text-ink">
-              Библиотека агентов
-            </h1>
-            <Link
-              href={routes.agents}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              <Icon name="plus" size="sm" aria-hidden />
-              Новый агент
-            </Link>
-          </div>
-
-          {agentsWithUpdates.length > 0 ? (
-            <section
-              aria-label="Доступные обновления агентов"
-              className="flex flex-col gap-[var(--space-2)]"
-            >
-              {agentsWithUpdates.map((agent) => (
-                <div
-                  key={agent.id}
-                  className="flex items-center justify-between gap-[var(--space-3)] rounded-lg border border-line bg-info-tint px-[var(--space-3)] py-[var(--space-2-5)]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[length:var(--text-sm)] font-medium text-ink">
-                      {`Доступно обновление для «${agent.name}» · v${agent.pendingUpdate?.version ?? 1}`}
-                    </div>
-                    {agent.pendingUpdate?.note ? (
-                      <div className="truncate text-[length:var(--text-xs)] text-muted">
-                        {agent.pendingUpdate.note}
-                      </div>
-                    ) : null}
-                  </div>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => openUpdateDialog(agent)}
-                  >
-                    Обновить
-                  </Button>
-                </div>
-              ))}
-            </section>
-          ) : null}
-
-          <AgentLibraryBrowser
+        {activeLibraryItem ? (
+          <AgentLibraryDetail
+            key={activeLibraryItem.id}
+            item={activeLibraryItem}
+            installedAgent={installedAgent}
+            onBack={handleBackToCatalog}
             onInstalled={(agentId) => selectAgent(agentId)}
+            onOpenUpdate={(agent) => openUpdateDialog(agent)}
           />
-        </div>
+        ) : (
+          <AgentLibraryBrowser onSelectAgent={handleSelectAgent} />
+        )}
       </div>
 
       <AgentUpdateDialog agent={updateTargetAgent} />

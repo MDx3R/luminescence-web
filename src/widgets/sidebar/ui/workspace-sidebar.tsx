@@ -3,7 +3,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import {
   AgentGlyph,
@@ -50,16 +50,26 @@ import {
   sourceTagsQueryOptions,
 } from "@/entities/source";
 import { useCommandPaletteStore } from "@/features/command-palette";
-import { useManageAgentsStore } from "@/features/manage-agents";
+import {
+  useAgentMutations,
+  useManageAgentsStore,
+} from "@/features/manage-agents";
 import { useManageSourcesStore } from "@/features/manage-sources";
 import { useRemoveWithUndo } from "@/features/remove-with-undo";
 import { RenameField, useRenameItemStore } from "@/features/rename-item";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { cn } from "@/shared/lib/utils";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@/shared/ui/menu";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile } from "@/shared/ui/tile";
@@ -99,6 +109,42 @@ export interface WorkspaceSidebarProps {
   className?: string;
 }
 
+const AGENT_CATEGORY_ORDER = [
+  "Исследование",
+  "Учёба",
+  "Проверка",
+  "Математика",
+  "Иностранные языки",
+  "Письмо",
+  "Перевод",
+  "Презентации",
+  "Креатив",
+  "Данные и код",
+  "Программирование",
+  "Право",
+  "Экономика",
+  "Медицина",
+  "Карьера",
+  "Общие",
+] as const;
+
+const AGENT_CATEGORY_BY_NAME: Readonly<Record<string, string>> = {
+  "Аналитик литературы": "Исследование",
+  Нормоконтролёр: "Проверка",
+  Методолог: "Математика",
+  "Научный руководитель": "Исследование",
+  "Научный редактор": "Письмо",
+  Статистик: "Математика",
+  Рецензент: "Проверка",
+  "Рецензент ВАК": "Исследование",
+  Переводчик: "Перевод",
+  Репетитор: "Учёба",
+};
+
+function resolveAgentSidebarCategory(name: string): string {
+  return AGENT_CATEGORY_BY_NAME[name] ?? "Общие";
+}
+
 function nextUniqueId(prefix: string, existingIds: readonly string[]): string {
   const existing = new Set(existingIds);
   let seq = existing.size + 1;
@@ -125,10 +171,14 @@ export function WorkspaceSidebar({
   const queryClient = useQueryClient();
   const removeWithUndo = useRemoveWithUndo();
   const openPalette = useCommandPaletteStore((state) => state.openPalette);
+  const selectedAgentId = useManageAgentsStore(
+    (state) => state.selectedAgentId
+  );
   const selectAgent = useManageAgentsStore((state) => state.selectAgent);
   const openCreateAgentDialog = useManageAgentsStore(
     (state) => state.openCreateDialog
   );
+  const { moveAgentToMyAgents } = useAgentMutations();
   const activeSourceZone = useManageSourcesStore((state) => state.activeZone);
   const setActiveSourceZone = useManageSourcesStore(
     (state) => state.setActiveZone
@@ -156,6 +206,9 @@ export function WorkspaceSidebar({
   };
   const [sourcesZone, setSourcesZone] = useState<SourcesZone>("kbs");
   const [agentsFilter, setAgentsFilter] = useState<AgentsFilter>("all");
+  const [collapsedAgentGroups, setCollapsedAgentGroups] = useState<
+    Readonly<Record<string, boolean>>
+  >({});
   const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([]);
   const [showAllChats, setShowAllChats] = useState(false);
 
@@ -171,8 +224,8 @@ export function WorkspaceSidebar({
     activeFolderId && tree ? findFolder(tree, activeFolderId) : null;
 
   const { data: folderAgentsList = [] } = useQuery({
-    ...folderAgentsQueryOptions(activeFolder?.id ?? ""),
-    enabled: Boolean(activeFolder),
+    ...folderAgentsQueryOptions(activeFolder?.id ?? "ml-coursework"),
+    enabled: Boolean(activeFolder) || section === "agents",
   });
 
   const { data: allFolderSettings = [] } = useQuery(
@@ -579,48 +632,105 @@ export function WorkspaceSidebar({
       if (agentsFilter === "lib") return Boolean(agent.librarySourceId);
       return true;
     });
-    const folderAgents = filteredAgents.filter(
-      (agent) =>
-        agent.scope.kind === "local" || agent.scope.linkedFolderIds.length > 0
+    const resolvedActiveAgentId =
+      activeItemId ?? selectedAgentId ?? agents[0]?.id ?? null;
+
+    const categoryGroups = AGENT_CATEGORY_ORDER.map((category) => ({
+      category,
+      items: filteredAgents.filter(
+        (agent) => resolveAgentSidebarCategory(agent.name) === category
+      ),
+    })).filter((group) => group.items.length > 0);
+
+    const movableFolderAgents = folderAgentsList.filter(
+      (agent) => agent.scope.kind === "local"
     );
-    const libraryAgents = filteredAgents.filter(
-      (agent) =>
-        agent.scope.kind === "global" &&
-        agent.scope.linkedFolderIds.length === 0
-    );
+    const defaultFolderName =
+      tree?.folders.find((folder) => folder.id === "ml-coursework")?.name ??
+      "ML-курсовая";
 
     return (
       <Sidebar
         shell
+        scrollable
         ariaLabel="Мои агенты"
         className={className}
         head={
           <SidebarHead>
             <SidebarTitle>Мои агенты</SidebarTitle>
-            <IconButton label="Поиск" onClick={() => openPalette(null)}>
-              <Icon name="search" size="md" />
-            </IconButton>
+            <Menu>
+              <MenuTrigger
+                render={
+                  <IconButton label="Добавить агента" tooltip="Добавить агента">
+                    <Icon name="plus" size="md" />
+                  </IconButton>
+                }
+              />
+              <MenuContent align="end" className="w-[var(--popover-w)]">
+                <MenuItem
+                  onClick={() => {
+                    openCreateAgentDialog(null);
+                    router.push(routes.agents);
+                  }}
+                >
+                  <Icon name="plus" size="md" aria-hidden />
+                  <span>Новый агент</span>
+                </MenuItem>
+                <MenuItem onClick={() => router.push(routes.library)}>
+                  <Icon name="layout-grid" size="md" aria-hidden />
+                  <span>Найти в библиотеке</span>
+                </MenuItem>
+                <MenuSeparator />
+                <div className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
+                  Перенести из папки
+                </div>
+                {movableFolderAgents.length > 0 ? (
+                  movableFolderAgents.map((folderAgent) => (
+                    <MenuItem
+                      key={folderAgent.id}
+                      onClick={() => {
+                        const moved = moveAgentToMyAgents(folderAgent);
+                        selectAgent(moved.id);
+                        router.push(routes.agent({ agent: moved.id }));
+                      }}
+                    >
+                      <AgentGlyph icon={folderAgent.icon} size="sm" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-ink">
+                          {folderAgent.name}
+                        </span>
+                        <span className="truncate text-[length:var(--text-xs)] text-subtle">
+                          {defaultFolderName}
+                        </span>
+                      </span>
+                    </MenuItem>
+                  ))
+                ) : (
+                  <div className="px-[var(--space-2)] py-[var(--space-1-5)] text-[length:var(--text-xs)] text-subtle">
+                    Все агенты папок уже здесь
+                  </div>
+                )}
+              </MenuContent>
+            </Menu>
             <IconButton
-              label="Создать агента"
-              onClick={() => {
-                openCreateAgentDialog(null);
-                router.push(routes.agents);
-              }}
+              label="Найти агента"
+              tooltip="Найти агента · Ctrl + K"
+              onClick={() => openPalette(null)}
             >
-              <Icon name="plus" size="md" />
+              <Icon name="search" size="md" />
             </IconButton>
           </SidebarHead>
         }
         segmented={
           <SidebarSegmentedWrap>
             <SegmentedControl
-              label="Фильтр агентов"
+              label="Чьи агенты"
               value={agentsFilter}
               onValueChange={setAgentsFilter}
               options={[
-                { value: "all", icon: "layout-grid", label: "Все агенты" },
-                { value: "own", icon: "circle-user", label: "Свои агенты" },
-                { value: "lib", icon: "sources", label: "Из библиотеки" },
+                { value: "all", icon: "layout-grid", label: "Все" },
+                { value: "own", icon: "agents", label: "Мои" },
+                { value: "lib", icon: "library", label: "Из библиотеки" },
               ]}
             />
           </SidebarSegmentedWrap>
@@ -633,105 +743,91 @@ export function WorkspaceSidebar({
           />
         }
       >
-        <SidebarList>
-          {folderAgents.length > 0 ? (
-            <>
-              <SidebarGroup>В папках</SidebarGroup>
-              {folderAgents.map((agent) => (
-                <ListRow
-                  key={agent.id}
-                  active={activeItemId === agent.id}
-                  leading={<AgentGlyph icon={agent.icon} size="sm" />}
-                  title={agent.name}
-                  onClick={() => {
-                    selectAgent(agent.id);
-                    router.push(routes.agent({ agent: agent.id }));
-                  }}
-                  actions={
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton
-                            size="sm"
-                            label="Действия"
-                            tooltip={false}
-                          >
-                            <Icon name="ellipsis" size="md" />
-                          </IconButton>
-                        }
-                      />
-                      <MenuContent align="end">
-                        <MenuItem
-                          onClick={() => {
-                            selectAgent(agent.id);
-                            router.push(routes.agent({ agent: agent.id }));
-                          }}
-                        >
-                          <Icon
-                            name="sliders-horizontal"
-                            size="md"
-                            aria-hidden
-                          />
-                          Настроить
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
+        {categoryGroups.map((group) => {
+          const isOpen = !collapsedAgentGroups[group.category];
+          return (
+            <Fragment key={group.category}>
+              <SidebarGroup>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    setCollapsedAgentGroups((prev) => ({
+                      ...prev,
+                      [group.category]: !prev[group.category],
+                    }))
                   }
-                />
-              ))}
-            </>
-          ) : null}
-          {libraryAgents.length > 0 ? (
-            <>
-              <SidebarGroup>Библиотека</SidebarGroup>
-              {libraryAgents.map((agent) => (
-                <ListRow
-                  key={agent.id}
-                  active={activeItemId === agent.id}
-                  leading={<AgentGlyph icon={agent.icon} size="sm" />}
-                  title={agent.name}
-                  onClick={() => {
-                    selectAgent(agent.id);
-                    router.push(routes.agent({ agent: agent.id }));
-                  }}
-                  actions={
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton
-                            size="sm"
-                            label="Действия"
-                            tooltip={false}
-                          >
-                            <Icon name="ellipsis" size="md" />
-                          </IconButton>
+                  className="inline-flex cursor-pointer items-center gap-[var(--space-1)] border-0 bg-transparent p-0 font-[inherit] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle hover:text-ink"
+                >
+                  <span>{group.category}</span>
+                  <Icon
+                    name="chevron-down"
+                    size="xs"
+                    className={cn(
+                      "transition-transform duration-[var(--duration-fast)]",
+                      !isOpen && "-rotate-90"
+                    )}
+                    aria-hidden
+                  />
+                </button>
+              </SidebarGroup>
+              {isOpen
+                ? group.items.map((agent) => {
+                    const showLibBadge =
+                      agentsFilter === "all" && Boolean(agent.librarySourceId);
+                    const showPubBadge = Boolean(agent.publication);
+                    const showUpdateDot =
+                      Boolean(agent.librarySourceId) &&
+                      Boolean(agent.pendingUpdate);
+
+                    return (
+                      <ListRow
+                        key={agent.id}
+                        active={resolvedActiveAgentId === agent.id}
+                        leading={<AgentGlyph icon={agent.icon} size="sm" />}
+                        title={agent.name}
+                        meta={
+                          showLibBadge || showPubBadge || showUpdateDot ? (
+                            <span className="inline-flex shrink-0 items-center gap-[var(--space-1-5)]">
+                              {showLibBadge ? (
+                                <span
+                                  title="Из библиотеки"
+                                  className="inline-flex items-center text-subtle"
+                                >
+                                  <Icon name="library" size="xs" aria-hidden />
+                                </span>
+                              ) : null}
+                              {showPubBadge ? (
+                                <span
+                                  title="Опубликован в библиотеке"
+                                  className="inline-flex items-center text-subtle"
+                                >
+                                  <Icon name="globe" size="xs" aria-hidden />
+                                </span>
+                              ) : null}
+                              {showUpdateDot ? (
+                                <StatusIndicator
+                                  status="dot-accent"
+                                  label="Вышла новая версия"
+                                />
+                              ) : null}
+                            </span>
+                          ) : undefined
                         }
+                        onClick={() => {
+                          selectAgent(agent.id);
+                          router.push(routes.agent({ agent: agent.id }));
+                        }}
                       />
-                      <MenuContent align="end">
-                        <MenuItem
-                          onClick={() => {
-                            selectAgent(agent.id);
-                            router.push(routes.agent({ agent: agent.id }));
-                          }}
-                        >
-                          <Icon
-                            name="sliders-horizontal"
-                            size="md"
-                            aria-hidden
-                          />
-                          Настроить
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
-                  }
-                />
-              ))}
-            </>
-          ) : null}
-          {filteredAgents.length === 0 ? (
-            <SidebarEmpty>Агентов не найдено</SidebarEmpty>
-          ) : null}
-        </SidebarList>
+                    );
+                  })
+                : null}
+            </Fragment>
+          );
+        })}
+        {filteredAgents.length === 0 ? (
+          <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
+        ) : null}
       </Sidebar>
     );
   }

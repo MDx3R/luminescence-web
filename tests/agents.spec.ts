@@ -89,14 +89,90 @@ test.describe("Агенты", () => {
     ).toBeVisible();
   });
 
+  test("геометрия и структура экрана «Мои агенты» MyAgents.dc.html", async ({
+    page,
+  }) => {
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Научный руководитель" })
+    ).toBeVisible();
+
+    const sidebar = page.locator("aside").first();
+    await expect(sidebar).toBeVisible();
+    const sidebarBox = await sidebar.boundingBox();
+    expect(sidebarBox?.width).toBe(280);
+    await expect(sidebar.getByText("Мои агенты")).toBeVisible();
+    await expect(
+      sidebar.getByRole("button", { name: "Добавить агента" })
+    ).toBeVisible();
+    await expect(
+      sidebar.getByRole("button", { name: "Найти агента" })
+    ).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "Все" })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "Мои" })).toBeVisible();
+    await expect(
+      sidebar.getByRole("button", { name: "Из библиотеки" })
+    ).toBeVisible();
+
+    await sidebar.getByRole("button", { name: "Добавить агента" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Новый агент" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Найти в библиотеке" })
+    ).toBeVisible();
+    await expect(page.getByText("Перенести из папки")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const island = page.getByRole("toolbar", { name: "Действия с агентом" });
+    await expect(island).toBeVisible();
+    await expect(
+      island.getByRole("button", { name: "Из библиотеки" })
+    ).toBeVisible();
+  });
+
   test("регрессия против эталона артборда AgentPublish", async ({ page }) => {
-    await page.goto("/agents?agent=ed");
-    await page.getByRole("button", { name: "Опубликовать" }).click();
+    await page.goto("/agents?folder=ml-coursework&agent=an&publish=1");
     const dialog = page.getByRole("dialog", { name: "Опубликовать агента" });
     await expect(dialog).toBeVisible();
     await expect(page).toHaveScreenshot("AgentPublish.png", {
       animations: "disabled",
     });
+  });
+
+  test("геометрия и структура диалога публикации AgentPublish.dc.html", async ({
+    page,
+  }) => {
+    await page.goto("/agents?folder=ml-coursework&agent=an&publish=1");
+    const dialog = page.getByRole("dialog", { name: "Опубликовать агента" });
+    await expect(dialog).toBeVisible();
+
+    await expect(
+      dialog.getByRole("button", { name: "По ссылке" })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "В библиотеку" })
+    ).toBeVisible();
+    await expect(dialog.getByText("Аналитик литературы")).toBeVisible();
+    await expect(dialog.getByText("Базы знаний и источники")).toBeVisible();
+    await expect(dialog.getByText("Выбрано 3 из 3")).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "#препринт" })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "#методичка" })
+    ).toBeVisible();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+    await expect(dialog.getByText("Примечание к версии")).toBeVisible();
+    await expect(dialog.getByText("необязательно")).toBeVisible();
+    await expect(
+      dialog.getByText("Память и чаты останутся личными")
+    ).toBeVisible();
+
+    // Фильтр по тегу сужает список источников.
+    await dialog.getByRole("button", { name: "#препринт" }).click();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+    await dialog.getByRole("button", { name: "Все" }).click();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(3);
   });
 
   test("диалог публикации переключает доступность и закрывается по Escape", async ({
@@ -113,7 +189,7 @@ test.describe("Агенты", () => {
     ).toBeVisible();
 
     const attachSwitch = dialog.getByRole("switch", {
-      name: "Приложить базы знаний",
+      name: "Приложить знания",
     });
     await expect(attachSwitch).toHaveAttribute("aria-checked", "false");
     await attachSwitch.click();
