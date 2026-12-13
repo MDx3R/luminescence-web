@@ -148,6 +148,7 @@ describe("codebase hygiene", () => {
     // на текущих маршрутах, но имеют эталонные снимки в Storybook VRT.
     const ALLOWED_STANDALONE_DS_PRIMITIVES = new Set([
       "shared/ui/island/index.ts",
+      "shared/ui/native-select/index.ts",
       "shared/ui/radio/index.ts",
     ]);
 

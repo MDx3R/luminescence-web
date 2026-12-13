@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   accountQueries,
-  isPaidPlan,
   subscriptionAction,
   type SettingKey,
 } from "@/entities/account";
@@ -12,9 +11,14 @@ import { useProfileMutations } from "@/features/profile-settings/api/mutations";
 import { useProfileSettingsStore } from "@/features/profile-settings/model/store";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Chip } from "@/shared/ui/chip";
-import { Field } from "@/shared/ui/field";
-import { NativeSelect } from "@/shared/ui/native-select";
+import { Icon } from "@/shared/ui/icon";
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "@/shared/ui/menu";
 import { Switch } from "@/shared/ui/switch";
 
 const SETTING_KEYS: readonly SettingKey[] = ["lang", "theme", "model", "where"];
@@ -24,8 +28,9 @@ export interface ProfilePreferencesProps {
 }
 
 /**
- * Левая колонка профиля: карточка подписки с лимитами, кнопкой тарифов и истории платежей,
- * а также общие настройки и переключатели уведомлений.
+ * Нижняя часть левой колонки профиля (`Profile.dc.html`):
+ * полоски лимитов, строка продления и кнопка тарифа без рамки-карточки,
+ * разделитель и единая секция «Общие» с 4 поповер-селектами и 2 тумблерами.
  */
 export function ProfilePreferences({ className }: ProfilePreferencesProps) {
   const { data: account } = useQuery(accountQueries.profile());
@@ -33,9 +38,6 @@ export function ProfilePreferences({ className }: ProfilePreferencesProps) {
 
   const openPlansModal = useProfileSettingsStore(
     (state) => state.openPlansModal
-  );
-  const setPaymentsModalOpen = useProfileSettingsStore(
-    (state) => state.setPaymentsModalOpen
   );
 
   const { updateSettingChoice, toggleNotification } = useProfileMutations();
@@ -47,120 +49,119 @@ export function ProfilePreferences({ className }: ProfilePreferencesProps) {
   const subAction = subscriptionAction(account.plan);
 
   return (
-    <div className={cn("flex flex-col gap-[var(--space-5)]", className)}>
-      <section
-        aria-label="Подписка и лимиты"
-        className="flex flex-col gap-[var(--space-3)] rounded-lg border border-line bg-surface p-[var(--space-4)]"
-      >
-        <div className="flex items-center justify-between gap-[var(--space-2)]">
-          <span className="text-[length:var(--text-sm)] font-semibold text-ink">
-            Подписка
-          </span>
-          <Chip variant="plan" paid={isPaidPlan(account.plan)}>
-            {account.plan.toUpperCase()}
-          </Chip>
-        </div>
-
-        <div className="flex flex-col gap-[var(--space-2)]">
-          {account.usage.map((meter) => (
-            <div
-              key={meter.label}
-              className="flex flex-col gap-[var(--space-1)]"
-            >
-              <div className="flex items-center justify-between text-[length:var(--text-xs)]">
-                <span className="text-muted">{meter.label}</span>
-                <span className="text-subtle tabular-nums">{meter.value}</span>
-              </div>
-              <div className="h-[var(--space-1)] overflow-hidden rounded-2xs bg-fill">
-                <div
-                  className={cn(
-                    "h-full rounded-2xs",
-                    meter.tone === "warning" ? "bg-amber" : "bg-accent"
-                  )}
-                  style={{
-                    width: `${Math.min(100, Math.max(0, meter.percent))}%`,
-                  }}
-                />
-              </div>
+    <div className={cn("flex flex-col gap-[var(--space-4)]", className)}>
+      <div className="flex flex-col gap-[var(--space-2-5)]">
+        {account.usage.map((meter) => (
+          <div key={meter.label}>
+            <div className="flex items-baseline gap-[var(--space-1-5)] text-[length:var(--text-sm)] leading-[var(--leading-ui)]">
+              <span className="flex-1 text-ink-body">{meter.label}</span>
+              <span className="text-subtle tabular-nums">{meter.value}</span>
             </div>
-          ))}
-        </div>
+            <div className="mt-[var(--space-1)] h-[var(--space-1)] rounded-2xs bg-fill">
+              <span
+                className={cn(
+                  "block h-full rounded-2xs",
+                  meter.tone === "warning" ? "bg-wait" : "bg-accent"
+                )}
+                style={{
+                  width: `${Math.min(100, Math.max(0, meter.percent))}%`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
 
         {account.renewal ? (
-          <div className="text-[length:var(--text-xs)] text-subtle">
+          <div className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
             {account.renewal}
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-[var(--space-2)] pt-[var(--space-1)]">
-          <Button
-            variant={subAction.tone === "primary" ? "primary" : "outline"}
-            size="sm"
-            onClick={openPlansModal}
-          >
-            {subAction.label}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setPaymentsModalOpen(true)}
-          >
-            История платежей
-          </Button>
-        </div>
-      </section>
+        <Button
+          variant={subAction.tone === "primary" ? "primary" : "outline"}
+          className="w-full justify-center"
+          onClick={openPlansModal}
+        >
+          {subAction.label}
+        </Button>
+      </div>
 
-      <section
-        aria-label="Общие настройки"
-        className="flex flex-col gap-[var(--space-3)]"
-      >
-        <h2 className="m-0 text-[length:var(--text-sm)] font-semibold text-ink">
+      <hr className="m-0 h-px w-full shrink-0 border-0 bg-line" />
+
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <div className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle">
           Общие
-        </h2>
-        <div className="flex flex-col gap-[var(--space-2-5)]">
-          {SETTING_KEYS.map((key) => (
-            <Field
-              key={key}
-              label={settings.labels[key]}
-              htmlFor={`profile-setting-${key}`}
-            >
-              <NativeSelect
-                id={`profile-setting-${key}`}
-                size="sm"
-                value={settings[key]}
-                onChange={(event) =>
-                  updateSettingChoice(key, event.target.value)
-                }
-              >
-                {settings.choices[key].map((choice) => (
-                  <option key={choice} value={choice}>
-                    {choice}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-          ))}
         </div>
-      </section>
+        <div className="flex flex-col">
+          {SETTING_KEYS.map((key) => {
+            const label = settings.labels[key];
+            const currentValue = settings[key];
+            const isAuto = currentValue === "Auto";
 
-      <section
-        aria-label="Уведомления"
-        className="flex flex-col gap-[var(--space-2)]"
-      >
-        <h2 className="m-0 text-[length:var(--text-sm)] font-semibold text-ink">
-          Уведомления
-        </h2>
-        <div className="flex flex-col gap-[var(--space-1)]">
+            return (
+              <div
+                key={key}
+                className="flex min-h-[var(--row-h)] items-center gap-[var(--space-2)]"
+              >
+                <span className="min-w-0 flex-1 text-[length:var(--text-base)] text-ink">
+                  {label}
+                </span>
+                <Menu>
+                  <MenuTrigger
+                    aria-label={`${label}: ${currentValue}`}
+                    className="box-border inline-flex h-[var(--seg-h)] cursor-pointer items-center justify-center gap-[var(--space-1)] rounded-pill border border-transparent bg-transparent px-[var(--space-1-5)] font-[inherit] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-ink-body hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent active:bg-selected"
+                  >
+                    {isAuto ? (
+                      <span className="inline-flex">
+                        <Icon name="quick-actions" size="md" />
+                      </span>
+                    ) : null}
+                    {currentValue}
+                    <Icon
+                      name="chevron-down"
+                      size="sm"
+                      className="text-subtle"
+                    />
+                  </MenuTrigger>
+                  <MenuContent
+                    side="bottom"
+                    align="end"
+                    sideOffset={6}
+                    className="w-[var(--popover-w)]"
+                  >
+                    <MenuRadioGroup
+                      value={currentValue}
+                      onValueChange={(value) => updateSettingChoice(key, value)}
+                    >
+                      {settings.choices[key].map((choice) => (
+                        <MenuRadioItem key={choice} value={choice}>
+                          {choice}
+                        </MenuRadioItem>
+                      ))}
+                    </MenuRadioGroup>
+                  </MenuContent>
+                </Menu>
+              </div>
+            );
+          })}
+
           {settings.notices.map((notice) => (
-            <Switch
+            <div
               key={notice.key}
-              checked={settings[notice.key]}
-              label={notice.label}
-              onCheckedChange={() => toggleNotification(notice.key)}
-            />
+              className="flex min-h-[var(--row-h)] items-center gap-[var(--space-2)]"
+            >
+              <span className="min-w-0 flex-1 text-[length:var(--text-base)] text-ink">
+                {notice.label}
+              </span>
+              <Switch
+                checked={settings[notice.key]}
+                aria-label={notice.label}
+                onCheckedChange={() => toggleNotification(notice.key)}
+              />
+            </div>
           ))}
         </div>
-      </section>
+      </div>
     </div>
   );
 }

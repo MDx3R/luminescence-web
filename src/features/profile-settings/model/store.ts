@@ -14,11 +14,7 @@ import {
   type TariffState,
 } from "@/entities/account";
 
-/** Вкладки блока использования в профиле (`kpis`, `tokens`, `models`). */
-export type ProfileUsageTab = "kpis" | "tokens" | "models";
-
 export interface ProfileSettingsStoreState {
-  activeTab: ProfileUsageTab;
   period: ProfilePeriod;
   tariff: TariffState;
   paymentsModalOpen: boolean;
@@ -26,7 +22,6 @@ export interface ProfileSettingsStoreState {
   editingName: boolean;
   nameDraft: string;
 
-  setActiveTab: (tab: ProfileUsageTab) => void;
   setPeriod: (period: ProfilePeriod) => void;
 
   openPlansModal: () => void;
@@ -47,7 +42,6 @@ export interface ProfileSettingsStoreState {
 }
 
 const INITIAL_STATE = {
-  activeTab: "kpis" as ProfileUsageTab,
   period: "days" as ProfilePeriod,
   tariff: INITIAL_TARIFF,
   paymentsModalOpen: false,
@@ -60,7 +54,6 @@ export const useProfileSettingsStore = create<ProfileSettingsStoreState>()(
   (set, get) => ({
     ...INITIAL_STATE,
 
-    setActiveTab: (activeTab) => set({ activeTab }),
     setPeriod: (period) => set({ period }),
 
     openPlansModal: () =>

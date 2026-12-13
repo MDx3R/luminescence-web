@@ -7,22 +7,13 @@ describe("profile-settings store", () => {
     useProfileSettingsStore.getState().reset();
   });
 
-  it("switches usage tabs and statistics period", () => {
+  it("switches statistics period", () => {
     const store = useProfileSettingsStore.getState();
 
-    expect(store.activeTab).toBe("kpis");
     expect(store.period).toBe("days");
 
-    store.setActiveTab("tokens");
     store.setPeriod("months");
-
-    expect(useProfileSettingsStore.getState()).toMatchObject({
-      activeTab: "tokens",
-      period: "months",
-    });
-
-    store.setActiveTab("models");
-    expect(useProfileSettingsStore.getState().activeTab).toBe("models");
+    expect(useProfileSettingsStore.getState().period).toBe("months");
   });
 
   it("handles tariff plans modal, yearly 20% billing toggle, and payment step", () => {
