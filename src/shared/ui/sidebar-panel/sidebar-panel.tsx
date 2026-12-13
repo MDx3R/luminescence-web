@@ -53,7 +53,7 @@ function SidebarEmpty({
 
 /** Строка списка сайдбара: общий вид для ссылок и кнопок. */
 const sidebarRowClassName =
-  "flex w-full min-w-0 cursor-pointer items-center rounded-md text-left text-ui leading-tight text-ink hover:bg-hover aria-[current=page]:bg-hover";
+  "flex w-full min-w-0 cursor-pointer items-center rounded-md text-left text-ui leading-[var(--leading-tight)] text-ink hover:bg-hover aria-[current=page]:bg-hover";
 
 export {
   SidebarEmpty,

@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { Tile } from "@/components/ui/tile";
 import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import {
   Island,
   IslandChip,
@@ -10,6 +9,7 @@ import {
   IslandScope,
   IslandTag,
 } from "@/shared/ui/island";
+import { Tile } from "@/shared/ui/tile";
 
 const meta = {
   title: "components/Island",
@@ -24,12 +24,7 @@ export const Folder: Story = {
   render: () => (
     <Island aria-label="Контекст папки">
       <IslandChip tile strong>
-        <Tile
-          size={18}
-          color="var(--accent-ink)"
-          tint="var(--accent-tint)"
-          className="inline-flex text-[length:var(--text-tile-sm)]!"
-        >
+        <Tile size="xs" tone="accent">
           M
         </Tile>
         ML-курсовая
@@ -41,21 +36,12 @@ export const Folder: Story = {
         <IslandTag>#методичка</IslandTag>
       </IslandChip>
       <IslandChip tile>
-        <Tile
-          size={18}
-          color="var(--amber)"
-          tint="var(--amber-tint)"
-          className="inline-flex text-[length:var(--text-tile-sm)]!"
-        >
+        <Tile size="xs" tone="amber">
           А
         </Tile>
         Аналитик литературы
       </IslandChip>
-      <IconButton
-        size="sm"
-        label="Настройки папки"
-        className="size-[var(--seg-h)] rounded-pill"
-      >
+      <IconButton size="sm" label="Настройки папки" className="rounded-pill">
         <Icon name="sliders-horizontal" size="md" />
       </IconButton>
     </Island>
@@ -72,25 +58,13 @@ export const Source: Story = {
         <Icon name="chevron-down" size="sm" />
       </IslandChip>
       <IslandDivider />
-      <IconButton
-        size="sm"
-        label="История версий"
-        className="size-[var(--seg-h)] rounded-pill"
-      >
+      <IconButton size="sm" label="История версий" className="rounded-pill">
         <Icon name="clock" size="md" />
       </IconButton>
-      <IconButton
-        size="sm"
-        label="Сохранить"
-        className="size-[var(--seg-h)] rounded-pill"
-      >
+      <IconButton size="sm" label="Сохранить" className="rounded-pill">
         <Icon name="save" size="md" />
       </IconButton>
-      <IconButton
-        size="sm"
-        label="Ещё"
-        className="size-[var(--seg-h)] rounded-pill"
-      >
+      <IconButton size="sm" label="Ещё" className="rounded-pill">
         <Icon name="ellipsis-vertical" size="md" />
       </IconButton>
     </Island>

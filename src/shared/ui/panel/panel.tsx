@@ -3,13 +3,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps, ReactNode } from "react";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Switch } from "@/components/ui/switch";
-import { Tile } from "@/components/ui/tile";
 import { cn } from "@/shared/lib/utils";
 import { Icon, type IconName } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
+import { SegmentedControl } from "@/shared/ui/segmented-control";
+import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsList, TabsTab } from "@/shared/ui/tabs";
+import { Tile } from "@/shared/ui/tile";
 
 const panelVariants = cva("box-border flex flex-col", {
   variants: {
@@ -129,6 +129,187 @@ function PanelChatSwitch({
   );
 }
 
+type PanelAvatarsButtonProps = ComponentProps<"button">;
+
+/** Кнопка со стопкой аватаров участников в шапке чат-панели. */
+function PanelAvatarsButton({
+  className,
+  children,
+  ...props
+}: PanelAvatarsButtonProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex flex-none cursor-pointer items-center rounded-sm border-0 bg-transparent p-[var(--space-1)] hover:bg-hover",
+        className
+      )}
+      {...props}
+    >
+      <span className="inline-flex flex-none items-center [&>*+*]:-ml-[var(--space-1)] [&>*+*]:shadow-[0_0_0_var(--focus-ring)_var(--bg)]">
+        {children}
+      </span>
+    </button>
+  );
+}
+
+/** Компактное сообщение пользователя во встроенном чате панели. */
+function PanelMessageUser({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "m-0 box-border w-fit max-w-[calc(var(--chat-panel-w)*0.85)] self-end rounded-xl bg-fill px-[var(--space-4)] py-[var(--space-3)] text-ui text-ink",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+type PanelMessageAssistantProps = {
+  tile?: ReactNode;
+  name: string;
+  meta?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+};
+
+/** Компактное сообщение ассистента во встроенном чате панели. */
+function PanelMessageAssistant({
+  tile,
+  name,
+  meta,
+  actions,
+  children,
+  className,
+}: PanelMessageAssistantProps) {
+  return (
+    <div
+      className={cn(
+        "flex w-[var(--chat-panel-w)] max-w-full min-w-0 flex-col gap-[var(--space-2-5)]",
+        className
+      )}
+    >
+      <div className="flex items-center gap-[var(--space-2)] text-ui-row text-subtle">
+        {tile}
+        <strong className="font-semibold text-ink">{name}</strong>
+        {meta ? <span className="text-faint">{meta}</span> : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-[var(--space-3)] text-ui">
+        {children}
+      </div>
+      {actions ? (
+        <div className="-ml-[var(--space-1-5)] flex items-center gap-[var(--space-0-5)]">
+          {actions}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Встроенный бейдж ссылки на источник в тексте ответа. */
+function PanelCiteBadge({ className, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "mx-[var(--space-0-5)] inline-flex h-[var(--status)] cursor-pointer items-center justify-center gap-[var(--space-0-5)] rounded-sm border-0 bg-cite-tint px-[var(--space-1-5)] align-[calc(var(--space-0-5)/2)] font-mono text-[length:var(--text-2xs)] leading-none font-medium text-cite before:content-['['] after:content-[']']",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+type PanelLeadChipProps = ComponentProps<"button"> & {
+  tile?: ReactNode;
+  label: string;
+};
+
+/** Компактный чип выбора ведущего агента в строке композера панели. */
+function PanelLeadChip({
+  tile,
+  label,
+  className,
+  ...props
+}: PanelLeadChipProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex h-[var(--control-sm)] max-w-[calc(var(--space-12)*3)] min-w-0 flex-initial cursor-pointer items-center gap-[var(--space-1-5)] overflow-hidden rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-ink hover:bg-hover",
+        className
+      )}
+      {...props}
+    >
+      {tile}
+      <span className="truncate">{label}</span>
+      <Icon name="chevron-down" size="sm" className="flex-none" />
+    </button>
+  );
+}
+
+type PanelComposerProps = {
+  rows?: number;
+  placeholder?: string;
+  inputAriaLabel?: string;
+  leftActions?: ReactNode;
+  rightActions?: ReactNode;
+  onSend?: () => void;
+  sendDisabled?: boolean;
+  sendLabel?: string;
+  className?: string;
+};
+
+/** Компактный композер встроенного чата панели. */
+function PanelComposer({
+  rows = 2,
+  placeholder,
+  inputAriaLabel,
+  leftActions,
+  rightActions,
+  onSend,
+  sendDisabled = false,
+  sendLabel = "Отправить",
+  className,
+}: PanelComposerProps) {
+  return (
+    <div
+      className={cn(
+        "mx-[var(--space-3)] mt-[var(--space-2-5)] mb-[var(--space-3)] box-border w-auto max-w-full rounded-xl border border-line-control bg-surface shadow-hairline",
+        className
+      )}
+    >
+      <div className="block min-w-0 px-[var(--space-4)] pt-[var(--space-3)] pb-[var(--space-1)]">
+        <textarea
+          rows={rows}
+          placeholder={placeholder}
+          aria-label={inputAriaLabel ?? placeholder}
+          className="w-full resize-none border-0 bg-transparent p-0 font-sans text-body-sm text-ink outline-none placeholder:text-faint"
+        />
+      </div>
+      <div className="box-content flex min-h-[calc(var(--control-sm)+var(--space-3))] flex-nowrap items-center gap-[var(--space-1)] px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-2)]">
+        {leftActions}
+        <div className="ml-auto inline-flex min-w-0 items-center gap-[var(--space-1)]">
+          {rightActions}
+          {onSend ? (
+            <button
+              type="button"
+              disabled={sendDisabled}
+              aria-label={sendLabel}
+              onClick={onSend}
+              className="inline-flex size-[var(--control-sm)] flex-none cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body disabled:cursor-default disabled:bg-line-check"
+            >
+              <Icon name="send" size="sm" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type PanelOrchestratorProps = {
   tile?: ReactNode;
   name: string;
@@ -226,14 +407,7 @@ function PanelKnowledge({
         <div className="overflow-hidden rounded-lg border border-line bg-surface">
           {folderDocs ? (
             <div className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2-5)]">
-              <Tile
-                size={24}
-                color="var(--accent-ink)"
-                tint="var(--accent-tint)"
-                className="rounded-sm"
-              >
-                <Icon name="folder" size="md" />
-              </Tile>
+              <Tile size="md" tone="accent" icon="folder" />
               <span className="min-w-0 flex-1 truncate text-ui text-ink">
                 Документы папки
               </span>
@@ -249,16 +423,10 @@ function PanelKnowledge({
               className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-fill px-[var(--space-3)] py-[var(--space-2-5)] first:border-t-0"
             >
               <Tile
-                size={24}
-                color={source.isBase ? "var(--cite)" : "var(--tag)"}
-                tint={source.isBase ? "var(--cite-tint)" : "var(--tag-tint)"}
-                className="rounded-sm"
-              >
-                <Icon
-                  name={source.icon ?? (source.isBase ? "database" : "tag")}
-                  size="md"
-                />
-              </Tile>
+                size="md"
+                tone={source.isBase ? "cite" : "tag"}
+                icon={source.icon ?? (source.isBase ? "database" : "tag")}
+              />
               <span
                 className={cn(
                   "min-w-0 flex-1 truncate text-ui",
@@ -296,12 +464,7 @@ function PanelShell({
     <Panel aria-label={title} className={className}>
       <PanelHead>
         <PanelTitle>{title}</PanelTitle>
-        <IconButton
-          size="sm"
-          label="Скрыть панель"
-          onClick={onClose}
-          className="size-[var(--seg-h)]"
-        >
+        <IconButton size="sm" label="Скрыть панель" onClick={onClose}>
           <Icon name="close" size="md" />
         </IconButton>
       </PanelHead>
@@ -357,11 +520,7 @@ function ChatSettingsPanel({
   return (
     <PanelShell title={title} onClose={onClose} className={className}>
       <PanelOrchestrator
-        tile={
-          <Tile size={36} color="var(--accent-ink)" tint="var(--accent-tint)">
-            <Icon name={orchestratorIcon} size="lg" />
-          </Tile>
-        }
+        tile={<Tile size="lg" tone="accent" icon={orchestratorIcon} />}
         name={orchestratorName}
         role={roleLabel}
         onClick={onSwitchOrchestrator}
@@ -386,14 +545,7 @@ function ChatSettingsPanel({
 
         <div className="flex w-full max-w-[var(--column-w)] flex-col gap-[var(--space-4)]">
           <div className="flex items-center gap-[var(--space-3)] rounded-lg border border-auto-border bg-auto-surface p-[var(--space-3)]">
-            <Tile
-              size={24}
-              color="var(--accent-ink)"
-              tint="var(--accent-tint)"
-              className="rounded-sm"
-            >
-              <Icon name="quick-actions" size="md" />
-            </Tile>
+            <Tile size="md" tone="accent" icon="quick-actions" />
             <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
               <span className="truncate text-ui-row font-medium text-accent-ink">
                 Auto
@@ -469,20 +621,30 @@ function ChatSettingsPanel({
 export {
   ChatSettingsPanel,
   Panel,
+  PanelAvatarsButton,
   PanelBody,
   PanelChatSwitch,
+  PanelCiteBadge,
+  PanelComposer,
   PanelHead,
   PanelKnowledge,
+  PanelLeadChip,
+  PanelMessageAssistant,
   PanelMessages,
+  PanelMessageUser,
   PanelOrchestrator,
   PanelSectionTitle,
   PanelShell,
   PanelTitle,
   panelVariants,
   type ChatSettingsPanelProps,
+  type PanelAvatarsButtonProps,
   type PanelChatSwitchProps,
+  type PanelComposerProps,
   type PanelKnowledgeProps,
   type PanelKnowledgeSource,
+  type PanelLeadChipProps,
+  type PanelMessageAssistantProps,
   type PanelOrchestratorProps,
   type PanelProps,
 };

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Tile } from "@/components/ui/tile";
 import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
+import { SegmentedControl } from "@/shared/ui/segmented-control";
+import { StatusIndicator } from "@/shared/ui/status-indicator";
+import { Tile } from "@/shared/ui/tile";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
 
 const meta = {
@@ -42,18 +43,10 @@ export const FolderDocument: Story = {
           itemClassName="w-[var(--seg-h)] flex-none"
           disableTooltip
         />
-        <IconButton
-          size="md"
-          label="Оглавление"
-          className="[&_svg]:size-[var(--icon-md)]"
-        >
+        <IconButton size="md" label="Оглавление">
           <Icon name="list" size="md" />
         </IconButton>
-        <IconButton
-          size="md"
-          label="Чат папки"
-          className="[&_svg]:size-[var(--icon-md)]"
-        >
+        <IconButton size="md" label="Чат папки">
           <Icon name="panel-right" size="md" />
         </IconButton>
       </>
@@ -71,30 +64,16 @@ export const FolderChat: Story = {
     className: "w-[1112px]",
     avatars: (
       <>
-        <Tile
-          size={18}
-          color="var(--info)"
-          tint="var(--info-tint)"
-          className="text-[length:var(--text-tile-sm)]"
-        >
+        <Tile size="xs" tone="info">
           Р
         </Tile>
-        <Tile
-          size={18}
-          color="var(--accent-ink)"
-          tint="var(--accent-tint)"
-          className="text-[length:var(--text-tile-sm)]"
-        >
+        <Tile size="xs" tone="accent">
           Н
         </Tile>
       </>
     ),
     actions: (
-      <IconButton
-        size="md"
-        label="Настройки чата"
-        className="[&_svg]:size-[var(--icon-md)]"
-      >
+      <IconButton size="md" label="Настройки чата">
         <Icon name="panel-right" size="md" />
       </IconButton>
     ),
@@ -110,11 +89,7 @@ export const LooseChat: Story = {
     title: "Как оформить список литературы",
     className: "w-[1392px]",
     actions: (
-      <IconButton
-        size="md"
-        label="Настройки чата"
-        className="[&_svg]:size-[var(--icon-md)]"
-      >
+      <IconButton size="md" label="Настройки чата">
         <Icon name="panel-right" size="md" />
       </IconButton>
     ),
@@ -145,11 +120,7 @@ export const Source: Story = {
           itemClassName="w-[var(--seg-h)] flex-none"
           disableTooltip
         />
-        <IconButton
-          size="md"
-          label="Оглавление"
-          className="[&_svg]:size-[var(--icon-md)]"
-        >
+        <IconButton size="md" label="Оглавление">
           <Icon name="list" size="md" />
         </IconButton>
       </>
@@ -188,11 +159,7 @@ export const SourceUnsaved: Story = {
           itemClassName="w-[var(--seg-h)] flex-none"
           disableTooltip
         />
-        <IconButton
-          size="md"
-          label="Оглавление"
-          className="[&_svg]:size-[var(--icon-md)]"
-        >
+        <IconButton size="md" label="Оглавление">
           <Icon name="list" size="md" />
         </IconButton>
       </>
@@ -212,19 +179,12 @@ export const ChatWaiting: Story = {
         aria-label="Ждёт вашего ответа"
         className="inline-flex flex-none items-center justify-center"
       >
-        <span
-          aria-hidden="true"
-          className="size-[var(--dot-size)] flex-none rounded-pill bg-wait"
-        />
+        <StatusIndicator status="dot-wait" decorative />
       </span>
     ),
     className: "w-[1112px]",
     actions: (
-      <IconButton
-        size="md"
-        label="Настройки чата"
-        className="[&_svg]:size-[var(--icon-md)]"
-      >
+      <IconButton size="md" label="Настройки чата">
         <Icon name="panel-right" size="md" />
       </IconButton>
     ),
@@ -245,11 +205,7 @@ export const Agent: Story = {
     savedLabel: "Сохранено",
     className: "w-[1112px]",
     actions: (
-      <IconButton
-        size="md"
-        label="Ещё"
-        className="[&_svg]:size-[var(--icon-md)]"
-      >
+      <IconButton size="md" label="Ещё">
         <Icon name="ellipsis-vertical" size="md" />
       </IconButton>
     ),

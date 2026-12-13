@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Group, Panel } from "react-resizable-panels";
 
-import { ResizeHandle } from "@/components/ui/resize-handle";
+import { ResizeHandle } from "./resize-handle";
 
 const meta = {
   title: "components/ResizeHandle",

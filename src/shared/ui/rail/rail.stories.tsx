@@ -1,26 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { Tile } from "@/components/ui/tile";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import { Rail, RailDot } from "@/shared/ui/rail";
-
-function WithoutTooltip(Story: () => ReactNode) {
-  return (
-    <TooltipProvider delay={60_000}>
-      <style>{`[data-slot="tooltip-content"]{display:none !important}`}</style>
-      <Story />
-    </TooltipProvider>
-  );
-}
+import { Tile } from "@/shared/ui/tile";
 
 const meta = {
   title: "components/Rail",
   component: Rail,
-  decorators: [WithoutTooltip],
 } satisfies Meta<typeof Rail>;
 
 export default meta;
@@ -30,20 +18,22 @@ type Story = StoryObj<typeof meta>;
 export const States: Story = {
   render: () => (
     <Rail variant="card" aria-label="Разделы">
-      <IconButton size="lg" label="Папки и чаты" active aria-pressed>
+      <IconButton
+        size="toolbar"
+        label="Папки и чаты"
+        tooltip={false}
+        active
+        aria-pressed
+      >
         <Icon name="folder" size="lg" />
       </IconButton>
-      <IconButton size="lg" label="Мои агенты">
+      <IconButton size="toolbar" label="Мои агенты" tooltip={false}>
         <Icon name="circle-user" size="lg" />
       </IconButton>
-      <IconButton size="lg" label="Библиотека">
+      <IconButton size="toolbar" label="Библиотека" tooltip={false}>
         <Icon name="book" size="lg" />
       </IconButton>
-      <IconButton
-        size="lg"
-        label="Источники"
-        className="focus-visible:bg-transparent focus-visible:text-muted"
-      >
+      <IconButton size="toolbar" label="Источники" tooltip={false}>
         <Icon name="sources" size="lg" />
       </IconButton>
     </Rail>
@@ -60,16 +50,16 @@ export const States: Story = {
 export const Bottom: Story = {
   render: () => (
     <Rail variant="card" aria-label="Нижние действия">
-      <IconButton size="lg" label="Папки и чаты">
+      <IconButton size="toolbar" label="Папки и чаты" tooltip={false}>
         <Icon name="folder" size="lg" />
         <RailDot />
       </IconButton>
-      <IconButton size="lg" label="Настройки">
+      <IconButton size="toolbar" label="Настройки" tooltip={false}>
         <Icon name="settings" size="lg" />
       </IconButton>
-      <IconButton size="lg" label="Аккаунт">
+      <IconButton size="toolbar" label="Аккаунт" tooltip={false}>
         <Tile
-          size={20}
+          size="sm"
           color="var(--muted)"
           tint="var(--selected)"
           className="rounded-pill"

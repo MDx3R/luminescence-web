@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
 
 const meta = {
@@ -15,15 +15,10 @@ type Story = StoryObj<typeof meta>;
 
 const rowActions = (
   <>
-    <IconButton
-      size="sm"
-      aria-pressed="false"
-      label="Закрепить"
-      className="size-[var(--seg-h)]"
-    >
+    <IconButton size="sm" aria-pressed="false" label="Закрепить">
       <Icon name="pin" size="md" />
     </IconButton>
-    <IconButton size="sm" label="Действия" className="size-[var(--seg-h)]">
+    <IconButton size="sm" label="Действия">
       <Icon name="ellipsis" size="md" />
     </IconButton>
   </>

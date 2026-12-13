@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { ToolbarDivider } from "@/components/ui/toolbar-divider";
+import { ToolbarDivider } from "./toolbar-divider";
 
 const meta = {
   title: "components/ToolbarDivider",

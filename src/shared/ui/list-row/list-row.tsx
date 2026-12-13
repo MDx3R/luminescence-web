@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react";
 
-import { IconButton } from "@/components/ui/icon-button";
+import { cn } from "@/shared/lib/utils";
+import { Icon, type IconName } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import {
   StatusIndicator,
   type StatusIndicatorKind,
-} from "@/components/ui/status-indicator";
-import { cn } from "@/shared/lib/utils";
-import { Icon, type IconName } from "@/shared/ui/icon";
+} from "@/shared/ui/status-indicator";
 
 type ListRowProps = {
   /** Произвольный ведущий слот (иконка, плитка). */
@@ -95,7 +95,6 @@ function ListRow({
               event.stopPropagation();
               onPinToggle();
             }}
-            className="size-[var(--seg-h)]"
           >
             <Icon name={pinned ? "pin-off" : "pin"} size="md" />
           </IconButton>
@@ -108,7 +107,6 @@ function ListRow({
               event.stopPropagation();
               onActions();
             }}
-            className="size-[var(--seg-h)]"
           >
             <Icon name="ellipsis" size="md" />
           </IconButton>
@@ -143,7 +141,7 @@ function ListRow({
     className
   );
 
-  const content =
+  const primaryContent =
     children !== undefined ? (
       children
     ) : (
@@ -214,32 +212,36 @@ function ListRow({
             )}
           />
         ) : null}
-
-        {resolvedActions ? (
-          <span
-            className={cn(
-              "hidden flex-none items-center gap-[var(--space-0-5)] group-focus-within:inline-flex group-hover:inline-flex",
-              isHovered && "inline-flex"
-            )}
-          >
-            {resolvedActions}
-          </span>
-        ) : null}
       </>
     );
 
-  // Вложенные кнопки действий запрещены внутри <button>: используем <div>.
+  // Вложенные кнопки действий запрещены внутри <button>: основное действие
+  // рендерим нативной кнопкой-соседом рядом с контейнером действий.
   if (hasActions) {
     return (
-      <div onClick={onClick} className={baseClassName}>
-        {content}
+      <div className={baseClassName}>
+        <button
+          type="button"
+          onClick={onClick}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-sans text-ui-row text-inherit focus-visible:rounded-xs focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+        >
+          {primaryContent}
+        </button>
+        <span
+          className={cn(
+            "hidden flex-none items-center gap-[var(--space-0-5)] group-focus-within:inline-flex group-hover:inline-flex",
+            isHovered && "inline-flex"
+          )}
+        >
+          {resolvedActions}
+        </span>
       </div>
     );
   }
 
   return (
     <button type="button" onClick={onClick} className={baseClassName}>
-      {content}
+      {primaryContent}
     </button>
   );
 }

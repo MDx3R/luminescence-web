@@ -4,13 +4,9 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 
-import { iconButtonVariants } from "@/components/ui/icon-button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
+import { iconButtonVariants } from "@/shared/ui/icon-button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 type TabsProps = TabsPrimitive.Root.Props;
 

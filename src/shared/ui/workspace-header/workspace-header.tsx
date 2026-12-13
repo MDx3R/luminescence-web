@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { Tile } from "@/components/ui/tile";
 import { cn } from "@/shared/lib/utils";
 import { Icon, type IconName } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
+import { Tile } from "@/shared/ui/tile";
 
 type WorkspaceHeaderProps = {
   ariaLabel: string;
@@ -57,7 +57,6 @@ function WorkspaceHeader({
               : "Показать панель · Ctrl + \\"
           }
           onClick={onToggleSidebar}
-          className="[&_svg]:size-[var(--icon-md)]"
         >
           <Icon name="panel-left" size="md" />
         </IconButton>
@@ -76,12 +75,7 @@ function WorkspaceHeader({
           <span className="inline-flex min-w-0 flex-initial items-center gap-[var(--space-1-5)] overflow-hidden font-medium">
             {icon ? <Icon name={icon} size="lg" className="shrink-0" /> : null}
             {tile ? (
-              <Tile
-                size={18}
-                color={tile.color}
-                tint={tile.tint}
-                className="text-[length:var(--text-tile-sm)]"
-              >
+              <Tile size="xs" color={tile.color} tint={tile.tint}>
                 {tile.letter}
               </Tile>
             ) : null}
