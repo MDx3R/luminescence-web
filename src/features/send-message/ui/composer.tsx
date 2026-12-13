@@ -73,6 +73,9 @@ export interface ComposerAgentChipConfig {
 
 export interface ComposerFolderChipConfig {
   label: string;
+  initial?: string;
+  tone?: TileTone;
+  expanded?: boolean;
   onClick?: () => void;
 }
 
@@ -578,15 +581,25 @@ export function Composer({
             {folderChip ? (
               <button
                 type="button"
+                aria-haspopup={
+                  folderChip.expanded !== undefined ? "listbox" : undefined
+                }
+                aria-expanded={folderChip.expanded}
                 onClick={folderChip.onClick}
                 className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal text-ink hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
               >
-                <span
-                  aria-hidden="true"
-                  className="box-border inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm border border-dashed border-line-control text-subtle"
-                >
-                  <Icon name="chat" size="sm" aria-hidden />
-                </span>
+                {folderChip.initial && folderChip.tone ? (
+                  <Tile size="xs" tone={folderChip.tone} className="shrink-0">
+                    {folderChip.initial}
+                  </Tile>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="box-border inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm border border-dashed border-line-control text-subtle"
+                  >
+                    <Icon name="chat" size="sm" aria-hidden />
+                  </span>
+                )}
                 {folderChip.label}
                 <Icon
                   name="chevron-down"

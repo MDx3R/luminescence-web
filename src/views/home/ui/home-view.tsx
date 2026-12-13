@@ -1,16 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { accountQueries, PROFILE_ACCOUNT } from "@/entities/account";
-import {
-  agentHueToTileTone,
-  myAgentsQueryOptions,
-  type AgentRecord,
-} from "@/entities/agent";
 import {
   appendAssistantMessage,
   chatKeys,
@@ -19,13 +13,7 @@ import {
   upsertChatSummary,
   type ChatSummary,
   type ChatThread,
-  type MessageMention,
 } from "@/entities/chat";
-import {
-  FolderPicker,
-  folderTreeQueryOptions,
-  type FolderTone,
-} from "@/entities/folder";
 import {
   canSend,
   createdChatNotice,
@@ -38,61 +26,28 @@ import {
   homeQueries,
   RECENT_LIMIT,
   useHomeNewsStore,
+  type HomeAgentChoice,
+  type HomeFolderChoice,
 } from "@/entities/home";
-import {
-  AUTO_MODEL_ID,
-  modelCatalogQueryOptions,
-  ModelPicker,
-} from "@/entities/model";
-import { SourcePicker, sourcesQueryOptions } from "@/entities/source";
-import {
-  AgentPicker,
-  Composer,
-  formatRecordingDuration,
-  type ComposerDraftSegment,
-} from "@/features/send-message";
+import { Composer, formatRecordingDuration } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
-import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
+import { ListRow } from "@/shared/ui/list-row";
+import { MenuSurface } from "@/shared/ui/menu";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
-import { Tile, type TileTone } from "@/shared/ui/tile";
+import { Tile } from "@/shared/ui/tile";
 
-type HomePickerKind = "none" | "folder" | "agent" | "model" | "source";
-
-interface FolderOption {
-  id: string;
-  name: string;
-  tone: FolderTone;
-  loose: boolean;
-}
-
-interface AgentOption {
-  id: string;
-  name: string;
-  initial: string;
-  tone: TileTone;
-  description: string;
-}
+type HomePickerKind = "none" | "folder" | "agent" | "hash";
 
 let homeChatSeq = 0;
 
 function nextHomeChatId(): string {
   homeChatSeq += 1;
   return `chat-home-${homeChatSeq}`;
-}
-
-function agentInitialFromRecord(agent: AgentRecord): string {
-  if (agent.icon.kind === "letter") return agent.icon.letter;
-  return agent.name.slice(0, 1).toUpperCase();
-}
-
-function agentToneFromRecord(agent: AgentRecord): TileTone {
-  if (agent.icon.kind === "photo") return "folder";
-  return agentHueToTileTone(agent.icon.hue);
 }
 
 function deriveChatTitle(prompt: string): string {
@@ -105,34 +60,27 @@ export interface HomeViewProps {
   className?: string;
 }
 
-/** Главная страница (Home.dc.html@97e716f): приветствие, пилюля новости, композер, «Ждёт вас» и 4 «Недавних». */
+/** Главная страница (Home.dc.html@37f6649): приветствие, пилюля новости, композер, «Ждёт вас» и 4 «Недавних». */
 export function HomeView({ className }: HomeViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const { data: feed } = useQuery(homeQueries.feed());
   const { data: account } = useQuery(accountQueries.profile());
-  const { data: folderTree } = useQuery(folderTreeQueryOptions());
-  const { data: myAgents = [] } = useQuery(myAgentsQueryOptions());
-  const { data: catalog = [] } = useQuery(modelCatalogQueryOptions());
-  const { data: sources = [] } = useQuery(sourcesQueryOptions());
 
   const newsDismissed = useHomeNewsStore((state) => state.dismissed);
   const dismissNews = useHomeNewsStore((state) => state.dismiss);
   const showToast = useToastStore((state) => state.showToast);
 
   const [draft, setDraft] = useState("");
-  const [mentions, setMentions] = useState<MessageMention[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>(
     HOME_FOLDER_NONE.id
   );
   const [allLibrary, setAllLibrary] = useState(false);
-  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
-  const [modelOverride, setModelOverride] = useState<string | null>(null);
+  const [selectedAgentId, setSelectedAgentId] = useState<string>(
+    HOME_AGENTS[0]?.id ?? "universal"
+  );
   const [activePicker, setActivePicker] = useState<HomePickerKind>("none");
-  const [folderQuery, setFolderQuery] = useState("");
-  const [agentQuery, setAgentQuery] = useState("");
-  const [sourceQuery, setSourceQuery] = useState("");
   const [recording, setRecording] = useState<{
     active: boolean;
     elapsedSeconds: number;
@@ -162,88 +110,22 @@ export function HomeView({ className }: HomeViewProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activePicker]);
 
-  const folderOptions: FolderOption[] =
-    folderTree && folderTree.folders.length > 0
-      ? [
-          {
-            id: HOME_FOLDER_NONE.id,
-            name: HOME_FOLDER_NONE.name,
-            tone: "slate",
-            loose: true,
-          },
-          ...folderTree.folders.map((folder) => ({
-            id: folder.id,
-            name: folder.name,
-            tone: folder.tone ?? "folder",
-            loose: false,
-          })),
-        ]
-      : (feed?.folders ?? HOME_FOLDER_CHOICES).map((choice) => ({
-          id: choice.id,
-          name: choice.name,
-          tone:
-            choice.tone === "csv" ||
-            choice.tone === "danger" ||
-            choice.tone === "tag"
-              ? "folder"
-              : choice.tone,
-          loose: choice.id === HOME_FOLDER_NONE.id,
-        }));
+  const folderOptions: readonly HomeFolderChoice[] =
+    feed?.folders ?? HOME_FOLDER_CHOICES;
+  const activeFolder: HomeFolderChoice =
+    folderOptions.find((item) => item.id === selectedFolderId) ??
+    HOME_FOLDER_NONE;
 
-  const activeFolder: FolderOption = folderOptions.find(
-    (item) => item.id === selectedFolderId
+  const agentOptions: readonly HomeAgentChoice[] = feed?.agents ?? HOME_AGENTS;
+  const activeAgent: HomeAgentChoice = agentOptions.find(
+    (item) => item.id === selectedAgentId
   ) ??
-    folderOptions[0] ?? {
-      id: HOME_FOLDER_NONE.id,
-      name: HOME_FOLDER_NONE.name,
-      tone: "slate",
-      loose: true,
-    };
-
-  const agentOptions: AgentOption[] =
-    myAgents.length > 0
-      ? myAgents.map((agent) => ({
-          id: agent.id,
-          name: agent.name,
-          initial: agentInitialFromRecord(agent),
-          tone: agentToneFromRecord(agent),
-          description: agent.description,
-        }))
-      : (feed?.agents ?? HOME_AGENTS).map((agent) => ({
-          id: agent.id,
-          name: agent.name,
-          initial: agent.letter,
-          tone: agent.tone,
-          description: "Агент-оркестратор",
-        }));
-
-  const activeAgent: AgentOption = agentOptions.find(
-    (item) => item.id === (selectedAgentId ?? "universal")
-  ) ??
-    agentOptions.find((item) => item.id === "univ") ??
     agentOptions[0] ?? {
       id: "universal",
       name: "Универсальный",
-      initial: "У",
+      letter: "У",
       tone: "folder",
-      description: "Агент-оркестратор",
     };
-
-  const overrideModelEntry =
-    modelOverride && modelOverride !== AUTO_MODEL_ID
-      ? catalog.find((entry) => entry.id === modelOverride)
-      : undefined;
-  const modelLabel = overrideModelEntry?.name ?? "Sonnet 5.5";
-
-  const filteredFolders = folderOptions.filter((item) =>
-    item.name.toLowerCase().includes(folderQuery.trim().toLowerCase())
-  );
-  const filteredAgents = agentOptions.filter((item) =>
-    item.name.toLowerCase().includes(agentQuery.trim().toLowerCase())
-  );
-  const filteredSources = sources.filter((item) =>
-    item.name.toLowerCase().includes(sourceQuery.trim().toLowerCase())
-  );
 
   const accountName = account?.name ?? PROFILE_ACCOUNT.name;
   const greetingText = homeFrameGreeting(accountName);
@@ -253,19 +135,8 @@ export function HomeView({ className }: HomeViewProps) {
   const waits = feed?.waits ?? [];
   const recent = (feed?.recent ?? []).slice(0, RECENT_LIMIT);
 
-  const mirrorSegments: ComposerDraftSegment[] | undefined =
-    mentions.length > 0
-      ? [
-          ...mentions.map((mention) => ({
-            type:
-              mention.kind === "agent"
-                ? ("agent" as const)
-                : ("source" as const),
-            text: mention.label,
-          })),
-          ...(draft ? [{ text: ` ${draft}` }] : []),
-        ]
-      : undefined;
+  const hashMenuOpen =
+    activePicker === "hash" || (!allLibrary && /(^|\s)#$/.test(draft));
 
   const handleDraftChange = (nextValue: string) => {
     if (/#Вся библиотека\s$/i.test(nextValue)) {
@@ -275,27 +146,28 @@ export function HomeView({ className }: HomeViewProps) {
       return;
     }
     setDraft(nextValue);
-    if (!allLibrary && /(^|\s)#$/.test(nextValue)) {
-      setActivePicker("source");
+    if (activePicker === "hash" && !/(^|\s)#$/.test(nextValue)) {
+      setActivePicker("none");
     }
   };
 
   const handleSend = (overridePrompt?: string) => {
     const prompt = (overridePrompt ?? draft).trim();
-    if (!canSend(prompt) && mentions.length === 0) return;
+    if (!canSend(prompt)) return;
 
     const newChatId = nextHomeChatId();
     const createdAt = getNow();
-    const folderId = activeFolder.loose ? null : activeFolder.id;
+    const folderId =
+      activeFolder.id === HOME_FOLDER_NONE.id ? null : activeFolder.id;
     const userMessageId = `${newChatId}-user-1`;
     const replyId = `${newChatId}-assistant-1`;
 
     const newThread: ChatThread = {
       id: newChatId,
-      title: deriveChatTitle(prompt || "Новый чат"),
+      title: deriveChatTitle(prompt),
       folderId,
       agentId: activeAgent.id,
-      modelOverride,
+      modelOverride: null,
       status: "working",
       updatedAt: createdAt,
       temporaryPermissions: [],
@@ -305,18 +177,6 @@ export function HomeView({ className }: HomeViewProps) {
           role: "user",
           createdAt,
           text: prompt,
-          segments:
-            mentions.length > 0
-              ? [
-                  ...mentions.map((mention) => ({
-                    type: "mention" as const,
-                    mention,
-                  })),
-                  ...(prompt
-                    ? [{ type: "text" as const, text: ` ${prompt}` }]
-                    : []),
-                ]
-              : undefined,
         },
       ],
     };
@@ -333,22 +193,21 @@ export function HomeView({ className }: HomeViewProps) {
       );
     }
 
-    const notice = createdChatNotice(prompt || "Новый чат", activeFolder.name);
+    const notice = createdChatNotice(prompt, activeFolder.name);
     if (notice) {
       showToast(notice);
     }
 
     setDraft("");
-    setMentions([]);
     setActivePicker("none");
 
     void generateMockReply({
       replyId,
       prompt,
-      mentions,
-      modelLabel,
+      mentions: [],
+      modelLabel: "Sonnet 5.5",
       agentName: activeAgent.name,
-      agentInitial: activeAgent.initial,
+      agentInitial: activeAgent.letter,
       agentTone: activeAgent.tone,
     }).then((reply) => {
       queryClient.setQueryData<ChatThread>(
@@ -376,8 +235,11 @@ export function HomeView({ className }: HomeViewProps) {
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[var(--space-6)]">
-        <div className="mx-auto flex w-full max-w-[var(--column-w)] flex-col gap-[var(--space-5)] pt-[calc(var(--space-14)*3+var(--space-6))] pb-[var(--space-12)]">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          data-slot="home-col"
+          className="mx-auto flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] pt-[max(var(--space-12),calc(50vh-var(--space-14)*3))] pb-[var(--space-12)]"
+        >
           <div className="flex flex-col gap-[var(--space-5)]">
             <div className="relative flex flex-col items-center pt-[calc(var(--seg-h)+var(--space-4))]">
               {!newsDismissed ? (
@@ -409,153 +271,134 @@ export function HomeView({ className }: HomeViewProps) {
 
             <div className="relative flex flex-col gap-[var(--space-3)]">
               <div className="relative">
+                {activePicker === "folder" || activePicker === "agent" ? (
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setActivePicker("none")}
+                    className="fixed inset-0 z-30"
+                  />
+                ) : null}
+
                 {activePicker === "folder" ? (
                   <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
-                    <FolderPicker
-                      ariaLabel="Где создать чат"
-                      query={folderQuery}
-                      onQueryChange={setFolderQuery}
-                      searchPlaceholder="Найти папку…"
-                      groups={[
-                        {
-                          items: filteredFolders.map((folder) => ({
-                            id: folder.id,
-                            name: folder.name,
-                            tone: folder.tone,
-                            loose: folder.loose,
-                            active: folder.id === activeFolder.id,
-                            onSelect: () => {
+                    <MenuSurface
+                      role="listbox"
+                      aria-label="Где создать чат"
+                      className="w-[var(--popover-w)]"
+                    >
+                      {folderOptions.map((folder) => {
+                        const isSelected = folder.id === activeFolder.id;
+                        return (
+                          <button
+                            key={folder.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
                               setSelectedFolderId(folder.id);
-                              setFolderQuery("");
                               setActivePicker("none");
-                            },
-                          })),
-                        },
-                      ]}
-                    />
+                            }}
+                            className="box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-subtle outline-none hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+                          >
+                            <Tile size="xs" tone={folder.tone}>
+                              {folder.name.slice(0, 1)}
+                            </Tile>
+                            <span className="min-w-0 flex-1 truncate text-ink">
+                              {folder.name}
+                            </span>
+                            {isSelected ? (
+                              <Icon
+                                name="check"
+                                size="sm"
+                                className="shrink-0 text-accent"
+                                aria-hidden
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </MenuSurface>
                   </div>
                 ) : null}
 
                 {activePicker === "agent" ? (
                   <div className="absolute top-[calc(100%+var(--space-1))] right-0 z-40">
-                    <AgentPicker
-                      ariaLabel="Выбор агента"
-                      query={agentQuery}
-                      onQueryChange={setAgentQuery}
-                      searchPlaceholder="Найти агента"
-                      groups={[
-                        {
-                          title: "Агенты",
-                          items: filteredAgents.map((agent) => ({
-                            id: agent.id,
-                            initial: agent.initial,
-                            tone: agent.tone,
-                            name: agent.name,
-                            sub: agent.description,
-                            selected: agent.id === activeAgent.id,
-                          })),
-                        },
-                      ]}
-                      onSelect={(id) => {
-                        setSelectedAgentId(id);
-                        setAgentQuery("");
-                        setActivePicker("none");
-                      }}
-                    />
-                  </div>
-                ) : null}
-
-                {activePicker === "model" ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
-                    <ModelPicker
-                      ariaLabel="Модель для этого чата"
-                      autoOption={{
-                        name: "По агенту",
-                        sub: "Наследовать модель оркестратора",
-                        selected: !overrideModelEntry,
-                        onSelect: () => {
-                          setModelOverride(null);
-                          setActivePicker("none");
-                        },
-                      }}
-                      groups={[
-                        {
-                          title: "Переопределить в чате",
-                          items: catalog.map((entry) => ({
-                            id: entry.id,
-                            tile: (
-                              <Tile size="md" tone={entry.providerTone}>
-                                {entry.providerLetter}
-                              </Tile>
-                            ),
-                            name: entry.name,
-                            sub: entry.quickSub,
-                            tag: entry.tag,
-                            selected: overrideModelEntry?.id === entry.id,
-                            onSelect: () => {
-                              setModelOverride(entry.id);
-                              setActivePicker("none");
-                            },
-                          })),
-                        },
-                      ]}
-                    />
-                  </div>
-                ) : null}
-
-                {activePicker === "source" ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
-                    <SourcePicker
-                      variant="mention"
-                      ariaLabel="Добавить контекст"
-                      query={sourceQuery}
-                      onQueryChange={setSourceQuery}
-                      searchPlaceholder="База знаний или источник"
-                      sections={[
-                        {
-                          title: "Источники",
-                          items: filteredSources.map((src) => ({
-                            id: src.id,
-                            name: src.name,
-                            meta: src.meta,
-                            onSelect: () => {
-                              setDraft((prev) =>
-                                prev.replace(/(^|\s)#$/, "$1")
-                              );
-                              setMentions((prev) => [
-                                ...prev,
-                                {
-                                  kind: "source",
-                                  sourceId: src.id,
-                                  label: `#${src.name}`,
-                                },
-                              ]);
-                              setSourceQuery("");
-                              setActivePicker("none");
-                            },
-                          })),
-                        },
-                      ]}
-                      footerNote={
-                        !allLibrary ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                    <MenuSurface
+                      role="listbox"
+                      aria-label="Выбор агента"
+                      className="w-[var(--popover-w)]"
+                    >
+                      {agentOptions.map((agent) => {
+                        const isSelected = agent.id === activeAgent.id;
+                        return (
+                          <button
+                            key={agent.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
                             onClick={() => {
-                              setDraft((prev) =>
-                                prev.replace(/(^|\s)#$/, "$1")
-                              );
-                              setAllLibrary(true);
+                              setSelectedAgentId(agent.id);
                               setActivePicker("none");
                             }}
+                            className="box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-subtle outline-none hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
                           >
-                            Вся библиотека
-                          </Button>
-                        ) : (
-                          "Ищет по всей библиотеке"
-                        )
-                      }
-                      onDone={() => setActivePicker("none")}
+                            <Tile size="xs" tone={agent.tone}>
+                              {agent.letter}
+                            </Tile>
+                            <span className="min-w-0 flex-1 truncate text-ink">
+                              {agent.name}
+                            </span>
+                            {isSelected ? (
+                              <Icon
+                                name="check"
+                                size="sm"
+                                className="shrink-0 text-accent"
+                                aria-hidden
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </MenuSurface>
+                  </div>
+                ) : null}
+
+                {hashMenuOpen ? (
+                  <div className="absolute top-[calc(100%+var(--space-1))] left-[var(--space-3)] z-40">
+                    <MenuSurface
+                      role="listbox"
+                      aria-label="Добавить контекст"
+                      className="w-[var(--popover-w)]"
+                      items={[
+                        {
+                          id: "all-lib",
+                          icon: "sources",
+                          label: "Вся библиотека",
+                          sub: "Искать по всем источникам в этом чате",
+                          onClick: () => {
+                            setAllLibrary(true);
+                            setDraft((prev) => prev.replace(/(^|\s)#$/, "$1"));
+                            setActivePicker("none");
+                          },
+                        },
+                        {
+                          id: "kb-rag",
+                          icon: "database",
+                          label: "Курсовая по RAG",
+                          sub: "База знаний · 6 источников",
+                          onClick: () => {
+                            setDraft((prev) =>
+                              /(^|\s)#$/.test(prev)
+                                ? prev.replace(
+                                    /(^|\s)#$/,
+                                    "$1#Курсовая по RAG "
+                                  )
+                                : `${prev ? `${prev} ` : ""}#Курсовая по RAG `
+                            );
+                            setActivePicker("none");
+                          },
+                        },
+                      ]}
                     />
                   </div>
                 ) : null}
@@ -576,7 +419,6 @@ export function HomeView({ className }: HomeViewProps) {
                       handleSend();
                     }
                   }}
-                  mirrorSegments={mirrorSegments}
                   inputAriaLabel="Сообщение агенту"
                   placeholder="С чего начнём? # — документ или источник"
                   recording={
@@ -604,11 +446,14 @@ export function HomeView({ className }: HomeViewProps) {
                   }
                   onAttach={() =>
                     setActivePicker((prev) =>
-                      prev === "source" ? "none" : "source"
+                      prev === "hash" ? "none" : "hash"
                     )
                   }
                   folderChip={{
                     label: activeFolder.name,
+                    initial: activeFolder.name.slice(0, 1),
+                    tone: activeFolder.tone,
+                    expanded: activePicker === "folder",
                     onClick: () =>
                       setActivePicker((prev) =>
                         prev === "folder" ? "none" : "folder"
@@ -623,17 +468,8 @@ export function HomeView({ className }: HomeViewProps) {
                         }
                       : undefined
                   }
-                  modelTrigger={{
-                    overrideLabel: overrideModelEntry?.name ?? null,
-                    expanded: activePicker === "model",
-                    onClick: () =>
-                      setActivePicker((prev) =>
-                        prev === "model" ? "none" : "model"
-                      ),
-                    onReset: () => setModelOverride(null),
-                  }}
                   agentChip={{
-                    initial: activeAgent.initial,
+                    initial: activeAgent.letter,
                     tone: activeAgent.tone,
                     name: activeAgent.name,
                     expanded: activePicker === "agent",
@@ -650,7 +486,7 @@ export function HomeView({ className }: HomeViewProps) {
                   }
                   onSend={() => handleSend()}
                   sendLabel="Отправить"
-                  sendDisabled={!canSend(draft) && mentions.length === 0}
+                  sendDisabled={!canSend(draft)}
                 />
               </div>
 
@@ -660,10 +496,9 @@ export function HomeView({ className }: HomeViewProps) {
                   className="-mx-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]"
                 >
                   {waits.map((item) => (
-                    <Link
+                    <ListRow
                       key={item.id}
-                      href={item.href}
-                      className="box-border flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-subtle no-underline hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+                      onClick={() => router.push(item.href)}
                     >
                       <Icon
                         name="chat"
@@ -680,9 +515,8 @@ export function HomeView({ className }: HomeViewProps) {
                       <StatusIndicator
                         status={item.tone}
                         label={item.tone === "error" ? "Ошибка" : "Ждёт вас"}
-                        className="ml-auto"
                       />
-                    </Link>
+                    </ListRow>
                   ))}
                 </div>
               ) : null}
@@ -698,11 +532,7 @@ export function HomeView({ className }: HomeViewProps) {
             </h2>
             <div className="-mx-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]">
               {recent.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="box-border flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-subtle no-underline hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
-                >
+                <ListRow key={item.id} onClick={() => router.push(item.href)}>
                   <Icon
                     name={item.kind === "document" ? "document" : "chat"}
                     size="md"
@@ -712,13 +542,12 @@ export function HomeView({ className }: HomeViewProps) {
                   <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
                     {item.title}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-subtle">
+                  <span className="flex-none text-[length:var(--text-xs)] text-subtle">
                     {`${item.folderName} · ${item.when}`}
                   </span>
                   {item.status === "working" ? (
                     <StatusIndicator
                       status="working"
-                      wrapped
                       label={item.statusTip ?? "Работает"}
                     />
                   ) : item.status === "new" ? (
@@ -727,7 +556,7 @@ export function HomeView({ className }: HomeViewProps) {
                       label={item.statusTip ?? "Новое"}
                     />
                   ) : null}
-                </Link>
+                </ListRow>
               ))}
             </div>
           </section>
