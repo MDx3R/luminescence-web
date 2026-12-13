@@ -136,8 +136,12 @@ export function CommandPaletteDialog({
         if (!nextOpen) closePalette();
       }}
     >
-      <DialogContent className="border-0 bg-transparent p-0 shadow-none">
+      <DialogContent
+        aria-label="Поиск и команды"
+        className="border-0 bg-transparent p-0 shadow-none"
+      >
         <CommandPalette
+          role="presentation"
           open={open}
           query={query}
           scope={

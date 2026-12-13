@@ -1,5 +1,6 @@
 "use client";
 
+import { Popover } from "@base-ui/react/popover";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -64,7 +65,6 @@ import { Tile, type TileTone } from "@/shared/ui/tile";
 import { FolderSettingsDialog } from "./folder-settings-dialog";
 import {
   Sidebar,
-  SidebarActionRow,
   SidebarDivider,
   SidebarEmpty,
   SidebarFolderButton,
@@ -96,6 +96,17 @@ export interface WorkspaceSidebarProps {
 
 function toneForAgentIcon(icon: AgentIcon): TileTone {
   return "hue" in icon ? agentHueToTileTone(icon.hue) : "accent";
+}
+
+function nextUniqueId(prefix: string, existingIds: readonly string[]): string {
+  const existing = new Set(existingIds);
+  let seq = existing.size + 1;
+  let candidate = `${prefix}-${seq}`;
+  while (existing.has(candidate)) {
+    seq += 1;
+    candidate = `${prefix}-${seq}`;
+  }
+  return candidate;
 }
 
 /** Интерактивный сайдбар рабочей области: папки, источники и агенты. */
@@ -160,6 +171,13 @@ export function WorkspaceSidebar({
     queryClient.setQueryData(folderKeys.settings(folderId), updated);
   };
 
+  const handleFolderPickerOpenChange = (nextOpen: boolean) => {
+    setFolderPickerOpen(nextOpen);
+    if (!nextOpen) {
+      setFolderQuery("");
+    }
+  };
+
   const handleCreateFolder = () => {
     if (!tree) return;
     const count = tree.folders.length + 1;
@@ -169,7 +187,19 @@ export function WorkspaceSidebar({
       now: getNow(),
     });
     updateTreeCache(nextTree);
-    setFolderPickerOpen(false);
+    const defaultSettings: FolderSettings = {
+      folderId: created.id,
+      kbIds: [],
+      sourceIds: [],
+      agentId: agents[0]?.id ?? "agent-analyst",
+      autocompleteEnabled: true,
+    };
+    queryClient.setQueryData(folderKeys.settingsList(), [
+      ...allFolderSettings,
+      defaultSettings,
+    ]);
+    queryClient.setQueryData(folderKeys.settings(created.id), defaultSettings);
+    handleFolderPickerOpenChange(false);
     onSelectFolder(created.id);
   };
 
@@ -199,7 +229,10 @@ export function WorkspaceSidebar({
 
   const handleCreateChat = (folderId: string | null) => {
     const nowIso = getNow();
-    const id = `chat-${chats.length + 1}`;
+    const id = nextUniqueId(
+      "chat",
+      chats.map((chat) => chat.id)
+    );
     const newChat = {
       id,
       title: "Новый чат",
@@ -235,7 +268,10 @@ export function WorkspaceSidebar({
 
   const handleCreateDocument = (folderId: string) => {
     const nowIso = getNow();
-    const id = `doc-${documents.length + 1}`;
+    const id = nextUniqueId(
+      "doc",
+      documents.map((doc) => doc.id)
+    );
     const newDoc = {
       id,
       folderId,
@@ -612,7 +648,7 @@ export function WorkspaceSidebar({
           active: activeFolder === null,
           onSelect: () => {
             onSelectFolder(null);
-            setFolderPickerOpen(false);
+            handleFolderPickerOpenChange(false);
           },
         },
       ],
@@ -636,7 +672,7 @@ export function WorkspaceSidebar({
               },
               onSelect: () => {
                 onSelectFolder(folder.id);
-                setFolderPickerOpen(false);
+                handleFolderPickerOpenChange(false);
               },
             })),
           },
@@ -659,7 +695,7 @@ export function WorkspaceSidebar({
         },
         onSelect: () => {
           onSelectFolder(folder.id);
-          setFolderPickerOpen(false);
+          handleFolderPickerOpenChange(false);
         },
       })),
     },
@@ -730,24 +766,61 @@ export function WorkspaceSidebar({
         <StatusIndicator status="error" label="Ошибка" />
       ) : undefined;
 
+    const isPinned = pinnedChatIds.includes(chat.id);
+
     return (
-      <SidebarActionRow
+      <ListRow
         key={chat.id}
-        pinned={pinnedChatIds.includes(chat.id)}
-        onPin={() => togglePinChat(chat.id)}
-        onMenu={() =>
-          startRename({
-            kind: "chat",
-            id: chat.id,
-            initialName: chat.title,
-          })
+        active={activeItemId === chat.id}
+        title={chat.title}
+        meta={trailingStatus}
+        onClick={() => router.push(routes.chat(chat.id))}
+        actions={
+          <>
+            <IconButton
+              size="sm"
+              aria-pressed={isPinned}
+              label={isPinned ? "Открепить" : "Закрепить"}
+              tooltip={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                togglePinChat(chat.id);
+              }}
+            >
+              <Icon name={isPinned ? "pin-off" : "pin"} size="md" />
+            </IconButton>
+            <Menu>
+              <MenuTrigger
+                render={
+                  <IconButton size="sm" label="Действия" tooltip={false}>
+                    <Icon name="ellipsis" size="md" />
+                  </IconButton>
+                }
+              />
+              <MenuContent align="end">
+                <MenuItem
+                  onClick={() =>
+                    startRename({
+                      kind: "chat",
+                      id: chat.id,
+                      initialName: chat.title,
+                    })
+                  }
+                >
+                  <Icon name="pencil" size="md" aria-hidden />
+                  Переименовать
+                </MenuItem>
+                <MenuItem
+                  className="text-danger"
+                  onClick={() => handleDeleteChat(chat.id)}
+                >
+                  <Icon name="trash-2" size="md" aria-hidden />
+                  Удалить
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          </>
         }
-        rowProps={{
-          active: activeItemId === chat.id,
-          title: chat.title,
-          meta: trailingStatus,
-          onClick: () => router.push(routes.chat(chat.id)),
-        }}
       />
     );
   };
@@ -760,25 +833,53 @@ export function WorkspaceSidebar({
         className={className}
         head={
           <SidebarHead>
-            <SidebarFolderButton
-              expanded={folderPickerOpen}
-              tile={
-                activeFolder ? (
-                  <Tile
-                    size="sm"
-                    tone={activeFolder.tone ?? "accent"}
-                    aria-hidden="true"
-                  >
-                    {activeFolder.initials ??
-                      activeFolder.name.slice(0, 1).toUpperCase()}
-                  </Tile>
-                ) : (
-                  <SidebarLooseBadge />
-                )
-              }
-              title={activeFolder ? activeFolder.name : "Без папки"}
-              onClick={() => setFolderPickerOpen((prev) => !prev)}
-            />
+            <Popover.Root
+              open={folderPickerOpen}
+              onOpenChange={handleFolderPickerOpenChange}
+            >
+              <Popover.Trigger
+                render={
+                  <SidebarFolderButton
+                    expanded={folderPickerOpen}
+                    tile={
+                      activeFolder ? (
+                        <Tile
+                          size="sm"
+                          tone={activeFolder.tone ?? "accent"}
+                          aria-hidden="true"
+                        >
+                          {activeFolder.initials ??
+                            activeFolder.name.slice(0, 1).toUpperCase()}
+                        </Tile>
+                      ) : (
+                        <SidebarLooseBadge />
+                      )
+                    }
+                    title={activeFolder ? activeFolder.name : "Без папки"}
+                  />
+                }
+              />
+              <Popover.Portal>
+                <Popover.Positioner
+                  side="bottom"
+                  align="start"
+                  sideOffset={4}
+                  className="z-50"
+                >
+                  <Popover.Popup className="outline-none">
+                    <FolderPicker
+                      query={folderQuery}
+                      onQueryChange={setFolderQuery}
+                      groups={pickerGroups}
+                      footerAction={{
+                        label: "Новая папка",
+                        onClick: handleCreateFolder,
+                      }}
+                    />
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
             {activeFolder ? (
               <>
                 <IconButton
@@ -836,21 +937,6 @@ export function WorkspaceSidebar({
             </SidebarZones>
           ) : undefined
         }
-        popovers={
-          folderPickerOpen ? (
-            <div className="absolute top-[calc(var(--control-lg)+var(--space-2))] right-[var(--space-2)] left-[var(--space-2)] z-50">
-              <FolderPicker
-                query={folderQuery}
-                onQueryChange={setFolderQuery}
-                groups={pickerGroups}
-                footerAction={{
-                  label: "Новая папка",
-                  onClick: handleCreateFolder,
-                }}
-              />
-            </div>
-          ) : null
-        }
       >
         {activeFolder ? (
           <>
@@ -894,19 +980,7 @@ export function WorkspaceSidebar({
                   {unpinnedChats.length > 0 ? (
                     <>
                       <SidebarGroup>Сегодня</SidebarGroup>
-                      {unpinnedChats.map((chat) => (
-                        <div key={chat.id} className="group/item relative">
-                          {renderChatRow(chat)}
-                          <button
-                            type="button"
-                            aria-label="Удалить чат"
-                            onClick={() => handleDeleteChat(chat.id)}
-                            className="sr-only"
-                          >
-                            Удалить чат
-                          </button>
-                        </div>
-                      ))}
+                      {unpinnedChats.map(renderChatRow)}
                     </>
                   ) : null}
                   {scopedChats.length === 0 ? (

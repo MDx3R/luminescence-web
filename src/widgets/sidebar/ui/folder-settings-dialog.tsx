@@ -125,10 +125,13 @@ export function FolderSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="border-0 bg-transparent p-0 shadow-none">
+      <DialogContent
+        aria-label="Настройки папки"
+        className="border-0 bg-transparent p-0 shadow-none"
+      >
         <DialogSurface
+          role="presentation"
           variant="folder-settings"
-          aria-label="Настройки папки"
           title={
             pane === "kbs"
               ? "Базы знаний"
