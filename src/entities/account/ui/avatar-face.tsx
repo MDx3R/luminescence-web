@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { Icon, type IconSize } from "@/shared/ui/icon";
 
 const avatarFaceVariants = cva(
-  "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill leading-[var(--leading-none)] font-semibold tracking-[-0.01em]",
+  "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill leading-[var(--leading-none)] font-semibold",
   {
     variants: {
       size: {

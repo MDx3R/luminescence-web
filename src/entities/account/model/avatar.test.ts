@@ -13,7 +13,6 @@ import {
   avatarPhotoSrc,
   avatarWithPhoto,
   avatarWithoutPhoto,
-  type GlyphId,
 } from "@/entities/account/model/avatar";
 
 describe("account avatar model", () => {
@@ -40,11 +39,12 @@ describe("account avatar model", () => {
   });
 
   it("maps every avatar glyph including leaf and talk to a design-system icon", () => {
-    const ids = Object.keys(AVATAR_GLYPHS) as GlyphId[];
-    expect(ids).toHaveLength(24);
-    for (const id of ids) {
-      expect(typeof AVATAR_GLYPH_ICON[id]).toBe("string");
-      expect(AVATAR_GLYPH_ICON[id].length).toBeGreaterThan(0);
+    const glyphIds = Object.keys(AVATAR_GLYPHS);
+    expect(glyphIds).toHaveLength(24);
+    expect(Object.keys(AVATAR_GLYPH_ICON)).toEqual(glyphIds);
+    for (const iconName of Object.values(AVATAR_GLYPH_ICON)) {
+      expect(typeof iconName).toBe("string");
+      expect(iconName.length).toBeGreaterThan(0);
     }
     expect(AVATAR_GLYPH_ICON.leaf).toBe("leaf");
     expect(AVATAR_GLYPH_ICON.talk).toBe("comment");
