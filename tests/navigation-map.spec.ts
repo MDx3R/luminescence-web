@@ -118,9 +118,9 @@ test.describe("Navigation map: Rail, Sidebar, Account menu, and Home links", () 
 
     for (const target of targets) {
       await page.goto("/");
-      const link = page.getByRole("link", { name: target.label }).first();
-      await expect(link).toBeVisible();
-      await link.click();
+      const row = page.getByRole("button", { name: target.label }).first();
+      await expect(row).toBeVisible();
+      await row.click();
       await expect(page).toHaveURL(target.url);
       await expect(page.getByText("404")).toHaveCount(0);
     }
