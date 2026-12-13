@@ -20,6 +20,7 @@ import {
   detachSourceFromKnowledgeBase,
   duplicateKnowledgeBase,
   formatTagHash,
+  normalizeTagName,
   parseMockUploadedFile,
   removeTagFromSource,
   renameKnowledgeBase,
@@ -28,6 +29,7 @@ import {
   type MockUploadedFileInput,
   type Source,
   type SourceLibrarySnapshot,
+  type SourceWatchFrequency,
 } from "@/entities/source";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
@@ -301,6 +303,90 @@ export function useSourceMutations() {
     return saved;
   }
 
+  function renameTag(oldTagName: string, rawNextName: string): void {
+    const normalized = normalizeTagName(rawNextName);
+    if (!normalized || normalized === oldTagName) return;
+    const current = readSnapshot(queryClient);
+    const exists = current.tags.some((t) => t.name === normalized);
+    const nextTags = exists
+      ? current.tags.filter((t) => t.name !== oldTagName)
+      : current.tags.map((t) =>
+          t.name === oldTagName ? { ...t, name: normalized } : t
+        );
+    const nextSources = current.sources.map((src) => {
+      if (!src.tags.includes(oldTagName)) return src;
+      const deduped = Array.from(
+        new Set(src.tags.map((t) => (t === oldTagName ? normalized : t)))
+      );
+      return { ...src, tags: deduped };
+    });
+    writeSnapshot(queryClient, {
+      ...current,
+      tags: nextTags,
+      sources: nextSources,
+    });
+  }
+
+  function deleteSource(sourceId: string): void {
+    const current = readSnapshot(queryClient);
+    const target = current.sources.find((item) => item.id === sourceId);
+    if (!target) return;
+    const nextSnapshot: SourceLibrarySnapshot = {
+      ...current,
+      sources: current.sources.filter((item) => item.id !== sourceId),
+    };
+    writeSnapshot(queryClient, nextSnapshot);
+    showToast("Источник удалён", {
+      label: "Отменить",
+      onSelect: () => writeSnapshot(queryClient, current),
+    });
+  }
+
+  function updateSourceMeta(
+    sourceId: string,
+    patch: {
+      name?: string;
+      watchFrequency?: SourceWatchFrequency;
+      status?: Source["status"];
+      indexProgress?: number;
+    }
+  ): void {
+    const current = readSnapshot(queryClient);
+    const now = getNow();
+    const sources = current.sources.map((source) => {
+      if (source.id !== sourceId) return source;
+      return {
+        ...source,
+        ...patch,
+        updatedAt: now,
+      };
+    });
+    writeSnapshot(queryClient, { ...current, sources });
+  }
+
+  function restoreSourceVersion(
+    sourceId: string,
+    fromVersionNumber: number
+  ): void {
+    const current = readSnapshot(queryClient);
+    const target = current.sources.find((item) => item.id === sourceId);
+    if (!target) return;
+    const nextVersion = target.version + 1;
+    const nextSnapshot: SourceLibrarySnapshot = {
+      ...current,
+      sources: current.sources.map((source) =>
+        source.id === sourceId
+          ? { ...source, version: nextVersion, updatedAt: getNow() }
+          : source
+      ),
+    };
+    writeSnapshot(queryClient, nextSnapshot);
+    showToast(`v${fromVersionNumber} восстановлена как v${nextVersion}`, {
+      label: "Отменить",
+      onSelect: () => writeSnapshot(queryClient, current),
+    });
+  }
+
   return {
     createKb,
     renameKb,
@@ -311,9 +397,13 @@ export function useSourceMutations() {
     attachSourceToKb,
     detachSourceFromKb,
     createTag,
+    renameTag,
     attachTagToSource,
     detachTagFromSource,
     removeTag,
+    deleteSource,
+    updateSourceMeta,
+    restoreSourceVersion,
     uploadMockFile,
     saveSourceEdits,
   };
