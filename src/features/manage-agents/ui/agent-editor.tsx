@@ -479,8 +479,9 @@ export function AgentEditor({
           value="instr"
           className="flex flex-col gap-[var(--space-4)] pt-[var(--space-4)]"
         >
-          <Field label="Инструкция">
+          <Field label="Инструкция" htmlFor="agent-instruction-input">
             <Textarea
+              id="agent-instruction-input"
               rows={6}
               disabled={isReadOnlyInFolder}
               value={agent.instruction}

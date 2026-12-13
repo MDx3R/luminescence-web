@@ -2,8 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import {
   sourceLibraryQueryOptions,
@@ -37,7 +36,8 @@ export interface SourceViewProps {
  * и редактирование источника с индикатором `source-unsaved` и `Ctrl + S`.
  */
 export function SourceView({ sourceId, className }: SourceViewProps) {
-  const router = useRouter();
+  // Клиентски загруженный mock-источник живёт в кеше TanStack Query без серверного маршрута.
+  const [clientSourceId, setClientSourceId] = useState<string | null>(null);
 
   const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
   const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
@@ -47,9 +47,11 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   const setSearchQuery = useManageSourcesStore((state) => state.setSearchQuery);
   const selectSource = useManageSourcesStore((state) => state.selectSource);
 
+  const activeSourceId = clientSourceId ?? sourceId;
+
   useEffect(() => {
-    selectSource(sourceId);
-  }, [selectSource, sourceId]);
+    selectSource(activeSourceId);
+  }, [selectSource, activeSourceId]);
 
   const { data: library, isLoading: isLibraryLoading } = useQuery(
     sourceLibraryQueryOptions()
@@ -60,13 +62,15 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
 
   const sources = library?.sources ?? [];
   const source =
-    sources.find((item) => item.id === sourceId) ?? sourceDetail ?? null;
+    sources.find((item) => item.id === activeSourceId) ??
+    (activeSourceId === sourceId ? (sourceDetail ?? null) : null);
   const isLoading = (isLibraryLoading || isDetailLoading) && !source;
 
   const filteredSources = filterSourcesByZone(sources, activeZone, searchQuery);
 
   function handleUploaded(created: Source) {
-    router.push(routes.source(created.id));
+    setClientSourceId(created.id);
+    selectSource(created.id);
   }
 
   return (
@@ -107,12 +111,22 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
               </p>
             ) : (
               filteredSources.map((item) => {
-                const isCurrent = item.id === sourceId;
+                const isCurrent = item.id === activeSourceId;
+                const isClientUpload = item.id.startsWith("src-upload-");
                 return (
                   <Link
                     key={item.id}
                     href={routes.source(item.id)}
                     aria-current={isCurrent ? "page" : undefined}
+                    onClick={(event) => {
+                      if (isClientUpload) {
+                        event.preventDefault();
+                        setClientSourceId(item.id);
+                        selectSource(item.id);
+                      } else {
+                        setClientSourceId(null);
+                      }
+                    }}
                     className={cn(
                       "flex min-h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row no-underline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent",
                       isCurrent

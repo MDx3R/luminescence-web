@@ -119,8 +119,13 @@ export function ProfilePreferences({ className }: ProfilePreferencesProps) {
         </h2>
         <div className="flex flex-col gap-[var(--space-2-5)]">
           {SETTING_KEYS.map((key) => (
-            <Field key={key} label={settings.labels[key]}>
+            <Field
+              key={key}
+              label={settings.labels[key]}
+              htmlFor={`profile-setting-${key}`}
+            >
               <NativeSelect
+                id={`profile-setting-${key}`}
                 size="sm"
                 value={settings[key]}
                 onChange={(event) =>

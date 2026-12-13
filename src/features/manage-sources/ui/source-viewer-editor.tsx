@@ -174,8 +174,9 @@ export function SourceViewerEditor({
           </div>
         </div>
 
-        <Field label="Название источника">
+        <Field label="Название источника" htmlFor="source-name-input">
           <TextInput
+            id="source-name-input"
             value={nameValue}
             onChange={(event) =>
               setSourceDraft(source.id, {
@@ -186,8 +187,9 @@ export function SourceViewerEditor({
           />
         </Field>
 
-        <Field label="Заметки и аннотация">
+        <Field label="Заметки и аннотация" htmlFor="source-notes-input">
           <Textarea
+            id="source-notes-input"
             rows={5}
             value={previewValue}
             placeholder="Добавьте заметки или краткое резюме по источнику…"
