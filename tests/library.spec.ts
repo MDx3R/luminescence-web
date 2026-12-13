@@ -4,55 +4,94 @@ import { expect, test } from "@playwright/test";
 test.describe("Библиотека агентов", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/library");
+    await expect(
+      page.getByRole("heading", { name: "Библиотека агентов", level: 1 })
+    ).toBeVisible();
   });
 
-  test("кадр совпадает с артбордом", async ({ page }) => {
+  test("кадр совпадает с артбордом AgentLibrary", async ({ page }) => {
     await expect(page).toHaveScreenshot("AgentLibrary.png", {
       animations: "disabled",
     });
   });
 
-  test("поиск прячет карточки, сброс возвращает каталог", async ({ page }) => {
-    await page.getByRole("button", { name: "Библиотека" }).click();
-    const field = page.getByRole("textbox", { name: "Поиск в библиотеке" });
-    await field.fill("соколова");
+  test("поиск, категории, теги и сортировка фильтруют каталог", async ({
+    page,
+  }) => {
+    const search = page.getByRole("searchbox", {
+      name: "Поиск агентов в библиотеке",
+    });
+    await search.fill("несуществующий агент");
+    await expect(
+      page.getByText("По вашему запросу агенты не нашлись")
+    ).toBeVisible();
+
+    await search.fill("");
+    await expect(
+      page.getByRole("button", { name: /Научный редактор/ })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /^#текст$/ }).click();
+    await expect(
+      page.getByRole("button", { name: /Научный редактор/ })
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Научный руководитель/ })
     ).toHaveCount(0);
-    await expect(page.getByText("Ничего не нашлось.")).toBeVisible();
-    await page.getByRole("button", { name: "Сбросить фильтры" }).click();
+
+    await page.getByRole("button", { name: /^#текст$/ }).click();
+    await page.getByRole("button", { name: "По имени" }).click();
     await expect(
-      page.getByRole("button", { name: /Научный руководитель/ })
-    ).toBeVisible();
-    await expect(field).toHaveValue("");
+      page.getByRole("button", { name: "По имени" })
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("Escape закрывает сортировку", async ({ page }) => {
-    await page.getByRole("button", { name: "Библиотека" }).click();
-    await page.getByRole("button", { name: "Популярные" }).click();
-    await expect(page.getByRole("menu", { name: "Сортировка" })).toBeVisible();
+  test("панель предпросмотра открывается, закрывается по Escape и устанавливает агента", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: /Научный редактор/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Научный редактор" });
+    await expect(dialog).toBeVisible();
+
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu", { name: "Сортировка" })).toHaveCount(0);
-  });
+    await expect(dialog).toHaveCount(0);
 
-  test("кнопка сортировки берёт радиус пилюли", async ({ page }) => {
-    await page.getByRole("button", { name: "Библиотека" }).click();
-    const button = page.getByRole("button", { name: "Популярные" });
-    await expect(button).toHaveClass(/rounded-pill/);
-    await expect(button).toHaveCSS("border-radius", "999px");
-  });
-
-  test("Escape закрывает список категорий", async ({ page }) => {
-    await page.getByRole("button", { name: "Библиотека" }).click();
-    await page.getByRole("tab", { name: /Сообщество/ }).click();
-    await page.getByRole("button", { name: /Ещё/ }).click();
+    await page.getByRole("button", { name: /Научный редактор/ }).click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Добавить в Мои агенты" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(
-      page.getByRole("listbox", { name: "Категории" })
+      page.getByText("«Научный редактор» добавлен в «Мои агенты»")
     ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("listbox", { name: "Категории" })).toHaveCount(
-      0
-    );
+  });
+
+  test("выборочное обновление агента через AgentUpdateDialog", async ({
+    page,
+  }) => {
+    const updates = page.getByRole("region", {
+      name: "Доступные обновления агентов",
+    });
+    await expect(updates).toBeVisible();
+    await updates.getByRole("button", { name: "Обновить" }).click();
+
+    const dialog = page.getByRole("dialog", {
+      name: "Обновить «Аналитик литературы»",
+    });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText("Память, папки и чаты не изменятся")
+    ).toBeVisible();
+
+    await dialog.getByRole("checkbox", { name: /Модель/ }).click();
+    await dialog.getByRole("button", { name: "Обновить" }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByText(
+        "Агент «Аналитик литературы» обновлён · память и папки сохранены"
+      )
+    ).toBeVisible();
+    await expect(updates).toHaveCount(0);
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {

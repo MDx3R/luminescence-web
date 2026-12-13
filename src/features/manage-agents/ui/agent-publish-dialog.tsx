@@ -199,8 +199,12 @@ export function AgentPublishDialog({ agent }: AgentPublishDialogProps) {
               ) : null}
             </div>
 
-            <Field label="Что нового в версии">
+            <Field
+              label="Что нового в версии"
+              htmlFor="agent-publish-changelog"
+            >
               <Textarea
+                id="agent-publish-changelog"
                 rows={3}
                 value={publishDialog.changelog}
                 placeholder="Коротко опишите изменения для тех, кто добавил агента…"

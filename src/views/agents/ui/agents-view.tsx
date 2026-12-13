@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   agentDetailQueryOptions,
@@ -103,6 +103,12 @@ export function AgentsView({
   }
   const allAgents = Array.from(agentById.values());
 
+  // Локальный выбор внутри текущего URL (не сбрасывает `?folder=` при создании копии).
+  const [localOverride, setLocalOverride] = useState<{
+    forQuery: string | null;
+    agentId: string | null;
+  } | null>(null);
+
   // Синхронизируем выбор агента при смене `?agent=<id>` в URL, не перетирая ручной выбор.
   const syncedQueryAgentRef = useRef<string | null>(null);
   useEffect(() => {
@@ -112,8 +118,14 @@ export function AgentsView({
     }
   }, [queryAgentId, selectAgent]);
 
-  // Приоритет `?agent=<id>` над устаревшим `selectedAgentId` исключает гонку на первом рендере.
+  const overrideAgentId =
+    localOverride && localOverride.forQuery === queryAgentId
+      ? localOverride.agentId
+      : null;
+
+  // Приоритет ручного переключения на текущем URL, затем `?agent=<id>`, затем стор.
   const activeAgent =
+    (overrideAgentId ? agentById.get(overrideAgentId) : undefined) ??
     (queryAgentId ? agentById.get(queryAgentId) : undefined) ??
     (selectedAgentId ? agentById.get(selectedAgentId) : undefined) ??
     allAgents[0] ??
@@ -154,7 +166,8 @@ export function AgentsView({
 
   function handleSelectAgent(nextId: string | null) {
     selectAgent(nextId);
-    if (queryAgentId && nextId !== queryAgentId) {
+    setLocalOverride({ forQuery: queryAgentId, agentId: nextId });
+    if (queryAgentId && !resolvedFolderId && nextId !== queryAgentId) {
       router.replace(routes.agents);
     }
   }

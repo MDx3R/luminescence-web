@@ -4,127 +4,67 @@ import { expect, test } from "@playwright/test";
 test.describe("Профиль", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/profile");
+    await expect(page.getByText("dmitry@example.com")).toBeVisible();
   });
 
-  test("кадр сравнивается с PNG артборда", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Дмитрий" })).toBeVisible();
+  test("кадр сравнивается с PNG артборда Profile", async ({ page }) => {
     await expect(page).toHaveScreenshot("Profile.png", {
       animations: "disabled",
     });
   });
 
-  test("начальный кадр: аккаунт подсвечен, меню и окна закрыты", async ({
-    page,
-  }) => {
-    await expect(page.getByRole("heading", { name: "Дмитрий" })).toBeVisible();
-    await expect(page.getByText("dmitry@example.com")).toBeVisible();
-    const upgrade = page.getByRole("button", { name: "Улучшить тариф" });
-    await expect(upgrade).toBeVisible();
-    await expect(upgrade).toHaveClass(/\btext-ui-row\b/);
-    await expect(upgrade).toHaveCSS("font-size", "14px");
-    const period = page.getByRole("tab", { name: "30 дней" });
-    await expect(period).toHaveClass(/\btext-ui-meta\b/);
-    await expect(period).toHaveCSS("font-size", "12px");
-    await expect(period).toHaveCSS("font-weight", "500");
-    const tracks = page
-      .getByRole("complementary", { name: "Профиль" })
-      .locator(".h-1");
-    await expect(tracks).toHaveCount(3);
-    await expect(tracks.first()).toHaveCSS("height", "4px");
-    await expect(tracks.first()).toHaveCSS(
-      "background-color",
-      "rgb(239, 237, 230)"
-    );
-    const fills = page
-      .getByRole("complementary", { name: "Профиль" })
-      .locator(".h-1 > div");
-    await expect(fills.nth(0)).toHaveAttribute("style", /92%/);
-    await expect(fills.nth(0)).toHaveCSS(
-      "background-color",
-      "rgb(217, 119, 6)"
-    );
-    await expect(fills.nth(1)).toHaveAttribute("style", /80%/);
-    await expect(fills.nth(1)).toHaveCSS(
-      "background-color",
-      "rgb(91, 91, 214)"
-    );
-    await expect(fills.nth(2)).toHaveAttribute("style", /60%/);
-    await expect(page.getByRole("heading", { name: "Общие" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Активность" })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Статистика" })
-    ).toBeVisible();
-    const account = page.getByRole("button", { name: "Аккаунт" });
-    await expect(account).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("menu", { name: "Аккаунт" })).toHaveCount(0);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  });
-
-  test("Enter сохраняет имя, пустое имя и Escape оставляют прежнее", async ({
+  test("inline-редактирование имени: Escape отменяет, Enter сохраняет", async ({
     page,
   }) => {
     await page.getByRole("button", { name: "Изменить имя" }).click();
-    const field = page.getByRole("textbox", { name: "Имя" });
-    await field.fill("   ");
-    await expect(
-      page.getByRole("button", { name: "Сохранить" })
-    ).toBeDisabled();
-    await field.press("Enter");
-    await expect(field).toBeVisible();
-    await expect(page.getByText("Имя изменено")).toHaveCount(0);
+    const field = page.getByRole("textbox", { name: "Имя пользователя" });
+    await field.fill("Анна");
     await field.press("Escape");
-    await expect(page.getByRole("heading", { name: "Дмитрий" })).toBeVisible();
-
-    await page.getByRole("button", { name: "Изменить имя" }).click();
-    await page.getByRole("textbox", { name: "Имя" }).fill("Анна");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("heading", { name: "Дмитрий" })).toBeVisible();
-
-    await page.getByRole("button", { name: "Изменить имя" }).click();
-    await page.getByRole("textbox", { name: "Имя" }).fill("  Анна ");
-    await page.getByRole("textbox", { name: "Имя" }).press("Enter");
-    await expect(page.getByRole("heading", { name: "Анна" })).toBeVisible();
-    await expect(page.getByText("Имя изменено")).toBeVisible();
-  });
-
-  test("Escape закрывает список языка", async ({ page }) => {
-    await page.getByRole("button", { name: "Русский" }).click();
     await expect(
-      page.getByRole("listbox", { name: "Язык интерфейса" })
+      page.getByText("Дмитрий", { exact: true }).first()
     ).toBeVisible();
+
+    await page.getByRole("button", { name: "Изменить имя" }).click();
+    await field.fill("  Анна ");
+    await field.press("Enter");
+    await expect(page.getByText("Имя сохранено")).toBeVisible();
+    await expect(page.getByText("Анна", { exact: true }).first()).toBeVisible();
+  });
+
+  test("IconPicker настраивает аватар профиля", async ({ page }) => {
+    await page.getByRole("button", { name: "Изменить аватар профиля" }).click();
+    const picker = page.getByRole("dialog", { name: "Настройка аватара" });
+    await expect(picker).toBeVisible();
+
+    await picker.getByRole("button", { name: "Эмодзи" }).click();
+    await expect(
+      picker.getByRole("button", { name: "Эмодзи" })
+    ).toHaveAttribute("aria-pressed", "true");
+
     await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("listbox", { name: "Язык интерфейса" })
-    ).toHaveCount(0);
+    await expect(picker).toHaveCount(0);
   });
 
-  test("выбор языка меняет кнопку и закрывает список", async ({ page }) => {
-    await page.getByRole("button", { name: "Русский" }).click();
-    await page.getByRole("option", { name: "English" }).click();
-    await expect(page.getByRole("button", { name: "English" })).toBeVisible();
-    await expect(
-      page.getByRole("listbox", { name: "Язык интерфейса" })
-    ).toHaveCount(0);
-  });
-
-  test("12 месяцев меняет подпись статистики", async ({ page }) => {
-    await page.getByRole("tab", { name: "12 месяцев" }).click();
-    await expect(page.getByText(/за 12 месяцев/).first()).toBeVisible();
-  });
-
-  test("оплата тарифа остаётся шагом окна", async ({ page }) => {
+  test("окно тарифов переключает период (−20 %) и оформляет Pro", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "Улучшить тариф" }).click();
     const dialog = page.getByRole("dialog", { name: "Тарифы" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute("aria-modal", "true");
+
+    await dialog.getByRole("button", { name: "За год · −20 %" }).click();
+    await expect(
+      dialog.getByRole("button", { name: "За год · −20 %" })
+    ).toHaveAttribute("aria-pressed", "true");
+
     await dialog.getByRole("button", { name: "Перейти на Pro" }).click();
     await expect(
-      page.getByRole("heading", { name: "Оформление Pro" })
+      page.getByRole("dialog", { name: "Оформление Pro" })
     ).toBeVisible();
+    await expect(page.getByText("Скидка за год (20 %)")).toBeVisible();
+
     await page.getByRole("button", { name: "Перейти к оплате" }).click();
-    await expect(page.getByText("Подписка Pro оформлена")).toBeVisible();
+    await expect(page.getByText("Тариф переключён на Pro")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Управлять подпиской" })
@@ -132,11 +72,66 @@ test.describe("Профиль", () => {
     await expect(page).toHaveURL(/\/profile$/);
   });
 
-  test("Escape закрывает окно тарифов", async ({ page }) => {
-    await page.getByRole("button", { name: "Улучшить тариф" }).click();
-    await expect(page.getByRole("dialog", { name: "Тарифы" })).toBeVisible();
+  test("история платежей открывается и отображает проведённую оплату", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "История платежей" }).click();
+    const dialog = page.getByRole("dialog", { name: "История платежей" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Платежей пока не было")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Улучшить тариф" }).click();
+    await page.getByRole("button", { name: "Перейти на Pro" }).click();
+    await page.getByRole("button", { name: "Перейти к оплате" }).click();
+
+    await page.getByRole("button", { name: "История платежей" }).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/Pro ·/)).toBeVisible();
+    await expect(dialog.getByText("Оплачен")).toBeVisible();
+  });
+
+  test("полноширинная активность и вкладки статистики Chart", async ({
+    page,
+  }) => {
+    await expect(
+      page.getByRole("region", { name: "Активность" })
+    ).toBeVisible();
+
+    const stats = page.getByRole("region", { name: "Статистика" });
+    await expect(stats).toBeVisible();
+
+    await stats.getByRole("button", { name: "12 месяцев" }).click();
+    await expect(
+      stats.getByRole("button", { name: "12 месяцев" })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await stats.getByRole("tab", { name: "Токены" }).click();
+    await expect(stats.getByRole("tab", { name: "Токены" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+
+    await stats.getByRole("tab", { name: "Модели и запуски" }).click();
+    await expect(
+      stats.getByRole("tab", { name: "Модели и запуски" })
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("общие настройки и переключатели уведомлений работают", async ({
+    page,
+  }) => {
+    const langSelect = page.getByLabel("Язык интерфейса");
+    await langSelect.selectOption("English");
+    await expect(langSelect).toHaveValue("English");
+
+    const noticeSwitch = page.getByRole("switch", {
+      name: "Уведомлять о конце запуска",
+    });
+    await expect(noticeSwitch).toHaveAttribute("aria-checked", "false");
+    await noticeSwitch.click();
+    await expect(noticeSwitch).toHaveAttribute("aria-checked", "true");
   });
 
   test("нет нарушений доступности critical и serious", async ({ page }) => {

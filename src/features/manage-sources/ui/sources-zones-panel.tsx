@@ -112,7 +112,12 @@ export function SourcesZonesPanel({ className }: SourcesZonesPanelProps) {
           )}
         >
           <span>Все источники</span>
-          <span className="text-[length:var(--text-xs)] text-subtle tabular-nums">
+          <span
+            className={cn(
+              "text-[length:var(--text-xs)] tabular-nums",
+              activeZone.kind === "all" ? "text-muted" : "text-subtle"
+            )}
+          >
             {`${sources.length}`}
           </span>
         </button>
@@ -219,7 +224,12 @@ export function SourcesZonesPanel({ className }: SourcesZonesPanelProps) {
                   className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-[var(--space-2)] border-0 bg-transparent p-0 text-left text-ui-row text-inherit"
                 >
                   <span className="truncate">{kb.name}</span>
-                  <span className="text-[length:var(--text-xs)] text-subtle tabular-nums">
+                  <span
+                    className={cn(
+                      "text-[length:var(--text-xs)] tabular-nums",
+                      isSelected ? "text-muted" : "text-subtle"
+                    )}
+                  >
                     {`${count}`}
                   </span>
                 </button>
