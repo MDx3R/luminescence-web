@@ -1,0 +1,83 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+
+import { chatDetailQueryOptions } from "@/entities/chat";
+import { findFolder, folderTreeQueryOptions } from "@/entities/folder";
+import { routes } from "@/shared/config/routes";
+import { cn } from "@/shared/lib/utils";
+import { buttonVariants } from "@/shared/ui/button";
+import { ChatThread } from "@/widgets/chat-thread";
+import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+
+import { ChatPending } from "./chat-pending";
+
+const NO_FOLDER_LABEL = "Без папки";
+
+export interface ChatViewProps {
+  chatId: string;
+  defaultSettingsOpen?: boolean;
+  className?: string;
+}
+
+/** Экран существующего чата (ChatDS / Ask / Confirm): связывает кэш чата и сайдбар с виджетом ChatThread. */
+export function ChatView({
+  chatId,
+  defaultSettingsOpen = false,
+  className,
+}: ChatViewProps) {
+  const sidebarOpen = useWorkspaceShellStore((state) => state.sidebarOpen);
+  const toggleSidebar = useWorkspaceShellStore((state) => state.toggleSidebar);
+
+  const { data: chat, isPending } = useQuery(chatDetailQueryOptions(chatId));
+  const { data: folderTree } = useQuery(folderTreeQueryOptions());
+
+  if (isPending) {
+    return <ChatPending className={className} />;
+  }
+
+  if (!chat) {
+    return (
+      <main
+        aria-label="Чат не найден"
+        className={cn(
+          "flex min-h-0 flex-1 flex-col items-center justify-center gap-[var(--space-3)] bg-bg px-[var(--space-6)] text-center",
+          className
+        )}
+      >
+        <h1 className="m-0 text-[length:var(--text-lg)] leading-[var(--leading-snug)] font-semibold text-ink">
+          Чат не найден
+        </h1>
+        <p className="m-0 max-w-[var(--popover-w)] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-subtle">
+          Возможно, он был удалён или ссылка устарела.
+        </p>
+        <Link
+          href={routes.home}
+          className={cn(
+            buttonVariants({ variant: "primary", size: "md" }),
+            "no-underline"
+          )}
+        >
+          Вернуться на главную
+        </Link>
+      </main>
+    );
+  }
+
+  const scopeLabel =
+    chat.folderId && folderTree
+      ? (findFolder(folderTree, chat.folderId)?.name ?? NO_FOLDER_LABEL)
+      : NO_FOLDER_LABEL;
+
+  return (
+    <ChatThread
+      chat={chat}
+      scopeLabel={scopeLabel}
+      sidebarOpen={sidebarOpen}
+      onToggleSidebar={toggleSidebar}
+      defaultSettingsOpen={defaultSettingsOpen}
+      className={className}
+    />
+  );
+}
