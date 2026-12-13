@@ -15,6 +15,8 @@ type WorkspaceHeaderProps = {
   breadcrumbs?: readonly string[];
   icon?: IconName;
   tile?: { letter: string; color: string; tint: string };
+  /** Произвольный слот плитки (например, `<AgentGlyph size="xs" />` со знаком или эмодзи). */
+  tileSlot?: ReactNode;
   title: string;
   savedLabel?: string;
   statusSlot?: ReactNode;
@@ -32,6 +34,7 @@ function WorkspaceHeader({
   breadcrumbs = [],
   icon,
   tile,
+  tileSlot,
   title,
   savedLabel,
   statusSlot,
@@ -74,11 +77,12 @@ function WorkspaceHeader({
           ))}
           <span className="inline-flex min-w-0 flex-initial items-center gap-[var(--space-1-5)] overflow-hidden font-medium">
             {icon ? <Icon name={icon} size="lg" className="shrink-0" /> : null}
-            {tile ? (
-              <Tile size="xs" color={tile.color} tint={tile.tint}>
-                {tile.letter}
-              </Tile>
-            ) : null}
+            {tileSlot ??
+              (tile ? (
+                <Tile size="xs" color={tile.color} tint={tile.tint}>
+                  {tile.letter}
+                </Tile>
+              ) : null)}
             <span className="min-w-0 truncate">{title}</span>
           </span>
           {savedLabel ? (
