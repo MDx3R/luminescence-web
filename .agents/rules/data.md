@@ -32,8 +32,8 @@ description: Data ownership — TanStack Query for server-shaped data, Zustand f
 ## Mocks without a backend
 
 - Reads go through `respond` from `@/shared/api/respond` (with fixtures in
-  `src/shared/api/mocks/`): it returns a copy and keeps the asynchronous
-  contract. The source mock MUST NOT be mutated.
+  `src/entities/<entity>/api/mocks/`): it returns a copy and keeps the
+  asynchronous contract. The source mock MUST NOT be mutated.
 - A write reaches the cache of the same key through a pure function in the
   owning slice's `model/`; no mutation goes around the cache.
 - When the network arrives, only the body of `queryFn` and the mutations are

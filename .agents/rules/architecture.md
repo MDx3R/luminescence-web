@@ -82,8 +82,9 @@ MUST NOT create empty segment folders):
   (`button`, `icon`, `menu`, `popover`, `tooltip`, `toast`, `tile`, `kbd`,
   `rail`, `status-indicator`, etc.) with co-located `*.stories.tsx` and
   `*.visual.test.tsx`.
-- `shared/api/` — `query-client.ts`, base fetch/transport utilities, mock
-  response helpers (`respond.ts`), and mock fixtures (`shared/api/mocks/`).
+- `shared/api/` — `query-client.ts`, `respond.ts`, `cached-list.ts`, and base
+  fetch/transport utilities (entity mock fixtures live in
+  `entities/<entity>/api/mocks/`).
 - `shared/config/` — typed route builders (`routes.ts`), application constants.
 - `shared/lib/` — pure utilities (`utils.ts` with `cn`, `clock.ts`,
   `word-forms.ts`) and domain-agnostic hooks (`use-save-shortcut.ts`).
