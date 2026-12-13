@@ -5,7 +5,9 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { Icon, type IconName } from "@/shared/ui/icon";
-import { Island } from "@/shared/ui/island";
+import { Island, IslandDivider } from "@/shared/ui/island";
+
+export { IslandDivider };
 
 const editingIslandButtonVariants = cva(
   "inline-flex h-[var(--control-sm)] min-w-[var(--control-sm)] cursor-pointer items-center justify-center gap-[var(--space-1)] rounded-pill border-0 bg-transparent px-[var(--space-1-5)] font-[inherit] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink hover:bg-hover disabled:cursor-default disabled:opacity-40",

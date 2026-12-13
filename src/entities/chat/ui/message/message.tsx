@@ -1,13 +1,17 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 import type { TraceStepTone } from "@/entities/chat/model/types";
+import { Citation } from "@/entities/chat/ui/citation/citation";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { Chip } from "@/shared/ui/chip";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { RingSpinner } from "@/shared/ui/ring-spinner";
+
+export { Chip, Citation };
 
 const KDOT_TONE_CLASS: Record<TraceStepTone, string> = {
   route: "bg-fill text-muted",
@@ -283,7 +287,7 @@ export interface MessageHeadConfig {
 
 export interface MessageTraceStepConfig {
   tone?: TraceStepTone;
-  icon?: IconName | ReactNode;
+  icon?: IconName | ReactElement;
   label: string;
   sub?: string;
   dur?: string;
@@ -471,7 +475,7 @@ export function Message({
               const stepTone = step.tone ?? "route";
               const iconEl =
                 typeof step.icon === "string" ? (
-                  <Icon name={step.icon as IconName} size="sm" />
+                  <Icon name={step.icon} size="sm" />
                 ) : step.icon ? (
                   step.icon
                 ) : (

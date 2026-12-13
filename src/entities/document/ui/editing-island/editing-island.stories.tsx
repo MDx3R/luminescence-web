@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Icon } from "@/shared/ui/icon";
-import { IslandDivider } from "@/shared/ui/island";
 
-import { EditingIsland, EditingIslandButton } from "./editing-island";
+import {
+  EditingIsland,
+  EditingIslandButton,
+  IslandDivider,
+} from "./editing-island";
 
 const meta = {
   title: "components/EditingIsland",

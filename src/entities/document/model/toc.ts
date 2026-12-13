@@ -32,7 +32,8 @@ export function extractTocFromMarkdown(markdown: string): TocEntry[] {
     const title = match[2];
     if (!hashes || !title) continue;
 
-    const level = hashes.length as 1 | 2 | 3;
+    const level: 1 | 2 | 3 =
+      hashes.length === 1 ? 1 : hashes.length === 2 ? 2 : 3;
     entries.push({
       id: slugifyHeading(title, seen),
       level,

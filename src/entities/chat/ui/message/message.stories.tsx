@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Citation } from "@/entities/chat/ui/citation/citation";
-import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Tile } from "@/shared/ui/tile";
 
 import {
+  Chip,
+  Citation,
   Message,
   MessageCaret,
   MessageCode,
