@@ -1,11 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import {
-  AGENT_AVATAR_HUES,
-  AGENT_ICON_EMOJIS,
-  AGENT_ICON_GLYPHS,
-} from "@/entities/agent/model/avatar";
-
 import { IconPicker } from "./icon-picker";
 
 const noop = () => {};
@@ -32,7 +26,6 @@ export const Letter: Story = {
     letter: "А",
     onLetterChange: noop,
     showPreviewTile: true,
-    hues: AGENT_AVATAR_HUES,
     selectedHue: "amber",
   },
 };
@@ -42,9 +35,7 @@ export const Glyph: Story = {
     mode: "glyph",
     ariaLabel: "Выбор знака и цвета",
     modes: BASE_MODES,
-    glyphs: AGENT_ICON_GLYPHS,
     selectedGlyph: "book",
-    hues: AGENT_AVATAR_HUES,
     selectedHue: "amber",
   },
 };
@@ -54,9 +45,7 @@ export const Emoji: Story = {
     mode: "emoji",
     ariaLabel: "Выбор эмодзи и цвета",
     modes: BASE_MODES,
-    emojis: AGENT_ICON_EMOJIS,
     selectedEmoji: "🦉",
-    hues: AGENT_AVATAR_HUES,
     selectedHue: "amber",
   },
 };

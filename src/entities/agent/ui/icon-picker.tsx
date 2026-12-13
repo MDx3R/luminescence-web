@@ -1,7 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import {
   AGENT_AVATAR_HUES,
+  AGENT_HUE_LABELS,
+  AGENT_ICON_EMOJIS,
+  AGENT_ICON_GLYPHS,
   type AgentAvatarHue,
   type AgentIconGlyphOption,
 } from "@/entities/agent/model/avatar";
@@ -70,10 +75,10 @@ export function IconPicker({
   letter = "",
   onLetterChange,
   showPreviewTile = false,
-  glyphs = [],
+  glyphs = AGENT_ICON_GLYPHS,
   selectedGlyph,
   onGlyphSelect,
-  emojis = [],
+  emojis = AGENT_ICON_EMOJIS,
   selectedEmoji,
   onEmojiSelect,
   photoSrc,
@@ -87,7 +92,7 @@ export function IconPicker({
 }: IconPickerProps) {
   const shouldShowHues = showHues ?? mode !== "photo";
 
-  let body: React.ReactNode = null;
+  let body: ReactNode = null;
   if (mode === "letter") {
     const inputEl = (
       <TextInput
@@ -237,7 +242,7 @@ export function IconPicker({
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={hue}
+                  aria-label={AGENT_HUE_LABELS[hue]}
                   onClick={onHueSelect ? () => onHueSelect(hue) : undefined}
                   className={cn(
                     "size-[var(--tile-18)] cursor-pointer rounded-pill border-0 p-0",

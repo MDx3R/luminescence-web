@@ -191,6 +191,7 @@ export function ModelPicker({
           <button
             key={filter.id}
             type="button"
+            aria-pressed={Boolean(filter.active)}
             onClick={filter.onSelect}
             className={cn(
               "inline-flex h-[var(--tile-24)] flex-none cursor-pointer items-center rounded-pill border-0 px-[var(--space-2-5)] font-[inherit] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium",

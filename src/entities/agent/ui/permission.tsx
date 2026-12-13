@@ -164,6 +164,7 @@ export function Permission({
             rows={rows}
             value={noteValue}
             readOnly={!onNoteChange}
+            aria-label={notePlaceholder}
             placeholder={notePlaceholder}
             onChange={
               onNoteChange
