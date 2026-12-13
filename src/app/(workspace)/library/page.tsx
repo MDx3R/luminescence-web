@@ -5,28 +5,30 @@ import {
 } from "@tanstack/react-query";
 import { Suspense } from "react";
 
-import { agentQueries } from "@/features/agents/queries";
-import { folderQueries } from "@/features/folders/api";
-import { AgentLibraryScreen } from "@/features/library/components/agent-library-screen";
-import { makeQueryClient } from "@/lib/query-client";
+import {
+  libraryAgentsQueryOptions,
+  myAgentsQueryOptions,
+} from "@/entities/agent";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { LibraryView } from "@/views/library";
 
-/** Каталог библиотеки агентов вместе с папками, куда его можно добавить. */
+/** Каталог библиотеки агентов и коллекция пользователя. */
 async function prefetchLibrary(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
   await Promise.all([
-    queryClient.prefetchQuery(agentQueries.list()),
-    queryClient.prefetchQuery(folderQueries.tree()),
+    queryClient.prefetchQuery(libraryAgentsQueryOptions()),
+    queryClient.prefetchQuery(myAgentsQueryOptions()),
   ]);
   return dehydrate(queryClient);
 }
 
-/** Экран библиотеки агентов. Открывается на весь экран, без левого сайдбара. */
+/** Экран библиотеки агентов. */
 export default async function LibraryPage() {
   return (
     <HydrationBoundary state={await prefetchLibrary()}>
       <Suspense>
-        <AgentLibraryScreen />
+        <LibraryView />
       </Suspense>
     </HydrationBoundary>
   );

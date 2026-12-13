@@ -6,43 +6,45 @@ import {
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { documentQueries } from "@/features/documents/api";
-import { chatPanelQueries } from "@/features/documents/chat-panel/api";
-import { ChatPanelScreen } from "@/features/documents/chat-panel/components/chat-panel-screen";
-import { fetchFolderTree } from "@/features/folders/api";
-import { listDocuments } from "@/features/folders/tree";
-import { makeQueryClient } from "@/lib/query-client";
+import {
+  documentDetailQueryOptions,
+  documentsListQueryOptions,
+} from "@/entities/document";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { DocumentView } from "@/views/document";
 
 export async function generateStaticParams() {
-  const tree = await fetchFolderTree();
-  return listDocuments(tree).map((document) => ({ documentId: document.id }));
+  const queryClient = makeQueryClient();
+  const documents = await queryClient.fetchQuery(documentsListQueryOptions());
+  return documents.map((document) => ({ documentId: document.id }));
 }
 
-async function prefetchDocument(documentId: string): Promise<DehydratedState> {
+async function prefetchDocument(
+  documentId: string
+): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
   const queryClient = makeQueryClient();
-  await Promise.all([
-    queryClient.prefetchQuery(documentQueries.folderDocument(documentId)),
-    queryClient.prefetchQuery(chatPanelQueries.thread("methodology-ideas")),
-    queryClient.prefetchQuery(chatPanelQueries.thread("topic-choice")),
-    queryClient.prefetchQuery(chatPanelQueries.sources("ml-coursework")),
+  const [document] = await Promise.all([
+    queryClient.fetchQuery(documentDetailQueryOptions(documentId)),
+    queryClient.prefetchQuery(documentsListQueryOptions()),
   ]);
-  return dehydrate(queryClient);
+  return {
+    found: document !== null,
+    state: dehydrate(queryClient),
+  };
 }
 
 export default async function DocumentPage({
   params,
 }: PageProps<"/documents/[documentId]">) {
   const { documentId } = await params;
-  const document = listDocuments(await fetchFolderTree()).find(
-    (candidate) => candidate.id === documentId
-  );
-  if (!document) notFound();
+  const result = await prefetchDocument(documentId);
+  if (!result.found) notFound();
 
   return (
-    <HydrationBoundary state={await prefetchDocument(documentId)}>
+    <HydrationBoundary state={result.state}>
       <Suspense>
-        <ChatPanelScreen documentId={documentId} />
+        <DocumentView documentId={documentId} />
       </Suspense>
     </HydrationBoundary>
   );

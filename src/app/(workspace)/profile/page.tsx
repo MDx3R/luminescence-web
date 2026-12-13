@@ -1,13 +1,13 @@
 import {
-  dehydrate,
-  HydrationBoundary,
   type DehydratedState,
+  HydrationBoundary,
+  dehydrate,
 } from "@tanstack/react-query";
 import { Suspense } from "react";
 
-import { profileQueries } from "@/features/profile/api";
-import { ProfileScreen } from "@/features/profile/components/profile-screen";
-import { makeQueryClient } from "@/lib/query-client";
+import { accountQueries } from "@/entities/account";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { ProfileView } from "@/views/profile";
 
 /**
  * Снимок профиля кэшируется: запрос ставит метку времени, а пререндер
@@ -17,10 +17,11 @@ async function prefetchProfile(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
   await Promise.all([
-    queryClient.prefetchQuery(profileQueries.account()),
-    queryClient.prefetchQuery(profileQueries.settings()),
-    queryClient.prefetchQuery(profileQueries.activity()),
-    queryClient.prefetchQuery(profileQueries.statistics()),
+    queryClient.prefetchQuery(accountQueries.profile()),
+    queryClient.prefetchQuery(accountQueries.settings()),
+    queryClient.prefetchQuery(accountQueries.activity()),
+    queryClient.prefetchQuery(accountQueries.statistics()),
+    queryClient.prefetchQuery(accountQueries.payments()),
   ]);
   return dehydrate(queryClient);
 }
@@ -30,7 +31,7 @@ export default async function ProfilePage() {
   return (
     <HydrationBoundary state={await prefetchProfile()}>
       <Suspense>
-        <ProfileScreen />
+        <ProfileView />
       </Suspense>
     </HydrationBoundary>
   );

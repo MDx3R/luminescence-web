@@ -3,8 +3,8 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { makeQueryClient } from "@/lib/query-client";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { TooltipProvider } from "@/shared/ui/tooltip";
 
 let browserQueryClient: QueryClient | undefined;
 
