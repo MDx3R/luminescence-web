@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import * as stories from "@/components/ui/tabs.stories";
+import * as stories from "./tabs.stories";
 
 const { Underline, Hover, Focus, Disabled } = composeStories(stories);
 

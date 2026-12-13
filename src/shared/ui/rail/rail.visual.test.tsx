@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import * as stories from "@/components/ui/rail.stories";
+import * as stories from "./rail.stories";
 
 const { States, Bottom } = composeStories(stories);
 

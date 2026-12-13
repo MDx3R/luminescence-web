@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/ui/icon-button";
-import { Rail } from "@/components/ui/rail";
+import { Tile } from "@/components/ui/tile";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Icon } from "@/shared/ui/icon";
+import { Rail, RailDot } from "@/shared/ui/rail";
 
-function БезПодсказки(Story: () => ReactNode) {
+function WithoutTooltip(Story: () => ReactNode) {
   return (
     <TooltipProvider delay={60_000}>
       <style>{`[data-slot="tooltip-content"]{display:none !important}`}</style>
@@ -19,7 +20,7 @@ function БезПодсказки(Story: () => ReactNode) {
 const meta = {
   title: "components/Rail",
   component: Rail,
-  decorators: [БезПодсказки],
+  decorators: [WithoutTooltip],
 } satisfies Meta<typeof Rail>;
 
 export default meta;
@@ -29,16 +30,20 @@ type Story = StoryObj<typeof meta>;
 export const States: Story = {
   render: () => (
     <Rail variant="card" aria-label="Разделы">
-      <IconButton label="Папки и чаты" active aria-pressed>
+      <IconButton size="lg" label="Папки и чаты" active aria-pressed>
         <Icon name="folder" size="lg" />
       </IconButton>
-      <IconButton label="Мои агенты">
+      <IconButton size="lg" label="Мои агенты">
         <Icon name="circle-user" size="lg" />
       </IconButton>
-      <IconButton label="Библиотека">
+      <IconButton size="lg" label="Библиотека">
         <Icon name="book" size="lg" />
       </IconButton>
-      <IconButton label="Источники">
+      <IconButton
+        size="lg"
+        label="Источники"
+        className="focus-visible:bg-transparent focus-visible:text-muted"
+      >
         <Icon name="sources" size="lg" />
       </IconButton>
     </Rail>
@@ -54,24 +59,23 @@ export const States: Story = {
 
 export const Bottom: Story = {
   render: () => (
-    <Rail variant="card" aria-label="Нижняя панель">
-      <IconButton label="Папки и чаты" size="lg">
+    <Rail variant="card" aria-label="Нижние действия">
+      <IconButton size="lg" label="Папки и чаты">
         <Icon name="folder" size="lg" />
-        <span
-          className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-full bg-wait shadow-[0_0_0_2px_var(--rail)]"
-          aria-hidden="true"
-        />
+        <RailDot />
       </IconButton>
-      <IconButton label="Настройки" size="lg">
+      <IconButton size="lg" label="Настройки">
         <Icon name="settings" size="lg" />
       </IconButton>
-      <IconButton label="Аккаунт" size="lg">
-        <span
-          className="inline-flex size-[var(--space-6)] items-center justify-center rounded-full bg-selected text-[11px] font-semibold text-muted"
-          aria-hidden="true"
+      <IconButton size="lg" label="Аккаунт">
+        <Tile
+          size={20}
+          color="var(--muted)"
+          tint="var(--selected)"
+          className="rounded-pill"
         >
           Д
-        </span>
+        </Tile>
       </IconButton>
     </Rail>
   ),
