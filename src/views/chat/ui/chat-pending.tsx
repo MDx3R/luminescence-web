@@ -22,11 +22,7 @@ export function ChatPending({
     <div className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}>
       <ChatHeader title={title} scopeLabel={scopeLabel} status={status} />
 
-      <div
-        role="status"
-        aria-label="Загружаем переписку"
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[var(--space-2)] px-[var(--space-6)] text-[length:var(--text-sm)] text-subtle"
-      >
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[var(--space-2)] px-[var(--space-6)] text-[length:var(--text-sm)] text-subtle">
         <RingSpinner label="Загружаем переписку" />
         <span>Загружаем переписку…</span>
       </div>

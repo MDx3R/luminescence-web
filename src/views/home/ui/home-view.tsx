@@ -29,7 +29,6 @@ import {
 import {
   canSend,
   createdChatNotice,
-  hideWait,
   HOME_AGENTS,
   HOME_FOLDER_CHOICES,
   HOME_FOLDER_NONE,
@@ -39,7 +38,6 @@ import {
   homeQueries,
   RECENT_LIMIT,
   useHomeNewsStore,
-  visibleHomeWaits,
 } from "@/entities/home";
 import {
   AUTO_MODEL_ID,
@@ -139,7 +137,6 @@ export function HomeView({ className }: HomeViewProps) {
     active: boolean;
     elapsedSeconds: number;
   }>({ active: false, elapsedSeconds: 0 });
-  const [hiddenWaitIds, setHiddenWaitIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!recording.active) return;
@@ -181,13 +178,13 @@ export function HomeView({ className }: HomeViewProps) {
           loose: choice.id === HOME_FOLDER_NONE.id,
         }));
 
-  const activeFolder = folderOptions.find(
+  const activeFolder: FolderOption = folderOptions.find(
     (item) => item.id === selectedFolderId
   ) ??
     folderOptions[0] ?? {
       id: HOME_FOLDER_NONE.id,
       name: HOME_FOLDER_NONE.name,
-      tone: "slate" as FolderTone,
+      tone: "slate",
       loose: true,
     };
 
@@ -208,14 +205,14 @@ export function HomeView({ className }: HomeViewProps) {
           description: "Агент-оркестратор",
         }));
 
-  const activeAgent = agentOptions.find(
+  const activeAgent: AgentOption = agentOptions.find(
     (item) => item.id === selectedAgentId
   ) ??
     agentOptions[0] ?? {
       id: "universal",
       name: "Универсальный",
       initial: "У",
-      tone: "folder" as TileTone,
+      tone: "folder",
       description: "Агент-оркестратор",
     };
 
@@ -240,7 +237,7 @@ export function HomeView({ className }: HomeViewProps) {
   const newsText = feed?.news.text ?? HOME_NEWS;
   const releaseNotice = feed?.news.releaseNotice ?? HOME_RELEASE_NOTICE;
 
-  const waits = visibleHomeWaits(feed?.waits ?? [], hiddenWaitIds);
+  const waits = feed?.waits ?? [];
   const recent = (feed?.recent ?? []).slice(0, RECENT_LIMIT);
 
   const mirrorSegments: ComposerDraftSegment[] | undefined =
@@ -395,7 +392,7 @@ export function HomeView({ className }: HomeViewProps) {
                 </span>
               ) : null}
 
-              <h1 className="m-0 text-center text-[length:var(--text-2xl)] leading-[var(--leading-tight)] font-semibold tracking-[-0.015em] text-ink">
+              <h1 className="m-0 text-center text-hero-title text-ink">
                 {greetingText}
               </h1>
             </div>
@@ -653,46 +650,29 @@ export function HomeView({ className }: HomeViewProps) {
                   className="-mx-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]"
                 >
                   {waits.map((item) => (
-                    <div
+                    <Link
                       key={item.id}
-                      className="group box-border flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row text-subtle hover:bg-hover"
+                      href={item.href}
+                      className="box-border flex min-h-[var(--row-h)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-subtle no-underline hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
                     >
-                      <Link
-                        href={item.href}
-                        className="flex min-w-0 flex-1 items-center gap-[var(--space-2)] text-inherit no-underline focus-visible:rounded-xs focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
-                      >
-                        <Icon
-                          name="chat"
-                          size="md"
-                          className="shrink-0"
-                          aria-hidden
-                        />
-                        <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
-                          {item.title}
-                        </span>
-                        <span className="min-w-0 flex-[0_1_auto] truncate text-subtle">
-                          {item.what}
-                        </span>
-                      </Link>
-                      <span className="ml-auto inline-flex shrink-0 items-center gap-[var(--space-1)]">
-                        <IconButton
-                          size="sm"
-                          label={`Скрыть «${item.title}»`}
-                          tooltip="Скрыть"
-                          tooltipSide="top"
-                          onClick={() =>
-                            setHiddenWaitIds((prev) => hideWait(prev, item.id))
-                          }
-                          className="hidden group-focus-within:inline-flex group-hover:inline-flex"
-                        >
-                          <Icon name="close" size="sm" aria-hidden />
-                        </IconButton>
-                        <StatusIndicator
-                          status={item.tone}
-                          label={item.tone === "error" ? "Ошибка" : "Ждёт вас"}
-                        />
+                      <Icon
+                        name="chat"
+                        size="md"
+                        className="shrink-0"
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
+                        {item.title}
                       </span>
-                    </div>
+                      <span className="min-w-0 flex-[0_1_auto] truncate text-subtle">
+                        {item.what}
+                      </span>
+                      <StatusIndicator
+                        status={item.tone}
+                        label={item.tone === "error" ? "Ошибка" : "Ждёт вас"}
+                        className="ml-auto"
+                      />
+                    </Link>
                   ))}
                 </div>
               ) : null}

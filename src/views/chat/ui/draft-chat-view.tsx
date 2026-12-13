@@ -165,13 +165,13 @@ export function DraftChatView({
     })),
   ];
 
-  const activeFolder = folderOptions.find(
+  const activeFolder: FolderChoice = folderOptions.find(
     (item) => item.id === selectedFolderId
   ) ??
     folderOptions[0] ?? {
       id: NO_FOLDER_ID,
       name: NO_FOLDER_LABEL,
-      tone: "slate" as FolderTone,
+      tone: "slate",
       loose: true,
     };
 
@@ -464,6 +464,7 @@ export function DraftChatView({
                       variant="ghost"
                       size="sm"
                       onClick={() => {
+                        setDraft((prev) => prev.replace(/(^|\s)#$/, "$1"));
                         setAllLibrary(true);
                         setActivePicker("none");
                       }}
