@@ -178,7 +178,7 @@ export function FolderSettings({
             aria-hidden="true"
             className="inline-block size-6 shrink-0 rounded-[7px] text-muted"
           >
-            <Icon name="sparkles" size="md" className="align-top" />
+            <Icon name="sparkles-dashed" size="md" className="align-top" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             Автодополнение в документах
