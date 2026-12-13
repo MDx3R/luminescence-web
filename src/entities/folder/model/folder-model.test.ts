@@ -60,23 +60,24 @@ describe("folder tree pure mutations", () => {
     const ml = findFolder(MOCK_FOLDER_TREE, "ml-coursework");
     expect(ml).not.toBeNull();
     if (!ml) return;
-    expect(countFolderDocuments(ml)).toBe(3);
-    expect(countFolderChats(ml)).toBe(4);
+    expect(countFolderDocuments(ml)).toBe(2);
+    expect(countFolderChats(ml)).toBe(7);
   });
 
   it("marks individual chats and entire folders as read", () => {
-    const afterChat = markChatRead(MOCK_FOLDER_TREE, "supervisor-questions");
-    expect(
-      afterChat.looseChats.find((c) => c.id === "supervisor-questions")?.status
-    ).toBeUndefined();
+    const afterChat = markChatRead(MOCK_FOLDER_TREE, "chat-metrics");
+    const mlAfterChat = findFolder(afterChat, "ml-coursework");
+    expect(mlAfterChat).not.toBeNull();
+    if (!mlAfterChat) return;
+    expect(hasUnreadInFolder(mlAfterChat)).toBe(false);
 
-    const afterFolder = markFolderRead(afterChat, "ml-coursework");
+    const afterFolder = markFolderRead(MOCK_FOLDER_TREE, "ml-coursework");
     const ml = findFolder(afterFolder, "ml-coursework");
     expect(ml).not.toBeNull();
     if (!ml) return;
     expect(hasUnreadInFolder(ml)).toBe(false);
     // Другие статусы (`running`, `waiting`) при прочтении не сбрасываются.
-    expect(countWaitingChats(ml)).toBe(1);
+    expect(countWaitingChats(ml)).toBe(2);
   });
 
   it("attaches/detaches KB IDs and toggles autocomplete only in FolderSettings", () => {
@@ -101,11 +102,11 @@ describe("folder tree pure mutations", () => {
 
     const updated = updateFolderSettings(detached, "thesis", {
       autocompleteEnabled: false,
-      agentId: "literature-analyst",
+      agentId: "an",
     });
     const thesis = updated.find((s) => s.folderId === "thesis");
     expect(thesis?.autocompleteEnabled).toBe(false);
-    expect(thesis?.agentId).toBe("literature-analyst");
+    expect(thesis?.agentId).toBe("an");
   });
 });
 
@@ -120,9 +121,9 @@ describe("folder status aggregation rules", () => {
     expect(article).not.toBeNull();
     if (!thesis || !ml || !article) return;
 
-    expect(folderAggregateStatus(thesis)).toBe("error");
-    expect(folderAggregateStatus(ml)).toBe("waiting");
-    expect(folderAggregateStatus(article)).toBe("unread");
+    expect(folderAggregateStatus(ml)).toBe("error");
+    expect(folderAggregateStatus(thesis)).toBeUndefined();
+    expect(folderAggregateStatus(article)).toBeUndefined();
     expect(statusLabelFor("running")).toBe("Работает");
     expect(statusLabelFor("waiting")).toBe("Ждёт вас");
     expect(statusLabelFor("unread")).toBe("Новое");

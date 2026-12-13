@@ -5,7 +5,7 @@ const NOW = getNow();
 
 /**
  * Мок-фикстуры чатов, согласованные с артбордами ChatDS.dc.html,
- * Ask.dc.html, Confirm.dc.html, ChatPanel.dc.html и Edits.dc.html (97e716f).
+ * Ask.dc.html, Confirm.dc.html, ChatPanel.dc.html и Edits.dc.html (37f6649).
  * Исходные объекты не мутируются: все чтения проходят через respond().
  */
 export const MOCK_CHATS: readonly ChatThread[] = [
@@ -39,28 +39,61 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         },
         trace: {
           label: "Рассуждения и действия",
-          meta: "7 шагов · 14,0 с",
+          meta: "7 шагов · 3 инструмента · 14,0 с",
           steps: [
             {
               id: "st-1",
               tone: "route",
-              label: "Выбор модели · Sonnet 5.5",
-              summary: "Нужны поиск по источникам и оформление по стандарту",
+              label: "Auto → Claude Sonnet 5.5",
+              summary:
+                "Нужны поиск по источникам и точное оформление по стандарту",
               durationLabel: "0,3 с",
             },
             {
               id: "st-2",
-              tone: "book",
-              label: "Поиск по источникам",
-              summary: "«электронный ресурс» → 3 фрагмента",
-              durationLabel: "1,2 с",
+              tone: "think",
+              label: "Рассуждение",
+              summary:
+                "Найти правило ГОСТ для электронных ресурсов, проверить требования кафедры, собрать пример",
+              durationLabel: "1,1 с",
             },
             {
               id: "st-3",
+              tone: "book",
+              label: "search_sources",
+              summary:
+                "«оформление препринта, электронный ресурс» → 3 фрагмента",
+              durationLabel: "1,2 с",
+            },
+            {
+              id: "st-4",
+              tone: "web",
+              label: "web_search",
+              summary:
+                "«ГОСТ Р 7.0.100-2018 электронный ресурс» → 6 результатов",
+              durationLabel: "2,1 с",
+            },
+            {
+              id: "st-5",
+              tone: "web",
+              label: "fetch_page",
+              summary: "docs.cntd.ru · ГОСТ Р 7.0.100-2018, п. 5.6 → 9 КБ",
+              durationLabel: "1,4 с",
+            },
+            {
+              id: "st-6",
+              tone: "think",
+              label: "Рассуждение",
+              summary:
+                "Методичка ссылается на ГОСТ Р 7.0.100-2018: пример делаю по нему, «[Электронный ресурс]» не нужен",
+              durationLabel: "0,8 с",
+            },
+            {
+              id: "st-7",
               tone: "answer",
               label: "Ответ",
-              summary: "1 240 токенов текста · 5 ссылок",
-              durationLabel: "6,9 с",
+              summary: "1 240 токенов текста · 5 ссылок на источники",
+              durationLabel: "7,1 с",
             },
           ],
         },
@@ -70,26 +103,35 @@ export const MOCK_CHATS: readonly ChatThread[] = [
             inlines: [
               {
                 type: "text",
-                text: "Методичка ссылается на ГОСТ Р 7.0.100-2018 ",
+                text: "Да, у вас есть требования кафедры: методичка ссылается на ГОСТ Р 7.0.100-2018 ",
               },
               { type: "citation", index: 2 },
               {
                 type: "text",
-                text: ". Препринт оформляют как электронный ресурс: в конце «Текст : электронный», перед этим URL и дата обращения ",
+                text: ". Препринт оформляют как электронный ресурс удалённого доступа: в конце «Текст : электронный», перед этим URL и дата обращения ",
               },
               { type: "citation", index: 1 },
               { type: "text", text: "." },
             ],
           },
           {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "«Для электронных ресурсов удалённого доступа приводят электронный адрес и дату обращения в круглых скобках» (ГОСТ Р 7.0.100-2018, п. 5.6).",
+              },
+            ],
+          },
+          {
             type: "code",
-            text: "Lewis, P. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks : preprint. — arXiv:2005.11401. — Текст : электронный.",
+            text: "Lewis, P. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks : preprint. — arXiv:2005.11401. — URL: https://arxiv.org/abs/2005.11401 (дата обращения: 25.10.2026). — Текст : электронный.",
           },
         ],
         citations: [
           {
             index: 1,
-            sourceId: "gost-7-0-100",
+            sourceId: "s3",
             title: "ГОСТ Р 7.0.100-2018",
             where: "п. 5.6",
             sourceType: "web",
@@ -99,11 +141,35 @@ export const MOCK_CHATS: readonly ChatThread[] = [
           },
           {
             index: 2,
-            sourceId: "department-guidelines",
-            title: "Методичка кафедры.pdf",
+            sourceId: "s4",
+            title: "Методичка кафедры по ВКР.docx",
             where: "с. 14",
             sourceType: "library",
             tone: "danger",
+          },
+          {
+            index: 3,
+            sourceId: "s5",
+            title: "RAG for LLMs: A Survey",
+            where: "arXiv:2312.10997",
+            sourceType: "web",
+            tone: "info",
+          },
+          {
+            index: 4,
+            sourceId: "s1",
+            title: "Систематический обзор RAG-систем.pdf",
+            where: "с. 3",
+            sourceType: "library",
+            tone: "accent",
+          },
+          {
+            index: 5,
+            sourceId: "s2",
+            title: "Обзор методов машинного обучения.pdf",
+            where: "с. 12",
+            sourceType: "library",
+            tone: "accent",
           },
         ],
         generationInfo: {
@@ -189,10 +255,115 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         },
         followUps: [
           {
+            id: "fu-ask-1",
+            kind: "action",
+            label: "Оформить весь мой список литературы по ГОСТ",
+            prompt: "Оформить весь мой список литературы по ГОСТ",
+          },
+          {
+            id: "fu-ask-2",
+            kind: "action",
+            label: "Проверить мой список на ошибки оформления",
+            prompt: "Проверить мой список на ошибки оформления",
+          },
+          {
+            id: "fu-ask-3",
+            kind: "action",
+            label: "Показать, как оформить статью из журнала",
+            prompt: "Показать, как оформить статью из журнала",
+          },
+          {
+            id: "fu-ask-4",
+            kind: "action",
+            label: "Сравнить ГОСТ Р 7.0.100-2018 и ГОСТ 7.1-2003",
+            prompt: "Сравнить ГОСТ Р 7.0.100-2018 и ГОСТ 7.1-2003",
+          },
+          {
             id: "fu-saved-1",
             kind: "saved",
             label: "Сохранено в источники · Теория",
-            sourceId: "gost-7-0-100",
+            sourceId: "s3",
+          },
+        ],
+      },
+      {
+        id: "m-gost-3",
+        role: "user",
+        createdAt: "2026-10-25T14:04:00+03:00",
+        text: "А если эта статья позже вышла на конференции?",
+      },
+      {
+        id: "m-gost-4",
+        role: "assistant",
+        createdAt: "2026-10-25T14:05:00+03:00",
+        status: "writing",
+        head: {
+          agentId: "universal",
+          name: "Универсальный",
+          initial: "У",
+          tone: "folder",
+          meta: "Sonnet 5.5 · пишет…",
+        },
+        trace: {
+          label: "Рассуждения и действия",
+          meta: "4 шага · 1 инструмент · идёт",
+          working: true,
+          steps: [
+            {
+              id: "st-a2-1",
+              tone: "route",
+              label: "Auto → Claude Sonnet 5.5",
+              summary: "Уточнение к предыдущему ответу, тот же контекст",
+              durationLabel: "0,2 с",
+            },
+            {
+              id: "st-a2-2",
+              tone: "think",
+              label: "Рассуждение",
+              summary:
+                "Проверить, вышла ли статья, и показать оформление опубликованной версии",
+              durationLabel: "0,9 с",
+            },
+            {
+              id: "st-a2-3",
+              tone: "web",
+              label: "web_search",
+              summary: "«arXiv 2005.11401 published» → NeurIPS 2020",
+              durationLabel: "1,8 с",
+            },
+            {
+              id: "st-a2-4",
+              tone: "answer",
+              label: "Ответ",
+              summary: "пишет…",
+              durationLabel: "1,0 с",
+            },
+          ],
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Тогда ссылайтесь на опубликованную версию: она прошла рецензирование. Статья Lewis et al. вышла в трудах конференции NeurIPS 2020 ",
+              },
+              { type: "citation", index: 1 },
+              {
+                type: "text",
+                text: ", поэтому её оформляют как статью из сборника",
+              },
+            ],
+          },
+        ],
+        citations: [
+          {
+            index: 1,
+            sourceId: "s5",
+            title: "NeurIPS 2020 Proceedings",
+            where: "с. 9459–9474",
+            sourceType: "web",
+            tone: "info",
           },
         ],
       },
@@ -202,7 +373,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
     id: "chat-ask-review",
     title: "Подбор литературы по RAG",
     folderId: "ml-coursework",
-    agentId: "literature-analyst",
+    agentId: "an",
     modelOverride: null,
     status: "waiting",
     updatedAt: NOW,
@@ -220,13 +391,44 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         createdAt: "2026-10-25T13:56:00+03:00",
         status: "ready",
         head: {
-          agentId: "literature-analyst",
+          agentId: "an",
           name: "Аналитик литературы",
           initial: "А",
           tone: "wait",
           meta: "Sonnet 5.5 · 13:56",
         },
-        blocks: [],
+        trace: {
+          label: "Рассуждения и действия",
+          meta: "2 шага · 1,4 с",
+          steps: [
+            {
+              id: "st-ask-1",
+              tone: "route",
+              label: "Auto → Claude Sonnet 5.5",
+              summary: "Подбор источников для обзора литературы",
+              durationLabel: "0,3 с",
+            },
+            {
+              id: "st-ask-2",
+              tone: "think",
+              label: "Рассуждение",
+              summary:
+                "Уточнить временной горизонт и допустимость препринтов перед поиском",
+              durationLabel: "1,1 с",
+            },
+          ],
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Перед тем как собирать подборку, уточните два параметра поиска:",
+              },
+            ],
+          },
+        ],
         ask: {
           id: "ask-rag-scope",
           label: "Вопрос агента",
@@ -289,11 +491,13 @@ export const MOCK_CHATS: readonly ChatThread[] = [
     id: "chat-confirm-web",
     title: "Проверка бенчмарков RAG 2025–2026",
     folderId: "ml-coursework",
-    agentId: "literature-analyst",
+    agentId: "an",
     modelOverride: null,
     status: "waiting",
     updatedAt: NOW,
-    temporaryPermissions: [],
+    temporaryPermissions: [
+      { permissionId: "web", scope: "chat", grantedAt: NOW },
+    ],
     messages: [
       {
         id: "m-conf-1",
@@ -307,13 +511,44 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         createdAt: "2026-10-25T13:41:00+03:00",
         status: "ready",
         head: {
-          agentId: "literature-analyst",
+          agentId: "an",
           name: "Аналитик литературы",
           initial: "А",
           tone: "wait",
-          meta: "Sonnet 5.5",
+          meta: "Sonnet 5.5 · 13:41",
         },
-        blocks: [],
+        trace: {
+          label: "Рассуждения и действия",
+          meta: "2 шага · 1,2 с",
+          steps: [
+            {
+              id: "st-conf-1",
+              tone: "book",
+              label: "search_sources",
+              summary: "«benchmark RAG 2025 2026» → 0 свежих результатов",
+              durationLabel: "0,7 с",
+            },
+            {
+              id: "st-conf-2",
+              tone: "think",
+              label: "Рассуждение",
+              summary:
+                "В локальных источниках только работы до 2024 года — нужен выход в интернет",
+              durationLabel: "0,5 с",
+            },
+          ],
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "В источниках папки нет публикаций за 2025–2026 годы. Чтобы найти свежие бенчмарки, нужно разрешение на поиск в интернете:",
+              },
+            ],
+          },
+        ],
         confirm: {
           id: "confirm-web-1",
           permissionId: "web",
@@ -330,10 +565,138 @@ export const MOCK_CHATS: readonly ChatThread[] = [
     ],
   },
   {
-    id: "chat-folder-edits",
+    id: "chat-methodology",
+    title: "Идеи для методологии",
+    folderId: "ml-coursework",
+    agentId: "an",
+    modelOverride: null,
+    status: "working",
+    updatedAt: NOW,
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-meth-1",
+        role: "user",
+        createdAt: "2026-10-25T12:40:00+03:00",
+        text: "Помоги сформулировать методологию сравнения ретриверов для главы 2.",
+      },
+      {
+        id: "m-meth-2",
+        role: "assistant",
+        createdAt: "2026-10-25T12:41:00+03:00",
+        status: "ready",
+        compact: true,
+        head: {
+          agentId: "an",
+          name: "Аналитик литературы",
+          initial: "А",
+          tone: "wait",
+          meta: "Sonnet 5.5 · 12:41",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Предлагаю сравнить три конфигурации: BM25, плотные эмбеддинги и гибридный поиск с переранжированием на 120 контрольных вопросах.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "m-meth-3",
+        role: "user",
+        createdAt: "2026-10-25T12:45:00+03:00",
+        text: "Добавь проверку значимости различий и сверь термины с методичкой.",
+      },
+      {
+        id: "m-meth-4",
+        role: "assistant",
+        createdAt: "2026-10-25T12:47:00+03:00",
+        status: "ready",
+        compact: true,
+        head: {
+          agentId: "an",
+          name: "Аналитик литературы",
+          initial: "А",
+          tone: "wait",
+          meta: "Sonnet 5.5 · 12:47",
+        },
+        handoffs: [
+          {
+            id: "ho-meth-1",
+            agentId: "nc",
+            name: "Позвал: Нормоконтролёр",
+            initial: "Н",
+            tone: "success",
+            task: "Проверить соответствие терминов и ссылок методичке кафедры",
+            status: "done",
+          },
+        ],
+        delegatedReply: {
+          head: {
+            agentId: "nc",
+            name: "Нормоконтролёр",
+            initial: "Н",
+            tone: "success",
+            meta: "позвал Аналитик литературы",
+          },
+          paragraphs: [
+            "Термины «полнота извлечения (Recall@k)» и «достоверность (Faithfulness)» оформлены корректно; подпись к Таблице 1 приведена к ГОСТ 7.32.",
+          ],
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Добавил критерий Уилкоксона (p < 0,01) и сверил формулировки с методичкой кафедры.",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "m-meth-5",
+        role: "user",
+        createdAt: "2026-10-25T12:55:00+03:00",
+        text: "Отлично, теперь подготовь план обзора для главы 1.",
+      },
+      {
+        id: "m-meth-6",
+        role: "assistant",
+        createdAt: "2026-10-25T13:00:00+03:00",
+        status: "ready",
+        compact: true,
+        head: {
+          agentId: "an",
+          name: "Аналитик литературы",
+          initial: "А",
+          tone: "wait",
+          meta: "Sonnet 5.5 · 13:00",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "План обзора готов: 1.1 Генерация с извлечением, 1.2 Сравнение ретриверов, 1.3 Применение в высшем образовании. Жду подтверждения, чтобы перенести правки в Главу 1.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-edits",
     title: "Правки в Главе 1 и Заметках",
     folderId: "ml-coursework",
-    agentId: "folder-editor",
+    agentId: "an",
     modelOverride: null,
     status: "idle",
     updatedAt: NOW,
@@ -343,14 +706,14 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         id: "m-ed-1",
         role: "user",
         createdAt: "2026-10-25T13:10:00+03:00",
-        text: "@Аналитик сверь выводы в #Глава 1. Обзор литературы с таблицей из #experiments.csv.",
+        text: "@Аналитик литературы сверь выводы в #Глава 1. Обзор литературы с таблицей из #Датасет вопросов студентов.csv.",
         segments: [
           {
             type: "mention",
             mention: {
               kind: "agent",
-              agentId: "table-analyst",
-              label: "@Аналитик",
+              agentId: "an",
+              label: "@Аналитик литературы",
             },
           },
           { type: "text", text: " сверь выводы в " },
@@ -367,8 +730,8 @@ export const MOCK_CHATS: readonly ChatThread[] = [
             type: "mention",
             mention: {
               kind: "source",
-              sourceId: "experiments-csv",
-              label: "#experiments.csv",
+              sourceId: "s9",
+              label: "#Датасет вопросов студентов.csv",
             },
           },
           { type: "text", text: "." },
@@ -381,30 +744,30 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         status: "ready",
         compact: true,
         head: {
-          agentId: "folder-editor",
-          name: "Редактор папки",
-          initial: "Р",
-          tone: "accent",
-          meta: "Sonnet 5.5",
+          agentId: "an",
+          name: "Аналитик литературы",
+          initial: "А",
+          tone: "wait",
+          meta: "Sonnet 5.5 · 13:12",
         },
         handoffs: [
           {
             id: "ho-1",
-            agentId: "norm-controller",
+            agentId: "nc",
             name: "Позвал: Нормоконтролёр",
             initial: "Н",
-            tone: "wait",
+            tone: "success",
             task: "Проверить библиографические ссылки по ГОСТ Р 7.0.5",
             status: "done",
           },
         ],
         delegatedReply: {
           head: {
-            agentId: "norm-controller",
+            agentId: "nc",
             name: "Нормоконтролёр",
             initial: "Н",
-            tone: "wait",
-            meta: "позвал Редактор папки",
+            tone: "success",
+            meta: "позвал Аналитик литературы",
           },
           paragraphs: [
             "Найдено 2 несоответствия в списке литературы; исправления подготовлены.",
@@ -416,7 +779,7 @@ export const MOCK_CHATS: readonly ChatThread[] = [
             inlines: [
               {
                 type: "text",
-                text: "Подготовил изменения в документах папки — можно принять все или разобрать по файлам.",
+                text: "Подготовил изменения в двух документах папки — можно принять все или разобрать по файлам.",
               },
             ],
           },
@@ -424,46 +787,130 @@ export const MOCK_CHATS: readonly ChatThread[] = [
         fileEdits: {
           variant: "folder",
           id: "fe-folder-1",
-          title: "Изменения в папке · 3 файла",
+          title: "Изменения в папке · 2 файла",
           files: [
             {
               id: "fe-f1",
-              documentId: "chapter-2",
-              path: "Глава 2. Методика.md",
+              documentId: "chapter-1",
+              path: "Главы/Глава 1. Обзор литературы.md",
               added: 18,
               removed: 4,
               state: "pending",
               lines: [
                 {
                   type: "del",
-                  text: "Статистическая значимость оценивалась визуально.",
+                  text: "RAG заметно снижает долю выдуманных фактов.",
                 },
                 {
                   type: "add",
-                  text: "Статистическая значимость подтверждена критерием Уилкоксона (p < 0,01).",
+                  text: "RAG снижает долю выдуманных фактов на 30–45 % на открытых наборах вопросов.",
                 },
               ],
             },
             {
               id: "fe-f2",
-              documentId: "refs",
-              path: "Список литературы.md",
-              added: 12,
-              removed: 3,
-              state: "applied",
-              lines: [],
-            },
-            {
-              id: "fe-f3",
-              documentId: "intro",
-              path: "Введение.md",
-              added: 6,
-              removed: 1,
-              state: "reverted",
-              lines: [],
+              documentId: "notes",
+              path: "Заметки к теме.md",
+              added: 8,
+              removed: 2,
+              state: "pending",
+              lines: [
+                {
+                  type: "del",
+                  text: "Сверить все ссылки на arXiv.",
+                },
+                {
+                  type: "add",
+                  text: "Сверить все ссылки на препринты arXiv с датой обращения.",
+                },
+              ],
             },
           ],
         },
+      },
+    ],
+  },
+  {
+    id: "chat-gost-error",
+    title: "Проверка оформления по ГОСТ",
+    folderId: "ml-coursework",
+    agentId: "nc",
+    modelOverride: null,
+    status: "error",
+    updatedAt: "2026-10-25T12:40:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-err-1",
+        role: "user",
+        createdAt: "2026-10-25T12:39:00+03:00",
+        text: "Проверь оформление списка литературы по #scan_2019_vak.pdf.",
+      },
+      {
+        id: "m-err-2",
+        role: "assistant",
+        createdAt: "2026-10-25T12:40:00+03:00",
+        status: "error",
+        head: {
+          agentId: "nc",
+          name: "Нормоконтролёр",
+          initial: "Н",
+          tone: "success",
+          meta: "Haiku 4.5 · 12:40",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Не удалось прочитать scan_2019_vak.pdf: файл является сканом без текстового слоя.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-metrics",
+    title: "Метрики качества ответов",
+    folderId: "ml-coursework",
+    agentId: "mt",
+    modelOverride: null,
+    status: "unread",
+    updatedAt: "2026-10-25T14:20:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-met-1",
+        role: "user",
+        createdAt: "2026-10-25T14:18:00+03:00",
+        text: "Какие метрики выбрать для оценки качества ретривера и генерации?",
+      },
+      {
+        id: "m-met-2",
+        role: "assistant",
+        createdAt: "2026-10-25T14:20:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "mt",
+          name: "Методолог",
+          initial: "М",
+          tone: "info",
+          meta: "Opus 5.5 · 14:20",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Для ретривера используйте Recall@5 и MRR, а для генерации — Faithfulness (доля подтверждённых цитатами утверждений).",
+              },
+            ],
+          },
+        ],
       },
     ],
   },

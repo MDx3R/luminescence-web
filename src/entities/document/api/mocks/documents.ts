@@ -11,6 +11,14 @@ const CHAPTER_1_MARKDOWN = `# Глава 1. Обзор литературы
 
 В образовательном контексте это особенно важно, потому что студентам нужны проверяемые ответы со ссылками на конкретные источники, а не просто правдоподобный текст. Исследования последних лет показывают, что RAG заметно снижает долю выдуманных фактов по сравнению с ответами без поиска [3].
 
+| Подход | Recall@5 | Faithfulness | Примечание |
+| --- | --- | --- | --- |
+| BM25 | 0,68 | 0,74 | Быстрый лексический поиск |
+| Dense (ruMTEB) | 0,76 | 0,81 | Лучше понимает перефразировки |
+| Гибридный + rerank | 0,87 | 0,91 | Базовая конфигурация в работе |
+
+*Таблица 1. Сравнение конфигураций ретривера на контрольном наборе.*
+
 ## 1.2 Применение в высшем образовании
 
 Выделяют три основных сценария использования:
@@ -20,14 +28,14 @@ const CHAPTER_1_MARKDOWN = `# Глава 1. Обзор литературы
 - проверка оформления по стандартам вуза и ГОСТ.`;
 
 /**
- * Мок-фикстуры документов, согласованные с ChatPanel.dc.html и Edits.dc.html (97e716f).
+ * Мок-фикстуры документов, согласованные с ChatPanel.dc.html и Edits.dc.html (37f6649).
  * Исходные объекты не мутируются: все чтения проходят через respond().
  */
 export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
   {
     id: "chapter-1",
     folderId: "ml-coursework",
-    chatId: "chat-folder-edits",
+    chatId: "chat-edits",
     title: "Глава 1. Обзор литературы",
     path: "Главы/Глава 1. Обзор литературы.md",
     updatedAt: NOW,
@@ -68,26 +76,26 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
     citations: [
       {
         index: 1,
-        sourceId: "ml-methods-review",
+        sourceId: "s2",
         title: "Обзор методов машинного обучения.pdf",
         location: "с. 12",
       },
       {
         index: 2,
-        sourceId: "rag-systematic-review",
+        sourceId: "s1",
         title: "Систематический обзор RAG-систем.pdf",
         location: "с. 3",
       },
       {
         index: 3,
-        sourceId: "model-evaluation",
-        title: "Методы оценки моделей.pdf",
-        location: "с. 41",
+        sourceId: "s7",
+        title: "Ответ про метрики Recall@k",
+        location: "разд. 1",
       },
       {
         index: 4,
-        sourceId: "instructional-design",
-        title: "Педагогический дизайн курсов.pdf",
+        sourceId: "s4",
+        title: "Методичка кафедры по ВКР.docx",
         location: "с. 12",
       },
     ],
@@ -100,7 +108,7 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
         status: "unread",
         resolved: false,
         agent: {
-          agentId: "literature-analyst",
+          agentId: "an",
           name: "Аналитик литературы",
           initial: "А",
           tone: "wait",
@@ -128,30 +136,41 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
     ],
     edits: [
       {
-        id: "1",
+        id: "c1",
         deleted: "хорошо справляются с генерацией текста",
-        inserted: "уверенно пишут связный текст",
-        agentName: "Нормоконтролёр",
-        agentInitial: "Н",
-        agentTone: "accent",
+        inserted: "уверенно формируют связный академический текст",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
         status: "pending",
       },
       {
-        id: "2",
-        deleted: "извлекает релевантные фрагменты",
-        inserted: "находит подходящие фрагменты",
-        agentName: "Нормоконтролёр",
-        agentInitial: "Н",
-        agentTone: "accent",
+        id: "c2",
+        deleted: "достаёт фрагменты и передаёт их вместе с вопросом",
+        inserted:
+          "извлекает релевантные фрагменты и передаёт их модели вместе с вопросом",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
         status: "pending",
       },
       {
-        id: "3",
+        id: "c3",
+        deleted: "заметно снижает долю выдуманных фактов",
+        inserted: "снижает долю выдуманных фактов на 30–45 %",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
+        status: "pending",
+      },
+      {
+        id: "c4",
         deleted: "отвечающий по материалам дисциплины",
-        inserted: "который отвечает только по материалам дисциплины",
-        agentName: "Нормоконтролёр",
-        agentInitial: "Н",
-        agentTone: "accent",
+        inserted:
+          "который отвечает строго по материалам дисциплины с указанием источника",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
         status: "pending",
       },
     ],
@@ -159,7 +178,7 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
   {
     id: "notes",
     folderId: "ml-coursework",
-    chatId: "chat-folder-edits",
+    chatId: "chat-edits",
     title: "Заметки к теме",
     path: "Заметки к теме.md",
     updatedAt: NOW,
@@ -191,11 +210,44 @@ export const MOCK_DOCUMENTS: readonly DocumentRecord[] = [
         id: "n-1",
         deleted: "Сверить все ссылки на arXiv",
         inserted: "Сверить все ссылки на препринты arXiv с датой обращения",
-        agentName: "Нормоконтролёр",
-        agentInitial: "Н",
-        agentTone: "accent",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
+        status: "pending",
+      },
+      {
+        id: "n-2",
+        deleted: "сравнительную таблицу Recall@k",
+        inserted: "сравнительную таблицу Recall@5 и MRR",
+        agentName: "Аналитик литературы",
+        agentInitial: "А",
+        agentTone: "wait",
         status: "pending",
       },
     ],
+  },
+  {
+    id: "intro",
+    folderId: "journal-article",
+    chatId: "chat-gost-arxiv",
+    title: "Введение",
+    path: "Введение.md",
+    updatedAt: "2026-10-25T11:40:00+03:00",
+    markdown: `# Введение
+
+Актуальность применения систем генерации с извлечением (RAG) в академических сценариях обусловлена требованием проверяемости каждого утверждения.`,
+    tiptap: {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [{ type: "text", text: "Введение" }],
+        },
+      ],
+    },
+    citations: [],
+    comments: [],
+    edits: [],
   },
 ];

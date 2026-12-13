@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-  agentHueToTileTone,
-  type AgentIcon,
+  AgentGlyph,
+  folderAgentsQueryOptions,
   myAgentsQueryOptions,
 } from "@/entities/agent";
 import {
@@ -50,6 +50,8 @@ import {
   sourceTagsQueryOptions,
 } from "@/entities/source";
 import { useCommandPaletteStore } from "@/features/command-palette";
+import { useManageAgentsStore } from "@/features/manage-agents";
+import { useManageSourcesStore } from "@/features/manage-sources";
 import { useRemoveWithUndo } from "@/features/remove-with-undo";
 import { RenameField, useRenameItemStore } from "@/features/rename-item";
 import { routes } from "@/shared/config/routes";
@@ -60,11 +62,12 @@ import { ListRow } from "@/shared/ui/list-row";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
-import { Tile, type TileTone } from "@/shared/ui/tile";
+import { Tile } from "@/shared/ui/tile";
 
 import { FolderSettingsDialog } from "./folder-settings-dialog";
 import {
   Sidebar,
+  SidebarBanner,
   SidebarDivider,
   SidebarEmpty,
   SidebarFolderButton,
@@ -72,6 +75,7 @@ import {
   SidebarHead,
   SidebarList,
   SidebarLooseBadge,
+  SidebarMore,
   SidebarPaneHead,
   SidebarSegmentedWrap,
   SidebarTitle,
@@ -93,10 +97,6 @@ export interface WorkspaceSidebarProps {
   onSelectFolder: (folderId: string | null) => void;
   onFolderSettingsOpenChange: (open: boolean) => void;
   className?: string;
-}
-
-function toneForAgentIcon(icon: AgentIcon): TileTone {
-  return "hue" in icon ? agentHueToTileTone(icon.hue) : "accent";
 }
 
 function nextUniqueId(prefix: string, existingIds: readonly string[]): string {
@@ -125,6 +125,14 @@ export function WorkspaceSidebar({
   const queryClient = useQueryClient();
   const removeWithUndo = useRemoveWithUndo();
   const openPalette = useCommandPaletteStore((state) => state.openPalette);
+  const selectAgent = useManageAgentsStore((state) => state.selectAgent);
+  const openCreateAgentDialog = useManageAgentsStore(
+    (state) => state.openCreateDialog
+  );
+  const activeSourceZone = useManageSourcesStore((state) => state.activeZone);
+  const setActiveSourceZone = useManageSourcesStore(
+    (state) => state.setActiveZone
+  );
 
   const renameTarget = useRenameItemStore((state) => state.target);
   const renameDraft = useRenameItemStore((state) => state.draft);
@@ -149,6 +157,7 @@ export function WorkspaceSidebar({
   const [sourcesZone, setSourcesZone] = useState<SourcesZone>("kbs");
   const [agentsFilter, setAgentsFilter] = useState<AgentsFilter>("all");
   const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([]);
+  const [showAllChats, setShowAllChats] = useState(false);
 
   const { data: tree } = useQuery(folderTreeQueryOptions());
   const { data: chats = [] } = useQuery(chatsListQueryOptions());
@@ -160,6 +169,11 @@ export function WorkspaceSidebar({
 
   const activeFolder =
     activeFolderId && tree ? findFolder(tree, activeFolderId) : null;
+
+  const { data: folderAgentsList = [] } = useQuery({
+    ...folderAgentsQueryOptions(activeFolder?.id ?? ""),
+    enabled: Boolean(activeFolder),
+  });
 
   const { data: allFolderSettings = [] } = useQuery(
     folderSettingsListQueryOptions()
@@ -203,7 +217,7 @@ export function WorkspaceSidebar({
       folderId: created.id,
       kbIds: [],
       sourceIds: [],
-      agentId: agents[0]?.id ?? "agent-analyst",
+      agentId: agents[0]?.id ?? "sv",
       autocompleteEnabled: true,
     };
     queryClient.setQueryData(folderKeys.settingsList(), [
@@ -249,7 +263,7 @@ export function WorkspaceSidebar({
       id,
       title: "Новый чат",
       folderId,
-      agentId: folderSettings?.agentId ?? agents[0]?.id ?? "agent-analyst",
+      agentId: folderSettings?.agentId ?? agents[0]?.id ?? "sv",
       status: "idle" as const,
       updatedAt: nowIso,
       messageCount: 0,
@@ -433,13 +447,24 @@ export function WorkspaceSidebar({
                     </div>
                   );
                 }
+                const firstKbSource =
+                  sources.find((src) => src.kbIds.includes(kb.id)) ??
+                  sources[0];
                 return (
                   <ListRow
                     key={kb.id}
-                    active={activeItemId === kb.id}
+                    active={
+                      activeSourceZone.kind === "kb" &&
+                      activeSourceZone.kbId === kb.id
+                    }
                     title={kb.name}
                     meta={String(countSourcesInKnowledgeBase(sources, kb.id))}
-                    onClick={() => router.push(routes.source(kb.id))}
+                    onClick={() => {
+                      setActiveSourceZone({ kind: "kb", kbId: kb.id });
+                      if (firstKbSource) {
+                        router.push(routes.source(firstKbSource.id));
+                      }
+                    }}
                     actions={
                       <Menu>
                         <MenuTrigger
@@ -486,15 +511,31 @@ export function WorkspaceSidebar({
 
           {sourcesZone === "tags" ? (
             tags.length > 0 ? (
-              tags.map((tag) => (
-                <ListRow
-                  key={tag.id}
-                  active={activeItemId === tag.id}
-                  leading={<Icon name="hash" size="md" className="shrink-0" />}
-                  title={tag.name}
-                  meta={String(countSourcesByTag(sources, tag.name))}
-                />
-              ))
+              tags.map((tag) => {
+                const firstTagSource =
+                  sources.find((src) => src.tags.includes(tag.name)) ??
+                  sources[0];
+                return (
+                  <ListRow
+                    key={tag.id}
+                    active={
+                      activeSourceZone.kind === "tag" &&
+                      activeSourceZone.tag === tag.name
+                    }
+                    leading={
+                      <Icon name="hash" size="md" className="shrink-0" />
+                    }
+                    title={tag.name}
+                    meta={String(countSourcesByTag(sources, tag.name))}
+                    onClick={() => {
+                      setActiveSourceZone({ kind: "tag", tag: tag.name });
+                      if (firstTagSource) {
+                        router.push(routes.source(firstTagSource.id));
+                      }
+                    }}
+                  />
+                );
+              })
             ) : (
               <SidebarEmpty>Тегов пока нет</SidebarEmpty>
             )
@@ -517,7 +558,10 @@ export function WorkspaceSidebar({
                       <StatusIndicator status="error" label="Ошибка" />
                     ) : undefined
                   }
-                  onClick={() => router.push(routes.source(src.id))}
+                  onClick={() => {
+                    setActiveSourceZone({ kind: "all" });
+                    router.push(routes.source(src.id));
+                  }}
                 />
               ))
             ) : (
@@ -558,7 +602,10 @@ export function WorkspaceSidebar({
             </IconButton>
             <IconButton
               label="Создать агента"
-              onClick={() => router.push(routes.agents)}
+              onClick={() => {
+                openCreateAgentDialog(null);
+                router.push(routes.agents);
+              }}
             >
               <Icon name="plus" size="md" />
             </IconButton>
@@ -594,17 +641,42 @@ export function WorkspaceSidebar({
                 <ListRow
                   key={agent.id}
                   active={activeItemId === agent.id}
-                  leading={
-                    <Tile
-                      size="sm"
-                      tone={toneForAgentIcon(agent.icon)}
-                      aria-hidden="true"
-                    >
-                      {agent.name.slice(0, 1).toUpperCase()}
-                    </Tile>
-                  }
+                  leading={<AgentGlyph icon={agent.icon} size="sm" />}
                   title={agent.name}
-                  onClick={() => router.push(routes.agents)}
+                  onClick={() => {
+                    selectAgent(agent.id);
+                    router.push(routes.agent({ agent: agent.id }));
+                  }}
+                  actions={
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <IconButton
+                            size="sm"
+                            label="Действия"
+                            tooltip={false}
+                          >
+                            <Icon name="ellipsis" size="md" />
+                          </IconButton>
+                        }
+                      />
+                      <MenuContent align="end">
+                        <MenuItem
+                          onClick={() => {
+                            selectAgent(agent.id);
+                            router.push(routes.agent({ agent: agent.id }));
+                          }}
+                        >
+                          <Icon
+                            name="sliders-horizontal"
+                            size="md"
+                            aria-hidden
+                          />
+                          Настроить
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  }
                 />
               ))}
             </>
@@ -616,17 +688,42 @@ export function WorkspaceSidebar({
                 <ListRow
                   key={agent.id}
                   active={activeItemId === agent.id}
-                  leading={
-                    <Tile
-                      size="sm"
-                      tone={toneForAgentIcon(agent.icon)}
-                      aria-hidden="true"
-                    >
-                      {agent.name.slice(0, 1).toUpperCase()}
-                    </Tile>
-                  }
+                  leading={<AgentGlyph icon={agent.icon} size="sm" />}
                   title={agent.name}
-                  onClick={() => router.push(routes.agents)}
+                  onClick={() => {
+                    selectAgent(agent.id);
+                    router.push(routes.agent({ agent: agent.id }));
+                  }}
+                  actions={
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <IconButton
+                            size="sm"
+                            label="Действия"
+                            tooltip={false}
+                          >
+                            <Icon name="ellipsis" size="md" />
+                          </IconButton>
+                        }
+                      />
+                      <MenuContent align="end">
+                        <MenuItem
+                          onClick={() => {
+                            selectAgent(agent.id);
+                            router.push(routes.agent({ agent: agent.id }));
+                          }}
+                        >
+                          <Icon
+                            name="sliders-horizontal"
+                            size="md"
+                            aria-hidden
+                          />
+                          Настроить
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  }
                 />
               ))}
             </>
@@ -725,13 +822,17 @@ export function WorkspaceSidebar({
   const folderDocs = activeFolder
     ? documents.filter((doc) => doc.folderId === activeFolder.id)
     : [];
-  const folderAgents = activeFolder
-    ? agents.filter((agent) =>
-        agent.scope.kind === "local"
-          ? agent.scope.folderId === activeFolder.id
-          : agent.scope.linkedFolderIds.includes(activeFolder.id)
-      )
-    : [];
+  const folderAgents = activeFolder ? folderAgentsList : [];
+  const workingChat = activeFolder
+    ? scopedChats.find((chat) => chat.status === "working")
+    : undefined;
+  const visibleUnpinnedChats = showAllChats
+    ? unpinnedChats
+    : unpinnedChats.slice(0, 3);
+  const hiddenChatsCount = Math.max(
+    0,
+    unpinnedChats.length - visibleUnpinnedChats.length
+  );
 
   const togglePinChat = (chatId: string) => {
     setPinnedChatIds((prev) =>
@@ -925,6 +1026,15 @@ export function WorkspaceSidebar({
             )}
           </SidebarHead>
         }
+        banner={
+          workingChat ? (
+            <SidebarBanner
+              icon={<StatusIndicator status="working" decorative />}
+              text={`Аналитик работает в «${workingChat.title}»`}
+              onClick={() => router.push(routes.chat(workingChat.id))}
+            />
+          ) : undefined
+        }
         zones={
           activeFolder ? (
             <SidebarZones aria-label="Зоны папки">
@@ -977,7 +1087,18 @@ export function WorkspaceSidebar({
                 >
                   <Icon name="plus" size="md" />
                 </IconButton>
-              ) : null}
+              ) : (
+                <IconButton
+                  size="sm"
+                  label="Новый агент"
+                  onClick={() => {
+                    openCreateAgentDialog(activeFolder.id);
+                    router.push(routes.agent({ folder: activeFolder.id }));
+                  }}
+                >
+                  <Icon name="plus" size="md" />
+                </IconButton>
+              )}
             </SidebarPaneHead>
 
             <SidebarList>
@@ -992,7 +1113,12 @@ export function WorkspaceSidebar({
                   {unpinnedChats.length > 0 ? (
                     <>
                       <SidebarGroup>Сегодня</SidebarGroup>
-                      {unpinnedChats.map(renderChatRow)}
+                      {visibleUnpinnedChats.map(renderChatRow)}
+                      {hiddenChatsCount > 0 ? (
+                        <SidebarMore onClick={() => setShowAllChats(true)}>
+                          {`Ещё ${hiddenChatsCount}`}
+                        </SidebarMore>
+                      ) : null}
                     </>
                   ) : null}
                   {scopedChats.length === 0 ? (
@@ -1025,17 +1151,55 @@ export function WorkspaceSidebar({
                     <ListRow
                       key={agent.id}
                       active={activeItemId === agent.id}
-                      leading={
-                        <Tile
-                          size="sm"
-                          tone={toneForAgentIcon(agent.icon)}
-                          aria-hidden="true"
-                        >
-                          {agent.name.slice(0, 1).toUpperCase()}
-                        </Tile>
-                      }
+                      leading={<AgentGlyph icon={agent.icon} size="sm" />}
                       title={agent.name}
-                      onClick={() => router.push(routes.agents)}
+                      subtitle={
+                        agent.scope.kind === "global" ? "Общий" : undefined
+                      }
+                      onClick={() => {
+                        selectAgent(agent.id);
+                        router.push(
+                          routes.agent({
+                            folder: activeFolder.id,
+                            agent: agent.id,
+                          })
+                        );
+                      }}
+                      actions={
+                        <Menu>
+                          <MenuTrigger
+                            render={
+                              <IconButton
+                                size="sm"
+                                label="Действия"
+                                tooltip={false}
+                              >
+                                <Icon name="ellipsis" size="md" />
+                              </IconButton>
+                            }
+                          />
+                          <MenuContent align="end">
+                            <MenuItem
+                              onClick={() => {
+                                selectAgent(agent.id);
+                                router.push(
+                                  routes.agent({
+                                    folder: activeFolder.id,
+                                    agent: agent.id,
+                                  })
+                                );
+                              }}
+                            >
+                              <Icon
+                                name="sliders-horizontal"
+                                size="md"
+                                aria-hidden
+                              />
+                              Настроить
+                            </MenuItem>
+                          </MenuContent>
+                        </Menu>
+                      }
                     />
                   ))
                 ) : (

@@ -15,32 +15,32 @@ import {
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 
-/** Порядок и подписи — список «Где создать чат» на артборде Home.dc.html@97e716f. */
+/** Порядок и подписи — список «Где создать чат» на артборде Home.dc.html@37f6649. */
 export const HOME_FOLDER_CHOICES: readonly HomeFolderChoice[] = [
   HOME_FOLDER_NONE,
   {
-    id: "ml",
+    id: "ml-coursework",
     name: "ML-курсовая",
     tone: "accent",
     hue: "var(--accent)",
     tint: "var(--accent-tint)",
   },
   {
-    id: "art",
+    id: "journal-article",
     name: "Статья в журнал",
     tone: "amber",
     hue: "var(--amber)",
     tint: "var(--amber-tint)",
   },
   {
-    id: "dip",
+    id: "thesis",
     name: "Диплом",
     tone: "csv",
     hue: "var(--csv)",
     tint: "var(--csv-tint)",
   },
   {
-    id: "eng",
+    id: "english-b2",
     name: "Английский B2",
     tone: "rose",
     hue: "var(--rose)",
@@ -48,15 +48,15 @@ export const HOME_FOLDER_CHOICES: readonly HomeFolderChoice[] = [
   },
 ];
 
-/** Агенты в композере на артборде Home.dc.html@97e716f. */
+/** Агенты в композере на артборде Home.dc.html@37f6649. */
 export const HOME_AGENTS: readonly HomeAgentChoice[] = [
-  { id: "univ", name: "Универсальный", letter: "У", tone: "folder" },
-  { id: "sup", name: "Научный руководитель", letter: "Н", tone: "accent" },
-  { id: "meth", name: "Методолог", letter: "М", tone: "teal" },
-  { id: "norm", name: "Нормоконтролёр", letter: "К", tone: "amber" },
+  { id: "universal", name: "Универсальный", letter: "У", tone: "folder" },
+  { id: "sv", name: "Научный руководитель", letter: "Н", tone: "accent" },
+  { id: "mt", name: "Методолог", letter: "М", tone: "teal" },
+  { id: "nc", name: "Нормоконтролёр", letter: "К", tone: "amber" },
 ];
 
-/** Ожидающие действия и ошибки на артборде Home.dc.html@97e716f. */
+/** Ожидающие действия и ошибки на артборде Home.dc.html@37f6649 (все ссылки ведут на реальные чаты). */
 export const HOME_WAITS: readonly HomeWaitItem[] = [
   {
     id: "w1",
@@ -65,7 +65,7 @@ export const HOME_WAITS: readonly HomeWaitItem[] = [
     cta: "Ответить",
     tone: "waiting",
     reason: "confirm",
-    href: routes.chat("w1"),
+    href: routes.chat("chat-methodology"),
   },
   {
     id: "w2",
@@ -74,23 +74,23 @@ export const HOME_WAITS: readonly HomeWaitItem[] = [
     cta: "Открыть",
     tone: "error",
     reason: "error",
-    href: routes.chat("w2"),
+    href: routes.chat("chat-gost-error"),
   },
 ];
 
 /**
- * Четыре строки «Недавнего» начального кадра Home.dc.html@97e716f.
- * Только чаты и документы; старые запуски графов удалены.
+ * Четыре строки «Недавнего» начального кадра Home.dc.html@37f6649.
+ * Все ссылки ведут на реальные чаты и документы в мок-графе.
  */
 export const HOME_RECENT: readonly HomeRecentItem[] = [
   {
     id: "r1",
     kind: "chat",
     title: "Курсовая работа: структура и план",
-    folderId: "ml",
+    folderId: "ml-coursework",
     folderName: "ML-курсовая",
     when: "сейчас",
-    href: routes.chat("r1"),
+    href: routes.chat("chat-gost-arxiv"),
     status: "working",
     statusTip: "Работает · шаг 3 из 5",
   },
@@ -98,10 +98,10 @@ export const HOME_RECENT: readonly HomeRecentItem[] = [
     id: "r2",
     kind: "chat",
     title: "Метрики качества ответов",
-    folderId: "ml",
+    folderId: "ml-coursework",
     folderName: "ML-курсовая",
     when: "14:20",
-    href: routes.chat("r2"),
+    href: routes.chat("chat-metrics"),
     status: "new",
     statusTip: "Новый ответ",
   },
@@ -109,10 +109,10 @@ export const HOME_RECENT: readonly HomeRecentItem[] = [
     id: "r3",
     kind: "document",
     title: "Глава 1. Обзор литературы.md",
-    folderId: "ml",
+    folderId: "ml-coursework",
     folderName: "ML-курсовая",
     when: "13:05",
-    href: routes.document("r3"),
+    href: routes.document("chapter-1"),
     status: null,
     statusTip: null,
   },
@@ -120,10 +120,10 @@ export const HOME_RECENT: readonly HomeRecentItem[] = [
     id: "r4",
     kind: "document",
     title: "Введение.md",
-    folderId: "art",
+    folderId: "journal-article",
     folderName: "Статья в журнал",
     when: "11:40",
-    href: routes.document("r4"),
+    href: routes.document("intro"),
     status: null,
     statusTip: null,
   },

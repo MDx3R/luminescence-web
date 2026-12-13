@@ -6,7 +6,10 @@ import {
 import { Suspense } from "react";
 
 import { accountQueries } from "@/entities/account";
-import { myAgentsQueryOptions } from "@/entities/agent";
+import {
+  folderAgentsQueryOptions,
+  myAgentsQueryOptions,
+} from "@/entities/agent";
 import { chatsListQueryOptions } from "@/entities/chat";
 import { documentsListQueryOptions } from "@/entities/document";
 import {
@@ -41,6 +44,7 @@ async function prefetchSidebar(): Promise<DehydratedState> {
     queryClient.prefetchQuery(sourceTagsQueryOptions()),
     queryClient.prefetchQuery(sourcesQueryOptions()),
     queryClient.prefetchQuery(myAgentsQueryOptions()),
+    queryClient.prefetchQuery(folderAgentsQueryOptions("ml-coursework")),
     queryClient.prefetchQuery(accountQueries.profile()),
   ]);
   return dehydrate(queryClient);
