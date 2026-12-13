@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 
-import { ContextMenu } from "@/components/ui/context-menu";
+import { ContextMenu } from "./context-menu";
 
 const meta = {
   title: "components/ContextMenu",
@@ -17,13 +17,13 @@ const entries = [
     kind: "action" as const,
     label: "Переименовать",
     icon: "rename" as const,
-    onSelect: () => {},
+    onSelect: () => undefined,
   },
   {
     kind: "action" as const,
     label: "Закрепить",
     icon: "pin" as const,
-    onSelect: () => {},
+    onSelect: () => undefined,
   },
   { kind: "separator" as const, id: "after-pin" },
   {
@@ -31,7 +31,7 @@ const entries = [
     label: "Удалить",
     icon: "trash" as const,
     danger: true,
-    onSelect: () => {},
+    onSelect: () => undefined,
   },
 ];
 
