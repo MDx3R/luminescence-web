@@ -26,12 +26,14 @@ import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { TextInput } from "@/shared/ui/text-input";
 
+function isGlyphId(value: string): value is GlyphId {
+  return Object.hasOwn(AVATAR_GLYPHS, value);
+}
+
 const GLYPH_OPTIONS: readonly { name: IconName; label: string; id: GlyphId }[] =
-  (Object.entries(AVATAR_GLYPHS) as [GlyphId, string][]).map(([id, label]) => ({
-    id,
-    name: AVATAR_GLYPH_ICON[id],
-    label,
-  }));
+  Object.entries(AVATAR_GLYPHS).flatMap(([id, label]) =>
+    isGlyphId(id) ? [{ id, name: AVATAR_GLYPH_ICON[id], label }] : []
+  );
 
 const GLYPH_ID_BY_ICON: Readonly<Partial<Record<IconName, GlyphId>>> =
   Object.fromEntries(GLYPH_OPTIONS.map((item) => [item.name, item.id]));

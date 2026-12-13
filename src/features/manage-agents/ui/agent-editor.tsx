@@ -58,6 +58,30 @@ const PERMISSION_MODE_LABELS: Readonly<Record<PermissionMode, string>> = {
   no: "Запретить",
 };
 
+function isAgentEditorTab(value: unknown): value is AgentEditorTab {
+  return (
+    value === "instr" ||
+    value === "know" ||
+    value === "mem" ||
+    value === "perm" ||
+    value === "folders"
+  );
+}
+
+function isReasoningDepth(
+  value: string
+): value is AgentRecord["model"]["depth"] {
+  return (
+    value === "flex" || value === "low" || value === "mid" || value === "high"
+  );
+}
+
+function isLongHistoryMode(
+  value: string
+): value is AgentRecord["model"]["history"] {
+  return value === "compress" || value === "window";
+}
+
 export interface AgentEditorProps {
   agent: AgentRecord;
   /** Если редактор открыт внутри конкретной папки, задаётся её ID. */
@@ -437,7 +461,11 @@ export function AgentEditor({
 
       <Tabs
         value={activeEditorTab}
-        onValueChange={(value) => setActiveEditorTab(value as AgentEditorTab)}
+        onValueChange={(value) => {
+          if (isAgentEditorTab(value)) {
+            setActiveEditorTab(value);
+          }
+        }}
       >
         <TabsList variant="underline">
           <TabsTab value="instr">Инструкция и модель</TabsTab>
@@ -501,13 +529,15 @@ export function AgentEditor({
             onDepthChange={
               isReadOnlyInFolder
                 ? undefined
-                : (value) =>
+                : (value) => {
+                    if (!isReasoningDepth(value)) return;
                     patchAgent({
                       model: {
                         ...agent.model,
-                        depth: value as AgentRecord["model"]["depth"],
+                        depth: value,
                       },
-                    })
+                    });
+                  }
             }
             historyOptions={LONG_HISTORY_OPTIONS.map((option) => ({
               value: option.value,
@@ -518,13 +548,15 @@ export function AgentEditor({
             onHistoryChange={
               isReadOnlyInFolder
                 ? undefined
-                : (value) =>
+                : (value) => {
+                    if (!isLongHistoryMode(value)) return;
                     patchAgent({
                       model: {
                         ...agent.model,
-                        history: value as AgentRecord["model"]["history"],
+                        history: value,
                       },
-                    })
+                    });
+                  }
             }
             paramsOpen={paramsOpen}
             onToggleParams={() => setParamsOpen((open) => !open)}

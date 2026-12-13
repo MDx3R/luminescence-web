@@ -18,6 +18,10 @@ const PERIOD_OPTIONS: readonly { value: ProfilePeriod; label: string }[] = [
   { value: "months", label: "12 месяцев" },
 ];
 
+function isProfileUsageTab(value: unknown): value is ProfileUsageTab {
+  return value === "kpis" || value === "tokens" || value === "models";
+}
+
 export interface ProfileAnalyticsProps {
   className?: string;
 }
@@ -83,7 +87,11 @@ export function ProfileAnalytics({ className }: ProfileAnalyticsProps) {
 
           <Tabs
             value={activeTab}
-            onValueChange={(value) => setActiveTab(value as ProfileUsageTab)}
+            onValueChange={(value) => {
+              if (isProfileUsageTab(value)) {
+                setActiveTab(value);
+              }
+            }}
           >
             <TabsList variant="underline">
               <TabsTab value="kpis">Сводка</TabsTab>

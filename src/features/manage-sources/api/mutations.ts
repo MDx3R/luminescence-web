@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import {
   attachKnowledgeBaseToFolderSettings,
+  detachKnowledgeBaseFromFolderSettings,
   folderKeys,
   type FolderSettings,
 } from "@/entities/folder";
@@ -167,6 +168,26 @@ export function useSourceMutations() {
       getNow()
     );
     writeSnapshot(queryClient, next);
+
+    queryClient.setQueryData<FolderSettings[]>(
+      folderKeys.settingsList(),
+      (settingsList) =>
+        settingsList
+          ? detachKnowledgeBaseFromFolderSettings(settingsList, folderId, kbId)
+          : settingsList
+    );
+    queryClient.setQueryData<FolderSettings | null>(
+      folderKeys.settings(folderId),
+      (settings) =>
+        settings
+          ? (detachKnowledgeBaseFromFolderSettings(
+              [settings],
+              folderId,
+              kbId
+            )[0] ?? settings)
+          : settings
+    );
+
     showToast("База знаний отвязана от папки");
   }
 
