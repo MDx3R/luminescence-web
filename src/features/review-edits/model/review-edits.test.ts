@@ -1,6 +1,12 @@
+import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { type FileReviewEntry, getReviewFlowMode } from "@/entities/document";
+import {
+  documentKeys,
+  type DocumentRecord,
+  type FileReviewEntry,
+  getReviewFlowMode,
+} from "@/entities/document";
 
 import {
   applyAllFilesDecision,
@@ -8,6 +14,7 @@ import {
   countTotalPendingEdits,
   formatEditsCountLabel,
   formatFilesCountLabel,
+  syncReviewToDocumentCache,
 } from "./review-helpers";
 import { useReviewEditsStore } from "./store";
 
@@ -140,5 +147,45 @@ describe("useReviewEditsStore", () => {
     expect(restored?.files[0]?.edits[1]?.status).toBe("pending");
     expect(restored?.files[1]?.edits[0]?.status).toBe("pending");
     expect(restored?.currentEditId).toBe("e2");
+  });
+
+  it("preserves undoStack across TanStack Query cache sync and restores cached edits on undo", () => {
+    const queryClient = new QueryClient();
+    const initialDoc: DocumentRecord = {
+      id: "chapter-1",
+      folderId: "folder-1",
+      title: "Глава 1",
+      path: "Главы/Глава 1.md",
+      updatedAt: "2026-04-12T10:00:00.000Z",
+      markdown: "# Глава 1",
+      tiptap: { type: "doc", content: [] },
+      citations: [],
+      comments: [],
+      edits: SAMPLE_FILES[0]?.edits.map((e) => ({ ...e })) ?? [],
+    };
+    queryClient.setQueryData(documentKeys.detail("chapter-1"), initialDoc);
+
+    const store = useReviewEditsStore.getState();
+    const afterAccept = store.acceptOne("e1");
+    expect(afterAccept).not.toBeNull();
+    if (!afterAccept) return;
+
+    syncReviewToDocumentCache(queryClient, afterAccept.files);
+    const cachedAfterAccept = queryClient.getQueryData<DocumentRecord>(
+      documentKeys.detail("chapter-1")
+    );
+    expect(cachedAfterAccept?.edits[0]?.status).toBe("accepted");
+    expect(useReviewEditsStore.getState().review?.undoStack).toHaveLength(1);
+
+    const reverted = store.undoLast();
+    expect(reverted).not.toBeNull();
+    if (!reverted) return;
+
+    syncReviewToDocumentCache(queryClient, reverted.files);
+    const cachedAfterUndo = queryClient.getQueryData<DocumentRecord>(
+      documentKeys.detail("chapter-1")
+    );
+    expect(cachedAfterUndo?.edits[0]?.status).toBe("pending");
+    expect(useReviewEditsStore.getState().review?.currentEditId).toBe("e1");
   });
 });

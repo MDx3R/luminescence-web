@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Group, Panel as ResizablePanel } from "react-resizable-panels";
 
 import { agentHueToTileTone, type AgentRecord } from "@/entities/agent";
@@ -88,9 +88,20 @@ export function DocumentWorkspace({
 
   const review = useReviewEditsStore((state) => state.review);
   const initReview = useReviewEditsStore((state) => state.initReview);
+  const clearReview = useReviewEditsStore((state) => state.clearReview);
 
-  // Инициализируем машину ревью, когда открыт документ с правками или переданы файлы ревью.
+  // Инициализируем машину ревью строго один раз на пару (folderId, documentId),
+  // чтобы синхронизация кеша document.edits после принятия/отклонения правки
+  // не сбрасывала undoStack и не ломала «Отменить».
+  const initializedKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
+    const scopeKey = `${document.folderId}:${document.id}`;
+    if (initializedKeyRef.current === scopeKey) {
+      return;
+    }
+    initializedKeyRef.current = scopeKey;
+
     const entries: FileReviewEntry[] =
       reviewFiles && reviewFiles.length > 0
         ? [...reviewFiles]
@@ -105,11 +116,19 @@ export function DocumentWorkspace({
             ]
           : [];
 
-    if (entries.length > 0) {
+    const hasPendingEdits = entries.some((entry) =>
+      entry.edits.some((edit) => edit.status === "pending")
+    );
+
+    if (hasPendingEdits) {
       initReview(entries, document.id);
+    } else {
+      clearReview();
     }
   }, [
+    clearReview,
     document.edits,
+    document.folderId,
     document.id,
     document.path,
     document.title,
@@ -139,7 +158,10 @@ export function DocumentWorkspace({
     >
       <Group orientation="horizontal" className="h-full min-h-0 w-full flex-1">
         {/* Левая колонка: шапка, редактор и плавающий островок */}
-        <ResizablePanel defaultSize={rightPanelOpen ? 68 : 100} minSize={42}>
+        <ResizablePanel
+          defaultSize={rightPanelOpen ? "68%" : "100%"}
+          minSize="42%"
+        >
           <div className="relative flex h-full min-h-0 flex-col bg-surface">
             <WorkspaceHeader
               ariaLabel={`Документ «${document.title}»`}
@@ -223,7 +245,7 @@ export function DocumentWorkspace({
         {rightPanelOpen ? (
           <>
             <ResizeHandle />
-            <ResizablePanel defaultSize={32} minSize={24} maxSize={52}>
+            <ResizablePanel defaultSize="32%" minSize="24%" maxSize="52%">
               <Panel
                 variant="settings"
                 aria-label="Правая панель документа"

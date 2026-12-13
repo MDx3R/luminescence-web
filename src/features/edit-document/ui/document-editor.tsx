@@ -306,7 +306,7 @@ export function DocumentEditor({
         className
       )}
     >
-      <div className="mx-auto flex w-full max-w-[var(--doc-max-w)] items-start gap-[var(--space-6)]">
+      <div className="mx-auto flex w-full max-w-[var(--doc-w)] items-start gap-[var(--space-6)]">
         <div className="relative min-w-0 flex-1">
           {editor && selection ? (
             <div className="sticky top-[var(--space-2)] z-20 mb-[var(--space-3)] flex justify-start">

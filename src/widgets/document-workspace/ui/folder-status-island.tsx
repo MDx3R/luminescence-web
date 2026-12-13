@@ -53,7 +53,7 @@ export function FolderStatusIsland({
     >
       <IslandChip strong onClick={onOpenFolderSettings}>
         <Icon name="folder" size="sm" className="text-muted" />
-        <span className="max-w-[var(--space-14)] truncate">{folderName}</span>
+        <span className="max-w-[var(--popover-w)] truncate">{folderName}</span>
       </IslandChip>
 
       <IslandDivider />
