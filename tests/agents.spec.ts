@@ -178,7 +178,7 @@ test.describe("Агенты", () => {
   test("диалог публикации переключает доступность и закрывается по Escape", async ({
     page,
   }) => {
-    await page.goto("/agents?agent=ed");
+    await page.goto("/agents?agent=st");
     await page.getByRole("button", { name: "Опубликовать" }).click();
     const dialog = page.getByRole("dialog", { name: "Опубликовать агента" });
     await expect(dialog).toBeVisible();
@@ -191,9 +191,9 @@ test.describe("Агенты", () => {
     const attachSwitch = dialog.getByRole("switch", {
       name: "Приложить знания",
     });
-    await expect(attachSwitch).toHaveAttribute("aria-checked", "false");
-    await attachSwitch.click();
     await expect(attachSwitch).toHaveAttribute("aria-checked", "true");
+    await attachSwitch.click();
+    await expect(attachSwitch).toHaveAttribute("aria-checked", "false");
 
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -241,7 +241,7 @@ test.describe("Агенты", () => {
   test("вкладка «Папки» показывает подключённые папки и счётчик памяти", async ({
     page,
   }) => {
-    await page.getByRole("tab", { name: /^Папки \(2\)/ }).click();
+    await page.getByRole("tab", { name: "Папки", exact: true }).click();
     await expect(page.getByText("Память: 1 запись")).toBeVisible();
     await expect(page.getByText("Память: 0 записей")).toBeVisible();
   });

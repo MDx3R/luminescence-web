@@ -298,14 +298,14 @@ export function AgentPublishDialog({ agent }: AgentPublishDialogProps) {
           }
         >
           <div className="flex flex-col gap-[var(--space-4)] px-[var(--space-5)] pt-[var(--space-1)] pb-[var(--space-4)]">
-            <div className="flex flex-col gap-[var(--space-1-5)]">
+            <div className="flex flex-col gap-[var(--space-2)]">
               <SegmentedControl
                 label="Видимость публикации"
                 options={VISIBILITY_OPTIONS}
                 value={publishDialog.visibility}
                 onValueChange={setPublishVisibility}
               />
-              <div className="text-[length:var(--text-caption)] leading-[var(--leading-ui)] font-normal text-subtle">
+              <div className="mt-[var(--space-0-5)] text-[length:var(--text-caption)] leading-[var(--leading-ui)] font-normal text-subtle">
                 {visibilityDescription}
               </div>
             </div>
@@ -314,7 +314,7 @@ export function AgentPublishDialog({ agent }: AgentPublishDialogProps) {
               <AgentGlyph icon={agent.icon} size="lg" />
               <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
                 <div className="flex min-w-0 items-baseline justify-between gap-[var(--space-2)]">
-                  <span className="truncate text-ui-title text-ink">
+                  <span className="truncate text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink">
                     {agent.name}
                   </span>
                 </div>

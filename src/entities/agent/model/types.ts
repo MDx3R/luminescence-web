@@ -102,6 +102,8 @@ export type AgentRecord = {
   librarySourceId?: string;
   /** Доступное обновление от автора оригинала в библиотеке. */
   pendingUpdate?: AgentSourceUpdateDiff;
+  /** Скрыт из списка сайдбара «Мои агенты», но доступен по ссылкам папок, чатов и библиотеки. */
+  hiddenInMyAgents?: boolean;
 };
 
 /** Карточка агента в каталоге библиотеки. */

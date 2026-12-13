@@ -628,6 +628,7 @@ export function WorkspaceSidebar({
 
   if (section === "agents") {
     const filteredAgents = agents.filter((agent) => {
+      if (agent.hiddenInMyAgents) return false;
       if (agentsFilter === "own") return !agent.librarySourceId;
       if (agentsFilter === "lib") return Boolean(agent.librarySourceId);
       return true;
