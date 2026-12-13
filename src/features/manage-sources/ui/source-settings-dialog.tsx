@@ -240,19 +240,18 @@ export function SourceSettingsDialog({
                           {filteredKbs.map((kb) => {
                             const checked = source.kbIds.includes(kb.id);
                             return (
-                              <button
+                              <label
                                 key={kb.id}
-                                type="button"
-                                role="menuitemcheckbox"
-                                aria-checked={checked}
-                                onClick={() =>
-                                  checked
-                                    ? detachSourceFromKb(source.id, kb.id)
-                                    : attachSourceToKb(source.id, kb.id)
-                                }
-                                className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover"
+                                className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover"
                               >
-                                <Checkbox checked={checked} readOnly />
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={(next) =>
+                                    next
+                                      ? attachSourceToKb(source.id, kb.id)
+                                      : detachSourceFromKb(source.id, kb.id)
+                                  }
+                                />
                                 <Icon
                                   name="database"
                                   size="md"
@@ -261,7 +260,7 @@ export function SourceSettingsDialog({
                                 <span className="min-w-0 flex-1 truncate">
                                   {kb.name}
                                 </span>
-                              </button>
+                              </label>
                             );
                           })}
                           {filteredKbs.length === 0 && !canCreateKb ? (
@@ -348,23 +347,22 @@ export function SourceSettingsDialog({
                           {filteredTags.map((tag) => {
                             const checked = source.tags.includes(tag.name);
                             return (
-                              <button
+                              <label
                                 key={tag.id}
-                                type="button"
-                                role="menuitemcheckbox"
-                                aria-checked={checked}
-                                onClick={() =>
-                                  checked
-                                    ? detachTagFromSource(source.id, tag.name)
-                                    : attachTagToSource(source.id, tag.name)
-                                }
-                                className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-tag hover:bg-hover"
+                                className="flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-tag hover:bg-hover"
                               >
-                                <Checkbox checked={checked} readOnly />
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={(next) =>
+                                    next
+                                      ? attachTagToSource(source.id, tag.name)
+                                      : detachTagFromSource(source.id, tag.name)
+                                  }
+                                />
                                 <span className="min-w-0 flex-1 truncate">
                                   {formatTagHash(tag.name)}
                                 </span>
-                              </button>
+                              </label>
                             );
                           })}
                           {filteredTags.length === 0 && !canCreateTag ? (

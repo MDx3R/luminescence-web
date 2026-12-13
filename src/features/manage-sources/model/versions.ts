@@ -109,20 +109,6 @@ const S1_VERSIONS: readonly SourceVersionEntry[] = [
   },
 ];
 
-/** Извлекает чистый текст абзацев версии (без удалённых фрагментов). */
-export function extractVersionPlainParagraphs(
-  version: SourceVersionEntry
-): string[] {
-  return version.paragraphs
-    .map((segments) =>
-      segments
-        .filter((segment) => segment.kind !== "del")
-        .map((segment) => segment.text)
-        .join("")
-    )
-    .filter((text) => text.length > 0);
-}
-
 /** Строит абзацный diff между двумя списками абзацев. */
 export function buildParagraphDiff(
   prev: readonly string[],
