@@ -9,6 +9,7 @@ import {
   PERMISSION_LABELS,
   resetChatPermissions,
   setChatModelOverride,
+  type ChatPermissionId,
   type ChatThread,
 } from "@/entities/chat";
 import {
@@ -34,6 +35,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
+import { ListRow } from "@/shared/ui/list-row";
 import {
   Panel,
   PanelBody,
@@ -48,6 +50,37 @@ import { Tile, type TileTone } from "@/shared/ui/tile";
 
 type SettingsTab = "model" | "knowledge";
 
+const AGENT_CAP_DEFAULTS: Record<ChatPermissionId, string> = {
+  sources: "Всегда",
+  web: "Спрашивать",
+  edit: "Всегда",
+  create: "Спрашивать",
+  delete: "Спрашивать",
+  code: "Запретить",
+};
+
+interface AttachedChatFile {
+  name: string;
+  ext: string;
+  tone: TileTone;
+  meta: string;
+}
+
+const DEFAULT_ATTACHED_FILES: readonly AttachedChatFile[] = [
+  {
+    name: "Методичка кафедры.pdf",
+    ext: "PDF",
+    tone: "pdf",
+    meta: "42 стр. · добавлен в 13:52",
+  },
+  {
+    name: "Мой список литературы.docx",
+    ext: "DOC",
+    tone: "doc",
+    meta: "3 стр. · добавлен в 14:01",
+  },
+];
+
 export interface ChatSettingsOrchestratorInfo {
   name: string;
   role: string;
@@ -58,6 +91,8 @@ export interface ChatSettingsOrchestratorInfo {
 export interface ChatSettingsPanelProps {
   chat: ChatThread;
   orchestrator: ChatSettingsOrchestratorInfo;
+  /** Режим панели: полные настройки (ChatDS) или упрощённая панель разрешений (Confirm). */
+  variant?: "default" | "permissions";
   /** Признак, что поповер выбора оркестратора сейчас открыт (контролируется родителем). */
   orchestratorPickerOpen?: boolean;
   onToggleOrchestratorPicker?: () => void;
@@ -66,10 +101,11 @@ export interface ChatSettingsPanelProps {
   className?: string;
 }
 
-/** Правая панель настроек чата: модель (синхронизирована с modelOverride), знания и временные разрешения. */
+/** Правая панель настроек чата: модель и знания (ChatDS) либо временные разрешения (Confirm). */
 export function ChatSettingsPanel({
   chat,
   orchestrator,
+  variant = "default",
   orchestratorPickerOpen = false,
   onToggleOrchestratorPicker,
   onOpenSources,
@@ -85,6 +121,9 @@ export function ChatSettingsPanel({
   const [params, setParams] = useState<GenerationParams>(
     DEFAULT_GENERATION_PARAMS
   );
+  const [removedAttached, setRemovedAttached] = useState<
+    Record<string, boolean>
+  >({});
 
   const { data: catalog = [] } = useQuery(modelCatalogQueryOptions());
   const { data: knowledgeBases = [] } = useQuery(knowledgeBasesQueryOptions());
@@ -154,6 +193,90 @@ export function ChatSettingsPanel({
     label: option.label,
   }));
 
+  const visibleAttached = DEFAULT_ATTACHED_FILES.filter(
+    (file) => !removedAttached[file.name]
+  );
+
+  if (variant === "permissions") {
+    return (
+      <Panel
+        variant="settings"
+        aria-label="Настройки чата"
+        className={cn("h-full shrink-0", className)}
+      >
+        <PanelHead>
+          <PanelTitle>Настройки чата</PanelTitle>
+          <IconButton size="sm" label="Скрыть панель" onClick={onClose}>
+            <Icon name="close" size="md" aria-hidden />
+          </IconButton>
+        </PanelHead>
+
+        <PanelBody>
+          <section
+            aria-label="Временные разрешения чата"
+            className="flex flex-col gap-[var(--space-2-5)]"
+          >
+            <div className="flex items-center gap-[var(--space-2)]">
+              <span className="min-w-0 flex-1 text-[length:var(--text-base)] leading-[var(--leading-ui)] font-medium text-ink">
+                Временные разрешения чата
+              </span>
+              {chat.temporaryPermissions.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetPermissions}
+                >
+                  Сбросить
+                </Button>
+              ) : null}
+            </div>
+
+            {chat.temporaryPermissions.length > 0 ? (
+              <div className="flex flex-col">
+                {chat.temporaryPermissions.map((grant) => (
+                  <ListRow
+                    key={grant.permissionId}
+                    leading={<Icon name="check" size="md" aria-hidden />}
+                    title={PERMISSION_LABELS[grant.permissionId]}
+                    meta="В этом чате"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
+                Нет активных временных разрешений
+              </div>
+            )}
+          </section>
+
+          <section
+            aria-label="Права агента"
+            className="flex flex-col gap-[var(--space-2-5)]"
+          >
+            <div className="flex items-center gap-[var(--space-2)]">
+              <span className="min-w-0 flex-1 text-[length:var(--text-base)] leading-[var(--leading-ui)] font-medium text-ink">
+                Права агента
+              </span>
+            </div>
+            <div className="flex flex-col">
+              {CANONICAL_PERMISSIONS.map((perm) => (
+                <ListRow
+                  key={perm.id}
+                  title={perm.label}
+                  meta={
+                    grantedIds.has(perm.id)
+                      ? "В этом чате"
+                      : AGENT_CAP_DEFAULTS[perm.id]
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        </PanelBody>
+      </Panel>
+    );
+  }
+
   return (
     <Panel
       variant="settings"
@@ -186,9 +309,8 @@ export function ChatSettingsPanel({
             setActiveTab(value);
           }
         }}
-        className="border-b border-line px-[var(--space-4)]"
       >
-        <TabsList aria-label="Раздел настроек">
+        <TabsList aria-label="Разделы настроек" className="px-[var(--space-4)]">
           <TabsTab value="model">Модель</TabsTab>
           <TabsTab value="knowledge">Знания</TabsTab>
         </TabsList>
@@ -330,60 +452,6 @@ export function ChatSettingsPanel({
                 </div>
               ) : null}
             </div>
-
-            <section
-              aria-label="Временные разрешения чата"
-              className="flex flex-col gap-[var(--space-2-5)] border-t border-line pt-[var(--space-4)]"
-            >
-              <div className="flex items-center justify-between gap-[var(--space-2)]">
-                <PanelSectionTitle>Разрешения в чате</PanelSectionTitle>
-                {chat.temporaryPermissions.length > 0 ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleResetPermissions}
-                  >
-                    Сбросить
-                  </Button>
-                ) : null}
-              </div>
-
-              <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                {CANONICAL_PERMISSIONS.map((perm) => {
-                  const grant = chat.temporaryPermissions.find(
-                    (item) => item.permissionId === perm.id
-                  );
-                  const active = grantedIds.has(perm.id);
-                  return (
-                    <div
-                      key={perm.id}
-                      className="box-border flex min-h-[var(--row-h)] items-center justify-between gap-[var(--space-2)] border-t border-fill px-[var(--space-3)] py-[var(--space-2)] first:border-t-0"
-                    >
-                      <span
-                        className={cn(
-                          "min-w-0 truncate text-ui-row",
-                          active ? "font-medium text-ink" : "text-subtle"
-                        )}
-                      >
-                        {PERMISSION_LABELS[perm.id]}
-                      </span>
-                      <span
-                        className={cn(
-                          "shrink-0 text-[length:var(--text-xs)]",
-                          active ? "font-medium text-accent-ink" : "text-faint"
-                        )}
-                      >
-                        {grant
-                          ? grant.scope === "chat"
-                            ? "В этом чате"
-                            : "Один раз"
-                          : "По агенту"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
           </>
         ) : (
           <>
@@ -397,6 +465,49 @@ export function ChatSettingsPanel({
               <Button variant="outline" size="sm" onClick={onOpenSources}>
                 Выбрать источники
               </Button>
+            ) : null}
+            {visibleAttached.length > 0 ? (
+              <section
+                aria-label="Прикреплено в чат"
+                className="flex flex-col gap-[var(--space-2-5)]"
+              >
+                <div className="text-[length:var(--text-base)] leading-[var(--leading-ui)] font-medium text-ink">
+                  Прикреплено в чат
+                </div>
+                <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                  {visibleAttached.map((file) => (
+                    <div
+                      key={file.name}
+                      className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-fill px-[var(--space-3)] py-[var(--space-2)] first:border-t-0"
+                    >
+                      <Tile size="md" tone={file.tone}>
+                        {file.ext}
+                      </Tile>
+                      <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
+                        <span className="truncate text-ui-row text-ink">
+                          {file.name}
+                        </span>
+                        <span className="truncate text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
+                          {file.meta}
+                        </span>
+                      </span>
+                      <IconButton
+                        size="sm"
+                        label={`Убрать ${file.name}`}
+                        tooltip={false}
+                        onClick={() =>
+                          setRemovedAttached((prev) => ({
+                            ...prev,
+                            [file.name]: true,
+                          }))
+                        }
+                      >
+                        <Icon name="close" size="sm" aria-hidden />
+                      </IconButton>
+                    </div>
+                  ))}
+                </div>
+              </section>
             ) : null}
           </>
         )}

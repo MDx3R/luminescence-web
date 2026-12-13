@@ -8,6 +8,10 @@ import { findFolder, folderTreeQueryOptions } from "@/entities/folder";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
+import {
+  CONFIRM_FILE_META,
+  resolveArtboardChat,
+} from "@/views/chat/lib/artboard-chat";
 import { ChatThread } from "@/widgets/chat-thread";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
@@ -24,7 +28,7 @@ export interface ChatViewProps {
 /** Экран существующего чата (ChatDS / Ask / Confirm): связывает кэш чата и сайдбар с виджетом ChatThread. */
 export function ChatView({
   chatId,
-  defaultSettingsOpen = false,
+  defaultSettingsOpen,
   className,
 }: ChatViewProps) {
   const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
@@ -64,18 +68,30 @@ export function ChatView({
     );
   }
 
-  const scopeLabel =
-    chat.folderId && folderTree
+  const presentation = resolveArtboardChat(chat);
+  const resolvedScopeLabel =
+    presentation.scopeLabelOverride ??
+    (chat.folderId && folderTree
       ? (findFolder(folderTree, chat.folderId)?.name ?? NO_FOLDER_LABEL)
-      : NO_FOLDER_LABEL;
+      : NO_FOLDER_LABEL);
+
+  const initialSettingsOpen =
+    defaultSettingsOpen ?? chatId === "chat-gost-arxiv";
 
   return (
     <ChatThread
-      chat={chat}
-      scopeLabel={scopeLabel}
+      chat={presentation.chat}
+      scopeLabel={resolvedScopeLabel}
       sidebarOpen={sidebarOpen}
       onToggleSidebar={toggleSidebar}
-      defaultSettingsOpen={defaultSettingsOpen}
+      defaultSettingsOpen={initialSettingsOpen}
+      confirmQueue={presentation.confirmQueue}
+      confirmFileMeta={CONFIRM_FILE_META}
+      inlineQuotes={presentation.inlineQuotes}
+      showWorkingBand={presentation.showWorkingBand}
+      showFileEditsBand={presentation.showFileEditsBand}
+      settingsVariant={presentation.settingsVariant}
+      orchestratorOverride={presentation.orchestratorOverride}
       className={className}
     />
   );

@@ -10,6 +10,8 @@ export interface ChatHeaderProps {
   title: string;
   scopeLabel?: string;
   status: ChatStatus;
+  /** Текст подсказки/aria-label статуса ожидания (например, «Ждёт вашего разрешения»). */
+  statusLabel?: string;
   sidebarOpen?: boolean;
   onToggleSidebar?: () => void;
   settingsOpen?: boolean;
@@ -22,6 +24,7 @@ export function ChatHeader({
   title,
   scopeLabel = "Без папки",
   status,
+  statusLabel,
   sidebarOpen = true,
   onToggleSidebar,
   settingsOpen = false,
@@ -30,7 +33,10 @@ export function ChatHeader({
 }: ChatHeaderProps) {
   const statusSlot =
     status === "waiting" ? (
-      <StatusIndicator status="waiting" label="Ждёт вашего ответа" />
+      <StatusIndicator
+        status="dot-wait"
+        label={statusLabel ?? "Ждёт вашего ответа"}
+      />
     ) : status === "working" ? (
       <StatusIndicator status="working" label="Агент работает" />
     ) : status === "error" ? (
@@ -51,9 +57,8 @@ export function ChatHeader({
           size="md"
           active={settingsOpen}
           aria-pressed={settingsOpen}
-          label={
-            settingsOpen ? "Скрыть настройки чата" : "Показать настройки чата"
-          }
+          label={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
+          tooltip={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
           onClick={onToggleSettings}
         >
           <Icon name="sliders-horizontal" size="md" aria-hidden />

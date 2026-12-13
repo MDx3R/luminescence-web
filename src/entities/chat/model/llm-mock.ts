@@ -218,7 +218,7 @@ export function buildMockReplySync(input: MockReplyInput): AssistantMessage {
     const citations: ChatCitation[] = [
       {
         index: 1,
-        sourceId: "gost-7-0-100",
+        sourceId: "s3",
         title: "ГОСТ Р 7.0.100-2018",
         where: "п. 5.6",
         sourceType: "web",
@@ -308,7 +308,7 @@ export function buildMockReplySync(input: MockReplyInput): AssistantMessage {
     const citations: ChatCitation[] = [
       {
         index: 1,
-        sourceId: "rag-systematic-review",
+        sourceId: "s1",
         title: "Систематический обзор RAG-систем.pdf",
         where: "с. 3",
         sourceType: "library",
@@ -430,7 +430,7 @@ export function buildMockReplySync(input: MockReplyInput): AssistantMessage {
     citations.push(
       {
         index: 1,
-        sourceId: "gost-7-0-100",
+        sourceId: "s3",
         title: "ГОСТ Р 7.0.100-2018",
         where: "п. 5.6",
         sourceType: "web",
@@ -440,7 +440,7 @@ export function buildMockReplySync(input: MockReplyInput): AssistantMessage {
       },
       {
         index: 2,
-        sourceId: "department-guidelines",
+        sourceId: "s4",
         title: "Методичка кафедры.pdf",
         where: "с. 14",
         sourceType: "library",

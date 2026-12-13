@@ -63,6 +63,26 @@ export function MessageCaret() {
   );
 }
 
+/** Цитата стандарта или источника внутри ответа ассистента (.msg-quote). */
+export function MessageQuote({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <blockquote
+      className={cn(
+        "m-0 rounded-r-sm border-l-[length:var(--focus-ring)] border-accent bg-fill px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body",
+        className
+      )}
+    >
+      {children}
+    </blockquote>
+  );
+}
+
 /** Блок кода / библиографического примера внутри ответа ассистента. */
 export function MessageCode({
   children,
@@ -549,7 +569,7 @@ export function Message({
       role === "user" ? (
         children
       ) : (
-        <div className="flex min-w-0 flex-col gap-[var(--space-3)] text-[length:var(--text-base)] leading-[var(--leading-normal)] [&_p]:m-0">
+        <div className="flex min-w-0 flex-col gap-[var(--space-3)] text-[length:var(--text-base)] leading-[var(--leading-normal)] [&_blockquote]:m-0 [&_blockquote]:rounded-r-sm [&_blockquote]:border-l-[length:var(--focus-ring)] [&_blockquote]:border-accent [&_blockquote]:bg-fill [&_blockquote]:px-[var(--space-3)] [&_blockquote]:py-[var(--space-2)] [&_blockquote]:text-[length:var(--text-sm)] [&_blockquote]:leading-[var(--leading-normal)] [&_blockquote]:text-ink-body [&_p]:m-0">
           {children}
         </div>
       )
