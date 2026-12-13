@@ -25,6 +25,10 @@ export {
   type AgentLibraryBrowserProps,
 } from "./ui/agent-library-browser";
 export {
+  AgentLibraryDetail,
+  type AgentLibraryDetailProps,
+} from "./ui/agent-library-detail";
+export {
   AgentPublishDialog,
   type AgentPublishDialogProps,
 } from "./ui/agent-publish-dialog";
