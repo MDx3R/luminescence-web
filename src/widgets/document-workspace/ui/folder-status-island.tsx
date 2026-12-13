@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import type { AgentRecord } from "@/entities/agent";
 import { agentHueToTileTone } from "@/entities/agent";
-import { formatCount } from "@/shared/lib/plural";
 import { cn } from "@/shared/lib/utils";
 import { Icon } from "@/shared/ui/icon";
 import {
@@ -17,61 +18,76 @@ export interface FolderStatusIslandProps {
   folderName: string;
   kbNames: readonly string[];
   orchestrator?: AgentRecord;
+  /** Слот кнопки экспорта (`⋮`) в правом конце островка. */
+  exportSlot?: ReactNode;
   onOpenFolderSettings?: () => void;
   className?: string;
 }
 
 /**
- * Упрощённая статус-пилюля папки внизу редактора (Базы знаний + оркестратор).
- * Клик открывает настройки папки через `onOpenFolderSettings`.
+ * Нижний островок контекста папки в редакторе (`ChatPanel.dc.html`):
+ * плитка папки, подключённые базы знаний, оркестратор папки и меню экспорта `⋮`.
  */
 export function FolderStatusIsland({
   folderName,
   kbNames,
   orchestrator,
+  exportSlot,
   onOpenFolderSettings,
   className,
 }: FolderStatusIslandProps) {
-  const kbLabel =
-    kbNames.length === 0
-      ? "Только папка"
-      : kbNames.length === 1
-        ? (kbNames[0] ?? "Только папка")
-        : formatCount(kbNames.length, ["база", "базы", "баз"]);
+  const folderInitial = folderName.trim().slice(0, 1).toUpperCase() || "П";
+  const kbLabel = kbNames.length > 0 ? kbNames.join(", ") : "Только папка";
 
-  const orchestratorName = orchestrator?.name ?? "Универсальный";
+  const orchestratorName = orchestrator?.name ?? "Научный руководитель";
   const orchestratorTone =
     orchestrator && orchestrator.icon.kind !== "photo"
       ? agentHueToTileTone(orchestrator.icon.hue)
       : "accent";
-  const orchestratorInitial = orchestratorName.slice(0, 1).toUpperCase();
+  const orchestratorGlyph =
+    orchestrator?.icon.kind === "glyph"
+      ? orchestrator.icon.glyph
+      : "graduation-cap";
 
   return (
     <Island
       aria-label={`Контекст папки «${folderName}»`}
       className={cn(className)}
     >
-      <IslandChip strong onClick={onOpenFolderSettings}>
-        <Icon name="folder" size="sm" className="text-muted" />
-        <span className="max-w-[var(--popover-w)] truncate">{folderName}</span>
+      <IslandChip tile strong onClick={onOpenFolderSettings}>
+        <Tile size="xs" tone="accent" aria-hidden="true">
+          {folderInitial}
+        </Tile>
+        <span>{folderName}</span>
       </IslandChip>
 
       <IslandDivider />
 
       <IslandChip onClick={onOpenFolderSettings}>
-        <Icon name="database" size="sm" className="text-cite" />
-        <IslandScope>{kbLabel}</IslandScope>
+        <Icon
+          name="database"
+          size="md"
+          className="shrink-0 text-cite"
+          aria-hidden
+        />
+        <span className="max-w-[calc(var(--space-12)*3)] truncate">
+          <IslandScope>{kbLabel}</IslandScope>
+        </span>
       </IslandChip>
-
-      <IslandDivider />
 
       <IslandChip tile onClick={onOpenFolderSettings}>
-        <Tile size="xs" tone={orchestratorTone}>
-          {orchestratorInitial}
-        </Tile>
-        <span>{orchestratorName}</span>
-        <Icon name="sliders-horizontal" size="sm" className="text-muted" />
+        <Tile
+          size="xs"
+          tone={orchestratorTone}
+          icon={orchestratorGlyph}
+          aria-hidden="true"
+        />
+        <span className="max-w-[calc(var(--space-12)*3)] truncate">
+          {orchestratorName}
+        </span>
       </IslandChip>
+
+      {exportSlot}
     </Island>
   );
 }

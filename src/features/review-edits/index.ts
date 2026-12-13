@@ -20,7 +20,3 @@ export {
   DocumentReviewIsland,
   type DocumentReviewIslandProps,
 } from "./ui/document-review-island";
-export {
-  InlineEditsList,
-  type InlineEditsListProps,
-} from "./ui/inline-edits-list";

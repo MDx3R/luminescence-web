@@ -27,6 +27,9 @@ async function prefetchDocument(
   const [document] = await Promise.all([
     queryClient.fetchQuery(documentDetailQueryOptions(documentId)),
     queryClient.prefetchQuery(documentsListQueryOptions()),
+    documentId === "chapter-1"
+      ? queryClient.prefetchQuery(documentDetailQueryOptions("notes"))
+      : Promise.resolve(),
   ]);
   return {
     found: document !== null,

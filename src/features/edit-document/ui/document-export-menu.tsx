@@ -17,15 +17,37 @@ import {
   MenuItem,
   MenuTrigger,
 } from "@/shared/ui/menu";
-import { Tile } from "@/shared/ui/tile";
+import { Tile, type TileTone } from "@/shared/ui/tile";
 
 export interface DocumentExportMenuProps {
   document: Pick<DocumentRecord, "title" | "markdown">;
 }
 
+interface ExportFormatOption {
+  ext: DocumentExportFormat;
+  tag: string;
+  name: string;
+  sub: string;
+  tone: TileTone;
+}
+
+const EXPORT_FORMATS: readonly ExportFormatOption[] = [
+  { ext: "md", tag: "MD", name: "Markdown", sub: ".md", tone: "neutral" },
+  { ext: "docx", tag: "DOCX", name: "Word", sub: ".docx", tone: "info" },
+  { ext: "pdf", tag: "PDF", name: "PDF", sub: ".pdf", tone: "danger" },
+  { ext: "html", tag: "HTML", name: "HTML", sub: ".html", tone: "wait" },
+  { ext: "tex", tag: "TEX", name: "LaTeX", sub: ".tex", tone: "success" },
+  {
+    ext: "odt",
+    tag: "ODT",
+    name: "OpenDocument",
+    sub: ".odt",
+    tone: "neutral",
+  },
+];
+
 /**
- * Меню действий документа (`⋮`): содержит только экспорт (.md / .txt)
- * согласно доске ChatPanel.dc.html@97e716f.
+ * Меню экспорта документа (`⋮`) в правом конце нижнего островка папки (`ChatPanel.dc.html`).
  */
 export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
   const showToast = useToastStore((state) => state.showToast);
@@ -41,30 +63,29 @@ export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
       <MenuTrigger
         render={
           <IconButton
-            size="md"
-            label="Ещё"
+            size="sm"
+            label="Экспорт документа"
             tooltip="Экспорт документа"
             aria-haspopup="menu"
           >
-            <Icon name="ellipsis-vertical" size="md" />
+            <Icon name="ellipsis-vertical" size="sm" />
           </IconButton>
         }
       />
-      <MenuContent align="end" className="w-[var(--popover-w)]">
+      <MenuContent side="top" align="end" className="w-[var(--popover-w)]">
         <MenuGroup>
           <MenuGroupLabel>Экспорт</MenuGroupLabel>
-          <MenuItem onClick={() => handleExport("md")}>
-            <Tile size="md" tone="accent" ext>
-              MD
-            </Tile>
-            <span className="min-w-0 flex-1 truncate">Markdown · .md</span>
-          </MenuItem>
-          <MenuItem onClick={() => handleExport("txt")}>
-            <Tile size="md" tone="folder" ext>
-              TXT
-            </Tile>
-            <span className="min-w-0 flex-1 truncate">Текст · .txt</span>
-          </MenuItem>
+          {EXPORT_FORMATS.map((item) => (
+            <MenuItem key={item.ext} onClick={() => handleExport(item.ext)}>
+              <Tile size="md" tone={item.tone} ext>
+                {item.tag}
+              </Tile>
+              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              <span className="flex-none text-[length:var(--text-xs)] text-faint">
+                {item.sub}
+              </span>
+            </MenuItem>
+          ))}
         </MenuGroup>
       </MenuContent>
     </Menu>

@@ -1,67 +1,51 @@
 import { create } from "zustand";
 
-export type DocumentRightPanelTab = "chat" | "agents";
+export type DocumentViewMode = "visual" | "source";
 
 export interface DocumentWorkspaceState {
   rightPanelOpen: boolean;
-  rightPanelTab: DocumentRightPanelTab;
+  /** Расширенная ширина правой чат-панели (520px вместо базовых 380px). */
+  panelWide: boolean;
+  viewMode: DocumentViewMode;
   chatDraft: string;
   wholeLibraryChip: boolean;
-  /** `null` означает наследование модели от агента/папки, строка — явное переопределение в чате. */
-  selectedModelId: string | null;
-  modelPickerOpen: boolean;
-  selectedAgentId: string | null;
-  memoryDraft: string;
+  /** `null` означает оркестратора папки по умолчанию. */
+  selectedOrchestratorId: string | null;
   isSending: boolean;
   setRightPanelOpen: (open: boolean) => void;
   toggleRightPanel: () => void;
-  setRightPanelTab: (tab: DocumentRightPanelTab) => void;
-  openAgentsTab: () => void;
+  togglePanelWide: () => void;
+  setViewMode: (mode: DocumentViewMode) => void;
   setChatDraft: (draft: string) => void;
   setWholeLibraryChip: (enabled: boolean) => void;
-  setSelectedModelId: (modelId: string | null) => void;
-  setModelPickerOpen: (open: boolean) => void;
-  setSelectedAgentId: (agentId: string | null) => void;
-  setMemoryDraft: (draft: string) => void;
+  setSelectedOrchestratorId: (agentId: string | null) => void;
   setIsSending: (sending: boolean) => void;
   resetWorkspaceUi: () => void;
 }
 
 const INITIAL_STATE = {
   rightPanelOpen: true,
-  rightPanelTab: "chat" as DocumentRightPanelTab,
+  panelWide: false,
+  viewMode: "visual" as DocumentViewMode,
   chatDraft: "",
   wholeLibraryChip: false,
-  selectedModelId: null,
-  modelPickerOpen: false,
-  selectedAgentId: null,
-  memoryDraft: "",
+  selectedOrchestratorId: null,
   isSending: false,
 };
 
-/** UI-состояние рабочей области документа: правая панель (Чат / Агенты папки), ввод и модель. */
+/** UI-состояние рабочей области документа: правая чат-панель, режим просмотра и ввод. */
 export const useDocumentWorkspaceStore = create<DocumentWorkspaceState>()(
   (set) => ({
     ...INITIAL_STATE,
     setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
     toggleRightPanel: () =>
       set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),
-    setRightPanelTab: (tab) =>
-      set({ rightPanelTab: tab, rightPanelOpen: true }),
-    openAgentsTab: () =>
-      set((state) =>
-        state.rightPanelOpen && state.rightPanelTab === "agents"
-          ? { rightPanelTab: "chat" }
-          : { rightPanelOpen: true, rightPanelTab: "agents" }
-      ),
+    togglePanelWide: () => set((state) => ({ panelWide: !state.panelWide })),
+    setViewMode: (mode) => set({ viewMode: mode }),
     setChatDraft: (draft) => set({ chatDraft: draft }),
     setWholeLibraryChip: (enabled) => set({ wholeLibraryChip: enabled }),
-    setSelectedModelId: (modelId) =>
-      set({ selectedModelId: modelId, modelPickerOpen: false }),
-    setModelPickerOpen: (open) => set({ modelPickerOpen: open }),
-    setSelectedAgentId: (agentId) =>
-      set({ selectedAgentId: agentId, memoryDraft: "" }),
-    setMemoryDraft: (draft) => set({ memoryDraft: draft }),
+    setSelectedOrchestratorId: (agentId) =>
+      set({ selectedOrchestratorId: agentId }),
     setIsSending: (sending) => set({ isSending: sending }),
     resetWorkspaceUi: () => set({ ...INITIAL_STATE }),
   })

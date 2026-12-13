@@ -186,7 +186,8 @@ export function reopenCommentThread(
   };
 }
 
-export type DocumentExportFormat = "md" | "txt";
+export type DocumentExportFormat =
+  "md" | "docx" | "pdf" | "html" | "tex" | "odt" | "txt";
 
 export interface DocumentExportPayload {
   fileName: string;
@@ -207,22 +208,27 @@ function markdownToPlainText(markdown: string): string {
     .trim();
 }
 
-/** Подготавливает имя файла, содержимое и MIME-тип для экспорта документа (.md / .txt). */
+const EXPORT_MIME_TYPES: Record<DocumentExportFormat, string> = {
+  md: "text/markdown;charset=utf-8",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pdf: "application/pdf",
+  html: "text/html;charset=utf-8",
+  tex: "application/x-tex;charset=utf-8",
+  odt: "application/vnd.oasis.opendocument.text",
+  txt: "text/plain;charset=utf-8",
+};
+
+/** Подготавливает имя файла, содержимое и MIME-тип для экспорта документа. */
 export function buildDocumentExportPayload(
   doc: Pick<DocumentRecord, "title" | "markdown">,
   format: DocumentExportFormat
 ): DocumentExportPayload {
   const baseTitle = doc.title.trim() || "document";
-  if (format === "md") {
-    return {
-      fileName: `${baseTitle}.md`,
-      content: doc.markdown,
-      mimeType: "text/markdown;charset=utf-8",
-    };
-  }
+  const content =
+    format === "txt" ? markdownToPlainText(doc.markdown) : doc.markdown;
   return {
-    fileName: `${baseTitle}.txt`,
-    content: markdownToPlainText(doc.markdown),
-    mimeType: "text/plain;charset=utf-8",
+    fileName: `${baseTitle}.${format}`,
+    content,
+    mimeType: EXPORT_MIME_TYPES[format],
   };
 }
