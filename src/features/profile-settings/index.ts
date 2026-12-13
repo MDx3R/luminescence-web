@@ -2,7 +2,6 @@ export { useProfileMutations } from "./api/mutations";
 export {
   useProfileSettingsStore,
   type ProfileSettingsStoreState,
-  type ProfileUsageTab,
 } from "./model/store";
 export { PaymentsHistoryDialog } from "./ui/payments-history-dialog";
 export {

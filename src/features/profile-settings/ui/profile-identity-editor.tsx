@@ -16,15 +16,17 @@ import {
   avatarPhotoSrc,
   avatarWithPhoto,
   avatarWithoutPhoto,
+  isPaidPlan,
+  planById,
   type GlyphId,
 } from "@/entities/account";
 import { IconPicker, type AgentAvatarHue } from "@/entities/agent";
 import { useProfileMutations } from "@/features/profile-settings/api/mutations";
 import { useProfileSettingsStore } from "@/features/profile-settings/model/store";
-import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
+import { Chip } from "@/shared/ui/chip";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
-import { TextInput } from "@/shared/ui/text-input";
 
 function isGlyphId(value: string): value is GlyphId {
   return Object.hasOwn(AVATAR_GLYPHS, value);
@@ -47,8 +49,9 @@ export interface ProfileIdentityEditorProps {
 }
 
 /**
- * Редактор личности профиля: inline-редактирование имени, `AvatarFace` и
- * поповер `IconPicker` (буква, знак, эмодзи или фото `sample-user.svg`).
+ * Верхняя часть левой колонки профиля (`Profile.dc.html`):
+ * вертикальный стек — круглый аватар `avatar-lg` с кнопкой камеры и поповером `IconPicker`,
+ * ниже имя `<h1>` с inline-редактированием, почта и строка тарифа с датой регистрации.
  */
 export function ProfileIdentityEditor({
   className,
@@ -79,22 +82,24 @@ export function ProfileIdentityEditor({
 
   const currentHue = avatarHue(account.avatar);
   const photoSrc = avatarPhotoSrc(account.avatar);
+  const currentPlan = planById(account.plan);
 
   function handleSaveName() {
+    if (!nameDraft.trim()) return;
     saveName(nameDraft);
     cancelEditingName();
   }
 
   return (
-    <div className={className}>
-      <div className="flex items-center gap-[var(--space-3)]">
+    <div className={cn("flex flex-col gap-[var(--space-4)]", className)}>
+      <div className="relative size-[var(--avatar-lg)]">
         <PopoverPrimitive.Root
           open={avatarPickerOpen}
           onOpenChange={setAvatarPickerOpen}
         >
           <PopoverPrimitive.Trigger
-            aria-label="Изменить аватар профиля"
-            className="cursor-pointer rounded-pill border-0 bg-transparent p-0"
+            aria-label="Сменить аватар"
+            className="inline-flex size-[var(--avatar-lg)] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-pill border-0 bg-transparent p-0"
           >
             <AvatarFace
               avatar={account.avatar}
@@ -102,8 +107,36 @@ export function ProfileIdentityEditor({
               size="profile"
             />
           </PopoverPrimitive.Trigger>
+
+          <button
+            type="button"
+            aria-label="Сменить аватар"
+            onClick={() => setAvatarPickerOpen(!avatarPickerOpen)}
+            className="absolute -right-[var(--space-0-5)] -bottom-[var(--space-0-5)] inline-flex size-[var(--seg-h)] cursor-pointer items-center justify-center rounded-pill border border-line-strong bg-surface p-0 text-muted hover:bg-hover hover:text-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="var(--stroke-16)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" />
+              <circle cx="12" cy="12.5" r="3.2" />
+            </svg>
+          </button>
+
           <PopoverPrimitive.Portal>
-            <PopoverPrimitive.Positioner sideOffset={8} className="z-50">
+            <PopoverPrimitive.Positioner
+              side="bottom"
+              align="start"
+              sideOffset={8}
+              className="z-50"
+            >
               <PopoverPrimitive.Popup className="outline-none">
                 <IconPicker
                   ariaLabel="Настройка аватара"
@@ -186,49 +219,66 @@ export function ProfileIdentityEditor({
             </PopoverPrimitive.Positioner>
           </PopoverPrimitive.Portal>
         </PopoverPrimitive.Root>
+      </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
-          {editingName ? (
-            <div className="flex items-center gap-[var(--space-1-5)]">
-              <TextInput
-                aria-label="Имя пользователя"
-                value={nameDraft}
-                onChange={(event) => setNameDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    handleSaveName();
-                  } else if (event.key === "Escape") {
-                    cancelEditingName();
-                  }
-                }}
-              />
-              <Button variant="primary" size="sm" onClick={handleSaveName}>
-                Сохранить
-              </Button>
-              <Button variant="ghost" size="sm" onClick={cancelEditingName}>
-                Отмена
-              </Button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-[var(--space-1-5)]">
-              <strong className="truncate text-[length:var(--text-base)] font-semibold text-ink">
-                {account.name}
-              </strong>
-              <IconButton
-                size="sm"
-                label="Изменить имя"
-                tooltip="Изменить имя"
-                onClick={() => startEditingName(account.name)}
-              >
-                <Icon name="pencil" size="sm" />
-              </IconButton>
-            </div>
-          )}
+      <div className="flex flex-col gap-[var(--space-2-5)]">
+        <div className="flex flex-col gap-[var(--space-0-5)]">
+          <div className="flex h-[var(--row-h)] items-center gap-[var(--space-1)]">
+            {editingName ? (
+              <>
+                <input
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleSaveName();
+                    } else if (event.key === "Escape") {
+                      event.stopPropagation();
+                      cancelEditingName();
+                    }
+                  }}
+                  autoFocus
+                  aria-label="Имя"
+                  className="m-0 [field-sizing:content] h-[var(--row-h)] max-w-[calc(var(--profile-side-w)-var(--space-10))] min-w-[var(--space-10)] shrink grow-0 border-0 bg-transparent p-0 font-[inherit] text-[length:var(--text-2xl)] leading-[var(--leading-tight)] font-semibold tracking-[-0.01em] text-ink caret-accent outline-none"
+                />
+                <IconButton
+                  size="sm"
+                  label="Сохранить"
+                  tooltip="Сохранить · Enter"
+                  tooltipSide="top"
+                  disabled={!nameDraft.trim()}
+                  onClick={handleSaveName}
+                >
+                  <Icon name="check" size="md" className="text-accent-ink" />
+                </IconButton>
+              </>
+            ) : (
+              <>
+                <h1 className="m-0 text-[length:var(--text-2xl)] leading-[var(--leading-tight)] font-semibold tracking-[-0.01em] text-ink">
+                  {account.name}
+                </h1>
+                <IconButton
+                  size="sm"
+                  label="Изменить имя"
+                  tooltip="Изменить имя"
+                  tooltipSide="top"
+                  onClick={() => startEditingName(account.name)}
+                >
+                  <Icon name="pencil" size="sm" />
+                </IconButton>
+              </>
+            )}
+          </div>
 
-          <span className="truncate text-[length:var(--text-xs)] text-subtle">
-            {`${account.email} · ${account.memberSince}`}
-          </span>
+          <div className="text-subtle">{account.email}</div>
+        </div>
+
+        <div className="flex items-center gap-[var(--space-2)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
+          <Chip variant="plan" paid={isPaidPlan(account.plan)}>
+            {currentPlan.name}
+          </Chip>
+          <span>{account.memberSince}</span>
         </div>
       </div>
     </div>

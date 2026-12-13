@@ -44,6 +44,9 @@ export function TariffPlansDialog() {
   const confirmSelectedTariff = useProfileSettingsStore(
     (state) => state.confirmSelectedTariff
   );
+  const setPaymentsModalOpen = useProfileSettingsStore(
+    (state) => state.setPaymentsModalOpen
+  );
 
   const { switchPlan, requestEnterpriseLead } = useProfileMutations();
 
@@ -201,6 +204,19 @@ export function TariffPlansDialog() {
                   ) : null}
                 </article>
               ))}
+            </div>
+
+            <div className="flex justify-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  closePlansModal();
+                  setPaymentsModalOpen(true);
+                }}
+              >
+                История платежей
+              </Button>
             </div>
           </DialogSurface>
         )}
