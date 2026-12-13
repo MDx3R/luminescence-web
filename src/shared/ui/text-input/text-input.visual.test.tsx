@@ -15,6 +15,18 @@ describe("TextInput", () => {
   });
 
   test("hover", async () => {
+    await Idle.run();
+    const idleTarget = page.getByRole("textbox");
+    try {
+      await userEvent.hover(idleTarget);
+      const el = await idleTarget.element();
+      await expect
+        .poll(() => getComputedStyle(el).borderTopColor)
+        .toBe("rgb(201, 198, 187)");
+    } finally {
+      await userEvent.unhover(idleTarget, { position: { x: 0, y: 0 } });
+    }
+
     await Hover.run();
     const target = page.getByRole("textbox");
     try {

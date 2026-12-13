@@ -36,7 +36,7 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "size-[var(--icon-md)] rounded-pill bg-surface shadow-hairline transition-transform group-data-checked:translate-x-[var(--icon-md)]",
+          "size-[var(--icon-md)] rounded-pill bg-surface shadow-hairline transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)] group-data-checked:translate-x-[var(--icon-md)]",
           thumbClassName
         )}
       />

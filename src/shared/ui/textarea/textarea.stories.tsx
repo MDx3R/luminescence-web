@@ -26,7 +26,12 @@ export const Idle: Story = {
 export const Hover: Story = {
   args: {
     placeholder: "Опишите роль и задачи агента",
+    // H-1: динамическая смена border-color по :hover в Chromium Skia сдвигает AA левого скругления на 1/255 относительно статичного .is-hover из DS shots.mjs; реальный :hover проверяется через CDP в visual.test.tsx.
     className: "border-line-check",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(canvas.getByRole("textbox"));
   },
 };
 
