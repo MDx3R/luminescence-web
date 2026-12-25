@@ -873,25 +873,67 @@ export const MOCK_CHATS: readonly ChatThread[] = [
     ],
   },
   {
+    id: "chat-topic-choice",
+    title: "Выбор темы",
+    folderId: "ml-coursework",
+    agentId: "sv",
+    modelOverride: null,
+    status: "unread",
+    updatedAt: "2026-10-24T15:00:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-topic-1",
+        role: "user",
+        createdAt: "2026-10-24T14:58:00+03:00",
+        text: "Помоги сузить тему курсовой по RAG в образовании.",
+      },
+      {
+        id: "m-topic-2",
+        role: "assistant",
+        createdAt: "2026-10-24T15:00:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "sv",
+          name: "Научный руководитель",
+          initial: "Н",
+          tone: "accent",
+          meta: "Sonnet 5.5 · 15:00",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Сфокусируйтесь на оценке фактической точности и цитируемости ответов RAG-ассистента по учебным материалам.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: "chat-metrics",
     title: "Метрики качества ответов",
     folderId: "ml-coursework",
     agentId: "mt",
     modelOverride: null,
-    status: "unread",
-    updatedAt: "2026-10-25T14:20:00+03:00",
+    status: "idle",
+    updatedAt: "2026-10-14T14:20:00+03:00",
     temporaryPermissions: [],
     messages: [
       {
         id: "m-met-1",
         role: "user",
-        createdAt: "2026-10-25T14:18:00+03:00",
+        createdAt: "2026-10-14T14:18:00+03:00",
         text: "Какие метрики выбрать для оценки качества ретривера и генерации?",
       },
       {
         id: "m-met-2",
         role: "assistant",
-        createdAt: "2026-10-25T14:20:00+03:00",
+        createdAt: "2026-10-14T14:20:00+03:00",
         status: "ready",
         head: {
           agentId: "mt",
@@ -907,6 +949,216 @@ export const MOCK_CHATS: readonly ChatThread[] = [
               {
                 type: "text",
                 text: "Для ретривера используйте Recall@5 и MRR, а для генерации — Faithfulness (доля подтверждённых цитатами утверждений).",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-experiment-plan",
+    title: "План эксперимента",
+    folderId: "ml-coursework",
+    agentId: "mt",
+    modelOverride: null,
+    status: "idle",
+    updatedAt: "2026-10-12T13:12:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-exp-1",
+        role: "user",
+        createdAt: "2026-10-12T13:10:00+03:00",
+        text: "Составь план эксперимента для сравнения двух конфигураций RAG.",
+      },
+      {
+        id: "m-exp-2",
+        role: "assistant",
+        createdAt: "2026-10-12T13:12:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "mt",
+          name: "Методолог",
+          initial: "М",
+          tone: "info",
+          meta: "Opus 5.5 · 13:12",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Разделите выборку из 120 вопросов на три типа сложности и зафиксируйте единый набор источников.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-embeddings",
+    title: "Сравнение эмбеддингов",
+    folderId: "ml-coursework",
+    agentId: "sv",
+    modelOverride: null,
+    status: "idle",
+    updatedAt: "2026-10-09T11:00:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-emb-1",
+        role: "user",
+        createdAt: "2026-10-09T10:58:00+03:00",
+        text: "Какие модели эмбеддингов лучше работают с русскоязычными научными текстами?",
+      },
+      {
+        id: "m-emb-2",
+        role: "assistant",
+        createdAt: "2026-10-09T11:00:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "sv",
+          name: "Научный руководитель",
+          initial: "Н",
+          tone: "accent",
+          meta: "Sonnet 5.5 · 11:00",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Стоит сравнить multilingual-e5-large и bge-m3 на корпусе методичек и статей.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-baselines",
+    title: "Бейзлайны и датасеты",
+    folderId: "ml-coursework",
+    agentId: "sv",
+    modelOverride: null,
+    status: "idle",
+    updatedAt: "2026-10-06T10:00:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-base-1",
+        role: "user",
+        createdAt: "2026-10-06T09:58:00+03:00",
+        text: "Какие бейзлайны включить в сравнительную таблицу?",
+      },
+      {
+        id: "m-base-2",
+        role: "assistant",
+        createdAt: "2026-10-06T10:00:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "sv",
+          name: "Научный руководитель",
+          initial: "Н",
+          tone: "accent",
+          meta: "Sonnet 5.5 · 10:00",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Включите BM25, плотный поиск и гибридный поиск с переранжированием.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-chunking",
+    title: "Размер чанков и перекрытие",
+    folderId: "ml-coursework",
+    agentId: "mt",
+    modelOverride: null,
+    status: "idle",
+    updatedAt: "2026-10-04T18:30:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-chunk-1",
+        role: "user",
+        createdAt: "2026-10-04T18:28:00+03:00",
+        text: "Какой размер фрагментов выбрать для разбиения PDF-учебников?",
+      },
+      {
+        id: "m-chunk-2",
+        role: "assistant",
+        createdAt: "2026-10-04T18:30:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "mt",
+          name: "Методолог",
+          initial: "М",
+          tone: "info",
+          meta: "Opus 5.5 · 18:30",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Начните с окна 400–500 токенов и перекрытия 15 %, учитывая границы заголовков.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "chat-gost-tables",
+    title: "Оформление таблиц и рисунков",
+    folderId: "ml-coursework",
+    agentId: "sv",
+    modelOverride: null,
+    status: "idle",
+    updatedAt: "2026-10-02T11:15:00+03:00",
+    temporaryPermissions: [],
+    messages: [
+      {
+        id: "m-tbl-1",
+        role: "user",
+        createdAt: "2026-10-02T11:12:00+03:00",
+        text: "Где размещается подпись таблицы по ГОСТ 7.32?",
+      },
+      {
+        id: "m-tbl-2",
+        role: "assistant",
+        createdAt: "2026-10-02T11:15:00+03:00",
+        status: "ready",
+        head: {
+          agentId: "sv",
+          name: "Научный руководитель",
+          initial: "Н",
+          tone: "accent",
+          meta: "Sonnet 5.5 · 11:15",
+        },
+        blocks: [
+          {
+            type: "paragraph",
+            inlines: [
+              {
+                type: "text",
+                text: "Название таблицы помещают над таблицей слева без абзацного отступа в формате «Таблица 1 — Название».",
               },
             ],
           },

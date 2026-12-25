@@ -51,7 +51,6 @@ import {
 import {
   AgentPicker,
   Composer,
-  formatRecordingDuration,
   getChatDraft,
   useComposerStore,
   useResolveAsk,
@@ -604,9 +603,7 @@ export function ChatThread({
     (state) => state.setSelectedAgentId
   );
   const setActivePicker = useComposerStore((state) => state.setActivePicker);
-  const toggleRecording = useComposerStore((state) => state.toggleRecording);
   const tickRecording = useComposerStore((state) => state.tickRecording);
-  const cancelRecording = useComposerStore((state) => state.cancelRecording);
   const clearDraftAfterSend = useComposerStore(
     (state) => state.clearDraftAfterSend
   );
@@ -1264,8 +1261,10 @@ export function ChatThread({
           onToggleSettings={() => setSettingsOpen((open) => !open)}
         />
 
+        <h1 className="sr-only">{chat.title}</h1>
+
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[var(--space-4)] pt-[var(--space-6)] pb-[var(--space-4)]">
-          <div className="mx-auto flex w-full max-w-[var(--column-w)] flex-col gap-[var(--space-5)]">
+          <div className="mx-auto flex w-full max-w-[var(--column-w)] flex-col gap-[var(--space-5)] [&_.text-faint]:text-subtle">
             {chat.messages.map((msg, idx) =>
               msg.role === "user"
                 ? renderUserMessage(msg)
@@ -1345,17 +1344,9 @@ export function ChatThread({
                       }}
                       footerActions={[
                         {
-                          icon: "layout-grid",
-                          label: "Библиотека агентов",
-                          onClick: () => router.push(routes.library),
-                        },
-                        {
-                          icon: "sliders-horizontal",
-                          label: "Настройки чата",
-                          onClick: () => {
-                            setActivePicker(chat.id, "none");
-                            setSettingsOpen(true);
-                          },
+                          icon: "agents",
+                          label: "Мои агенты",
+                          onClick: () => router.push(routes.agents),
                         },
                       ]}
                     />
@@ -1631,29 +1622,6 @@ export function ChatThread({
                       </div>
                     ) : undefined
                   }
-                  recording={
-                    draft.recording.active
-                      ? {
-                          duration: formatRecordingDuration(
-                            draft.recording.elapsedSeconds
-                          ),
-                          onCancel: () => cancelRecording(chat.id),
-                          onDone: () => {
-                            cancelRecording(chat.id);
-                            setText(
-                              chat.id,
-                              draft.text
-                                ? `${draft.text} Проверь оформление ссылок по ГОСТ`
-                                : "Проверь оформление ссылок по ГОСТ"
-                            );
-                          },
-                          onSend: () => {
-                            cancelRecording(chat.id);
-                            handleSend("Проверь оформление ссылок по ГОСТ");
-                          },
-                        }
-                      : undefined
-                  }
                   onAttach={() =>
                     setActivePicker(
                       chat.id,
@@ -1694,7 +1662,6 @@ export function ChatThread({
                         draft.activePicker === "agent" ? "none" : "agent"
                       ),
                   }}
-                  onMic={() => toggleRecording(chat.id)}
                   onSend={() => handleSend()}
                   isStreaming={sendMessage.isPending}
                   sendDisabled={sendMessage.isPending}

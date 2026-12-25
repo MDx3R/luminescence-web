@@ -29,13 +29,13 @@ function Checkbox({ className, label, disabled, ...props }: CheckboxProps) {
       <CheckboxPrimitive.Indicator className="flex items-center justify-center">
         <Icon
           name="check"
-          size="sm"
+          size="12"
           className="hidden text-surface group-data-checked/checkbox:block group-data-indeterminate/checkbox:hidden"
           aria-hidden
         />
         <Icon
           name="minus"
-          size="sm"
+          size="12"
           className="hidden text-accent group-data-indeterminate/checkbox:block"
           aria-hidden
         />

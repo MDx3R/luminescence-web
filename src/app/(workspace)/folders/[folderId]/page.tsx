@@ -1,0 +1,62 @@
+import {
+  type DehydratedState,
+  HydrationBoundary,
+  dehydrate,
+} from "@tanstack/react-query";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { myAgentsQueryOptions } from "@/entities/agent";
+import {
+  findFolder,
+  folderSettingsQueryOptions,
+  folderTreeQueryOptions,
+} from "@/entities/folder";
+import { sourcesQueryOptions } from "@/entities/source";
+import { makeQueryClient } from "@/shared/api/query-client";
+import { FolderView } from "@/views/folder";
+
+export async function generateStaticParams() {
+  const queryClient = makeQueryClient();
+  const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
+  return tree.folders.map((folder) => ({ folderId: folder.id }));
+}
+
+async function prefetchFolder(
+  folderId: string
+): Promise<{ found: boolean; state: DehydratedState }> {
+  "use cache";
+  const queryClient = makeQueryClient();
+  const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
+  const folder = findFolder(tree, folderId);
+  if (!folder) {
+    return { found: false, state: dehydrate(queryClient) };
+  }
+
+  await Promise.all([
+    queryClient.prefetchQuery(folderSettingsQueryOptions(folderId)),
+    queryClient.prefetchQuery(myAgentsQueryOptions()),
+    queryClient.prefetchQuery(sourcesQueryOptions()),
+  ]);
+
+  return {
+    found: true,
+    state: dehydrate(queryClient),
+  };
+}
+
+export default async function FolderPage({
+  params,
+}: PageProps<"/folders/[folderId]">) {
+  const { folderId } = await params;
+  const result = await prefetchFolder(folderId);
+  if (!result.found) notFound();
+
+  return (
+    <HydrationBoundary state={result.state}>
+      <Suspense fallback={null}>
+        <FolderView folderId={folderId} />
+      </Suspense>
+    </HydrationBoundary>
+  );
+}

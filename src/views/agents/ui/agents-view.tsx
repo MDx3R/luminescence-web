@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,14 +14,12 @@ import {
 } from "@/entities/agent";
 import {
   AgentEditor,
-  AgentPublishDialog,
-  AgentUpdateDialog,
   useAgentMutations,
   useManageAgentsStore,
 } from "@/features/manage-agents";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
-import { Button, buttonVariants } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
@@ -32,8 +29,6 @@ export interface AgentsViewProps {
   initialAgentId?: string | null;
   /** Идентификатор папки, если редактор открыт в контексте конкретной папки. */
   folderId?: string | null;
-  /** Сразу открыть диалог публикации выбранного агента (`?publish=1`). */
-  openPublish?: boolean;
 }
 
 function nextCustomAgentId(existing: readonly AgentRecord[]): string {
@@ -48,20 +43,18 @@ function nextCustomAgentId(existing: readonly AgentRecord[]): string {
 }
 
 /**
- * Экран агента (`Agents.dc.html@37f6649` в контексте папки и `MyAgents.dc.html@37f6649` глобально):
- * единая шапка `WorkspaceHeader` со scope «Агенты» / «Мои агенты» и плиткой агента,
+ * Экран «Мои агенты» (MvpAgents):
+ * единая шапка `WorkspaceHeader` со scope «Мои агенты» и плиткой агента,
  * полноширинный лист `.agent-sheet` на `bg-surface` с плавающим островком действий внизу.
  */
 export function AgentsView({
   initialAgentId = null,
   folderId = null,
-  openPublish = false,
 }: AgentsViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryAgentId = initialAgentId ?? searchParams.get("agent");
   const resolvedFolderId = folderId ?? searchParams.get("folder");
-  const shouldOpenPublish = openPublish || searchParams.get("publish") === "1";
 
   const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
 
@@ -69,11 +62,6 @@ export function AgentsView({
     (state) => state.selectedAgentId
   );
   const selectAgent = useManageAgentsStore((state) => state.selectAgent);
-  const publishDialog = useManageAgentsStore((state) => state.publishDialog);
-  const openPublishDialog = useManageAgentsStore(
-    (state) => state.openPublishDialog
-  );
-  const updateDialog = useManageAgentsStore((state) => state.updateDialog);
 
   const { data: myAgents = [] } = useQuery(myAgentsQueryOptions());
   const { data: folderAgents = [] } = useQuery({
@@ -139,31 +127,7 @@ export function AgentsView({
     dirtyState.agentId === activeAgent?.id &&
     dirtyState.dirty;
 
-  // Открываем диалог публикации один раз при входе по `?publish=1` для глобального или локального агента.
-  const openedPublishForRef = useRef<string | null>(null);
-  useEffect(() => {
-    const matchesRequestedAgent =
-      !queryAgentId || activeAgent?.id === queryAgentId;
-    if (
-      shouldOpenPublish &&
-      activeAgent &&
-      matchesRequestedAgent &&
-      openedPublishForRef.current !== activeAgent.id
-    ) {
-      openedPublishForRef.current = activeAgent.id;
-      openPublishDialog(activeAgent);
-    }
-  }, [shouldOpenPublish, queryAgentId, activeAgent, openPublishDialog]);
-
   const headerScope = resolvedFolderId ? "Агенты" : "Мои агенты";
-
-  const publishTargetAgent =
-    (publishDialog.agentId
-      ? agentById.get(publishDialog.agentId)
-      : undefined) ?? activeAgent;
-  const updateTargetAgent =
-    (updateDialog.agentId ? agentById.get(updateDialog.agentId) : undefined) ??
-    activeAgent;
 
   function handleSelectAgent(nextId: string | null) {
     selectAgent(nextId);
@@ -252,27 +216,17 @@ export function AgentsView({
               className="flex flex-col items-start gap-[var(--space-3)] rounded-lg border border-line bg-surface p-[var(--space-6)]"
             >
               <p className="m-0 text-[length:var(--text-base)] text-muted">
-                Агентов пока нет — создайте своего или добавьте готового из
-                библиотеки.
+                Агентов пока нет — создайте своего.
               </p>
               <div className="flex items-center gap-[var(--space-2)]">
                 <Button variant="primary" size="sm" onClick={handleCreateAgent}>
                   Создать агента
                 </Button>
-                <Link
-                  href={routes.library}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  Открыть библиотеку
-                </Link>
               </div>
             </section>
           </div>
         )}
       </div>
-
-      <AgentPublishDialog agent={publishTargetAgent} />
-      <AgentUpdateDialog agent={updateTargetAgent} />
     </div>
   );
 }

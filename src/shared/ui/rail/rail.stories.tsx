@@ -62,7 +62,7 @@ export const Bottom: Story = {
           size="sm"
           color="var(--muted)"
           tint="var(--selected)"
-          className="rounded-pill"
+          className="size-[var(--control-sm)] rounded-pill text-[length:var(--text-xs)]"
         >
           Д
         </Tile>

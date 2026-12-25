@@ -4,13 +4,14 @@ export const iconNames = designSystemIconNames;
 
 export type IconName = (typeof iconNames)[number];
 
-export type IconSize = "xs" | "sm" | "md" | "lg" | "xl";
+export type IconSize = "xs" | "12" | "sm" | "md" | "lg" | "xl";
 
 export const iconStroke: Record<IconSize, string> = {
   xl: "var(--stroke-24)",
   lg: "var(--stroke-18)",
   md: "var(--stroke-16)",
-  sm: "var(--stroke-12)",
+  sm: "var(--stroke-14)",
+  12: "var(--stroke-12)",
   xs: "var(--stroke-10)",
 };
 

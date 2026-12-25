@@ -29,7 +29,7 @@ export const Card: Story = {
     name: "Статистик",
     author: "Дмитрий К.",
     badge: {
-      icon: <Icon name="globe" size="sm" aria-hidden />,
+      icon: <Icon name="globe" size="12" aria-hidden />,
       label: "ваш",
     },
     role: "Считает и проверяет статистические гипотезы по таблицам и итогам экспериментов.",

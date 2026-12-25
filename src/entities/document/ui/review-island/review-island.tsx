@@ -80,7 +80,7 @@ export function ReviewIsland({
           onClick={onAccept}
           className="rounded-pill text-success"
         >
-          <Icon name="check" size="sm" />
+          <Icon name="check" size="md" />
         </IconButton>
         <IconButton
           size="sm"
@@ -89,7 +89,7 @@ export function ReviewIsland({
           onClick={onReject}
           className="rounded-pill text-diff-del"
         >
-          <Icon name="close" size="sm" />
+          <Icon name="close" size="md" />
         </IconButton>
       </Island>
     );
@@ -122,7 +122,7 @@ export function ReviewIsland({
             onClick={onRetry}
             className="rounded-pill"
           >
-            <Icon name="refresh-cw" size="sm" />
+            <Icon name="refresh-cw" size="md" />
           </IconButton>
         ) : null}
         <IconButton
@@ -132,7 +132,7 @@ export function ReviewIsland({
           onClick={onAccept}
           className="rounded-pill text-success"
         >
-          <Icon name="check" size="sm" />
+          <Icon name="check" size="md" />
         </IconButton>
         <IconButton
           size="sm"
@@ -141,7 +141,7 @@ export function ReviewIsland({
           onClick={onReject}
           className="rounded-pill text-diff-del"
         >
-          <Icon name="close" size="sm" />
+          <Icon name="close" size="md" />
         </IconButton>
       </Island>
     );
@@ -200,7 +200,7 @@ export function ReviewIsland({
         onClick={onPrev}
         className="rounded-pill"
       >
-        <Icon name="chevron-left" size="sm" />
+        <Icon name="chevron-left" size="md" />
       </IconButton>
       <IslandCounter className="leading-[var(--leading-normal)]">
         {count}
@@ -212,7 +212,7 @@ export function ReviewIsland({
         onClick={onNext}
         className="rounded-pill"
       >
-        <Icon name="chevron-right" size="sm" />
+        <Icon name="chevron-right" size="md" />
       </IconButton>
       <IconButton
         size="sm"
@@ -223,7 +223,7 @@ export function ReviewIsland({
         onClick={onToggleCleanView}
         className="rounded-pill"
       >
-        <Icon name={cleanView ? "eye-off" : "eye"} size="sm" />
+        <Icon name={cleanView ? "eye-off" : "eye"} size="md" />
       </IconButton>
       <IslandDivider />
       <Button variant="ghost" size="sm" pill onClick={onRejectAll}>

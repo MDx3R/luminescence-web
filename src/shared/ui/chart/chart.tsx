@@ -492,10 +492,10 @@ export function ChartModels({
               className="inline-flex items-center gap-[var(--space-1)] whitespace-nowrap"
             >
               {part.kind === "ok" ? (
-                <Icon name="check" size="sm" className="text-csv" />
+                <Icon name="check" size="12" className="text-csv" />
               ) : null}
               {part.kind === "error" ? (
-                <Icon name="circle-alert" size="sm" className="text-danger" />
+                <Icon name="circle-alert" size="12" className="text-danger" />
               ) : null}
               {part.kind === "stopped" ? (
                 <span

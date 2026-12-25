@@ -68,7 +68,7 @@ export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
             tooltip="Экспорт документа"
             aria-haspopup="menu"
           >
-            <Icon name="ellipsis-vertical" size="sm" />
+            <Icon name="ellipsis" size="sm" />
           </IconButton>
         }
       />

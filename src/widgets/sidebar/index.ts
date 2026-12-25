@@ -27,7 +27,6 @@ export {
 } from "./ui/sidebar";
 export {
   WorkspaceSidebar,
-  type AgentsFilter,
   type FolderZone,
   type SidebarSection,
   type SourcesZone,

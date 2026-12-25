@@ -16,6 +16,7 @@ const {
   EditsOpen,
   SourceSelected,
   AgentMention,
+  WithAttachments,
 } = composeStories(stories);
 
 describe("Composer", () => {
@@ -93,6 +94,13 @@ describe("Composer", () => {
     await AgentMention.run();
     await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
       "Composer/agent-mention"
+    );
+  });
+
+  test("with-attachments", async () => {
+    await WithAttachments.run();
+    await expect(page.getByTestId("vrt-stage")).toMatchScreenshot(
+      "Composer/with-attachments"
     );
   });
 });

@@ -167,8 +167,7 @@ export function DialogSurface({
               </h2>
             ) : null}
             {subtitle ? (
-              /* В bundle.css .dialog-sub задаёт только margin-top, сохраняя браузерный 1em снизу у <p>. */
-              <p className="mt-[var(--space-0-5)] mb-[1em] text-[length:var(--text-caption)] leading-[var(--leading-ui)] font-normal text-subtle">
+              <p className="mt-[var(--space-0-5)] mb-0 text-[length:var(--text-caption)] leading-[var(--leading-ui)] font-normal text-subtle">
                 {subtitle}
               </p>
             ) : null}
@@ -231,7 +230,7 @@ export function DialogFooterNote({
       )}
       {...props}
     >
-      <Icon name="lock" size="sm" aria-hidden />
+      <Icon name="lock" size="12" aria-hidden />
       {children}
     </span>
   );

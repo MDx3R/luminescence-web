@@ -35,12 +35,12 @@ export interface AgentBottomIslandProps {
  */
 export function AgentBottomIsland({
   agent,
-  isFolderMode,
+  isFolderMode: _isFolderMode,
   isReadOnlyInFolder,
-  isDirty,
-  onHistory,
-  onSave,
-  onOpenPublish,
+  isDirty: _isDirty,
+  onHistory: _onHistory,
+  onSave: _onSave,
+  onOpenPublish: _onOpenPublish,
   onNewChat,
   onDuplicate,
   onMoveToMyAgents,
@@ -49,7 +49,6 @@ export function AgentBottomIsland({
   onMakeLocalCopy,
   onDelete,
 }: AgentBottomIslandProps) {
-  const showGlobalPubChip = !isFolderMode && agent.scope.kind === "global";
   const isLocal = agent.scope.kind === "local";
 
   return (
@@ -57,59 +56,22 @@ export function AgentBottomIsland({
       aria-label="Действия с агентом"
       className="absolute bottom-[var(--space-4)] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap"
     >
-      {showGlobalPubChip ? (
-        <>
-          {agent.librarySourceId ? (
-            <IslandChip onClick={onOpenPublish}>
-              <Icon name="layout-grid" size="md" aria-hidden />
-              <span>Из библиотеки</span>
-            </IslandChip>
-          ) : (
-            <IslandChip onClick={onOpenPublish}>
-              <Icon
-                name={agent.publication ? "globe" : "layout-grid"}
-                size="md"
-                aria-hidden
-              />
-              <span>{agent.publication ? "Опубликован" : "Опубликовать"}</span>
-            </IslandChip>
-          )}
-          <IslandDivider />
-        </>
-      ) : null}
+      <IslandChip onClick={onNewChat}>
+        <Icon name="chat" size="md" aria-hidden />
+        <span>Новый чат</span>
+      </IslandChip>
+
+      <IslandDivider />
 
       <IconButton
         size="sm"
-        label="История версий"
-        tooltip="История версий"
+        label="Дублировать"
+        tooltip="Дублировать"
         tooltipSide="top"
-        onClick={onHistory}
+        onClick={onDuplicate}
       >
-        <Icon name="clock" size="md" />
+        <Icon name="copy" size="md" />
       </IconButton>
-
-      {isDirty && !isReadOnlyInFolder ? (
-        <IconButton
-          size="sm"
-          label="Сохранить"
-          tooltip="Сохранить · Ctrl + S"
-          tooltipSide="top"
-          onClick={onSave}
-          className="bg-ink text-on-ink hover:not-disabled:bg-ink hover:not-disabled:text-on-ink"
-        >
-          <Icon name="save" size="md" />
-        </IconButton>
-      ) : (
-        <IconButton
-          size="sm"
-          label="Сохранить"
-          tooltip="Нет несохранённых правок"
-          tooltipSide="top"
-          disabled
-        >
-          <Icon name="save" size="md" />
-        </IconButton>
-      )}
 
       <Menu>
         <MenuTrigger
@@ -202,19 +164,6 @@ export function AgentBottomIsland({
                 />
                 <span>Дублировать</span>
               </MenuItem>
-              {onOpenPublish ? (
-                <MenuItem onClick={onOpenPublish}>
-                  <Icon
-                    name="globe"
-                    size="md"
-                    className="text-muted"
-                    aria-hidden
-                  />
-                  <span>
-                    {agent.publication ? "Публикация" : "Опубликовать"}
-                  </span>
-                </MenuItem>
-              ) : null}
             </>
           )}
 

@@ -2,60 +2,47 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   AGENT_AVATAR_HUES,
   AGENT_HUE_LABELS,
   AgentGlyph,
-  CANONICAL_PERMISSIONS,
   IconPicker,
-  getAgentFolderMemory,
   isAgentReadOnlyInFolder,
-  normalizePermissionMode,
   type AgentAvatarHue,
   type AgentRecord,
   type IconPickerMode,
-  type PermissionId,
-  type PermissionMode,
 } from "@/entities/agent";
 import { folderTreeQueryOptions } from "@/entities/folder";
 import {
   DEFAULT_GENERATION_PARAMS,
   LONG_HISTORY_OPTIONS,
+  MODEL_CATALOG_FILTERS,
   ModelConfig,
+  ModelPicker,
   REASONING_DEPTH_OPTIONS,
+  filterModelCatalog,
   isGenerationParamsDirty,
   modelCatalogQueryOptions,
+  type ModelCatalogFilter,
 } from "@/entities/model";
-import {
-  countSourcesInKnowledgeBase,
-  formatTagHash,
-  knowledgeBasesQueryOptions,
-  normalizeTagName,
-  sourceTagsQueryOptions,
-  sourcesQueryOptions,
-} from "@/entities/source";
+import { sourcesQueryOptions } from "@/entities/source";
 import { useAgentMutations } from "@/features/manage-agents/api/mutations";
 import {
   getLinkedFoldersSummary,
   useManageAgentsStore,
   type AgentEditorTab,
 } from "@/features/manage-agents/model/store";
-import { formatCount } from "@/shared/lib/plural";
 import { useSaveShortcut } from "@/shared/lib/use-save-shortcut";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
-import { PanelKnowledge } from "@/shared/ui/panel";
-import { SegmentedControl } from "@/shared/ui/segmented-control";
-import { Switch } from "@/shared/ui/switch";
+import { Picker, PickerRow } from "@/shared/ui/picker";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/shared/ui/tabs";
-import { TextInput } from "@/shared/ui/text-input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Tile } from "@/shared/ui/tile";
 
@@ -64,15 +51,8 @@ import {
   AgentCategoryPicker,
   HUE_DOT_CLASS,
   formatAgentOrigin,
-  formatMemoryProvenance,
   resolveDefaultAgentCategory,
 } from "./agent-category-picker";
-
-const PERMISSION_MODE_LABELS: Readonly<Record<PermissionMode, string>> = {
-  always: "Всегда",
-  ask: "Спрашивать",
-  no: "Запретить",
-};
 
 function isAgentEditorTab(value: unknown): value is AgentEditorTab {
   return (
@@ -125,12 +105,6 @@ export function AgentEditor({
   const setActiveEditorTab = useManageAgentsStore(
     (state) => state.setActiveEditorTab
   );
-  const openPublishDialog = useManageAgentsStore(
-    (state) => state.openPublishDialog
-  );
-  const openUpdateDialog = useManageAgentsStore(
-    (state) => state.openUpdateDialog
-  );
   const showToast = useToastStore((state) => state.showToast);
 
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -138,22 +112,23 @@ export function AgentEditor({
   const [category, setCategory] = useState(() =>
     resolveDefaultAgentCategory(agent)
   );
-  const [dismissedUpdate, setDismissedUpdate] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
   const [topK, setTopK] = useState("40");
   const [seed, setSeed] = useState("");
   const [repetitionPenalty, setRepetitionPenalty] = useState("0");
-  const [knowledgePickerOpen, setKnowledgePickerOpen] = useState(false);
-  const [newTagInput, setNewTagInput] = useState("");
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
-  const [newMemoryInput, setNewMemoryInput] = useState("");
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const modelAnchorRef = useRef<HTMLDivElement>(null);
+  const [modelQuery, setModelQuery] = useState("");
+  const [modelFilter, setModelFilter] = useState<ModelCatalogFilter>("all");
+  const [sourceQuery, setSourceQuery] = useState("");
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[] | null>(
+    null
+  );
   const [isDirty, setIsDirty] = useState(false);
   const [isRewritingInstr, setIsRewritingInstr] = useState(false);
 
   const { data: models = [] } = useQuery(modelCatalogQueryOptions());
-  const { data: knowledgeBases = [] } = useQuery(knowledgeBasesQueryOptions());
   const { data: allSources = [] } = useQuery(sourcesQueryOptions());
-  const { data: allTags = [] } = useQuery(sourceTagsQueryOptions());
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
 
   const {
@@ -163,8 +138,6 @@ export function AgentEditor({
     moveAgentToMyAgents,
     copyAgentToMyAgents,
     makeLocalAgentCopy,
-    addMemoryEntry,
-    clearMemory,
   } = useAgentMutations();
 
   const isFolderMode = Boolean(folderId);
@@ -172,15 +145,8 @@ export function AgentEditor({
     folderId && isAgentReadOnlyInFolder(agent, folderId)
   );
   const isLocal = agent.scope.kind === "local";
-  const showFoldersTab = agent.scope.kind === "global" && !isFolderMode;
-  // В «Моих агентах» память привязана к конкретной папке и открывается на вкладке «Папки» (MyAgents.dc.html).
-  const showMemoryTab = !showFoldersTab;
-
   const effectiveTab: AgentEditorTab =
-    (!showFoldersTab && activeEditorTab === "folders") ||
-    (!showMemoryTab && activeEditorTab === "mem")
-      ? "instr"
-      : activeEditorTab;
+    activeEditorTab === "know" ? "know" : "instr";
 
   function markDirty(nextDirty: boolean) {
     setIsDirty(nextDirty);
@@ -206,9 +172,6 @@ export function AgentEditor({
     ])
   );
   const linkedFolders = getLinkedFoldersSummary(agent, foldersById);
-  const currentMemory = folderId
-    ? getAgentFolderMemory(agent, folderId)
-    : agent.memory;
 
   const selectedModelEntry =
     models.find((entry) => entry.id === agent.model.modelId) ?? models[0];
@@ -277,78 +240,6 @@ export function AgentEditor({
     patchAgent({ icon: { ...agent.icon, hue } }, false);
   }
 
-  function handlePermissionChange(
-    permissionId: PermissionId,
-    mode: PermissionMode
-  ) {
-    const normalized = normalizePermissionMode(permissionId, mode);
-    patchAgent({
-      permissions: {
-        ...agent.permissions,
-        [permissionId]: normalized,
-      },
-    });
-  }
-
-  function toggleKnowledgeBase(kbId: string) {
-    const exists = agent.kbIds.includes(kbId);
-    patchAgent({
-      kbIds: exists
-        ? agent.kbIds.filter((id) => id !== kbId)
-        : [...agent.kbIds, kbId],
-    });
-  }
-
-  function toggleTag(tagName: string) {
-    const normalized = normalizeTagName(tagName);
-    if (!normalized) return;
-    const exists = agent.tags.includes(normalized);
-    patchAgent({
-      tags: exists
-        ? agent.tags.filter((item) => item !== normalized)
-        : [...agent.tags, normalized],
-    });
-  }
-
-  function handleAddTag() {
-    const normalized = normalizeTagName(newTagInput);
-    if (!normalized) return;
-    if (!agent.tags.includes(normalized)) {
-      patchAgent({ tags: [...agent.tags, normalized] });
-    }
-    setNewTagInput("");
-  }
-
-  function handleAddMemory() {
-    if (!newMemoryInput.trim()) return;
-    addMemoryEntry(agent, folderId ?? null, newMemoryInput);
-    setNewMemoryInput("");
-  }
-
-  function handleRemoveMemoryEntry(entryId: string) {
-    if (folderId && agent.scope.kind === "global") {
-      const existing = agent.folderMemory[folderId] ?? [];
-      saveAgent(
-        {
-          ...agent,
-          folderMemory: {
-            ...agent.folderMemory,
-            [folderId]: existing.filter((entry) => entry.id !== entryId),
-          },
-        },
-        "Запись забыта"
-      );
-      return;
-    }
-    saveAgent(
-      {
-        ...agent,
-        memory: agent.memory.filter((entry) => entry.id !== entryId),
-      },
-      "Запись забыта"
-    );
-  }
-
   function handleRewriteInstruction() {
     if (isReadOnlyInFolder || isRewritingInstr) return;
     setIsRewritingInstr(true);
@@ -360,48 +251,68 @@ export function AgentEditor({
     showToast("Инструкция переписана · Ctrl + Z — вернуть");
   }
 
-  function handleCycleManualModel() {
-    if (models.length === 0) return;
-    const currentIndex = models.findIndex(
-      (entry) => entry.id === agent.model.modelId
-    );
-    const nextModel = models[(currentIndex + 1) % models.length];
-    if (!nextModel) return;
-    patchAgent({
-      model: { ...agent.model, auto: false, modelId: nextModel.id },
-    });
+  const effectiveSourceIds =
+    selectedSourceIds ??
+    allSources
+      .filter((src) => src.kbIds.some((kb) => agent.kbIds.includes(kb)))
+      .map((src) => src.id);
+
+  function toggleSource(sourceId: string) {
+    if (isReadOnlyInFolder) return;
+    const next = effectiveSourceIds.includes(sourceId)
+      ? effectiveSourceIds.filter((id) => id !== sourceId)
+      : [...effectiveSourceIds, sourceId];
+    setSelectedSourceIds(next);
+    markDirty(true);
   }
 
-  const attachedKbs = knowledgeBases.filter((kb) =>
-    agent.kbIds.includes(kb.id)
+  const filteredCatalogModels = filterModelCatalog(
+    models,
+    modelQuery,
+    modelFilter
   );
-  const attachedKnowledgeSources = [
-    ...attachedKbs.map((kb) => {
-      const count = countSourcesInKnowledgeBase(allSources, kb.id);
-      return {
-        isBase: true,
-        icon: "database" as const,
-        label: kb.name,
-        meta: `${count} док.`,
-      };
-    }),
-    ...agent.tags.map((tag) => ({
-      isBase: false,
-      label: formatTagHash(tag),
-    })),
-  ];
-  const totalAttachedDocs = attachedKbs.reduce(
-    (sum, kb) => sum + countSourcesInKnowledgeBase(allSources, kb.id),
-    0
-  );
-  const knowledgeReachMeta =
-    isFolderMode || isLocal
-      ? `папка + ${totalAttachedDocs} док.`
-      : `${totalAttachedDocs} док.`;
+  const catalogProviderOrder = [
+    "Anthropic",
+    "OpenAI",
+    "Google",
+    "DeepSeek",
+  ] as const;
+  const catalogGroups = catalogProviderOrder
+    .map((provider) => ({
+      title: provider,
+      items: filteredCatalogModels
+        .filter((entry) => entry.providerLabel === provider)
+        .map((entry) => ({
+          id: entry.id,
+          tile: (
+            <Tile size="md" tone="danger">
+              {entry.shortName.slice(0, 1)}
+            </Tile>
+          ),
+          name: entry.name,
+          sub: entry.catalogSub,
+          tag: entry.tag,
+          selected: entry.id === agent.model.modelId,
+          onSelect: () => {
+            patchAgent({
+              model: { ...agent.model, auto: false, modelId: entry.id },
+            });
+            setModelPickerOpen(false);
+          },
+        })),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const normalizedSourceQuery = sourceQuery.trim().toLowerCase();
+  const visibleSources = normalizedSourceQuery
+    ? allSources.filter((src) =>
+        src.name.toLowerCase().includes(normalizedSourceQuery)
+      )
+    : allSources;
 
   return (
     <>
-      <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col gap-[var(--space-5)] px-[var(--space-10)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)]">
+      <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col gap-[var(--space-5)] px-[var(--space-10)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)] [&_.bg-auto-surface_.text-subtle]:text-muted [&_.text-faint]:text-subtle">
         {/* .agent-hero */}
         <div className="flex items-start gap-[var(--space-4)]">
           <PopoverPrimitive.Root
@@ -540,7 +451,7 @@ export function AgentEditor({
                 className="m-0 [field-sizing:content] resize-none border-0 bg-transparent py-[var(--space-0-5)] font-sans text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink-body caret-accent outline-none"
               />
             ) : (
-              <span className="py-[var(--space-0-5)] text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink-body">
+              <span className="text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink-body">
                 {agent.description}
               </span>
             )}
@@ -619,36 +530,6 @@ export function AgentEditor({
           </div>
         ) : null}
 
-        {/* Карточка доступного обновления из библиотеки (MyAgents.dc.html) */}
-        {agent.pendingUpdate && !dismissedUpdate && !isFolderMode ? (
-          <section className="flex flex-col gap-[var(--space-2-5)]">
-            <div className="flex items-center gap-[var(--space-2)]">
-              <span className="min-w-0 flex-1 text-[length:var(--text-base)] font-medium text-ink">
-                Вышла новая версия
-              </span>
-            </div>
-            <div className="relative flex items-center justify-between gap-[var(--space-4)] overflow-hidden rounded-md bg-bg py-[var(--space-3)] pr-[var(--space-4)] pl-[calc(var(--space-4)+var(--gutter-w))] before:absolute before:inset-y-0 before:left-0 before:w-[var(--gutter-w)] before:bg-accent before:content-['']">
-              <p className="m-0 min-w-0 flex-1 text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body">
-                {agent.pendingUpdate.note}
-              </p>
-              <div className="flex flex-none items-center gap-[var(--space-2)]">
-                <Button
-                  variant="ghost"
-                  onClick={() => setDismissedUpdate(true)}
-                >
-                  Не сейчас
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => openUpdateDialog(agent)}
-                >
-                  Обновить
-                </Button>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
         {/* Вкладки редактора */}
         <Tabs
           value={effectiveTab}
@@ -661,9 +542,6 @@ export function AgentEditor({
           <TabsList variant="underline">
             <TabsTab value="instr">Инструкция и модель</TabsTab>
             <TabsTab value="know">Знания</TabsTab>
-            {showMemoryTab ? <TabsTab value="mem">Память</TabsTab> : null}
-            <TabsTab value="perm">Права</TabsTab>
-            {showFoldersTab ? <TabsTab value="folders">Папки</TabsTab> : null}
           </TabsList>
 
           {/* 1. Инструкция и модель */}
@@ -711,472 +589,254 @@ export function AgentEditor({
                 </span>
               </div>
 
-              <ModelConfig
-                auto={agent.model.auto}
-                autoDesc="Модель подбирается под каждый запрос"
-                onToggleAuto={
-                  isReadOnlyInFolder
-                    ? undefined
-                    : (checked) =>
-                        patchAgent({
-                          model: { ...agent.model, auto: checked },
-                        })
-                }
-                model={
-                  selectedModelEntry
-                    ? {
-                        tile: (
-                          <Tile size="md" tone="danger">
-                            {selectedModelEntry.shortName.slice(0, 1)}
-                          </Tile>
-                        ),
-                        name: selectedModelEntry.name,
-                        sub: selectedModelEntry.quickSub,
-                        onSelect: isReadOnlyInFolder
-                          ? undefined
-                          : handleCycleManualModel,
-                      }
-                    : undefined
-                }
-                depthOptions={REASONING_DEPTH_OPTIONS.map((option) => ({
-                  value: option.value,
-                  label: option.label,
-                  disabled:
-                    isReadOnlyInFolder ||
-                    (agent.model.auto && option.value !== "flex"),
-                }))}
-                depthValue={agent.model.auto ? "flex" : agent.model.depth}
-                onDepthChange={
-                  isReadOnlyInFolder
-                    ? undefined
-                    : (value) => {
-                        if (!isReasoningDepth(value)) return;
-                        patchAgent({
-                          model: {
-                            ...agent.model,
-                            depth: value,
-                          },
-                        });
-                      }
-                }
-                historyOptions={LONG_HISTORY_OPTIONS.map((option) => ({
-                  value: option.value,
-                  label: option.label,
-                  disabled: isReadOnlyInFolder,
-                }))}
-                historyValue={agent.model.history}
-                onHistoryChange={
-                  isReadOnlyInFolder
-                    ? undefined
-                    : (value) => {
-                        if (!isLongHistoryMode(value)) return;
-                        patchAgent({
-                          model: {
-                            ...agent.model,
-                            history: value,
-                          },
-                        });
-                      }
-                }
-                paramsOpen={paramsOpen}
-                onToggleParams={() => setParamsOpen((open) => !open)}
-                paramsDirty={
-                  isGenerationParamsDirty(generationParams) || extraParamsDirty
-                }
-                onResetParams={
-                  isReadOnlyInFolder
-                    ? undefined
-                    : () => {
-                        setTopK("40");
-                        setSeed("");
-                        setRepetitionPenalty("0");
-                        patchAgent({
-                          model: {
-                            ...agent.model,
-                            ...DEFAULT_GENERATION_PARAMS,
-                          },
-                        });
-                      }
-                }
-                params={[
-                  {
-                    label: "Температура",
-                    value: String(agent.model.temperature),
-                    min: 0,
-                    max: 2,
-                    step: 0.1,
-                    onChange: (value) => {
-                      const parsed = Number(value);
-                      if (!Number.isNaN(parsed)) {
-                        patchAgent({
-                          model: { ...agent.model, temperature: parsed },
-                        });
-                      }
-                    },
-                  },
-                  {
-                    label: "Top-p",
-                    value: String(agent.model.topP),
-                    min: 0,
-                    max: 1,
-                    step: 0.05,
-                    onChange: (value) => {
-                      const parsed = Number(value);
-                      if (!Number.isNaN(parsed)) {
-                        patchAgent({
-                          model: { ...agent.model, topP: parsed },
-                        });
-                      }
-                    },
-                  },
-                  {
-                    label: "Top-k",
-                    value: topK,
-                    min: 1,
-                    max: 200,
-                    step: 1,
-                    onChange: (value) => {
-                      if (isReadOnlyInFolder) return;
-                      setTopK(value);
-                      markDirty(true);
-                    },
-                  },
-                  {
-                    label: "Макс. токенов",
-                    value: String(agent.model.maxTokens),
-                    min: 256,
-                    max: 32768,
-                    step: 256,
-                    onChange: (value) => {
-                      const parsed = Number(value);
-                      if (!Number.isNaN(parsed)) {
-                        patchAgent({
-                          model: { ...agent.model, maxTokens: parsed },
-                        });
-                      }
-                    },
-                  },
-                  {
-                    label: "Seed",
-                    value: seed,
-                    min: 0,
-                    step: 1,
-                    onChange: (value) => {
-                      if (isReadOnlyInFolder) return;
-                      setSeed(value);
-                      markDirty(true);
-                    },
-                  },
-                  {
-                    label: "Штраф повторов",
-                    value: repetitionPenalty,
-                    min: 0,
-                    max: 2,
-                    step: 0.1,
-                    onChange: (value) => {
-                      if (isReadOnlyInFolder) return;
-                      setRepetitionPenalty(value);
-                      markDirty(true);
-                    },
-                  },
-                ]}
-              />
+              <PopoverPrimitive.Root
+                open={modelPickerOpen}
+                onOpenChange={setModelPickerOpen}
+              >
+                <div ref={modelAnchorRef}>
+                  <ModelConfig
+                    auto={agent.model.auto}
+                    autoDesc="Модель подбирается под каждый запрос"
+                    onToggleAuto={
+                      isReadOnlyInFolder
+                        ? undefined
+                        : (checked) =>
+                            patchAgent({
+                              model: { ...agent.model, auto: checked },
+                            })
+                    }
+                    model={
+                      selectedModelEntry
+                        ? {
+                            tile: (
+                              <Tile size="md" tone="danger">
+                                {selectedModelEntry.shortName.slice(0, 1)}
+                              </Tile>
+                            ),
+                            name: selectedModelEntry.name,
+                            sub: selectedModelEntry.quickSub,
+                            expanded: modelPickerOpen,
+                            onSelect: isReadOnlyInFolder
+                              ? undefined
+                              : () => setModelPickerOpen((prev) => !prev),
+                          }
+                        : undefined
+                    }
+                    depthOptions={REASONING_DEPTH_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                      disabled:
+                        isReadOnlyInFolder ||
+                        (agent.model.auto && option.value !== "flex"),
+                    }))}
+                    depthValue={agent.model.auto ? "flex" : agent.model.depth}
+                    onDepthChange={
+                      isReadOnlyInFolder
+                        ? undefined
+                        : (value) => {
+                            if (!isReasoningDepth(value)) return;
+                            patchAgent({
+                              model: {
+                                ...agent.model,
+                                depth: value,
+                              },
+                            });
+                          }
+                    }
+                    historyOptions={LONG_HISTORY_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                      disabled: isReadOnlyInFolder,
+                    }))}
+                    historyValue={agent.model.history}
+                    onHistoryChange={
+                      isReadOnlyInFolder
+                        ? undefined
+                        : (value) => {
+                            if (!isLongHistoryMode(value)) return;
+                            patchAgent({
+                              model: {
+                                ...agent.model,
+                                history: value,
+                              },
+                            });
+                          }
+                    }
+                    paramsOpen={paramsOpen}
+                    onToggleParams={() => setParamsOpen((open) => !open)}
+                    paramsDirty={
+                      isGenerationParamsDirty(generationParams) ||
+                      extraParamsDirty
+                    }
+                    onResetParams={
+                      isReadOnlyInFolder
+                        ? undefined
+                        : () => {
+                            setTopK("40");
+                            setSeed("");
+                            setRepetitionPenalty("0");
+                            patchAgent({
+                              model: {
+                                ...agent.model,
+                                ...DEFAULT_GENERATION_PARAMS,
+                              },
+                            });
+                          }
+                    }
+                    params={[
+                      {
+                        label: "Температура",
+                        value: String(agent.model.temperature),
+                        min: 0,
+                        max: 2,
+                        step: 0.1,
+                        onChange: (value) => {
+                          const parsed = Number(value);
+                          if (!Number.isNaN(parsed)) {
+                            patchAgent({
+                              model: { ...agent.model, temperature: parsed },
+                            });
+                          }
+                        },
+                      },
+                      {
+                        label: "Top-p",
+                        value: String(agent.model.topP),
+                        min: 0,
+                        max: 1,
+                        step: 0.05,
+                        onChange: (value) => {
+                          const parsed = Number(value);
+                          if (!Number.isNaN(parsed)) {
+                            patchAgent({
+                              model: { ...agent.model, topP: parsed },
+                            });
+                          }
+                        },
+                      },
+                      {
+                        label: "Top-k",
+                        value: topK,
+                        min: 1,
+                        max: 200,
+                        step: 1,
+                        onChange: (value) => {
+                          if (isReadOnlyInFolder) return;
+                          setTopK(value);
+                          markDirty(true);
+                        },
+                      },
+                      {
+                        label: "Макс. токенов",
+                        value: String(agent.model.maxTokens),
+                        min: 256,
+                        max: 32768,
+                        step: 256,
+                        onChange: (value) => {
+                          const parsed = Number(value);
+                          if (!Number.isNaN(parsed)) {
+                            patchAgent({
+                              model: { ...agent.model, maxTokens: parsed },
+                            });
+                          }
+                        },
+                      },
+                      {
+                        label: "Seed",
+                        value: seed,
+                        min: 0,
+                        step: 1,
+                        onChange: (value) => {
+                          if (isReadOnlyInFolder) return;
+                          setSeed(value);
+                          markDirty(true);
+                        },
+                      },
+                      {
+                        label: "Штраф повторов",
+                        value: repetitionPenalty,
+                        min: 0,
+                        max: 2,
+                        step: 0.1,
+                        onChange: (value) => {
+                          if (isReadOnlyInFolder) return;
+                          setRepetitionPenalty(value);
+                          markDirty(true);
+                        },
+                      },
+                    ]}
+                  />
+                </div>
+                <PopoverPrimitive.Portal>
+                  <PopoverPrimitive.Positioner
+                    anchor={modelAnchorRef}
+                    side="top"
+                    align="start"
+                    sideOffset={8}
+                    className="z-50"
+                  >
+                    <PopoverPrimitive.Popup className="outline-none">
+                      <ModelPicker
+                        mode="catalog"
+                        ariaLabel="Каталог моделей"
+                        query={modelQuery}
+                        onQueryChange={setModelQuery}
+                        filters={MODEL_CATALOG_FILTERS.map((filter) => ({
+                          id: filter.id,
+                          label: filter.label,
+                          active: modelFilter === filter.id,
+                          onSelect: () => setModelFilter(filter.id),
+                        }))}
+                        groups={catalogGroups}
+                      />
+                    </PopoverPrimitive.Popup>
+                  </PopoverPrimitive.Positioner>
+                </PopoverPrimitive.Portal>
+              </PopoverPrimitive.Root>
             </section>
           </TabsPanel>
 
-          {/* 2. Знания */}
+          {/* 2. Знания — плоский список источников с чекбоксами */}
           <TabsPanel
             value="know"
             className="flex flex-col gap-[var(--space-3)] pt-[var(--space-5)]"
           >
-            <PanelKnowledge
-              title="Где агент ищет"
-              meta={knowledgeReachMeta}
-              folderDocs={isFolderMode || isLocal}
-              sources={attachedKnowledgeSources}
-            />
-
-            {!isReadOnlyInFolder ? (
-              <div>
-                <PopoverPrimitive.Root
-                  open={knowledgePickerOpen}
-                  onOpenChange={setKnowledgePickerOpen}
-                >
-                  <PopoverPrimitive.Trigger className="inline-flex h-[var(--row-h)] cursor-pointer items-center gap-[var(--space-1-5)] rounded-md border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-sm)] text-muted hover:bg-hover hover:text-ink">
-                    <Icon name="plus" size="md" aria-hidden />
-                    <span>Добавить базу знаний, тег или документ</span>
-                  </PopoverPrimitive.Trigger>
-                  <PopoverPrimitive.Portal>
-                    <PopoverPrimitive.Positioner
-                      side="bottom"
-                      align="start"
-                      sideOffset={6}
-                      className="z-50"
-                    >
-                      <PopoverPrimitive.Popup className="box-border flex w-[var(--popover-w)] flex-col gap-[var(--space-3)] rounded-lg border border-line-strong bg-surface p-[var(--space-3)] shadow-pop outline-none">
-                        <div className="flex flex-col gap-[var(--space-1-5)]">
-                          <span className="text-[length:var(--text-xs)] font-medium text-subtle">
-                            Базы знаний
-                          </span>
-                          {knowledgeBases.map((kb) => {
-                            const checked = agent.kbIds.includes(kb.id);
-                            const count = countSourcesInKnowledgeBase(
-                              allSources,
-                              kb.id
-                            );
-                            return (
-                              <label
-                                key={kb.id}
-                                className="flex cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-1-5)] py-[var(--space-1)] text-ui-row text-ink hover:bg-hover"
-                              >
-                                <Checkbox
-                                  checked={checked}
-                                  onCheckedChange={() =>
-                                    toggleKnowledgeBase(kb.id)
-                                  }
-                                />
-                                <span className="min-w-0 flex-1 truncate">
-                                  {kb.name}
-                                </span>
-                                <span className="text-[length:var(--text-xs)] text-faint tabular-nums">
-                                  {`${count} док.`}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-
-                        <div className="flex flex-col gap-[var(--space-1-5)]">
-                          <span className="text-[length:var(--text-xs)] font-medium text-subtle">
-                            Теги
-                          </span>
-                          <div className="flex flex-wrap gap-[var(--space-1)]">
-                            {allTags.map((tag) => {
-                              const active = agent.tags.includes(tag.name);
-                              return (
-                                <button
-                                  key={tag.id}
-                                  type="button"
-                                  aria-pressed={active}
-                                  onClick={() => toggleTag(tag.name)}
-                                  className="cursor-pointer rounded-pill border-0 bg-transparent p-0 outline-offset-[var(--focus-ring)] focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent"
-                                >
-                                  <Chip
-                                    variant="tag"
-                                    className={cn(!active && "opacity-60")}
-                                  >
-                                    {formatTagHash(tag.name)}
-                                  </Chip>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div className="flex items-center gap-[var(--space-1-5)]">
-                            <TextInput
-                              aria-label="Новый тег"
-                              value={newTagInput}
-                              placeholder="Добавить #тег…"
-                              onChange={(event) =>
-                                setNewTagInput(event.target.value)
-                              }
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                  event.preventDefault();
-                                  handleAddTag();
-                                }
-                              }}
-                            />
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={handleAddTag}
-                            >
-                              +
-                            </Button>
-                          </div>
-                        </div>
-                      </PopoverPrimitive.Popup>
-                    </PopoverPrimitive.Positioner>
-                  </PopoverPrimitive.Portal>
-                </PopoverPrimitive.Root>
-              </div>
-            ) : null}
-          </TabsPanel>
-
-          {/* 3. Память */}
-          <TabsPanel
-            value="mem"
-            className="flex flex-col gap-[var(--space-6)] pt-[var(--space-5)]"
-          >
-            <div className="overflow-hidden rounded-lg border border-line bg-surface">
-              <div className="box-border flex min-h-[var(--space-14)] items-center gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)]">
-                <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
-                  <span className="text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink">
-                    Помнить между чатами
-                  </span>
-                  <span className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
-                    Решения, договорённости и ваши предпочтения в этой папке
-                  </span>
-                </span>
-                <Switch
-                  checked={memoryEnabled}
-                  aria-label="Помнить между чатами"
-                  onCheckedChange={setMemoryEnabled}
-                />
-              </div>
-            </div>
-
-            <section className="flex flex-col gap-[var(--space-2-5)]">
-              <div className="flex items-baseline gap-[var(--space-2)]">
-                <span className="min-w-0 flex-1 text-[length:var(--text-base)] font-medium text-ink">
-                  Что агент помнит
-                </span>
-                <span className="text-[length:var(--text-xs)] text-faint tabular-nums">
-                  {`${currentMemory.length}`}
-                </span>
-              </div>
-
-              <div
-                className={cn(
-                  "overflow-hidden rounded-lg border border-line bg-surface",
-                  !memoryEnabled && "opacity-55"
-                )}
-              >
-                {currentMemory.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="group flex items-start gap-[var(--space-3)] border-t border-fill py-[var(--space-2-5)] pr-[var(--space-2)] pl-[var(--space-3)] first:border-t-0"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
-                      <span className="text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink">
-                        {entry.text}
-                      </span>
-                      <span className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
-                        {formatMemoryProvenance(entry)}
-                      </span>
-                    </span>
-                    <IconButton
-                      size="sm"
-                      label="Забыть запись"
-                      tooltip="Забыть"
-                      tooltipSide="bottom"
-                      onClick={() => handleRemoveMemoryEntry(entry.id)}
-                      className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-                    >
-                      <Icon name="close" size="md" />
-                    </IconButton>
-                  </div>
-                ))}
-
-                <div className="flex items-center gap-[var(--space-3)] border-t border-fill px-[var(--space-3)] first:border-t-0">
-                  <Icon
-                    name="plus"
-                    size="md"
-                    className="text-faint"
-                    aria-hidden
-                  />
-                  <TextInput
-                    inline
-                    aria-label="Новая запись памяти"
-                    value={newMemoryInput}
-                    placeholder="Запомнить вручную…"
-                    onChange={(event) => setNewMemoryInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        handleAddMemory();
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-
-              {currentMemory.length > 0 ? (
-                <div>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => clearMemory(agent, folderId)}
-                  >
-                    Очистить память
-                  </Button>
-                </div>
-              ) : null}
-            </section>
-          </TabsPanel>
-
-          {/* 4. Права */}
-          <TabsPanel
-            value="perm"
-            className="flex flex-col gap-[var(--space-6)] pt-[var(--space-5)]"
-          >
-            <div className="overflow-hidden rounded-lg border border-line bg-surface">
-              {CANONICAL_PERMISSIONS.map((permission) => (
-                <div
-                  key={permission.id}
-                  className="flex items-center gap-[var(--space-3)] border-t border-fill py-[var(--space-1-5)] pr-[var(--space-2)] pl-[var(--space-3)] first:border-t-0"
-                >
-                  <Tile size="md" tone="rail" icon={permission.icon} />
-                  <span className="min-w-0 flex-1 text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink">
-                    {permission.label}
-                  </span>
-                  <SegmentedControl
-                    label={permission.label}
-                    value={agent.permissions[permission.id]}
-                    options={permission.allowedModes.map((mode) => ({
-                      value: mode,
-                      label: PERMISSION_MODE_LABELS[mode],
-                      disabled: isReadOnlyInFolder,
-                    }))}
-                    onValueChange={(value) =>
-                      handlePermissionChange(permission.id, value)
-                    }
-                    className="w-[calc(var(--popover-w)-var(--space-6))] flex-none"
-                  />
-                </div>
-              ))}
-            </div>
-          </TabsPanel>
-
-          {/* 5. Папки (только для глобальных агентов) */}
-          {showFoldersTab ? (
-            <TabsPanel
-              value="folders"
-              className="flex flex-col gap-[var(--space-4)] pt-[var(--space-5)]"
+            <Picker
+              role="group"
+              aria-label="Источники агента"
+              scrollable
+              search={{
+                value: sourceQuery,
+                onChange: setSourceQuery,
+                placeholder: "Найти источник…",
+                ariaLabel: "Найти источник",
+              }}
+              empty={visibleSources.length === 0}
+              emptyText="Источников не нашлось"
+              className="w-full shadow-none"
             >
-              <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                {linkedFolders.length === 0 ? (
-                  <div className="px-[var(--space-3)] py-[var(--space-4)] text-[length:var(--text-base)] text-subtle">
-                    Пока ни в одной папке. Агент доступен везде: позовите его
-                    через @ или сделайте оркестратором.
-                  </div>
-                ) : (
-                  linkedFolders.map((item) => (
-                    <div
-                      key={item.folderId}
-                      className="flex items-center justify-between gap-[var(--space-3)] border-t border-fill px-[var(--space-4)] py-[var(--space-3)] first:border-t-0"
-                    >
-                      <span className="flex min-w-0 items-center gap-[var(--space-2-5)]">
-                        <Tile size="md" tone="accent">
-                          {item.folderName.slice(0, 1).toUpperCase()}
-                        </Tile>
-                        <span className="truncate text-ui-row font-medium text-ink">
-                          {item.folderName}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-[length:var(--text-xs)] text-muted tabular-nums">
-                        {`Память: ${formatCount(item.memoryCount, [
-                          "запись",
-                          "записи",
-                          "записей",
-                        ])}`}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </TabsPanel>
-          ) : null}
+              {visibleSources.map((src) => {
+                const checked = effectiveSourceIds.includes(src.id);
+                return (
+                  <PickerRow
+                    key={src.id}
+                    selection="multi"
+                    checked={checked}
+                    leading={
+                      <Checkbox
+                        checked={checked}
+                        aria-hidden="true"
+                        tabIndex={-1}
+                      />
+                    }
+                    title={src.name}
+                    meta={src.ext ?? "TXT"}
+                    onClick={() => toggleSource(src.id)}
+                  />
+                );
+              })}
+            </Picker>
+          </TabsPanel>
         </Tabs>
       </div>
 
@@ -1187,11 +847,6 @@ export function AgentEditor({
         isDirty={isDirty}
         onHistory={() => showToast("Откроется история версий агента")}
         onSave={handleSaveExplicit}
-        onOpenPublish={
-          agent.scope.kind === "global" && !isReadOnlyInFolder
-            ? () => openPublishDialog(agent)
-            : undefined
-        }
         onNewChat={() => showToast(`Новый чат с «${agent.name}»`)}
         onDuplicate={() => {
           const copy = duplicateAgent(agent);

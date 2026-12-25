@@ -70,14 +70,12 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/shared/ui/menu";
-import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile } from "@/shared/ui/tile";
 
 import { FolderSettingsDialog } from "./folder-settings-dialog";
 import {
   Sidebar,
-  SidebarBanner,
   SidebarDivider,
   SidebarEmpty,
   SidebarFolderButton,
@@ -87,7 +85,6 @@ import {
   SidebarLooseBadge,
   SidebarMore,
   SidebarPaneHead,
-  SidebarSegmentedWrap,
   SidebarTitle,
   SidebarZones,
   SidebarZoneTab,
@@ -96,7 +93,6 @@ import {
 export type SidebarSection = "folders" | "sources" | "agents";
 export type FolderZone = "agents" | "chats" | "documents";
 export type SourcesZone = "kbs" | "tags" | "all";
-export type AgentsFilter = "all" | "own" | "lib";
 
 export interface WorkspaceSidebarProps {
   section: SidebarSection;
@@ -204,8 +200,7 @@ export function WorkspaceSidebar({
   const setFolderZone = (zone: FolderZone) => {
     setFolderZoneOverride({ forDefault: defaultFolderZone, zone });
   };
-  const [sourcesZone, setSourcesZone] = useState<SourcesZone>("kbs");
-  const [agentsFilter, setAgentsFilter] = useState<AgentsFilter>("all");
+  const [sourcesZone] = useState<SourcesZone>("all");
   const [collapsedAgentGroups, setCollapsedAgentGroups] = useState<
     Readonly<Record<string, boolean>>
   >({});
@@ -430,28 +425,6 @@ export function WorkspaceSidebar({
             </IconButton>
           </SidebarHead>
         }
-        zones={
-          <SidebarZones aria-label="Разделы источников">
-            <SidebarZoneTab
-              icon="database"
-              label="Базы знаний"
-              active={sourcesZone === "kbs"}
-              onClick={() => setSourcesZone("kbs")}
-            />
-            <SidebarZoneTab
-              icon="tag"
-              label="Теги"
-              active={sourcesZone === "tags"}
-              onClick={() => setSourcesZone("tags")}
-            />
-            <SidebarZoneTab
-              icon="document"
-              label="Все источники"
-              active={sourcesZone === "all"}
-              onClick={() => setSourcesZone("all")}
-            />
-          </SidebarZones>
-        }
       >
         <SidebarDivider />
         <SidebarPaneHead>
@@ -627,12 +600,7 @@ export function WorkspaceSidebar({
   }
 
   if (section === "agents") {
-    const filteredAgents = agents.filter((agent) => {
-      if (agent.hiddenInMyAgents) return false;
-      if (agentsFilter === "own") return !agent.librarySourceId;
-      if (agentsFilter === "lib") return Boolean(agent.librarySourceId);
-      return true;
-    });
+    const filteredAgents = agents.filter((agent) => !agent.hiddenInMyAgents);
     const resolvedActiveAgentId =
       activeItemId ?? selectedAgentId ?? agents[0]?.id ?? null;
 
@@ -677,10 +645,6 @@ export function WorkspaceSidebar({
                   <Icon name="plus" size="md" aria-hidden />
                   <span>Новый агент</span>
                 </MenuItem>
-                <MenuItem onClick={() => router.push(routes.library)}>
-                  <Icon name="layout-grid" size="md" aria-hidden />
-                  <span>Найти в библиотеке</span>
-                </MenuItem>
                 <MenuSeparator />
                 <div className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
                   Перенести из папки
@@ -722,27 +686,6 @@ export function WorkspaceSidebar({
             </IconButton>
           </SidebarHead>
         }
-        segmented={
-          <SidebarSegmentedWrap>
-            <SegmentedControl
-              label="Чьи агенты"
-              value={agentsFilter}
-              onValueChange={setAgentsFilter}
-              options={[
-                { value: "all", icon: "layout-grid", label: "Все" },
-                { value: "own", icon: "agents", label: "Мои" },
-                { value: "lib", icon: "library", label: "Из библиотеки" },
-              ]}
-            />
-          </SidebarSegmentedWrap>
-        }
-        footer={
-          <ListRow
-            leading={<Icon name="layout-grid" size="md" className="shrink-0" />}
-            title="Библиотека агентов"
-            onClick={() => router.push(routes.library)}
-          />
-        }
       >
         {categoryGroups.map((group) => {
           const isOpen = !collapsedAgentGroups[group.category];
@@ -773,55 +716,18 @@ export function WorkspaceSidebar({
                 </button>
               </SidebarGroup>
               {isOpen
-                ? group.items.map((agent) => {
-                    const showLibBadge =
-                      agentsFilter === "all" && Boolean(agent.librarySourceId);
-                    const showPubBadge = Boolean(agent.publication);
-                    const showUpdateDot =
-                      Boolean(agent.librarySourceId) &&
-                      Boolean(agent.pendingUpdate);
-
-                    return (
-                      <ListRow
-                        key={agent.id}
-                        active={resolvedActiveAgentId === agent.id}
-                        leading={<AgentGlyph icon={agent.icon} size="sm" />}
-                        title={agent.name}
-                        meta={
-                          showLibBadge || showPubBadge || showUpdateDot ? (
-                            <span className="inline-flex shrink-0 items-center gap-[var(--space-1-5)]">
-                              {showLibBadge ? (
-                                <span
-                                  title="Из библиотеки"
-                                  className="inline-flex items-center text-subtle"
-                                >
-                                  <Icon name="library" size="xs" aria-hidden />
-                                </span>
-                              ) : null}
-                              {showPubBadge ? (
-                                <span
-                                  title="Опубликован в библиотеке"
-                                  className="inline-flex items-center text-subtle"
-                                >
-                                  <Icon name="globe" size="xs" aria-hidden />
-                                </span>
-                              ) : null}
-                              {showUpdateDot ? (
-                                <StatusIndicator
-                                  status="dot-accent"
-                                  label="Вышла новая версия"
-                                />
-                              ) : null}
-                            </span>
-                          ) : undefined
-                        }
-                        onClick={() => {
-                          selectAgent(agent.id);
-                          router.push(routes.agent({ agent: agent.id }));
-                        }}
-                      />
-                    );
-                  })
+                ? group.items.map((agent) => (
+                    <ListRow
+                      key={agent.id}
+                      active={resolvedActiveAgentId === agent.id}
+                      leading={<AgentGlyph icon={agent.icon} size="sm" />}
+                      title={agent.name}
+                      onClick={() => {
+                        selectAgent(agent.id);
+                        router.push(routes.agent({ agent: agent.id }));
+                      }}
+                    />
+                  ))
                 : null}
             </Fragment>
           );
@@ -907,9 +813,49 @@ export function WorkspaceSidebar({
     },
   ];
 
-  const scopedChats = chats.filter((chat) =>
-    activeFolder ? chat.folderId === activeFolder.id : chat.folderId === null
-  );
+  function groupChatsByDateBucket<T extends { updatedAt: string }>(
+    items: readonly T[]
+  ): Array<{ label: string; items: T[] }> {
+    const todayKey = getNow().slice(0, 10);
+    const [y = 2026, m = 1, d = 1] = todayKey.split("-").map(Number);
+    const prevDate = new Date(Date.UTC(y, m - 1, d - 1));
+    const yesterdayKey = prevDate.toISOString().slice(0, 10);
+
+    const today: T[] = [];
+    const yesterday: T[] = [];
+    const earlier: T[] = [];
+
+    for (const item of items) {
+      const day = item.updatedAt.slice(0, 10);
+      if (day === todayKey) {
+        today.push(item);
+      } else if (day === yesterdayKey) {
+        yesterday.push(item);
+      } else {
+        earlier.push(item);
+      }
+    }
+
+    return [
+      { label: "Сегодня", items: today },
+      { label: "Вчера", items: yesterday },
+      { label: "Ранее", items: earlier },
+    ].filter((group) => group.items.length > 0);
+  }
+
+  const scopedChats = chats
+    .filter(
+      (chat) =>
+        chat.id !== "chat-ask-review" &&
+        chat.id !== "chat-confirm-web" &&
+        chat.id !== "chat-gost-arxiv" &&
+        chat.id !== "chat-edits" &&
+        chat.id !== "chat-gost-error" &&
+        (activeFolder
+          ? chat.folderId === activeFolder.id
+          : chat.folderId === null)
+    )
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const pinnedChats = scopedChats.filter((chat) =>
     pinnedChatIds.includes(chat.id)
   );
@@ -920,16 +866,15 @@ export function WorkspaceSidebar({
     ? documents.filter((doc) => doc.folderId === activeFolder.id)
     : [];
   const folderAgents = activeFolder ? folderAgentsList : [];
-  const workingChat = activeFolder
-    ? scopedChats.find((chat) => chat.status === "working")
-    : undefined;
   const visibleUnpinnedChats = showAllChats
     ? unpinnedChats
-    : unpinnedChats.slice(0, 3);
+    : unpinnedChats.slice(0, 5);
   const hiddenChatsCount = Math.max(
     0,
     unpinnedChats.length - visibleUnpinnedChats.length
   );
+  const visibleUnpinnedGroups = groupChatsByDateBucket(visibleUnpinnedChats);
+  const allUnpinnedGroups = groupChatsByDateBucket(unpinnedChats);
 
   const togglePinChat = (chatId: string) => {
     setPinnedChatIds((prev) =>
@@ -982,6 +927,7 @@ export function WorkspaceSidebar({
       <ListRow
         key={chat.id}
         active={activeItemId === chat.id}
+        leading={<Icon name="chat" size="md" className="shrink-0" />}
         title={chat.title}
         meta={trailingStatus}
         onClick={() => router.push(routes.chat(chat.id))}
@@ -1123,15 +1069,6 @@ export function WorkspaceSidebar({
             )}
           </SidebarHead>
         }
-        banner={
-          workingChat ? (
-            <SidebarBanner
-              icon={<StatusIndicator status="working" decorative />}
-              text={`Аналитик работает в «${workingChat.title}»`}
-              onClick={() => router.push(routes.chat(workingChat.id))}
-            />
-          ) : undefined
-        }
         zones={
           activeFolder ? (
             <SidebarZones aria-label="Зоны папки">
@@ -1207,16 +1144,16 @@ export function WorkspaceSidebar({
                       {pinnedChats.map(renderChatRow)}
                     </>
                   ) : null}
-                  {unpinnedChats.length > 0 ? (
-                    <>
-                      <SidebarGroup>Сегодня</SidebarGroup>
-                      {visibleUnpinnedChats.map(renderChatRow)}
-                      {hiddenChatsCount > 0 ? (
-                        <SidebarMore onClick={() => setShowAllChats(true)}>
-                          {`Ещё ${hiddenChatsCount}`}
-                        </SidebarMore>
-                      ) : null}
-                    </>
+                  {visibleUnpinnedGroups.map((group) => (
+                    <Fragment key={group.label}>
+                      <SidebarGroup>{group.label}</SidebarGroup>
+                      {group.items.map(renderChatRow)}
+                    </Fragment>
+                  ))}
+                  {hiddenChatsCount > 0 ? (
+                    <SidebarMore onClick={() => setShowAllChats(true)}>
+                      {`Ещё ${hiddenChatsCount}`}
+                    </SidebarMore>
                   ) : null}
                   {scopedChats.length === 0 ? (
                     <SidebarEmpty>Чатов пока нет</SidebarEmpty>
@@ -1313,12 +1250,12 @@ export function WorkspaceSidebar({
                 {pinnedChats.map(renderChatRow)}
               </>
             ) : null}
-            {unpinnedChats.length > 0 ? (
-              <>
-                <SidebarGroup>Сегодня</SidebarGroup>
-                {unpinnedChats.map(renderChatRow)}
-              </>
-            ) : null}
+            {allUnpinnedGroups.map((group) => (
+              <Fragment key={group.label}>
+                <SidebarGroup>{group.label}</SidebarGroup>
+                {group.items.map(renderChatRow)}
+              </Fragment>
+            ))}
             {scopedChats.length === 0 ? (
               <SidebarEmpty>Чатов пока нет</SidebarEmpty>
             ) : null}

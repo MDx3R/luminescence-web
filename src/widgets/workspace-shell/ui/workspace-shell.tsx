@@ -5,11 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { accountQueries, PROFILE_ACCOUNT } from "@/entities/account";
+import {
+  accountQueries,
+  DEMO_ACCOUNT,
+  PROFILE_ACCOUNT,
+  useLogoutMutation,
+} from "@/entities/account";
 import { CommandPaletteDialog } from "@/features/command-palette";
-import { isHomePath, isLibraryPath, routes } from "@/shared/config/routes";
+import { isFolderPath, isHomePath, routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
-import { useToastStore } from "@/shared/model/toast";
 import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
@@ -17,7 +21,6 @@ import {
   Menu,
   MenuContent,
   MenuItem,
-  MenuLinkItem,
   MenuSeparator,
   MenuTrigger,
 } from "@/shared/ui/menu";
@@ -57,22 +60,21 @@ export function WorkspaceShell({
   const setActiveRailSection = useWorkspaceShellStore(
     (state) => state.setActiveRailSection
   );
-  const showToast = useToastStore((state) => state.showToast);
+  const logoutMutation = useLogoutMutation();
 
   const { data: account } = useQuery(accountQueries.profile());
   const currentAccount = account ?? PROFILE_ACCOUNT;
   const accountInitial =
     currentAccount.name.trim().slice(0, 1).toUpperCase() || "Д";
-  const planLabel = currentAccount.plan === "free" ? "Free" : "Pro";
 
-  const isFolderSidebarActive = activeRailSection === "folders" && sidebarOpen;
+  const isFolderSidebarActive =
+    (activeRailSection === "folders" && sidebarOpen) || isFolderPath(pathname);
   const isAgentsSectionActive =
     (pathname === routes.agents || pathname.startsWith(`${routes.agents}/`)) &&
     activeRailSection === "agents";
   const isSourcesSectionActive =
     pathname.startsWith("/sources/") ||
     (activeRailSection === "sources" && sidebarOpen);
-  const isProfileActive = pathname === routes.profile;
 
   const handleFoldersClick = () => {
     if (activeRailSection === "folders" && sidebarOpen) {
@@ -93,6 +95,14 @@ export function WorkspaceShell({
     if (!pathname.startsWith("/sources/")) {
       router.push(targetPath);
     }
+  };
+
+  const handleLogout = () => {
+    logoutMutation.mutate(undefined, {
+      onSuccess: () => {
+        router.push(routes.auth);
+      },
+    });
   };
 
   return (
@@ -145,17 +155,6 @@ export function WorkspaceShell({
 
         <IconButton
           size="toolbar"
-          active={isLibraryPath(pathname)}
-          aria-current={isLibraryPath(pathname) ? "page" : undefined}
-          label="Библиотека агентов"
-          tooltipSide="right"
-          render={<Link href={routes.library} />}
-        >
-          <Icon name="library" size="lg" />
-        </IconButton>
-
-        <IconButton
-          size="toolbar"
           active={isSourcesSectionActive}
           aria-pressed={isSourcesSectionActive}
           label="Источники"
@@ -166,17 +165,6 @@ export function WorkspaceShell({
         </IconButton>
 
         <div className="mt-auto flex flex-col items-center gap-[var(--space-1)]">
-          <IconButton
-            size="toolbar"
-            active={isProfileActive}
-            aria-current={isProfileActive ? "page" : undefined}
-            label="Настройки"
-            tooltipSide="right"
-            render={<Link href={routes.profile} />}
-          >
-            <Icon name="settings" size="lg" />
-          </IconButton>
-
           <Menu>
             <MenuTrigger
               aria-label="Аккаунт"
@@ -186,7 +174,7 @@ export function WorkspaceShell({
                 size="sm"
                 color="var(--muted)"
                 tint="var(--selected)"
-                className="rounded-pill"
+                className="size-[var(--control-sm)] rounded-pill text-[length:var(--text-xs)]"
                 aria-hidden="true"
               >
                 {accountInitial}
@@ -212,34 +200,15 @@ export function WorkspaceShell({
                     <span className="truncate text-ui-row font-medium text-ink">
                       {currentAccount.name}
                     </span>
-                    <Chip variant="plan" paid={currentAccount.plan !== "free"}>
-                      {planLabel}
-                    </Chip>
+                    <Chip variant="plan">{DEMO_ACCOUNT.plan}</Chip>
                   </span>
                   <span className="truncate text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
                     {currentAccount.email}
                   </span>
                 </span>
               </div>
-              <MenuLinkItem render={<Link href={routes.profile} />}>
-                <Icon name="circle-user" size="md" aria-hidden />
-                Профиль
-              </MenuLinkItem>
-              <MenuLinkItem
-                render={
-                  <Link
-                    href={{
-                      pathname: routes.profile,
-                      query: { plans: "1" },
-                    }}
-                  />
-                }
-              >
-                <Icon name="sparkles" size="md" aria-hidden />
-                Улучшить тариф
-              </MenuLinkItem>
               <MenuSeparator />
-              <MenuItem onClick={() => showToast("Вы вышли из аккаунта")}>
+              <MenuItem onClick={handleLogout}>
                 <Icon name="log-out" size="md" aria-hidden />
                 Выйти
               </MenuItem>

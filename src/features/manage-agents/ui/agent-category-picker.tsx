@@ -118,10 +118,7 @@ export function formatAgentOrigin(agent: AgentRecord): string {
   if (agent.scope.kind === "local") {
     return `Агент папки · создан ${formatShortRuDate(agent.createdAt)}`;
   }
-  if (agent.librarySourceId) {
-    return `Из библиотеки · Luminescence · сохранён ${formatShortRuDate(agent.createdAt)}`;
-  }
-  return `Создан с нуля · ${formatShortRuDate(agent.createdAt)}`;
+  return `Создан мной · ${formatShortRuDate(agent.createdAt)}`;
 }
 
 const KNOWN_MEMORY_PROVENANCE: Readonly<Record<string, string>> = {

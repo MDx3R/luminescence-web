@@ -17,8 +17,8 @@ import { getNow } from "@/shared/lib/clock";
 export const DEMO_ACCOUNT = {
   name: "Дмитрий",
   initial: "Д",
-  email: "dmitry@example.com",
-  plan: "Free",
+  email: "dmitry@university.ru",
+  plan: "MVP",
 } as const;
 
 /** История платежей демо-аккаунта (на Free списаний ещё не было). */

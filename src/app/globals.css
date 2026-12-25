@@ -264,7 +264,7 @@
   --space-14: 56px;
 
   --icon-xs: 10px;
-  --icon-sm: 12px;
+  --icon-sm: 14px;
   --icon-md: 16px;
   --icon-lg: 18px;
   --icon-xl: 26px;
@@ -346,11 +346,11 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.6;
 
-  --stroke-24: 1.55;
-  --stroke-18: 1.75;
-  --stroke-16: 1.95;
-  --stroke-14: 2.25;
-  --stroke-12: 2.6;
+  --stroke-24: 1.7;
+  --stroke-18: 1.9;
+  --stroke-16: 2.1;
+  --stroke-14: 2.4;
+  --stroke-12: 2.7;
   --stroke-10: 3;
 
   --duration-fast: 150ms;

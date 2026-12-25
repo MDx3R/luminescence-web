@@ -295,7 +295,7 @@ export function DocumentView({
     <DocumentWorkspace
       document={document}
       folderName={folderName}
-      mode={isEditsMode ? "edits" : "chat"}
+      mode="chat"
       reviewFiles={resolvedReviewFiles}
       chat={chat}
       folderAgents={folderAgents}

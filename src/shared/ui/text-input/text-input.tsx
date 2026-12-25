@@ -42,4 +42,17 @@ function TextInput({
   );
 }
 
-export { TextInput, textInputVariants, type TextInputProps };
+/** Обёртка для поля ввода с правой кнопкой (например, переключение видимости пароля). */
+function TextInputWrap({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "relative flex items-center [&_[data-slot=input]]:w-full [&_[data-slot=input]]:pr-[calc(var(--control-sm)+var(--space-2))]",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+export { TextInput, TextInputWrap, textInputVariants, type TextInputProps };

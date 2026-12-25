@@ -75,8 +75,7 @@ export function ChatView({
       ? (findFolder(folderTree, chat.folderId)?.name ?? NO_FOLDER_LABEL)
       : NO_FOLDER_LABEL);
 
-  const initialSettingsOpen =
-    defaultSettingsOpen ?? chatId === "chat-gost-arxiv";
+  const initialSettingsOpen = defaultSettingsOpen ?? false;
 
   return (
     <ChatThread
@@ -88,8 +87,8 @@ export function ChatView({
       confirmQueue={presentation.confirmQueue}
       confirmFileMeta={CONFIRM_FILE_META}
       inlineQuotes={presentation.inlineQuotes}
-      showWorkingBand={presentation.showWorkingBand}
-      showFileEditsBand={presentation.showFileEditsBand}
+      showWorkingBand={false}
+      showFileEditsBand={false}
       settingsVariant={presentation.settingsVariant}
       orchestratorOverride={presentation.orchestratorOverride}
       className={className}

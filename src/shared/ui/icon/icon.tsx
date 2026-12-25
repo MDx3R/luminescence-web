@@ -16,6 +16,7 @@ const iconSizeClass: Record<IconSize, string> = {
   lg: "size-[var(--icon-lg)]",
   md: "size-[var(--icon-md)]",
   sm: "size-[var(--icon-sm)]",
+  12: "size-[var(--space-3)]",
   xs: "size-[var(--icon-xs)]",
 };
 

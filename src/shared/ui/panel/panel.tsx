@@ -11,7 +11,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsList, TabsTab } from "@/shared/ui/tabs";
 import { Tile } from "@/shared/ui/tile";
 
-const panelVariants = cva("box-border flex flex-col", {
+const panelVariants = cva("relative box-border flex flex-col", {
   variants: {
     variant: {
       settings: "w-[var(--panel-w)] border-l border-line bg-surface",
@@ -118,13 +118,13 @@ function PanelChatSwitch({
       {icon ? <Icon name={icon} size="md" className="shrink-0" /> : null}
       <span
         className={cn(
-          "min-w-0 truncate",
+          "min-w-0 flex-1 truncate text-left",
           placeholder && "font-normal text-subtle"
         )}
       >
         {title ?? children}
       </span>
-      <Icon name="chevron-down" size="sm" className="shrink-0" />
+      <Icon name="chevron-down" size="12" className="shrink-0" />
     </button>
   );
 }
@@ -245,7 +245,7 @@ function PanelLeadChip({
     >
       {tile}
       <span className="truncate">{label}</span>
-      <Icon name="chevron-down" size="sm" className="flex-none" />
+      <Icon name="chevron-down" size="12" className="flex-none" />
     </button>
   );
 }
@@ -299,7 +299,7 @@ function PanelComposer({
               disabled={sendDisabled}
               aria-label={sendLabel}
               onClick={onSend}
-              className="inline-flex size-[var(--control-sm)] flex-none cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body disabled:cursor-default disabled:bg-line-check"
+              className="mx-[var(--space-1)] inline-flex size-[var(--control-sm)] flex-none cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body disabled:cursor-default disabled:bg-line-check"
             >
               <Icon name="send" size="sm" />
             </button>
@@ -363,35 +363,66 @@ function PanelOrchestrator({
 
 type PanelKnowledgeSource = {
   isBase?: boolean;
+  ext?: string;
+  tone?:
+    | "accent"
+    | "cite"
+    | "tag"
+    | "pdf"
+    | "doc"
+    | "csv"
+    | "xls"
+    | "info"
+    | "wait"
+    | "folder";
   label: string;
   meta?: string;
   icon?: IconName;
+  onRemove?: () => void;
 };
 
 type PanelKnowledgeProps = {
   title?: string;
   meta?: string;
   folderDocs?: boolean;
+  allLibToggle?: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    label?: string;
+    sub?: string;
+  };
   sources?: readonly PanelKnowledgeSource[];
+  emptyText?: string;
+  onAdd?: () => void;
+  addLabel?: string;
   className?: string;
 };
 
-/** Карточка подключённых баз знаний в панели настроек. */
+/** Карточка подключённых баз знаний и источников в панели настроек или на странице агента. */
 function PanelKnowledge({
   title,
   meta,
   folderDocs = false,
+  allLibToggle,
   sources = [],
+  emptyText,
+  onAdd,
+  addLabel = "Добавить источник",
   className,
 }: PanelKnowledgeProps) {
-  const hasMainCard = folderDocs || sources.length > 0;
+  const hasMainCard =
+    Boolean(allLibToggle) ||
+    folderDocs ||
+    sources.length > 0 ||
+    Boolean(emptyText) ||
+    Boolean(onAdd);
 
   return (
     <section className={cn("flex flex-col gap-[var(--space-2-5)]", className)}>
       {title || meta ? (
         <div className="flex items-center gap-[var(--space-2)]">
           {title ? (
-            <span className="min-w-0 flex-1 text-[length:var(--text-base)] leading-[var(--leading-ui)] font-medium text-ink">
+            <span className="min-w-0 flex-1 text-[length:var(--text-sm)] leading-[var(--leading-snug)] font-semibold text-ink">
               {title}
             </span>
           ) : null}
@@ -405,13 +436,37 @@ function PanelKnowledge({
 
       {hasMainCard ? (
         <div className="overflow-hidden rounded-lg border border-line bg-surface">
-          {folderDocs ? (
+          {allLibToggle ? (
             <div className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2-5)]">
+              <Switch
+                checked={allLibToggle.checked}
+                onCheckedChange={allLibToggle.onChange}
+                label={
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-ui-row text-ink">
+                      {allLibToggle.label ?? "Вся библиотека"}
+                    </span>
+                    {allLibToggle.sub ? (
+                      <span className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
+                        {allLibToggle.sub}
+                      </span>
+                    ) : null}
+                  </span>
+                }
+              />
+            </div>
+          ) : null}
+
+          {folderDocs ? (
+            <div className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-line px-[var(--space-3)] py-[var(--space-2-5)] first:border-t-0">
               <Tile size="md" tone="accent" icon="folder" />
-              <span className="min-w-0 flex-1 truncate text-ui text-ink">
+              <span className="min-w-0 flex-1 truncate text-ui-row text-ink">
                 Документы папки
               </span>
-              <span className="inline-flex flex-none items-center text-[length:var(--text-xs)] text-ink">
+              <span
+                title="Документы своей папки знает всегда"
+                className="inline-flex size-[var(--tile-24)] flex-none items-center justify-center text-[length:var(--text-xs)] text-muted"
+              >
                 <Icon name="lock" size="sm" />
               </span>
             </div>
@@ -420,28 +475,65 @@ function PanelKnowledge({
           {sources.map((source) => (
             <div
               key={source.label}
-              className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-fill px-[var(--space-3)] py-[var(--space-2-5)] first:border-t-0"
+              className="group/krow box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-line px-[var(--space-3)] py-[var(--space-2-5)] first:border-t-0"
             >
-              <Tile
-                size="md"
-                tone={source.isBase ? "cite" : "tag"}
-                icon={source.icon ?? (source.isBase ? "database" : "tag")}
-              />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-ui",
-                  source.isBase ? "text-cite" : "text-tag"
-                )}
-              >
+              {source.ext ? (
+                <Tile size="md" ext tone={source.tone ?? "pdf"}>
+                  {source.ext}
+                </Tile>
+              ) : (
+                <Tile
+                  size="md"
+                  tone={source.tone ?? (source.isBase ? "cite" : "folder")}
+                  icon={
+                    source.icon ?? (source.isBase ? "database" : "document")
+                  }
+                />
+              )}
+              <span className="min-w-0 flex-1 truncate text-ui-row text-ink">
                 {source.label}
               </span>
               {source.meta ? (
-                <span className="flex-none text-[length:var(--text-xs)] text-faint tabular-nums">
+                <span
+                  className={cn(
+                    "flex-none text-[length:var(--text-xs)] text-faint tabular-nums",
+                    source.onRemove &&
+                      "group-focus-within/krow:hidden group-hover/krow:hidden"
+                  )}
+                >
                   {source.meta}
                 </span>
               ) : null}
+              {source.onRemove ? (
+                <IconButton
+                  size="sm"
+                  label={`Убрать ${source.label}`}
+                  tooltip="Убрать"
+                  onClick={source.onRemove}
+                  className="hidden size-[var(--tile-24)] flex-none group-focus-within/krow:inline-flex group-hover/krow:inline-flex hover:bg-transparent active:bg-transparent"
+                >
+                  <Icon name="close" size="sm" aria-hidden />
+                </IconButton>
+              ) : null}
             </div>
           ))}
+
+          {!folderDocs && sources.length === 0 && emptyText ? (
+            <div className="border-t border-line px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-subtle first:border-t-0">
+              {emptyText}
+            </div>
+          ) : null}
+
+          {onAdd ? (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2-5)] border-0 border-t border-line bg-transparent px-[var(--space-3)] py-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-snug)] font-medium text-muted first:border-t-0 hover:bg-hover hover:text-ink"
+            >
+              <Icon name="plus" size="md" aria-hidden />
+              <span>{addLabel}</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

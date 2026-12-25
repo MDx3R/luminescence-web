@@ -29,7 +29,7 @@ export const Toolbar: Story = {
         <EditingIslandButton icon="plus" aria-label="Вставить" />
         <EditingIslandButton aria-label="Стиль">
           Тт
-          <Icon name="chevron-down" size="sm" />
+          <Icon name="chevron-down" size="12" />
         </EditingIslandButton>
         <IslandDivider />
         <EditingIslandButton format="bold" aria-label="Жирный">
@@ -50,7 +50,7 @@ export const Toolbar: Story = {
         <IslandDivider />
         <EditingIslandButton aria-label="Список">
           <Icon name="list" size="md" />
-          <Icon name="chevron-down" size="sm" />
+          <Icon name="chevron-down" size="12" />
         </EditingIslandButton>
         <IslandDivider />
         <EditingIslandButton icon="link" aria-label="Ссылка" />

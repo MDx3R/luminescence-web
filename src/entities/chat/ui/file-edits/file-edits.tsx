@@ -144,7 +144,7 @@ export function FileEdits({
             ) : null}
             {onRevert ? (
               <Button variant="outline" size="sm" onClick={onRevert}>
-                <Icon name="refresh-cw" size="sm" />
+                <Icon name="refresh-cw" size="12" />
                 Вернуть
               </Button>
             ) : null}

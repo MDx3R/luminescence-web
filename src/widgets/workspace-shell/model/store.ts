@@ -29,10 +29,10 @@ export function getRouteShellDefaults(pathname: string): RouteShellDefaults {
     return {
       sidebarOpen: true,
       railSection: "folders",
-      folderZone: "documents",
+      folderZone: "chats",
     };
   }
-  // Главная, чаты, библиотека и профиль по умолчанию открываются без сайдбара.
+  // Главная, папки и чаты по умолчанию открываются без сайдбара.
   return {
     sidebarOpen: false,
     railSection: "folders",

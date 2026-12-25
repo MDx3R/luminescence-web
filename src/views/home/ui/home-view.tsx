@@ -20,28 +20,30 @@ import {
   HOME_AGENTS,
   HOME_FOLDER_CHOICES,
   HOME_FOLDER_NONE,
-  HOME_NEWS,
-  HOME_RELEASE_NOTICE,
   homeFrameGreeting,
   homeQueries,
   RECENT_LIMIT,
-  useHomeNewsStore,
   type HomeAgentChoice,
   type HomeFolderChoice,
 } from "@/entities/home";
-import { Composer, formatRecordingDuration } from "@/features/send-message";
+import { Composer } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon } from "@/shared/ui/icon";
-import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
 import { MenuSurface } from "@/shared/ui/menu";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile } from "@/shared/ui/tile";
 
-type HomePickerKind = "none" | "folder" | "agent" | "hash";
+type HomePickerKind = "none" | "attach" | "folder" | "agent" | "hash";
+
+const MOCK_ATTACHABLE_FILES = [
+  "Черновик_главы.pdf",
+  "Данные_эксперимента.csv",
+  "Методика_оценки.docx",
+] as const;
 
 let homeChatSeq = 0;
 
@@ -60,7 +62,7 @@ export interface HomeViewProps {
   className?: string;
 }
 
-/** Главная страница (Home.dc.html@37f6649): приветствие, пилюля новости, композер, «Ждёт вас» и 4 «Недавних». */
+/** Главная страница (MvpHome.dc.html): приветствие, композер и 4 «Недавних». */
 export function HomeView({ className }: HomeViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -68,11 +70,10 @@ export function HomeView({ className }: HomeViewProps) {
   const { data: feed } = useQuery(homeQueries.feed());
   const { data: account } = useQuery(accountQueries.profile());
 
-  const newsDismissed = useHomeNewsStore((state) => state.dismissed);
-  const dismissNews = useHomeNewsStore((state) => state.dismiss);
   const showToast = useToastStore((state) => state.showToast);
 
   const [draft, setDraft] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string>(
     HOME_FOLDER_NONE.id
   );
@@ -81,22 +82,6 @@ export function HomeView({ className }: HomeViewProps) {
     HOME_AGENTS[0]?.id ?? "universal"
   );
   const [activePicker, setActivePicker] = useState<HomePickerKind>("none");
-  const [recording, setRecording] = useState<{
-    active: boolean;
-    elapsedSeconds: number;
-  }>({ active: false, elapsedSeconds: 0 });
-
-  useEffect(() => {
-    if (!recording.active) return;
-    const timer = window.setInterval(() => {
-      setRecording((prev) =>
-        prev.active
-          ? { active: true, elapsedSeconds: prev.elapsedSeconds + 1 }
-          : prev
-      );
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [recording.active]);
 
   useEffect(() => {
     if (activePicker === "none") return;
@@ -129,11 +114,19 @@ export function HomeView({ className }: HomeViewProps) {
 
   const accountName = account?.name ?? PROFILE_ACCOUNT.name;
   const greetingText = homeFrameGreeting(accountName);
-  const newsText = feed?.news.text ?? HOME_NEWS;
-  const releaseNotice = feed?.news.releaseNotice ?? HOME_RELEASE_NOTICE;
 
-  const waits = feed?.waits ?? [];
   const recent = (feed?.recent ?? []).slice(0, RECENT_LIMIT);
+
+  const handleAttachNextFile = () => {
+    const nextFile =
+      MOCK_ATTACHABLE_FILES.find((file) => !attachedFiles.includes(file)) ??
+      MOCK_ATTACHABLE_FILES[0];
+    if (!attachedFiles.includes(nextFile)) {
+      setAttachedFiles((prev) => [...prev, nextFile]);
+    }
+    setActivePicker("none");
+    showToast(`Файл прикреплён: ${nextFile}`);
+  };
 
   const hashMenuOpen =
     activePicker === "hash" || (!allLibrary && /(^|\s)#$/.test(draft));
@@ -238,32 +231,15 @@ export function HomeView({ className }: HomeViewProps) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
           data-slot="home-col"
-          className="mx-auto flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] pt-[max(var(--space-12),calc(50vh-var(--space-14)*3))] pb-[var(--space-12)]"
+          className={cn(
+            "mx-auto flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] pb-[var(--space-12)]",
+            attachedFiles.length > 0
+              ? "pt-[max(var(--space-4),calc(50vh-var(--space-14)*3-var(--space-12)))]"
+              : "pt-[max(var(--space-12),calc(50vh-var(--space-14)*3))]"
+          )}
         >
           <div className="flex flex-col gap-[var(--space-5)]">
-            <div className="relative flex flex-col items-center pt-[calc(var(--seg-h)+var(--space-4))]">
-              {!newsDismissed ? (
-                <span className="absolute top-0 inline-flex h-[var(--seg-h)] items-center gap-[var(--space-1-5)] rounded-pill bg-fill pr-[var(--space-1)] pl-[var(--space-2-5)] text-[length:var(--text-xs)] text-muted">
-                  <button
-                    type="button"
-                    onClick={() => showToast(releaseNotice)}
-                    className="inline-flex cursor-pointer items-center gap-[var(--space-1-5)] border-0 bg-transparent p-0 font-sans text-inherit focus-visible:rounded-sm focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
-                  >
-                    <Icon name="quick-actions" size="md" aria-hidden />
-                    <span>{newsText}</span>
-                  </button>
-                  <IconButton
-                    size="sm"
-                    label="Скрыть"
-                    tooltip="Скрыть"
-                    tooltipSide="bottom"
-                    onClick={dismissNews}
-                  >
-                    <Icon name="close" size="sm" aria-hidden />
-                  </IconButton>
-                </span>
-              ) : null}
-
+            <div className="relative flex flex-col items-center">
               <h1 className="m-0 text-center text-hero-title text-ink">
                 {greetingText}
               </h1>
@@ -271,12 +247,54 @@ export function HomeView({ className }: HomeViewProps) {
 
             <div className="relative flex flex-col gap-[var(--space-3)]">
               <div className="relative">
-                {activePicker === "folder" || activePicker === "agent" ? (
+                {activePicker === "attach" ||
+                activePicker === "folder" ||
+                activePicker === "agent" ? (
                   <div
                     aria-hidden="true"
                     onClick={() => setActivePicker("none")}
                     className="fixed inset-0 z-30"
                   />
+                ) : null}
+
+                {activePicker === "attach" ? (
+                  <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
+                    <MenuSurface
+                      variant="wide"
+                      role="menu"
+                      aria-label="Прикрепить к сообщению"
+                      items={[
+                        {
+                          id: "upload",
+                          icon: "paperclip",
+                          label: "Прикрепить файлы",
+                          desc: "Загрузить с компьютера",
+                          kbd: "Ctrl + U",
+                          onClick: handleAttachNextFile,
+                        },
+                        {
+                          id: "sources",
+                          icon: "sources",
+                          label: "Выбрать источники",
+                          desc: "Базы знаний, файлы и вся библиотека через #",
+                          kbd: "#",
+                          onClick: () => setActivePicker("hash"),
+                        },
+                        {
+                          id: "all-lib",
+                          icon: "database",
+                          label: allLibrary
+                            ? "Вся библиотека · включена"
+                            : "Вся библиотека",
+                          desc: "Искать по всем источникам в этом чате",
+                          onClick: () => {
+                            setAllLibrary((prev) => !prev);
+                            setActivePicker("none");
+                          },
+                        },
+                      ]}
+                    />
+                  </div>
                 ) : null}
 
                 {activePicker === "folder" ? (
@@ -421,32 +439,17 @@ export function HomeView({ className }: HomeViewProps) {
                   }}
                   inputAriaLabel="Сообщение агенту"
                   placeholder="С чего начнём? # — документ или источник"
-                  recording={
-                    recording.active
-                      ? {
-                          duration: formatRecordingDuration(
-                            recording.elapsedSeconds
-                          ),
-                          onCancel: () =>
-                            setRecording({ active: false, elapsedSeconds: 0 }),
-                          onDone: () => {
-                            setRecording({ active: false, elapsedSeconds: 0 });
-                            setDraft((prev) =>
-                              prev
-                                ? `${prev} Собери план обзора литературы`
-                                : "Собери план обзора литературы"
-                            );
-                          },
-                          onSend: () => {
-                            setRecording({ active: false, elapsedSeconds: 0 });
-                            handleSend("Собери план обзора литературы");
-                          },
-                        }
-                      : undefined
-                  }
+                  attachments={attachedFiles.map((fileName) => ({
+                    id: fileName,
+                    name: fileName,
+                    onRemove: () =>
+                      setAttachedFiles((prev) =>
+                        prev.filter((item) => item !== fileName)
+                      ),
+                  }))}
                   onAttach={() =>
                     setActivePicker((prev) =>
-                      prev === "hash" ? "none" : "hash"
+                      prev === "attach" ? "none" : "attach"
                     )
                   }
                   folderChip={{
@@ -478,48 +481,11 @@ export function HomeView({ className }: HomeViewProps) {
                         prev === "agent" ? "none" : "agent"
                       ),
                   }}
-                  onMic={() =>
-                    setRecording((prev) => ({
-                      active: !prev.active,
-                      elapsedSeconds: 0,
-                    }))
-                  }
                   onSend={() => handleSend()}
                   sendLabel="Отправить"
                   sendDisabled={!canSend(draft)}
                 />
               </div>
-
-              {waits.length > 0 ? (
-                <div
-                  aria-label="Ждёт вас"
-                  className="-mx-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]"
-                >
-                  {waits.map((item) => (
-                    <ListRow
-                      key={item.id}
-                      onClick={() => router.push(item.href)}
-                    >
-                      <Icon
-                        name="chat"
-                        size="md"
-                        className="shrink-0"
-                        aria-hidden
-                      />
-                      <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
-                        {item.title}
-                      </span>
-                      <span className="min-w-0 flex-[0_1_auto] truncate text-subtle">
-                        {item.what}
-                      </span>
-                      <StatusIndicator
-                        status={item.tone}
-                        label={item.tone === "error" ? "Ошибка" : "Ждёт вас"}
-                      />
-                    </ListRow>
-                  ))}
-                </div>
-              ) : null}
             </div>
           </div>
 

@@ -2,7 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import type { AgentRecord } from "@/entities/agent";
 import { agentHueToTileTone } from "@/entities/agent";
@@ -25,18 +25,15 @@ import {
 } from "@/entities/chat";
 import { getPendingEdits } from "@/entities/document";
 import {
-  AllFilesReviewBanner,
   syncReviewToDocumentCache,
   useReviewEditsStore,
 } from "@/features/review-edits";
 import { AgentPicker, Composer } from "@/features/send-message";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
-import { Button } from "@/shared/ui/button";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { PanelMessages } from "@/shared/ui/panel";
-import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile, type TileTone } from "@/shared/ui/tile";
 import { useDocumentWorkspaceStore } from "@/widgets/document-workspace/model/store";
 
@@ -340,7 +337,8 @@ export function PanelChatTab({
 
   const [leadPickerOpen, setLeadPickerOpen] = useState(false);
   const [leadQuery, setLeadQuery] = useState("");
-  const [chatPanelBandDismissed, setChatPanelBandDismissed] = useState(false);
+  const [methCollapsed, setMethCollapsed] = useState(true);
+  const feedRef = useRef<HTMLDivElement>(null);
 
   const effectiveOrchestrator =
     folderAgents.find((item) => item.id === selectedOrchestratorId) ??
@@ -355,6 +353,12 @@ export function PanelChatTab({
   const persistedPanelMessages = (chat?.messages ?? []).filter((msg) =>
     msg.id.startsWith("panel-")
   );
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [documentId, mode, persistedPanelMessages.length]);
 
   const handleCopy = (text: string) => {
     void navigator.clipboard?.writeText(text);
@@ -508,98 +512,85 @@ export function PanelChatTab({
 
   const isArtboardDoc = documentId === "chapter-1" || documentId === "notes";
 
-  const chatPanelBands =
-    mode === "edits" ? (
-      <AllFilesReviewBanner onOpenFile={onOpenFile} />
-    ) : (
-      <>
-        <div
-          role="status"
-          aria-label="Сейчас работают"
-          className="flex flex-col gap-[var(--space-2)] border-b border-line p-[var(--space-1-5)]"
-        >
-          <div className="box-border flex min-h-[var(--control-sm)] w-full items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-left text-ui-row text-subtle">
-            <Tile
-              size="xs"
-              tone={orchMeta.tone}
-              icon={orchMeta.glyph}
-              aria-hidden="true"
-            >
-              {!orchMeta.glyph ? orchMeta.initial : undefined}
-            </Tile>
-            <span className="flex min-w-0 flex-1 items-baseline gap-[var(--space-2)]">
-              <span className="text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium whitespace-nowrap text-ink">
-                {orchName}
-              </span>
-              <span className="min-w-0 truncate text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
-                Работает
-              </span>
-            </span>
-            <StatusIndicator status="working" decorative />
-          </div>
-        </div>
-
-        {!chatPanelBandDismissed ? (
-          <div className="flex flex-col gap-[var(--space-2)] border-b border-line p-[var(--space-1-5)]">
-            <div className="flex min-h-[var(--control-sm)] min-w-0 items-center gap-[var(--space-2)] px-[var(--space-2)]">
-              <button
-                type="button"
-                aria-expanded="false"
-                onClick={onEnterEditsMode}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] whitespace-nowrap text-ink"
-              >
-                <Icon
-                  name="chevron-right"
-                  size="sm"
-                  className="shrink-0 text-muted"
-                  aria-hidden
-                />
-                <span
-                  aria-hidden="true"
-                  className="size-[var(--space-2)] shrink-0 rounded-pill bg-wait"
-                />
-                <span className="min-w-0 truncate">1 файл</span>
-              </button>
-              <Button
-                variant="ghost"
-                size="sm"
-                pill
-                onClick={() => {
-                  setChatPanelBandDismissed(true);
-                  showToast("Правки отклонены");
-                }}
-                className="shrink-0 whitespace-nowrap"
-              >
-                Отклонить
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                pill
-                onClick={() => {
-                  setChatPanelBandDismissed(true);
-                  showToast("Правки приняты");
-                }}
-                className="shrink-0 whitespace-nowrap"
-              >
-                Принять все
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </>
-    );
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelMessages
-        className={mode === "chat" ? "pt-[var(--space-2-5)]" : undefined}
-      >
+      <PanelMessages ref={feedRef}>
         {documentId === "chapter-1" && mode === "chat" ? (
           <>
+            <Message role="user" compact>
+              Какие метрики подойдут, чтобы оценить ответы RAG-ассистента в
+              курсовой? Размеченных вопросов будет около 50.
+            </Message>
+
             <Message
               role="assistant"
               compact
+              head={{
+                tile: (
+                  <Tile
+                    size="sm"
+                    tone="accent"
+                    icon="graduation-cap"
+                    aria-hidden="true"
+                  />
+                ),
+                name: "Научный руководитель",
+              }}
+            >
+              <p className="m-0">
+                Возьмём три группы: точность поиска, то есть Recall@k{" "}
+                <Citation index={1} title="Методы оценки моделей.pdf" />, опору
+                на источники — долю утверждений с цитатой{" "}
+                <Citation
+                  index={2}
+                  title="Систематический обзор RAG-систем.pdf"
+                />
+                , и экспертную оценку 1–5. Хватит ли 50 вопросов, попросил
+                проверить Методолога.
+              </p>
+            </Message>
+
+            <Message
+              role="assistant"
+              compact
+              delegated
+              delegateTone="teal"
+              collapsed={methCollapsed}
+              onToggleCollapse={() => setMethCollapsed((prev) => !prev)}
+              className="[&_.text-faint]:text-subtle"
+              head={{
+                tile: (
+                  <Tile
+                    size="sm"
+                    tone="teal"
+                    icon="compass"
+                    aria-hidden="true"
+                  />
+                ),
+                name: "Методолог",
+              }}
+            >
+              <p className="m-0">
+                Предложил структуру раздела 2.3: три группы метрик (точность
+                поиска, faithfulness и экспертная оценка) и объём выборки 120
+                вопросов.
+              </p>
+            </Message>
+
+            <Message
+              role="assistant"
+              compact
+              head={{
+                tile: (
+                  <Tile
+                    size="sm"
+                    tone="accent"
+                    icon="graduation-cap"
+                    aria-hidden="true"
+                  />
+                ),
+                name: "Научный руководитель",
+              }}
               edits={
                 <FileEdits
                   variant="pending"
@@ -650,7 +641,7 @@ export function PanelChatTab({
               </p>
             </Message>
 
-            <Message role="user" compact className="max-w-[85%]">
+            <Message role="user" compact>
               <span className="font-medium text-success">@Нормоконтролёр</span>{" "}
               проверь, как оформлен раздел 2.3
             </Message>
@@ -835,7 +826,6 @@ export function PanelChatTab({
           }}
           placeholder="Сообщение · @ — позвать агента"
           inputAriaLabel="Сообщение в чат папки"
-          bands={chatPanelBands}
           allLibraryChip={
             wholeLibraryChip
               ? {
@@ -914,14 +904,6 @@ export function PanelChatTab({
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>
-              <IconButton
-                size="md"
-                label="Голосовой ввод"
-                tooltip={false}
-                onClick={() => showToast("Голосовой ввод")}
-              >
-                <Icon name="mic" size="md" aria-hidden />
-              </IconButton>
             </>
           }
           onSend={() => void handleSend()}

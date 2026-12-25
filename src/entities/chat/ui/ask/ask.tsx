@@ -134,7 +134,7 @@ export function Ask({
                       : "border-line-check bg-surface"
                   )}
                 >
-                  {opt.selected ? <Icon name="check" size="sm" /> : null}
+                  {opt.selected ? <Icon name="check" size="12" /> : null}
                 </span>
               ) : (
                 <span

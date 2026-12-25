@@ -9,12 +9,12 @@ const tileVariants = cva(
   {
     variants: {
       size: {
-        xs: "size-[var(--tile-18)] rounded-[var(--radius-check)] text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-sm)]",
+        xs: "size-[var(--tile-18)] rounded-[var(--radius-check)] text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--space-3)]",
         sm: "size-[var(--status)] rounded-sm text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-sm)]",
         md: "size-[var(--tile-24)] rounded-sm text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-md)]",
         lg: "size-[var(--row-h)] rounded-card text-mono leading-none font-semibold [&_svg]:size-[var(--icon-lg)]",
         xl: "size-[var(--tile-52)] rounded-xl text-[length:var(--text-xl)] [&_svg]:size-[var(--icon-xl)]",
-        18: "size-[var(--tile-18)] rounded-[var(--radius-check)] text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-sm)]",
+        18: "size-[var(--tile-18)] rounded-[var(--radius-check)] text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--space-3)]",
         20: "size-[var(--status)] rounded-sm text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-sm)]",
         22: "size-[22px] rounded-sm text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-md)]",
         24: "size-[var(--tile-24)] rounded-sm text-[length:var(--text-tile-sm)] [&_svg]:size-[var(--icon-md)]",
@@ -89,7 +89,7 @@ const EMOJI_SIZE: Record<string, string> = {
 };
 
 function iconSizeFor(size: TileSize): IconSize {
-  if (size === "xs" || size === 18) return "xs";
+  if (size === "xs" || size === 18) return "12";
   if (size === "sm" || size === 20) return "sm";
   if (
     size === "lg" ||

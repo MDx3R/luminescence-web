@@ -12,7 +12,7 @@ function Island({ role = "toolbar", className, ref, ...props }: IslandProps) {
       ref={ref}
       role={role}
       className={cn(
-        "box-border inline-flex w-max max-w-full flex-wrap items-center gap-[var(--space-0-5)] rounded-pill border border-line-strong bg-surface p-[var(--space-1)] text-ui-row shadow-pop",
+        "box-border inline-flex w-max max-w-full flex-wrap items-center gap-[var(--space-0-5)] rounded-pill border border-line-strong bg-surface px-[var(--space-2)] py-[var(--space-1)] text-ui-row shadow-pop",
         className
       )}
       {...props}
@@ -21,7 +21,7 @@ function Island({ role = "toolbar", className, ref, ...props }: IslandProps) {
 }
 
 const islandChipVariants = cva(
-  "inline-flex h-[calc(var(--tile-24)+var(--space-1))] cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border-0 px-[var(--space-2-5)] font-sans text-ui-row transition-colors disabled:pointer-events-none disabled:cursor-default disabled:opacity-45",
+  "inline-flex h-[calc(var(--tile-24)+var(--space-1))] cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border-0 px-[var(--space-2)] font-sans text-ui-row transition-colors disabled:pointer-events-none disabled:cursor-default disabled:opacity-45",
   {
     variants: {
       variant: {
@@ -29,7 +29,7 @@ const islandChipVariants = cva(
         ink: "bg-ink font-medium text-on-ink hover:bg-ink-body",
       },
       tile: {
-        true: "pl-[var(--menu-pad)]",
+        true: "pl-[var(--space-1-5)]",
         false: "",
       },
       strong: {
@@ -40,41 +40,56 @@ const islandChipVariants = cva(
         true: "bg-hover",
         false: "",
       },
+      staticChip: {
+        true: "cursor-default select-none hover:bg-transparent",
+        false: "",
+      },
     },
     defaultVariants: {
       variant: "ghost",
       tile: false,
       strong: false,
       active: false,
+      staticChip: false,
     },
   }
 );
 
-type IslandChipProps = ComponentProps<"button"> &
-  VariantProps<typeof islandChipVariants>;
+type IslandChipProps = Omit<ComponentProps<"button">, "type"> &
+  Omit<VariantProps<typeof islandChipVariants>, "staticChip"> & {
+    static?: boolean;
+    type?: "button" | "submit" | "reset";
+  };
 
-/** Кнопка-чип внутри островка. */
+/** Кнопка-чип внутри островка (или статичный бейдж при `static`). */
 function IslandChip({
   variant,
   tile,
   strong,
   active,
+  static: isStatic = false,
   type = "button",
   className,
   ref,
   ...props
 }: IslandChipProps) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn(
-        islandChipVariants({ variant, tile, strong, active }),
-        className
-      )}
-      {...props}
-    />
+  const classes = cn(
+    islandChipVariants({
+      variant,
+      tile,
+      strong,
+      active,
+      staticChip: isStatic,
+    }),
+    className
   );
+
+  if (isStatic) {
+    const spanProps = props as ComponentProps<"span">;
+    return <span className={classes} {...spanProps} />;
+  }
+
+  return <button ref={ref} type={type} className={classes} {...props} />;
 }
 
 /** Вертикальный разделитель между группами внутри островка. */

@@ -1,4 +1,10 @@
 export {
+  authQueries,
+  useLoginMutation,
+  useLogoutMutation,
+  useRegisterMutation,
+} from "./api/auth";
+export {
   DEMO_ACCOUNT,
   PROFILE_ACCOUNT,
   PROFILE_PAYMENTS,
@@ -7,6 +13,7 @@ export {
   mockProfileStatistics,
 } from "./api/mocks/account";
 export { accountQueries } from "./api/queries";
+export type { AuthSession, LoginInput, RegisterInput } from "./model/auth";
 export { formatGrouped, formatTokens, formatWholeRubles } from "./lib/format";
 export {
   accountMenuItems,

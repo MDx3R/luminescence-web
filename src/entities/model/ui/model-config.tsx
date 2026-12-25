@@ -8,7 +8,6 @@ import { Field } from "@/shared/ui/field";
 import { Icon } from "@/shared/ui/icon";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { Switch } from "@/shared/ui/switch";
-import { TextInput } from "@/shared/ui/text-input";
 import { Tile } from "@/shared/ui/tile";
 
 export type ModelConfigOption = {
@@ -191,19 +190,69 @@ export function ModelConfig({
                 panel ? "grid-cols-1" : "grid-cols-3"
               )}
             >
-              {params.map((param) => (
-                <Field key={param.label} label={param.label}>
-                  <TextInput
-                    type="number"
-                    value={param.value}
-                    min={param.min}
-                    max={param.max}
-                    step={param.step}
-                    onChange={(event) => param.onChange?.(event.target.value)}
-                    className="tabular-nums"
-                  />
-                </Field>
-              ))}
+              {params.map((param) => {
+                const rawStep = Number(param.step);
+                const step =
+                  !Number.isNaN(rawStep) && rawStep > 0
+                    ? rawStep
+                    : String(param.value).includes(".")
+                      ? 0.1
+                      : Number(param.value) >= 100
+                        ? 256
+                        : 1;
+                const bump = (dir: -1 | 1) => {
+                  if (!param.onChange) return;
+                  const cur = Number(param.value);
+                  const base = Number.isNaN(cur) ? 0 : cur;
+                  let next = base + dir * step;
+                  if (param.min !== undefined && next < Number(param.min)) {
+                    next = Number(param.min);
+                  }
+                  if (param.max !== undefined && next > Number(param.max)) {
+                    next = Number(param.max);
+                  }
+                  const rounded =
+                    step < 1
+                      ? String(Math.round(next * 100) / 100)
+                      : String(Math.round(next));
+                  param.onChange(rounded);
+                };
+
+                return (
+                  <Field key={param.label} label={param.label}>
+                    <div className="box-border flex h-[var(--row-h)] items-center overflow-hidden rounded-sm border border-line-control bg-surface transition-[border-color] duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-within:border-accent focus-within:shadow-[0_0_0_1px_var(--accent)] hover:border-scroll">
+                      <button
+                        type="button"
+                        aria-label={`Уменьшить ${param.label}`}
+                        onClick={() => bump(-1)}
+                        className="inline-flex h-full w-[var(--control-sm)] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink active:bg-selected"
+                      >
+                        <Icon name="minus" size="12" aria-hidden />
+                      </button>
+                      <input
+                        type="number"
+                        value={param.value}
+                        min={param.min}
+                        max={param.max}
+                        step={param.step ?? step}
+                        aria-label={param.label}
+                        onChange={(event) =>
+                          param.onChange?.(event.target.value)
+                        }
+                        className="h-full min-w-0 flex-1 [appearance:textfield] border-0 bg-transparent px-[var(--space-1)] text-center font-[inherit] text-[length:var(--text-sm)] leading-[var(--leading-ui)] text-ink tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Увеличить ${param.label}`}
+                        onClick={() => bump(1)}
+                        className="inline-flex h-full w-[var(--control-sm)] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink active:bg-selected"
+                      >
+                        <Icon name="plus" size="12" aria-hidden />
+                      </button>
+                    </div>
+                  </Field>
+                );
+              })}
               {paramsDirty && onResetParams ? (
                 <div className="col-span-full flex justify-end">
                   <Button variant="ghost" size="sm" onClick={onResetParams}>

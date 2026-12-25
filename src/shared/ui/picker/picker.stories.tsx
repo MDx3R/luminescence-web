@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Icon } from "@/shared/ui/icon";
+import { ListRow } from "@/shared/ui/list-row";
+import { Tile } from "@/shared/ui/tile";
 
 import { Picker, PickerGroup, PickerRow } from "./picker";
 
@@ -23,18 +25,14 @@ export const Default: Story = {
       <PickerRow
         selection="single"
         selected={false}
-        leading={
-          <span className="inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm bg-accent-tint text-accent-ink">
-            <Icon name="quick-actions" size="md" aria-hidden />
-          </span>
-        }
+        leading={<Tile size="md" tone="accent" icon="quick-actions" />}
         title="Auto"
         subtitle="Подбирает вариант автоматически"
         onSelect={noop}
       />
     ),
     footer: (
-      <PickerRow
+      <ListRow
         leading={
           <Icon name="plus" size="md" className="shrink-0" aria-hidden />
         }
@@ -49,9 +47,9 @@ export const Default: Story = {
           selection="single"
           selected
           leading={
-            <span className="inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm bg-accent-tint text-[length:var(--text-tile-sm)] leading-[var(--leading-none)] font-semibold text-accent-ink">
+            <Tile size="md" tone="accent">
               Н
-            </span>
+            </Tile>
           }
           title="Научный руководитель"
           subtitle="Ведёт курсовую целиком"
@@ -61,9 +59,9 @@ export const Default: Story = {
           selection="single"
           selected={false}
           leading={
-            <span className="inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm bg-teal-tint text-[length:var(--text-tile-sm)] leading-[var(--leading-none)] font-semibold text-teal">
+            <Tile size="md" tone="teal">
               С
-            </span>
+            </Tile>
           }
           title="Статистик"
           subtitle="Проверяет гипотезы и метрики"

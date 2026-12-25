@@ -1,14 +1,8 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import {
-  formatTagHash,
-  sourceLibraryQueryOptions,
-  type Source,
-} from "@/entities/source";
+import { type Source } from "@/entities/source";
 import { useSourceMutations } from "@/features/manage-sources/api/mutations";
 import { SourceHeaderTile } from "@/features/manage-sources/lib/source-tiles";
 import {
@@ -20,28 +14,12 @@ import { useSaveShortcut } from "@/shared/lib/use-save-shortcut";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
-import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
-import {
-  Island,
-  IslandChip,
-  IslandDivider,
-  IslandScope,
-  IslandTag,
-} from "@/shared/ui/island";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/shared/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { Switch } from "@/shared/ui/switch";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-
-import { SourceSettingsDialog } from "./source-settings-dialog";
 
 export type SourceViewMode = "visual" | "source";
 
@@ -62,15 +40,10 @@ export function SourceViewerEditor({
   source,
   sidebarOpen = true,
   onToggleSidebar,
-  onDeleted,
+  onDeleted: _onDeleted,
 }: SourceViewerEditorProps) {
-  const { data: library } = useQuery(sourceLibraryQueryOptions());
-  const {
-    saveSourceEdits,
-    deleteSource,
-    updateSourceMeta,
-    restoreSourceVersion,
-  } = useSourceMutations();
+  const { saveSourceEdits, updateSourceMeta, restoreSourceVersion } =
+    useSourceMutations();
   const showToast = useToastStore((state) => state.showToast);
 
   const draftsBySourceId = useManageSourcesStore(
@@ -79,19 +52,12 @@ export function SourceViewerEditor({
   const clearSourceDraft = useManageSourcesStore(
     (state) => state.clearSourceDraft
   );
-  const settingsSourceId = useManageSourcesStore(
-    (state) => state.settingsSourceId
-  );
-  const setSettingsSourceId = useManageSourcesStore(
-    (state) => state.setSettingsSourceId
-  );
 
   const [viewMode, setViewMode] = useState<SourceViewMode>("visual");
   const [selectedVersionNum, setSelectedVersionNum] = useState<number | null>(
     null
   );
   const [showDiff, setShowDiff] = useState(true);
-  const [versionsOpen, setVersionsOpen] = useState(false);
 
   const draft = draftsBySourceId[source.id];
   const currentName = draft ? draft.name : source.name;
@@ -108,12 +74,6 @@ export function SourceViewerEditor({
   };
 
   useSaveShortcut(handleSave);
-
-  const knowledgeBases = library?.knowledgeBases ?? [];
-  const attachedKbs = knowledgeBases.filter((kb) =>
-    source.kbIds.includes(kb.id)
-  );
-  const hasChips = attachedKbs.length + source.tags.length > 0;
 
   const displayTitle = currentName.replace(/\.(pdf|docx|pptx|csv)$/i, "");
 
@@ -185,22 +145,6 @@ export function SourceViewerEditor({
     });
   };
 
-  const baseSummary =
-    attachedKbs.length > 0
-      ? attachedKbs.map((kb) => kb.name).join(", ")
-      : "Без базы";
-  const tagSummary =
-    source.tags.length > 1
-      ? `${formatTagHash(source.tags[0] ?? "")} +${source.tags.length - 1}`
-      : source.tags.length === 1
-        ? formatTagHash(source.tags[0] ?? "")
-        : "";
-
-  const settingsSource =
-    settingsSourceId === source.id
-      ? source
-      : (library?.sources.find((item) => item.id === settingsSourceId) ?? null);
-
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <WorkspaceHeader
@@ -265,19 +209,11 @@ export function SourceViewerEditor({
                 ))}
               </MenuContent>
             </Menu>
-
-            <IconButton
-              label="Настройки источника"
-              tooltip="Настройки источника"
-              onClick={() => setSettingsSourceId(source.id)}
-            >
-              <Icon name="sliders-horizontal" size="md" />
-            </IconButton>
           </>
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-6)] overflow-y-auto px-[max(var(--space-12),calc((100%-var(--column-w))/2))] pt-[var(--space-10)] pb-[calc(var(--space-10)*3)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-6)] overflow-y-auto px-[max(var(--space-12),calc((100%-var(--column-w))/2))] pt-[var(--space-10)] pb-[var(--space-12)]">
         <div className="flex flex-col gap-[var(--space-2-5)]">
           <h1
             id="stoc-title"
@@ -287,21 +223,6 @@ export function SourceViewerEditor({
           </h1>
           <div className="flex flex-wrap items-center gap-[var(--space-1-5)] text-[length:var(--text-sm)] text-subtle">
             <span>{source.meta}</span>
-            {hasChips ? <span aria-hidden="true">·</span> : null}
-            {attachedKbs.map((kb) => (
-              <Chip
-                key={kb.id}
-                variant="mention"
-                leading={<Icon name="database" size="sm" />}
-              >
-                {kb.name}
-              </Chip>
-            ))}
-            {source.tags.map((tag) => (
-              <Chip key={tag} variant="tag">
-                {formatTagHash(tag)}
-              </Chip>
-            ))}
           </div>
         </div>
 
@@ -482,185 +403,6 @@ export function SourceViewerEditor({
           </>
         )}
       </div>
-
-      <Island
-        aria-label="Действия с источником"
-        className="absolute bottom-[var(--space-4)] left-1/2 -translate-x-1/2 whitespace-nowrap"
-      >
-        <IslandChip
-          onClick={() => setSettingsSourceId(source.id)}
-          title="Базы знаний, теги и настройки"
-        >
-          <span className="flex size-[var(--icon-md)] shrink-0 items-center justify-center">
-            <Icon name="database" size="md" className="text-cite" />
-          </span>
-          {attachedKbs.length > 0 ? (
-            <IslandScope>{baseSummary}</IslandScope>
-          ) : (
-            baseSummary
-          )}
-          {tagSummary ? <IslandTag>{tagSummary}</IslandTag> : null}
-          <Icon name="chevron-down" size="sm" />
-        </IslandChip>
-
-        <IslandDivider />
-
-        <Popover.Root open={versionsOpen} onOpenChange={setVersionsOpen}>
-          <Popover.Trigger
-            render={
-              <IconButton
-                size="sm"
-                label="История версий"
-                tooltip="История версий"
-                tooltipSide="top"
-              >
-                <Icon name="clock" size="sm" />
-              </IconButton>
-            }
-          />
-          <Popover.Portal>
-            <Popover.Positioner
-              side="top"
-              align="center"
-              sideOffset={8}
-              className="z-[60]"
-            >
-              <Popover.Popup
-                role="dialog"
-                aria-label="Версии"
-                className="min-w-[var(--popover-w)] overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop outline-none"
-              >
-                <div className="flex h-[var(--row-h)] items-center border-b border-fill px-[var(--space-3)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-subtle">
-                  {`Версии · ${versions.length}`}
-                </div>
-                <div className="flex max-h-[var(--sidebar-w)] flex-col gap-[var(--space-0-5)] overflow-y-auto p-[var(--space-1)]">
-                  {[...versions].reverse().map((version) => {
-                    const isCurrent =
-                      latestVersion !== undefined &&
-                      version.number === latestVersion.number;
-                    const isSelected = selectedVersionNum === version.number;
-                    return (
-                      <button
-                        key={version.label}
-                        type="button"
-                        aria-current={isSelected ? "true" : undefined}
-                        onClick={() => {
-                          setSelectedVersionNum(version.number);
-                          setVersionsOpen(false);
-                        }}
-                        className={cn(
-                          "flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink hover:bg-hover",
-                          isSelected && "bg-selected"
-                        )}
-                      >
-                        <span className="flex-none text-[length:var(--text-base)] font-medium text-ink tabular-nums">
-                          {version.label}
-                        </span>
-                        {isCurrent ? (
-                          <span className="flex-none text-[length:var(--text-sm)] text-muted">
-                            текущая
-                          </span>
-                        ) : null}
-                        {version.plus || version.minus ? (
-                          <span className="flex-none text-[length:var(--text-sm)] tabular-nums">
-                            <span className="text-diff-add">
-                              {version.plus}
-                            </span>{" "}
-                            <span className="text-diff-del">
-                              {version.minus}
-                            </span>
-                          </span>
-                        ) : null}
-                        <span className="ml-auto flex-none text-[length:var(--text-sm)] text-muted tabular-nums">
-                          {version.at}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-
-        <IconButton
-          size="sm"
-          label="Сохранить"
-          tooltip={dirty ? "Сохранить · Ctrl + S" : "Нет несохранённых правок"}
-          tooltipSide="top"
-          disabled={!dirty}
-          onClick={handleSave}
-        >
-          <Icon name="save" size="sm" />
-        </IconButton>
-
-        <Menu>
-          <MenuTrigger
-            render={
-              <IconButton size="sm" label="Ещё" tooltip="Ещё" tooltipSide="top">
-                <Icon name="ellipsis" size="sm" />
-              </IconButton>
-            }
-          />
-          <MenuContent side="top" align="end" className="w-[var(--popover-w)]">
-            <MenuItem
-              onClick={() =>
-                showToast(`Новый чат с источником «${currentName}»`)
-              }
-            >
-              <Icon name="chat" size="md" aria-hidden />
-              Спросить в новом чате
-            </MenuItem>
-            <MenuSeparator />
-            {source.kind === "file" ? (
-              <MenuItem onClick={() => showToast("Скачивание началось")}>
-                <Icon name="download" size="md" aria-hidden />
-                Скачать оригинал
-              </MenuItem>
-            ) : source.kind === "link" ? (
-              <MenuItem
-                onClick={() => showToast("Проверено · страница не изменилась")}
-              >
-                <Icon name="rotate-cw" size="md" aria-hidden />
-                Проверить обновления сейчас
-              </MenuItem>
-            ) : (
-              <MenuItem onClick={() => showToast("Открыто в папке")}>
-                <Icon name="folder" size="md" aria-hidden />
-                {source.kind === "chat"
-                  ? "Перейти к чату"
-                  : "Открыть документ папки"}
-              </MenuItem>
-            )}
-            <MenuItem
-              onClick={() =>
-                showToast("Источник добавлен в папку «ML-курсовая»")
-              }
-            >
-              <Icon name="folder" size="md" aria-hidden />
-              Добавить в папку
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              className="text-danger"
-              onClick={() => {
-                deleteSource(source.id);
-                onDeleted?.();
-              }}
-            >
-              <Icon name="trash-2" size="md" aria-hidden />
-              Удалить
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-      </Island>
-
-      <SourceSettingsDialog
-        source={settingsSource}
-        open={Boolean(settingsSource)}
-        onClose={() => setSettingsSourceId(null)}
-        onDeleted={onDeleted}
-      />
     </div>
   );
 }

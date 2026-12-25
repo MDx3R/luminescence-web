@@ -150,7 +150,7 @@ export function SidebarLooseBadge({ className }: { className?: string }) {
         className
       )}
     >
-      <Icon name="chat" size="sm" />
+      <Icon name="chat" size="12" />
     </span>
   );
 }

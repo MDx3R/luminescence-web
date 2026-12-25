@@ -42,7 +42,7 @@ export const FolderChats: Story = {
           M
         </Tile>
         <SidebarTitle>ML-курсовая</SidebarTitle>
-        <Icon name="chevron-down" size="sm" aria-hidden />
+        <Icon name="chevron-down" size="12" aria-hidden />
         <IconButton label="Настройки папки" tooltip={false}>
           <Icon name="sliders-horizontal" size="md" />
         </IconButton>
@@ -107,7 +107,7 @@ export const FolderDocuments: Story = {
           M
         </Tile>
         <SidebarTitle>ML-курсовая</SidebarTitle>
-        <Icon name="chevron-down" size="sm" aria-hidden />
+        <Icon name="chevron-down" size="12" aria-hidden />
         <IconButton label="Поиск" tooltip={false}>
           <Icon name="search" size="md" />
         </IconButton>
@@ -157,7 +157,7 @@ export const LooseChats: Story = {
       <SidebarHead>
         <SidebarLooseBadge />
         <SidebarTitle>Без папки</SidebarTitle>
-        <Icon name="chevron-down" size="sm" aria-hidden />
+        <Icon name="chevron-down" size="12" aria-hidden />
         <IconButton label="Новый чат" tooltip={false}>
           <Icon name="plus" size="md" />
         </IconButton>

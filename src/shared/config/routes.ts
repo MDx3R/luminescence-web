@@ -3,10 +3,11 @@ import type { Route } from "next";
 /** Ссылки на экраны; шаблоны путей проверяет typedRoutes. */
 export const routes = {
   home: "/" as const satisfies Route,
+  auth: "/auth" as const satisfies Route,
+  folder: (id: string): Route<`/folders/${string}`> => `/folders/${id}`,
   chat: (id: string): Route<`/chats/${string}`> => `/chats/${id}`,
   document: (id: string): Route<`/documents/${string}`> => `/documents/${id}`,
   source: (id: string): Route<`/sources/${string}`> => `/sources/${id}`,
-  library: "/library" as const satisfies Route,
   agents: "/agents" as const satisfies Route,
   agent: (params: { folder?: string | null; agent?: string | null }): Route => {
     const search = new URLSearchParams();
@@ -16,15 +17,15 @@ export const routes = {
     // Next.js typedRoutes проверяет базовый сегмент `/agents`, а query-строка добавляется поверх.
     return (qs ? `/agents?${qs}` : "/agents") as Route;
   },
-  profile: "/profile" as const satisfies Route,
 };
 
-/** Адрес экрана сущности: чата, документа или источника. */
+/** Адрес экрана сущности: папки, чата, документа или источника. */
 export type ScreenHref = ReturnType<
-  (typeof routes)["chat" | "document" | "source"]
+  (typeof routes)["folder" | "chat" | "document" | "source"]
 >;
 
 const SCREEN_BY_SEGMENT = {
+  folders: "folder",
   chats: "chat",
   documents: "document",
   sources: "source",
@@ -54,8 +55,12 @@ export function isHomePath(pathname: string): boolean {
   return pathname === routes.home;
 }
 
-export function isLibraryPath(pathname: string): boolean {
-  return pathname === routes.library;
+export function isAuthPath(pathname: string): boolean {
+  return pathname === routes.auth;
+}
+
+export function isFolderPath(pathname: string): boolean {
+  return pathname.startsWith("/folders/");
 }
 
 export function isAgentsPath(pathname: string): boolean {

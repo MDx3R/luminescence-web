@@ -200,6 +200,7 @@ export type MenuSurfaceItem =
       id: string;
       icon?: IconName;
       label: string;
+      desc?: string;
       sub?: string;
       kbd?: string;
       meta?: ReactNode;
@@ -213,6 +214,7 @@ export type MenuSurfaceItem =
     };
 
 export type MenuSurfaceProps = Omit<ComponentProps<"div">, "children"> & {
+  variant?: "default" | "wide";
   account?: MenuAccountInfo;
   header?: ReactNode;
   items?: MenuSurfaceItem[];
@@ -222,6 +224,7 @@ export type MenuSurfaceProps = Omit<ComponentProps<"div">, "children"> & {
 /** Каноническая поверхность меню DS (команды, аккаунт, оглавление). */
 export function MenuSurface({
   role = "menu",
+  variant = "default",
   account,
   header,
   items,
@@ -237,6 +240,8 @@ export function MenuSurface({
       data-slot="menu-surface"
       className={cn(
         "box-border flex w-[var(--sidebar-w)] flex-col gap-[var(--space-0-5)] rounded-lg border border-line-strong bg-surface p-[var(--menu-pad)] shadow-pop",
+        variant === "wide" &&
+          "w-[var(--column-w)] max-w-full p-[var(--space-1-5)]",
         className
       )}
       {...props}
@@ -356,6 +361,11 @@ export function MenuSurface({
                   )}
                 >
                   {item.label}
+                  {item.desc ? (
+                    <span className="ml-[var(--space-2)] font-normal text-subtle">
+                      {item.desc}
+                    </span>
+                  ) : null}
                 </span>
               )}
               {item.meta ? (

@@ -1,28 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import {
   formatFileSizeRu,
-  formatTagHash,
-  normalizeTagName,
-  sourceLibraryQueryOptions,
   type MockUploadedFileInput,
   type Source,
 } from "@/entities/source";
 import { useSourceMutations } from "@/features/manage-sources/api/mutations";
 import { useManageSourcesStore } from "@/features/manage-sources/model/store";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Chip } from "@/shared/ui/chip";
 import {
   Dialog,
   DialogContent,
   DialogFooterActions,
   DialogSurface,
 } from "@/shared/ui/dialog";
+import { Field } from "@/shared/ui/field";
 import { Icon } from "@/shared/ui/icon";
+import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { TextInput } from "@/shared/ui/text-input";
 
 const SAMPLE_MOCK_FILES: readonly MockUploadedFileInput[] = [
@@ -49,10 +45,11 @@ export interface SourceUploadDialogProps {
   onUploaded?: (source: Source) => void;
 }
 
+const URL_RE = /^https?:\/\/\S+\.\S+/i;
+
 /**
- * Модальное окно загрузки файла-источника (`Dialog`):
- * выбор или перетаскивание mock-файла, привязка `+ База` и `+ Тег`,
- * разбор через `parseMockUploadedFile` и мгновенная вставка в кеш TanStack Query.
+ * Упрощённое модальное окно добавления источника (`MvpSources.dc.html`):
+ * вкладки «Файл» и «Ссылка» (без баз знаний и тегов).
  */
 export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
   const uploadModalOpen = useManageSourcesStore(
@@ -64,24 +61,21 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
   const selectSource = useManageSourcesStore((state) => state.selectSource);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [mode, setMode] = useState<"file" | "url">("file");
   const [selectedFile, setSelectedFile] =
     useState<MockUploadedFileInput | null>(null);
-  const [selectedKbIds, setSelectedKbIds] = useState<string[]>([]);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [tagDraft, setTagDraft] = useState("");
+  const [urlValue, setUrlValue] = useState("");
   const [isDragging, setIsDragging] = useState(false);
 
-  const { data: library } = useQuery(sourceLibraryQueryOptions());
   const { uploadMockFile } = useSourceMutations();
 
-  const knowledgeBases = library?.knowledgeBases ?? [];
-  const existingTags = library?.tags ?? [];
+  const isUrlValid = URL_RE.test(urlValue.trim());
+  const canSubmit = mode === "file" ? Boolean(selectedFile) : isUrlValid;
 
   function resetForm() {
+    setMode("file");
     setSelectedFile(null);
-    setSelectedKbIds([]);
-    setSelectedTags([]);
-    setTagDraft("");
+    setUrlValue("");
     setIsDragging(false);
   }
 
@@ -99,32 +93,31 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
     });
   }
 
-  function toggleKb(kbId: string) {
-    setSelectedKbIds((current) =>
-      current.includes(kbId)
-        ? current.filter((id) => id !== kbId)
-        : [...current, kbId]
-    );
-  }
-
-  function addTagToDraft(rawTag: string) {
-    const normalized = normalizeTagName(rawTag);
-    if (!normalized) return;
-    setSelectedTags((current) =>
-      current.includes(normalized) ? current : [...current, normalized]
-    );
-    setTagDraft("");
-  }
-
-  function removeDraftTag(tag: string) {
-    setSelectedTags((current) => current.filter((item) => item !== tag));
-  }
-
   function handleSubmit() {
-    if (!selectedFile) return;
-    const created = uploadMockFile(selectedFile, {
-      kbIds: selectedKbIds,
-      tags: selectedTags,
+    if (mode === "file") {
+      if (!selectedFile) return;
+      const created = uploadMockFile(selectedFile);
+      selectSource(created.id);
+      onUploaded?.(created);
+      handleClose();
+      return;
+    }
+
+    const trimmedUrl = urlValue.trim();
+    if (!URL_RE.test(trimmedUrl)) return;
+    let displayName = trimmedUrl;
+    try {
+      const parsed = new URL(trimmedUrl);
+      const tail = parsed.pathname.split("/").filter(Boolean).pop();
+      displayName = tail ? `${parsed.hostname}/${tail}` : parsed.hostname;
+    } catch {
+      displayName = trimmedUrl;
+    }
+    const created = uploadMockFile({
+      name: `${displayName}.html`,
+      sizeBytes: 12_400,
+      mimeType: "text/html",
+      content: `# ${displayName}\n\nИсточник добавлен по ссылке: ${trimmedUrl}`,
     });
     selectSource(created.id);
     onUploaded?.(created);
@@ -141,8 +134,8 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
       <DialogContent className="border-0 bg-transparent p-0 shadow-none">
         <DialogSurface
           variant="publish"
-          title="Загрузить файл"
-          subtitle="PDF, DOCX, MD, XLSX или CSV — файл сразу появится в источниках"
+          title="Добавить источник"
+          subtitle="Загрузите файл или укажите ссылку — источник сразу появится в списке"
           closable
           onClose={handleClose}
           footer={
@@ -153,158 +146,104 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!selectedFile}
+                disabled={!canSubmit}
                 onClick={handleSubmit}
               >
-                Добавить в источники
+                {mode === "file" ? "Добавить в источники" : "Добавить ссылку"}
               </Button>
             </DialogFooterActions>
           }
         >
           <div className="flex flex-col gap-[var(--space-4)] px-[var(--space-5)] pb-[var(--space-4)]">
-            <div
-              onDragOver={(event) => {
-                event.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(event) => {
-                event.preventDefault();
-                setIsDragging(false);
-                handleNativeFile(event.dataTransfer.files[0]);
-              }}
-              className={
-                isDragging
-                  ? "flex flex-col items-center gap-[var(--space-2)] rounded-lg border border-dashed border-accent bg-auto-surface p-[var(--space-4)] text-center"
-                  : "flex flex-col items-center gap-[var(--space-2)] rounded-lg border border-dashed border-line-control bg-bg p-[var(--space-4)] text-center"
-              }
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                aria-label="Выбрать файл"
-                className="sr-only"
-                onChange={(event) => handleNativeFile(event.target.files?.[0])}
-              />
-              <Icon
-                name="upload"
-                size="lg"
-                className="text-muted"
-                aria-hidden
-              />
-              {selectedFile ? (
-                <div className="flex flex-col gap-[var(--space-0-5)]">
-                  <span className="text-[length:var(--text-sm)] font-medium text-ink">
-                    {selectedFile.name}
-                  </span>
-                  <span className="text-[length:var(--text-xs)] text-subtle">
-                    {formatFileSizeRu(selectedFile.sizeBytes)}
-                  </span>
-                </div>
-              ) : (
-                <div className="text-[length:var(--text-sm)] text-muted">
-                  Перетащите файл сюда или выберите с устройства
-                </div>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
+            <SegmentedControl
+              label="Способ добавления"
+              value={mode}
+              options={[
+                { value: "file", label: "Файл" },
+                { value: "url", label: "Ссылка" },
+              ]}
+              onValueChange={(next) => setMode(next === "url" ? "url" : "file")}
+            />
+
+            {mode === "file" ? (
+              <div
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsDragging(false);
+                  handleNativeFile(event.dataTransfer.files[0]);
+                }}
+                className={
+                  isDragging
+                    ? "flex flex-col items-center gap-[var(--space-2)] rounded-lg border border-dashed border-accent bg-auto-surface p-[var(--space-4)] text-center"
+                    : "flex flex-col items-center gap-[var(--space-2)] rounded-lg border border-dashed border-line-control bg-bg p-[var(--space-4)] text-center"
+                }
               >
-                {selectedFile ? "Выбрать другой файл" : "Выбрать файл"}
-              </Button>
-
-              <div className="mt-[var(--space-1)] flex flex-wrap justify-center gap-[var(--space-1-5)]">
-                {SAMPLE_MOCK_FILES.map((sample) => (
-                  <button
-                    key={sample.name}
-                    type="button"
-                    onClick={() => setSelectedFile(sample)}
-                    className="cursor-pointer rounded-pill border border-line bg-surface px-[var(--space-2)] py-[var(--space-0-5)] text-[length:var(--text-xs)] text-subtle hover:bg-hover hover:text-ink"
-                  >
-                    {sample.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <span className="text-[length:var(--text-xs)] font-medium text-muted">
-                + База
-              </span>
-              {knowledgeBases.length === 0 ? (
-                <span className="text-[length:var(--text-xs)] text-subtle">
-                  Баз знаний пока нет
-                </span>
-              ) : (
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  {knowledgeBases.map((kb) => (
-                    <label
-                      key={kb.id}
-                      className="inline-flex cursor-pointer items-center gap-[var(--space-1-5)] rounded-md border border-line bg-surface px-[var(--space-2-5)] py-[var(--space-1)] text-[length:var(--text-xs)] text-ink"
-                    >
-                      <Checkbox
-                        checked={selectedKbIds.includes(kb.id)}
-                        onCheckedChange={() => toggleKb(kb.id)}
-                      />
-                      <span>{kb.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <span className="text-[length:var(--text-xs)] font-medium text-muted">
-                + Тег
-              </span>
-              <div className="flex flex-wrap gap-[var(--space-1-5)]">
-                {selectedTags.map((tag) => (
-                  <Chip
-                    key={tag}
-                    variant="tag"
-                    onClose={() => removeDraftTag(tag)}
-                    closeLabel={`Убрать тег ${formatTagHash(tag)}`}
-                  >
-                    {formatTagHash(tag)}
-                  </Chip>
-                ))}
-                {existingTags
-                  .filter((tag) => !selectedTags.includes(tag.name))
-                  .map((tag) => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => addTagToDraft(tag.name)}
-                      className="inline-flex h-[var(--tile-24)] cursor-pointer items-center rounded-pill border border-line bg-surface px-[var(--space-2)] text-[length:var(--text-xs)] text-subtle hover:bg-hover hover:text-ink"
-                    >
-                      {`+ ${formatTagHash(tag.name)}`}
-                    </button>
-                  ))}
-              </div>
-
-              <div className="flex items-center gap-[var(--space-2)]">
-                <TextInput
-                  aria-label="Новый тег для файла"
-                  value={tagDraft}
-                  placeholder="Введите #тег…"
-                  onChange={(event) => setTagDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      addTagToDraft(tagDraft);
-                    }
-                  }}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  aria-label="Выбрать файл"
+                  className="sr-only"
+                  onChange={(event) =>
+                    handleNativeFile(event.target.files?.[0])
+                  }
                 />
+                <Icon
+                  name="upload"
+                  size="lg"
+                  className="text-muted"
+                  aria-hidden
+                />
+                {selectedFile ? (
+                  <div className="flex flex-col gap-[var(--space-0-5)]">
+                    <span className="text-[length:var(--text-sm)] font-medium text-ink">
+                      {selectedFile.name}
+                    </span>
+                    <span className="text-[length:var(--text-xs)] text-subtle">
+                      {formatFileSizeRu(selectedFile.sizeBytes)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-[length:var(--text-sm)] text-muted">
+                    Перетащите файл сюда или выберите с устройства
+                  </div>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => addTagToDraft(tagDraft)}
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  + Тег
+                  {selectedFile ? "Выбрать другой файл" : "Выбрать файл"}
                 </Button>
+
+                <div className="mt-[var(--space-1)] flex flex-wrap justify-center gap-[var(--space-1-5)]">
+                  {SAMPLE_MOCK_FILES.map((sample) => (
+                    <button
+                      key={sample.name}
+                      type="button"
+                      onClick={() => setSelectedFile(sample)}
+                      className="cursor-pointer rounded-pill border border-line bg-surface px-[var(--space-2)] py-[var(--space-0-5)] text-[length:var(--text-xs)] text-subtle hover:bg-hover hover:text-ink"
+                    >
+                      {sample.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <Field label="Ссылка на статью или документ">
+                <TextInput
+                  type="url"
+                  value={urlValue}
+                  placeholder="https://arxiv.org/abs/2005.11401"
+                  aria-label="Ссылка на источник"
+                  onChange={(event) => setUrlValue(event.target.value)}
+                />
+              </Field>
+            )}
           </div>
         </DialogSurface>
       </DialogContent>

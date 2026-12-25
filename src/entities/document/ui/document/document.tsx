@@ -40,7 +40,7 @@ export function Document({
         "box-border w-full py-[var(--space-6)] pr-[var(--space-6)] pl-[var(--space-10)] font-sans text-[length:var(--text-base)] leading-[var(--leading-relaxed)] font-normal text-ink",
         "[&_h1]:relative [&_h1]:m-0 [&_h1]:mb-[var(--space-4)] [&_h1]:scroll-mt-[var(--space-6)] [&_h1]:text-[length:var(--text-2xl)] [&_h1]:leading-[var(--leading-tight)] [&_h1]:font-semibold [&_h1]:tracking-[-0.01em]",
         "[&_h2]:relative [&_h2]:mt-[var(--space-6)] [&_h2]:mb-[var(--space-2)] [&_h2]:scroll-mt-[var(--space-6)] [&_h2]:text-[length:var(--text-lg)] [&_h2]:leading-[var(--leading-snug)] [&_h2]:font-semibold",
-        "[&_p]:m-0 [&_p]:mb-[var(--space-4)]",
+        "[&_p]:m-0 [&_p]:mb-[var(--space-4)] [&_p.doc-tbl-cap]:mb-[var(--space-1)]",
         "[&_a]:text-accent-ink [&_a]:no-underline",
         "[&_ul]:m-0 [&_ul]:mb-[var(--space-4)] [&_ul]:list-disc [&_ul]:pl-[var(--space-5)]",
         "[&_blockquote]:m-0 [&_blockquote]:mb-[var(--space-4)] [&_blockquote]:border-l-[length:var(--border-accent)] [&_blockquote]:border-line-strong [&_blockquote]:py-[var(--space-1)] [&_blockquote]:pr-0 [&_blockquote]:pl-[var(--space-4)]",
@@ -171,7 +171,9 @@ export function DocumentStaticTable({
   return (
     <>
       {caption ? (
-        <p className="text-[length:var(--text-sm)] font-medium">{caption}</p>
+        <p className="doc-tbl-cap mb-[var(--space-1)] text-[length:var(--text-sm)] font-medium">
+          {caption}
+        </p>
       ) : null}
       <table className="mb-[var(--space-4)] box-border w-full border-separate border-spacing-0 overflow-hidden rounded-md border border-line text-[length:var(--text-sm)] leading-[var(--leading-normal)]">
         <thead>
@@ -412,14 +414,16 @@ export function DocumentTable({
   return (
     <div className={className}>
       {caption ? (
-        <p className="text-[length:var(--text-sm)] font-medium">{caption}</p>
+        <p className="doc-tbl-cap mb-[var(--space-1)] text-[length:var(--text-sm)] font-medium">
+          {caption}
+        </p>
       ) : null}
       <div className="relative box-border w-full max-w-full">
         <div className="mr-[calc(-1*var(--space-3))] ml-[calc(-1*var(--space-4))] box-content w-full overflow-x-auto overflow-y-hidden pr-[var(--space-3)] pl-[var(--space-4)]">
           <div
             role="table"
             style={gridStyle}
-            className="box-border w-full pt-[var(--space-5)] pb-[var(--space-3)]"
+            className="box-border w-full pt-[var(--space-2)] pb-[var(--space-3)]"
           >
             {hasHeader ? (
               <div role="row" style={lineStyle} className="grid w-full">

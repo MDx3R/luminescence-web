@@ -70,3 +70,32 @@ export const Toc: Story = {
     ],
   },
 };
+
+export const Attach: Story = {
+  args: {
+    variant: "wide",
+    "aria-label": "Прикрепить к сообщению",
+    items: [
+      {
+        id: "upload",
+        icon: "paperclip",
+        label: "Прикрепить файлы",
+        desc: "Загрузить с компьютера",
+        kbd: "Ctrl+U",
+      },
+      {
+        id: "sources",
+        icon: "sources",
+        label: "Выбрать источники",
+        desc: "Базы знаний и файлы библиотеки",
+        kbd: "#",
+      },
+      {
+        id: "all-lib",
+        icon: "database",
+        label: "Вся библиотека",
+        desc: "Искать по всем источникам в этом чате",
+      },
+    ],
+  },
+};

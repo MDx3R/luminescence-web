@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import {
-  ChatSettingsPanel,
   Panel,
   PanelAvatarsButton,
   PanelChatSwitch,
@@ -27,23 +26,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const noop = () => {};
-
-export const ChatSettings: Story = {
-  render: () => (
-    <ChatSettingsPanel
-      orchestratorName="Научный руководитель"
-      autoModel
-      reasoningDepth="auto"
-      contextStrategy="summarize"
-      knowledgeTitle="Базы знаний папки"
-      folderDocs
-      knowledgeSources={[
-        { isBase: true, label: "Курсовая по RAG", meta: "14" },
-        { isBase: true, label: "Оформление по ГОСТ", meta: "9" },
-      ]}
-    />
-  ),
-};
 
 export const FolderChat: Story = {
   render: () => (

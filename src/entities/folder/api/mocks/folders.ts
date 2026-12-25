@@ -58,7 +58,7 @@ export const MOCK_FOLDER_TREE: FolderTree = {
           id: "chat-metrics",
           name: "Метрики качества ответов",
           status: "unread",
-          lastActivityAt: "2026-10-25T14:20:00+03:00",
+          lastActivityAt: "2026-10-20T14:20:00+03:00",
         },
         {
           kind: "folder",
@@ -124,7 +124,7 @@ export const MOCK_FOLDER_SETTINGS: FolderSettings[] = [
   {
     folderId: "ml-coursework",
     kbIds: ["rag", "gost"],
-    sourceIds: ["s1"],
+    sourceIds: ["s1", "s4", "s3", "s5", "s9", "s6"],
     agentId: "sv",
     autocompleteEnabled: true,
   },

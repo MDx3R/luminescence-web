@@ -70,7 +70,6 @@ export const ChatOrchestrator: Story = {
     groups: PICKER_GROUPS,
     footerActions: [
       { icon: "layout-grid", label: "Библиотека агентов", onClick: noop },
-      { icon: "sliders-horizontal", label: "Настройки чата", onClick: noop },
     ],
   },
 };

@@ -252,7 +252,7 @@ export function DialogFolderSettingsBody({
                 </span>
               </span>
               <span aria-hidden className="inline-flex text-faint">
-                <Icon name="chevron-right" size="sm" />
+                <Icon name="chevron-right" size="12" />
               </span>
             </button>
           );
@@ -417,7 +417,7 @@ export function DialogPublishBody({
                     : "border-line-check bg-surface text-surface"
                 )}
               >
-                {item.checked ? <Icon name="check" size="sm" /> : null}
+                {item.checked ? <Icon name="check" size="12" /> : null}
               </span>
               {item.tileTone === "cite" ? (
                 <span className="inline-flex size-[var(--status)] shrink-0 items-center justify-center rounded-sm bg-cite-tint text-cite">

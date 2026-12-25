@@ -47,13 +47,14 @@ describe("useWorkspaceShellStore", () => {
     expect(useWorkspaceShellStore.getState().folderSettingsOpen).toBe(false);
   });
 
-  it("returns collapsed rail-only defaults on /, /chats/*, /library, and /profile", () => {
+  it("returns collapsed rail-only defaults on /, /folders/*, and /chats/*", () => {
     expect(getRouteShellDefaults("/").sidebarOpen).toBe(false);
+    expect(getRouteShellDefaults("/folders/ml-coursework").sidebarOpen).toBe(
+      false
+    );
     expect(getRouteShellDefaults("/chats/chat-gost-arxiv").sidebarOpen).toBe(
       false
     );
-    expect(getRouteShellDefaults("/library").sidebarOpen).toBe(false);
-    expect(getRouteShellDefaults("/profile").sidebarOpen).toBe(false);
   });
 
   it("returns matching rail section and folder zone for workspace routes", () => {
@@ -70,7 +71,7 @@ describe("useWorkspaceShellStore", () => {
     expect(getRouteShellDefaults("/documents/chapter-1")).toEqual({
       sidebarOpen: true,
       railSection: "folders",
-      folderZone: "documents",
+      folderZone: "chats",
     });
     expect(getRouteShellDefaults("/chats/chat-gost-arxiv")).toEqual({
       sidebarOpen: false,

@@ -273,3 +273,38 @@ export const AgentMention: Story = {
     onSend: noop,
   },
 };
+
+export const WithAttachments: Story = {
+  args: {
+    rows: 2,
+    placeholder: "Спросить о прикреплённых файлах…",
+    inputAriaLabel: "Сообщение агенту",
+    attachments: [
+      { id: "f1", name: "Черновик_главы.pdf", onRemove: noop },
+      { id: "f2", name: "Данные_эксперимента.csv", onRemove: noop },
+    ],
+    onAttach: noop,
+    agentChip: DEFAULT_AGENT,
+    onMic: noop,
+    onSend: noop,
+  },
+};
+
+export const WithAttachmentsOverflow: Story = {
+  args: {
+    rows: 2,
+    placeholder: "Спросить о прикреплённых файлах…",
+    inputAriaLabel: "Сообщение агенту",
+    attachments: [
+      { id: "f1", name: "Черновик_главы.pdf", onRemove: noop },
+      { id: "f2", name: "Данные_эксперимента.csv", onRemove: noop },
+      { id: "f3", name: "Методика_оценки.docx", onRemove: noop },
+      { id: "f4", name: "ГОСТ_7_0_100.pdf", onRemove: noop },
+      { id: "f5", name: "Заметки_к_теме.md", onRemove: noop },
+    ],
+    onAttach: noop,
+    agentChip: DEFAULT_AGENT,
+    onMic: noop,
+    onSend: noop,
+  },
+};

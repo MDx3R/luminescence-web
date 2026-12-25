@@ -88,9 +88,9 @@ function DecorativeCheckbox({
         )}
       >
         {mixed ? (
-          <Icon name="minus" size="sm" aria-hidden />
+          <Icon name="minus" size="12" aria-hidden />
         ) : checked ? (
-          <Icon name="check" size="sm" aria-hidden />
+          <Icon name="check" size="12" aria-hidden />
         ) : null}
       </span>
     </span>

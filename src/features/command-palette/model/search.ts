@@ -197,18 +197,6 @@ export function buildCommandPaletteSections(
         title: "Мои агенты",
         action: { kind: "navigate", href: routes.agents },
       },
-      {
-        id: "nav:library",
-        icon: "layout-grid",
-        title: "Библиотека агентов",
-        action: { kind: "navigate", href: routes.library },
-      },
-      {
-        id: "nav:profile",
-        icon: "circle-user",
-        title: "Профиль",
-        action: { kind: "navigate", href: routes.profile },
-      },
     ] satisfies PaletteEntry[]
   ).filter((cmd) => matchesQuery(needle, cmd.title));
 

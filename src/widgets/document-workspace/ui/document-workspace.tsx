@@ -2,6 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { agentHueToTileTone, type AgentRecord } from "@/entities/agent";
@@ -24,17 +25,12 @@ import {
   useReviewEditsStore,
 } from "@/features/review-edits";
 import { AgentPicker } from "@/features/send-message";
+import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
-import {
-  Panel,
-  PanelAvatarsButton,
-  PanelChatSwitch,
-  PanelHead,
-} from "@/shared/ui/panel";
-import { Participants } from "@/shared/ui/participants";
+import { Panel, PanelChatSwitch, PanelHead } from "@/shared/ui/panel";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile, type TileTone } from "@/shared/ui/tile";
@@ -105,6 +101,7 @@ export function DocumentWorkspace({
   onOpenFullChat,
   className,
 }: DocumentWorkspaceProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -130,7 +127,6 @@ export function DocumentWorkspace({
   const rejectEditById = useReviewEditsStore((state) => state.rejectOne);
   const undoLast = useReviewEditsStore((state) => state.undoLast);
 
-  const [participantsOpen, setParticipantsOpen] = useState(false);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
 
   const isEditsMode = mode === "edits";
@@ -248,10 +244,6 @@ export function DocumentWorkspace({
 
   const leadAgent = orchestrator ?? folderAgents[0];
   const leadTile = leadAgent ? getAgentTile(leadAgent) : null;
-  const participantAgents =
-    mode === "chat"
-      ? folderAgents.filter((a) => a.id !== leadAgent?.id).slice(0, 2)
-      : [];
 
   return (
     <div
@@ -366,6 +358,11 @@ export function DocumentWorkspace({
                 kbNames={attachedKbs.map((kb) => kb.name)}
                 orchestrator={orchestrator}
                 exportSlot={<DocumentExportMenu document={document} />}
+                onOpenFolder={
+                  document.folderId
+                    ? () => router.push(routes.folder(document.folderId!))
+                    : undefined
+                }
                 onOpenFolderSettings={onOpenFolderSettings}
               />
             )}
@@ -445,101 +442,6 @@ export function DocumentWorkspace({
                 <Icon name="arrow-right-left" size="sm" />
               </IconButton>
             ) : null}
-
-            <Popover.Root
-              open={participantsOpen}
-              onOpenChange={setParticipantsOpen}
-            >
-              <Popover.Trigger
-                render={
-                  <PanelAvatarsButton aria-label="Участники чата">
-                    {leadTile ? (
-                      <Tile
-                        size="xs"
-                        tone={leadTile.tone}
-                        icon={leadTile.glyph}
-                        aria-hidden="true"
-                      >
-                        {!leadTile.glyph ? leadTile.initial : undefined}
-                      </Tile>
-                    ) : (
-                      <Tile
-                        size="xs"
-                        tone="accent"
-                        icon="graduation-cap"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {participantAgents.map((agent) => {
-                      const tile = getAgentTile(agent);
-                      return (
-                        <Tile
-                          key={agent.id}
-                          size="xs"
-                          tone={tile.tone}
-                          icon={tile.glyph}
-                          aria-hidden="true"
-                        >
-                          {!tile.glyph ? tile.initial : undefined}
-                        </Tile>
-                      );
-                    })}
-                  </PanelAvatarsButton>
-                }
-              />
-              <Popover.Portal>
-                <Popover.Positioner side="bottom" align="end" sideOffset={6}>
-                  <Popover.Popup className="z-30 outline-none">
-                    <Participants
-                      ariaLabel="В этом чате"
-                      orchestrator={
-                        leadAgent && leadTile
-                          ? {
-                              tile: (
-                                <Tile
-                                  size="md"
-                                  tone={leadTile.tone}
-                                  icon={leadTile.glyph}
-                                  aria-hidden="true"
-                                >
-                                  {!leadTile.glyph
-                                    ? leadTile.initial
-                                    : undefined}
-                                </Tile>
-                              ),
-                              name: leadAgent.name,
-                              meta: leadAgent.description,
-                            }
-                          : undefined
-                      }
-                      members={participantAgents.map((agent) => {
-                        const tile = getAgentTile(agent);
-                        return {
-                          id: agent.id,
-                          tile: (
-                            <Tile
-                              size="md"
-                              tone={tile.tone}
-                              icon={tile.glyph}
-                              aria-hidden="true"
-                            >
-                              {!tile.glyph ? tile.initial : undefined}
-                            </Tile>
-                          ),
-                          name: agent.name,
-                        };
-                      })}
-                      emptyMembersText={
-                        participantAgents.length === 0
-                          ? "Пока никого · позовите через @"
-                          : undefined
-                      }
-                      onInvite={() => setParticipantsOpen(false)}
-                    />
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
 
             {isEditsMode ? (
               <IconButton

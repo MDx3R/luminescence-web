@@ -10,6 +10,7 @@ import { Chip } from "@/shared/ui/chip";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { RingSpinner } from "@/shared/ui/ring-spinner";
+import type { TileTone } from "@/shared/ui/tile";
 
 export { Chip, Citation };
 
@@ -43,12 +44,12 @@ export function MessageStepDot({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex size-[var(--tile-24)] flex-none items-center justify-center rounded-pill",
+        "inline-flex size-[var(--seg-h)] flex-none items-center justify-center rounded-pill",
         KDOT_TONE_CLASS[tone],
         className
       )}
     >
-      <Icon name={icon ?? STEP_TONE_ICON[tone]} size="sm" />
+      <Icon name={icon ?? STEP_TONE_ICON[tone]} size="12" />
     </span>
   );
 }
@@ -129,7 +130,7 @@ export function MessageHandoff({
             )}
           >
             {row.status === "done" ? (
-              <Icon name="check" size="sm" />
+              <Icon name="check" size="12" />
             ) : (
               <RingSpinner />
             )}
@@ -341,10 +342,25 @@ export interface MessageErrorConfig {
   onRetry?: () => void;
 }
 
+const DELEGATE_TONE_STYLE: Partial<Record<TileTone, string>> = {
+  accent: "var(--accent)",
+  teal: "var(--teal)",
+  csv: "var(--csv)",
+  amber: "var(--amber)",
+  danger: "var(--danger)",
+  rose: "var(--rose)",
+  tag: "var(--tag)",
+  slate: "var(--slate)",
+  info: "var(--info)",
+};
+
 export interface MessageProps {
   role?: "user" | "assistant";
   compact?: boolean;
   delegated?: boolean;
+  delegateTone?: TileTone;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   "aria-label"?: string;
   head?: MessageHeadConfig | ReactNode;
   quote?: ReactNode;
@@ -386,6 +402,9 @@ export function Message({
   role = "assistant",
   compact = false,
   delegated = false,
+  delegateTone,
+  collapsed = false,
+  onToggleCollapse,
   "aria-label": ariaLabel,
   head,
   quote,
@@ -405,13 +424,37 @@ export function Message({
 }: MessageProps) {
   const headEl = head ? (
     isHeadConfig(head) ? (
-      <div className="flex items-center gap-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-ui)] text-subtle">
-        {head.tile ?? null}
-        {head.name ? (
-          <strong className="font-semibold text-ink">{head.name}</strong>
-        ) : null}
-        {head.meta ? <span className="text-faint">{head.meta}</span> : null}
-      </div>
+      onToggleCollapse ? (
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          onClick={onToggleCollapse}
+          className="-ml-[var(--space-1-5)] flex cursor-pointer items-center gap-[var(--space-2)] self-start rounded-sm border-0 bg-transparent px-[var(--space-1-5)] py-[var(--space-0-5)] font-[inherit] text-subtle hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+        >
+          {head.tile ?? null}
+          {head.name ? (
+            <strong className="font-semibold text-ink">{head.name}</strong>
+          ) : null}
+          {head.meta ? <span className="text-faint">{head.meta}</span> : null}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-flex items-center text-subtle transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+              !collapsed && "rotate-90"
+            )}
+          >
+            <Icon name="chevron-right" size="12" />
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center gap-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-ui)] text-subtle">
+          {head.tile ?? null}
+          {head.name ? (
+            <strong className="font-semibold text-ink">{head.name}</strong>
+          ) : null}
+          {head.meta ? <span className="text-faint">{head.meta}</span> : null}
+        </div>
+      )
     ) : (
       head
     )
@@ -419,11 +462,11 @@ export function Message({
 
   const quoteEl = quote ? (
     role === "user" ? (
-      <div className="m-0 rounded-r-sm border-l-[length:var(--focus-ring)] border-accent bg-fill px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body">
+      <div className="relative m-0 overflow-hidden rounded-sm bg-fill py-[var(--space-2)] pr-[var(--space-3)] pl-[calc(var(--space-3)+var(--gutter-w))] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[var(--gutter-w)] before:bg-line-control before:content-['']">
         {quote}
       </div>
     ) : (
-      <blockquote className="m-0 rounded-r-sm border-l-[length:var(--focus-ring)] border-accent bg-fill px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body">
+      <blockquote className="relative m-0 overflow-hidden rounded-sm bg-fill py-[var(--space-2)] pr-[var(--space-3)] pl-[calc(var(--space-3)+var(--gutter-w))] text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink-body before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[var(--gutter-w)] before:bg-line-control before:content-['']">
         {quote}
       </blockquote>
     )
@@ -488,13 +531,13 @@ export function Message({
                   className={cn(
                     "relative flex items-start gap-[var(--space-3)] px-[var(--space-2)] py-[var(--space-1-5)]",
                     !isLast &&
-                      "before:absolute before:top-[var(--space-8)] before:-bottom-[var(--space-1)] before:left-[var(--space-5)] before:w-px before:bg-line before:content-['']"
+                      "before:absolute before:top-[calc(var(--space-1-5)+var(--control-sm)+var(--space-1))] before:-bottom-[var(--space-1)] before:left-[calc(var(--space-2)+var(--control-sm)/2)] before:w-px before:bg-line before:content-['']"
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "inline-flex size-[var(--tile-24)] flex-none items-center justify-center rounded-pill",
+                      "inline-flex size-[var(--control-sm)] flex-none items-center justify-center rounded-pill",
                       KDOT_TONE_CLASS[stepTone]
                     )}
                   >
@@ -506,14 +549,14 @@ export function Message({
                         type="button"
                         aria-expanded={Boolean(step.detail)}
                         onClick={step.onToggle}
-                        className="flex min-h-[var(--tile-24)] w-full cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
+                        className="flex min-h-[var(--control-sm)] w-full cursor-pointer items-center gap-[var(--space-2)] border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
                       >
-                        <span className="inline-flex min-h-[var(--tile-24)] items-center text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium">
+                        <span className="inline-flex min-h-[var(--control-sm)] items-center text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium">
                           {step.label}
                         </span>
                       </button>
                     ) : (
-                      <span className="inline-flex min-h-[var(--tile-24)] items-center text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium">
+                      <span className="inline-flex min-h-[var(--control-sm)] items-center text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium">
                         {step.label}
                       </span>
                     )}
@@ -529,7 +572,7 @@ export function Message({
                     ) : null}
                   </div>
                   {step.dur ? (
-                    <span className="inline-flex h-[var(--tile-24)] flex-none items-center pt-0 text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint tabular-nums">
+                    <span className="inline-flex h-[var(--control-sm)] flex-none items-center pt-0 text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint tabular-nums">
                       {step.dur}
                     </span>
                   ) : null}
@@ -635,7 +678,7 @@ export function Message({
             key={`${source.name}-${source.where ?? ""}`}
             type="button"
             onClick={source.onClick}
-            className="inline-flex h-[var(--seg-h)] max-w-full cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border border-line bg-surface px-[var(--space-2)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-ink"
+            className="box-border inline-flex h-[var(--seg-h)] max-w-full cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border border-line bg-surface px-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-ink has-[.cite-badge]:pl-[var(--space-1)] [&_.cite-badge]:rounded-pill"
           >
             {source.tile ?? null}
             <span className="truncate">{source.name}</span>
@@ -747,9 +790,18 @@ export function Message({
       </div>
     ) : null;
 
+  const delegateColor = delegateTone
+    ? (DELEGATE_TONE_STYLE[delegateTone] ?? "var(--amber)")
+    : "var(--amber)";
+
   return (
     <div
       aria-label={ariaLabel}
+      style={
+        delegated
+          ? ({ "--delegate-color": delegateColor } satisfies CSSProperties)
+          : undefined
+      }
       className={cn(
         "min-w-0",
         role === "user" &&
@@ -761,26 +813,26 @@ export function Message({
         role === "assistant" &&
           "flex max-w-[var(--column-w)] flex-col gap-[var(--space-4)]",
         role === "assistant" && compact && "gap-[var(--space-2-5)]",
-        compact && "w-[var(--chat-panel-w)] max-w-full",
+        role === "assistant" && compact && "w-[var(--chat-panel-w)] max-w-full",
         delegated &&
-          "gap-[var(--space-3)] border-l-[length:var(--focus-ring)] border-amber pl-[var(--space-3)]",
+          "relative gap-[var(--space-2-5)] pl-[var(--space-4)] before:pointer-events-none before:absolute before:top-[var(--space-0-5)] before:bottom-[var(--space-0-5)] before:left-0 before:w-[var(--gutter-w)] before:rounded-r-xs before:bg-[var(--delegate-color)] before:content-['']",
         className
       )}
     >
       {headEl}
-      {role === "user" ? quoteEl : null}
-      {traceEl}
-      {handoff ?? null}
-      {role !== "user" ? quoteEl : null}
-      {bodyEl}
-      {answersEl}
-      {dlinesEl}
-      {edits ?? null}
-      {errEl}
-      {sourcesEl}
-      {actsEl}
-      {generationInfo ?? null}
-      {fuEl}
+      {!collapsed && role === "user" ? quoteEl : null}
+      {!collapsed ? traceEl : null}
+      {!collapsed ? (handoff ?? null) : null}
+      {!collapsed && role !== "user" ? quoteEl : null}
+      {!collapsed ? bodyEl : null}
+      {!collapsed ? answersEl : null}
+      {!collapsed ? dlinesEl : null}
+      {!collapsed ? (edits ?? null) : null}
+      {!collapsed ? errEl : null}
+      {!collapsed ? sourcesEl : null}
+      {!collapsed ? actsEl : null}
+      {!collapsed ? (generationInfo ?? null) : null}
+      {!collapsed ? fuEl : null}
     </div>
   );
 }

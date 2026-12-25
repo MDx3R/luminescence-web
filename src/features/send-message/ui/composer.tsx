@@ -1,6 +1,13 @@
 "use client";
 
-import type { ChangeEvent, KeyboardEvent, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -61,6 +68,15 @@ export interface ComposerRecordingConfig {
   onDone?: () => void;
   onSend?: () => void;
   wavePath?: string;
+}
+
+export interface ComposerAttachment {
+  id: string;
+  name: string;
+  ext?: string;
+  tone?: TileTone;
+  removeLabel?: string;
+  onRemove?: () => void;
 }
 
 export interface ComposerAgentChipConfig {
@@ -165,6 +181,8 @@ export interface ComposerProps {
   fileEdits?: ComposerFileEditsBand;
   /** Произвольные дополнительные верхние полосы. */
   bands?: ReactNode;
+  /** Прикреплённые файлы над полем ввода. */
+  attachments?: readonly ComposerAttachment[];
   /** Режим записи голоса. */
   recording?: ComposerRecordingConfig;
   onAttach?: () => void;
@@ -220,7 +238,27 @@ function WorkingAgentRow({ agent }: { agent: ComposerWorkingAgent }) {
   );
 }
 
-/** Единое поле ввода сообщений чата: полосы статусов и правок, инлайн-упоминания, голос и тулбар. */
+function resolveAttachmentMeta(att: ComposerAttachment): {
+  extLabel: string;
+  tone: TileTone;
+} {
+  const match = /\.([a-z0-9]{1,5})$/i.exec(att.name);
+  const rawExt = att.ext ?? (match?.[1] ? match[1].toUpperCase() : "FILE");
+  const low = rawExt.toLowerCase();
+  const tone: TileTone =
+    att.tone ??
+    (low === "pdf"
+      ? "pdf"
+      : low === "doc" || low === "docx"
+        ? "doc"
+        : low === "csv" || low === "xls" || low === "xlsx"
+          ? "csv"
+          : "folder");
+  const extLabel = rawExt.length > 3 ? rawExt.slice(0, 3) : rawExt;
+  return { extLabel, tone };
+}
+
+/** Единое поле ввода сообщений чата: полосы статусов и правок, вложения, инлайн-упоминания, голос и тулбар. */
 export function Composer({
   compact = false,
   value,
@@ -237,6 +275,7 @@ export function Composer({
   workingGroup,
   fileEdits,
   bands,
+  attachments,
   recording,
   onAttach,
   folderChip,
@@ -256,6 +295,25 @@ export function Composer({
   const effectiveRows = rows ?? (compact ? 1 : 2);
   const hasWorkingBand =
     (workingAgents && workingAgents.length > 0) || Boolean(workingGroup);
+  const hasAttachments =
+    !recording && Array.isArray(attachments) && attachments.length > 0;
+  const attListRef = useRef<HTMLDivElement>(null);
+  const [attNav, setAttNav] = useState({ prev: false, next: false });
+
+  const syncAttNav = () => {
+    const el = attListRef.current;
+    if (!el) return;
+    const prev = Math.round(el.scrollLeft) > 0;
+    const next = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth;
+    setAttNav((cur) =>
+      cur.prev === prev && cur.next === next ? cur : { prev, next }
+    );
+  };
+
+  useEffect(() => {
+    if (!hasAttachments) return;
+    syncAttNav();
+  }, [hasAttachments, attachments?.length]);
 
   const renderFieldBody = () => {
     if (draftSegments && draftSegments.length > 0) {
@@ -332,7 +390,7 @@ export function Composer({
         aria-label={inputAriaLabel}
         onChange={onChange ? (e) => onChange(e.target.value, e) : undefined}
         onKeyDown={onKeyDown}
-        className="w-full resize-none border-0 bg-transparent p-0 font-sans text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink outline-none placeholder:text-faint"
+        className="w-full resize-none border-0 bg-transparent p-0 font-sans text-[length:var(--text-sm)] leading-[var(--leading-normal)] text-ink caret-ink outline-none placeholder:text-faint focus:placeholder:text-transparent"
       />
     );
   };
@@ -363,7 +421,7 @@ export function Composer({
                 >
                   <Icon
                     name="chevron-right"
-                    size="sm"
+                    size="12"
                     className={cn(
                       "shrink-0",
                       workingGroup.expanded && "rotate-90"
@@ -419,7 +477,7 @@ export function Composer({
             >
               <Icon
                 name="chevron-right"
-                size="sm"
+                size="12"
                 className={cn("shrink-0", fileEdits.expanded && "rotate-90")}
                 aria-hidden
               />
@@ -502,6 +560,93 @@ export function Composer({
 
       {bands}
 
+      {hasAttachments && attachments ? (
+        <div className="relative px-[var(--space-3)] pt-[var(--space-3)]">
+          {attNav.prev ? (
+            <button
+              type="button"
+              aria-label="Прокрутить файлы влево"
+              onClick={() => {
+                const el = attListRef.current;
+                if (!el) return;
+                if (el.scrollLeft <= 220) {
+                  el.scrollTo({ left: 0, behavior: "smooth" });
+                } else {
+                  el.scrollBy({ left: -200, behavior: "smooth" });
+                }
+              }}
+              style={{
+                background:
+                  "linear-gradient(to right, var(--surface) 55%, transparent)",
+              }}
+              className="absolute top-[var(--space-3)] bottom-0 left-[var(--space-3)] z-[2] inline-flex w-[var(--space-8)] cursor-pointer items-center justify-start border-0 p-0 pl-[var(--space-0-5)] text-muted hover:text-ink"
+            >
+              <Icon name="chevron-left" size="sm" aria-hidden />
+            </button>
+          ) : null}
+          <div
+            ref={attListRef}
+            role="list"
+            aria-label="Прикреплённые файлы"
+            onScroll={syncAttNav}
+            className="flex [scrollbar-width:none] flex-nowrap gap-[var(--space-2)] overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden"
+          >
+            {attachments.map((att) => {
+              const meta = resolveAttachmentMeta(att);
+              return (
+                <div
+                  key={att.id}
+                  role="listitem"
+                  className="box-border inline-flex h-[var(--control-md)] max-w-[var(--popover-w)] flex-none items-center gap-[var(--space-2)] rounded-md border border-line bg-surface pr-[var(--space-2)] pl-[var(--space-2-5)]"
+                >
+                  <Tile size="sm" tone={meta.tone} ext aria-hidden="true">
+                    {meta.extLabel}
+                  </Tile>
+                  <span
+                    title={att.name}
+                    className="min-w-0 flex-[0_1_auto] truncate text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-medium text-ink"
+                  >
+                    {att.name}
+                  </span>
+                  {att.onRemove ? (
+                    <button
+                      type="button"
+                      aria-label={att.removeLabel ?? `Убрать файл ${att.name}`}
+                      onClick={att.onRemove}
+                      className="inline-flex size-[var(--tile-24)] flex-none cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-subtle hover:bg-hover hover:text-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+                    >
+                      <Icon name="close" size="sm" aria-hidden />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          {attNav.next ? (
+            <button
+              type="button"
+              aria-label="Прокрутить файлы вправо"
+              onClick={() => {
+                const el = attListRef.current;
+                if (!el) return;
+                if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 220) {
+                  el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+                } else {
+                  el.scrollBy({ left: 200, behavior: "smooth" });
+                }
+              }}
+              style={{
+                background:
+                  "linear-gradient(to left, var(--surface) 55%, transparent)",
+              }}
+              className="absolute top-[var(--space-3)] right-[var(--space-3)] bottom-0 z-[2] inline-flex w-[var(--space-8)] cursor-pointer items-center justify-end border-0 p-0 pr-[var(--space-0-5)] text-muted hover:text-ink"
+            >
+              <Icon name="chevron-right" size="sm" aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {recording ? (
         <div className="flex items-center gap-[var(--space-2)] px-[var(--space-2)] py-[var(--space-3)]">
           <IconButton
@@ -544,7 +689,7 @@ export function Composer({
             type="button"
             aria-label="Отправить"
             onClick={recording.onSend}
-            className="ml-auto inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:bg-ink-body hover:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+            className="mx-[var(--space-1)] ml-auto inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:bg-ink-body hover:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
           >
             <Icon name="send" size="sm" aria-hidden />
           </button>
@@ -597,13 +742,13 @@ export function Composer({
                     aria-hidden="true"
                     className="box-border inline-flex size-[var(--tile-24)] shrink-0 items-center justify-center rounded-sm border border-dashed border-line-control text-subtle"
                   >
-                    <Icon name="chat" size="sm" aria-hidden />
+                    <Icon name="chat" size="12" aria-hidden />
                   </span>
                 )}
                 {folderChip.label}
                 <Icon
                   name="chevron-down"
-                  size="sm"
+                  size="12"
                   className="shrink-0"
                   aria-hidden
                 />
@@ -654,7 +799,7 @@ export function Composer({
                   )}
                   <Icon
                     name="chevron-down"
-                    size="sm"
+                    size="12"
                     className="shrink-0"
                     aria-hidden
                   />
@@ -679,7 +824,7 @@ export function Composer({
                   type="button"
                   aria-label="Остановить генерацию"
                   onClick={onStop}
-                  className="inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:bg-ink-body hover:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+                  className="mx-[var(--space-1)] inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:bg-ink-body hover:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
                 >
                   <Icon name="pause" size="sm" aria-hidden />
                 </button>
@@ -689,7 +834,7 @@ export function Composer({
                   aria-label={sendLabel}
                   disabled={sendDisabled}
                   onClick={onSend}
-                  className="inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body hover:not-disabled:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent disabled:cursor-default disabled:bg-line-check"
+                  className="mx-[var(--space-1)] inline-flex size-[var(--control-sm)] shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 bg-ink p-0 text-on-ink hover:not-disabled:bg-ink-body hover:not-disabled:text-on-ink focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent disabled:cursor-default disabled:bg-line-check"
                 >
                   <Icon name="send" size="sm" aria-hidden />
                 </button>

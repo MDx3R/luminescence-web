@@ -45,8 +45,6 @@ import {
   SidebarHead,
   SidebarPaneHead,
   SidebarTitle,
-  SidebarZones,
-  SidebarZoneTab,
 } from "@/widgets/sidebar";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
@@ -129,9 +127,6 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   const setUploadModalOpen = useManageSourcesStore(
     (state) => state.setUploadModalOpen
   );
-  const setSettingsSourceId = useManageSourcesStore(
-    (state) => state.setSettingsSourceId
-  );
 
   const {
     createKb,
@@ -211,21 +206,6 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
     sourceStatusFilter.indexing ||
     sourceStatusFilter.watch;
 
-  const activeKbName =
-    activeZone.kind === "kb"
-      ? (knowledgeBases.find((kb) => kb.id === activeZone.kbId)?.name ??
-        "Все источники")
-      : null;
-
-  const paneTitle =
-    sidebarZone === "bases"
-      ? "Базы знаний"
-      : sidebarZone === "tags"
-        ? "Теги"
-        : activeZone.kind === "tag"
-          ? formatTagHash(activeZone.tag)
-          : (activeKbName ?? "Все источники");
-
   function handleUploaded(created: Source) {
     setClientSourceId(created.id);
     selectSource(created.id);
@@ -298,36 +278,11 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
               </IconButton>
             </SidebarHead>
           }
-          zones={
-            <SidebarZones aria-label="Разделы источников">
-              <SidebarZoneTab
-                icon="database"
-                label="Базы знаний"
-                active={sidebarZone === "bases"}
-                onClick={() => setSidebarZone("bases")}
-              />
-              <SidebarZoneTab
-                icon="hash"
-                label="Теги"
-                active={sidebarZone === "tags"}
-                onClick={() => setSidebarZone("tags")}
-              />
-              <SidebarZoneTab
-                icon="list"
-                label="Все источники"
-                active={sidebarZone === "src"}
-                onClick={() => {
-                  setSidebarZone("src");
-                  setActiveZone({ kind: "all" });
-                }}
-              />
-            </SidebarZones>
-          }
           paneHead={
             <SidebarPaneHead>
-              <span className="truncate">{paneTitle}</span>
+              <span className="truncate">Все источники</span>
               <span className="flex items-center gap-[var(--space-0-5)]">
-                {sidebarZone === "src" ? (
+                {true ? (
                   <>
                     <Menu>
                       <MenuTrigger
@@ -831,14 +786,6 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
                         >
                           <Icon name="chat" size="md" aria-hidden />
                           Спросить в новом чате
-                        </MenuItem>
-                        <MenuItem onClick={() => setSettingsSourceId(item.id)}>
-                          <Icon
-                            name="sliders-horizontal"
-                            size="md"
-                            aria-hidden
-                          />
-                          Настройки источника
                         </MenuItem>
                         <MenuSeparator />
                         <MenuItem
