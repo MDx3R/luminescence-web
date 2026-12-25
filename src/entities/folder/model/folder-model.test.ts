@@ -12,17 +12,24 @@ import {
   statusLabelFor,
 } from "./status";
 import {
+  addChatToFolder,
+  addDocumentToFolder,
   attachKnowledgeBaseToFolderSettings,
   countFolderChats,
   countFolderDocuments,
   createFolder,
+  deleteChatFromTree,
+  deleteDocumentFromTree,
   deleteFolder,
   detachKnowledgeBaseFromFolderSettings,
   findFolder,
   markChatRead,
   markFolderRead,
+  renameChatInTree,
+  renameDocumentInTree,
   renameFolder,
   toggleFolderPin,
+  toggleSourceInFolderSettings,
   updateFolderSettings,
 } from "./tree";
 
@@ -107,6 +114,58 @@ describe("folder tree pure mutations", () => {
     const thesis = updated.find((s) => s.folderId === "thesis");
     expect(thesis?.autocompleteEnabled).toBe(false);
     expect(thesis?.agentId).toBe("an");
+
+    const toggledOff = toggleSourceInFolderSettings(updated, "thesis", "s1");
+    expect(
+      toggledOff.find((s) => s.folderId === "thesis")?.sourceIds
+    ).toBeDefined();
+  });
+
+  it("adds, renames, and deletes chats and documents in folder tree", () => {
+    const withChat = addChatToFolder(MOCK_FOLDER_TREE, "thesis", {
+      kind: "chat",
+      id: "chat-new-1",
+      name: "Новый чат",
+      lastActivityAt: "2026-12-25T10:00:00Z",
+    });
+    const renamedChat = renameChatInTree(withChat, "chat-new-1", "План главы");
+    const thesis1 = findFolder(renamedChat, "thesis");
+    expect(
+      thesis1?.entries.some(
+        (e) =>
+          e.kind === "chat" && e.id === "chat-new-1" && e.name === "План главы"
+      )
+    ).toBe(true);
+
+    const deletedChat = deleteChatFromTree(renamedChat, "chat-new-1");
+    expect(
+      findFolder(deletedChat, "thesis")?.entries.some(
+        (e) => e.id === "chat-new-1"
+      )
+    ).toBe(false);
+
+    const withDoc = addDocumentToFolder(MOCK_FOLDER_TREE, "thesis", {
+      kind: "document",
+      id: "doc-new-1",
+      name: "Черновик.md",
+      updatedAt: "2026-12-25T10:00:00Z",
+    });
+    const renamedDoc = renameDocumentInTree(withDoc, "doc-new-1", "Глава 2.md");
+    expect(
+      findFolder(renamedDoc, "thesis")?.entries.some(
+        (e) =>
+          e.kind === "document" &&
+          e.id === "doc-new-1" &&
+          e.name === "Глава 2.md"
+      )
+    ).toBe(true);
+
+    const deletedDoc = deleteDocumentFromTree(renamedDoc, "doc-new-1");
+    expect(
+      findFolder(deletedDoc, "thesis")?.entries.some(
+        (e) => e.id === "doc-new-1"
+      )
+    ).toBe(false);
   });
 });
 

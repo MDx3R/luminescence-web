@@ -25,12 +25,14 @@ async function prefetchSource(
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
   const queryClient = makeQueryClient();
-  const [source] = await Promise.all([
-    queryClient.fetchQuery(sourceQueryOptions(sourceId)),
-    queryClient.prefetchQuery(sourceLibraryQueryOptions()),
-  ]);
+  const source = await queryClient.fetchQuery(sourceQueryOptions(sourceId));
+  if (!source) {
+    // Источник мог быть загружен на клиенте в текущей сессии — не перетираем клиентский кэш.
+    return { found: false, state: dehydrate(makeQueryClient()) };
+  }
+  await queryClient.prefetchQuery(sourceLibraryQueryOptions());
   return {
-    found: source !== null,
+    found: true,
     state: dehydrate(queryClient),
   };
 }
@@ -40,7 +42,7 @@ export default async function SourcePage({
 }: PageProps<"/sources/[sourceId]">) {
   const { sourceId } = await params;
   const result = await prefetchSource(sourceId);
-  if (!result.found) notFound();
+  if (!result.found && !sourceId.startsWith("src-upload-")) notFound();
 
   return (
     <HydrationBoundary state={result.state}>

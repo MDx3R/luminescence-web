@@ -1,27 +1,47 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { folderAgentsQueryOptions } from "@/entities/agent";
-import { chatDetailQueryOptions } from "@/entities/chat";
+import {
+  chatDetailQueryOptions,
+  chatKeys,
+  chatsListQueryOptions,
+  type ChatSummary,
+  type ChatThread,
+  toChatSummary,
+  upsertChatSummary,
+} from "@/entities/chat";
 import {
   type DocumentEditSuggestion,
   documentDetailQueryOptions,
   type FileReviewEntry,
 } from "@/entities/document";
 import {
+  addChatToFolder,
+  countFolderDocuments,
   findFolder,
-  folderSettingsQueryOptions,
-  folderTreeQueryOptions,
+  folderKeys,
   type FolderEntry,
   type FolderNode,
+  type FolderSettings,
+  folderSettingsListQueryOptions,
+  folderSettingsQueryOptions,
   type FolderTree,
+  folderTreeQueryOptions,
+  toggleSourceInFolderSettings,
+  updateFolderSettings,
 } from "@/entities/folder";
-import { knowledgeBasesQueryOptions } from "@/entities/source";
+import {
+  knowledgeBasesQueryOptions,
+  sourcesQueryOptions,
+} from "@/entities/source";
 import { routes } from "@/shared/config/routes";
+import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
+import { useToastStore } from "@/shared/model/toast";
 import { RemovedScreen } from "@/shared/ui/removed-screen";
 import {
   DocumentWorkspace,
@@ -81,6 +101,8 @@ const CHAPTER_1_ARTBOARD_EDITS: readonly DocumentEditSuggestion[] = [
   },
 ];
 
+let panelChatSeq = 0;
+
 function entriesContainDocument(
   entries: readonly FolderEntry[],
   documentId: string
@@ -107,8 +129,6 @@ function resolveDocumentFolder(
   const direct = findFolder(tree, rawFolderId);
   if (direct) return direct;
 
-  // В мок-фикстурах документов может использоваться префикс `folder-`,
-  // тогда как дерево папок и настройки индексируются без него.
   const normalizedId = rawFolderId.replace(/^folder-/, "");
   const normalized = findFolder(tree, normalizedId);
   if (normalized) return normalized;
@@ -119,9 +139,9 @@ function resolveDocumentFolder(
 }
 
 /**
- * Экран документа: композиция `DocumentWorkspace` (`ChatPanel` по умолчанию
- * и `Edits` при `?mode=edits`), связывающая запросы сущностей, многофайловое ревью
- * и диалог «Настройки папки».
+ * Экран документа (`MvpWorkspace`): композиция `DocumentWorkspace`, связывающая
+ * запросы сущностей, плоские настройки источников/агента/автодополнения папки,
+ * переключение чатов папки в правой панели и диалог «Настройки папки».
  */
 export function DocumentView({
   documentId,
@@ -131,6 +151,8 @@ export function DocumentView({
 }: DocumentViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const showToast = useToastStore((state) => state.showToast);
   const isEditsMode = searchParams.get("mode") === "edits";
 
   const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
@@ -145,8 +167,8 @@ export function DocumentView({
     (state) => state.setRightPanelOpen
   );
 
-  // Применяем начальные параметры панели из URL только при смене документа/параметров,
-  // не перетирая последующие ручные переключения пользователя.
+  const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+
   const appliedInitKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const initKey = `${documentId}:${initialPanelOpen ?? ""}`;
@@ -172,6 +194,7 @@ export function DocumentView({
     enabled: isEditsMode && documentId === "chapter-1",
   });
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
+  const { data: allChats = [] } = useQuery(chatsListQueryOptions());
 
   const resolvedFolder =
     document && folderTree
@@ -180,11 +203,17 @@ export function DocumentView({
 
   const resolvedFolderId = resolvedFolder?.id ?? document?.folderId ?? "";
   const folderName = resolvedFolder?.name ?? "Папка";
+  const folderDocsCount = resolvedFolder
+    ? countFolderDocuments(resolvedFolder)
+    : 2;
 
   const { data: folderSettings } = useQuery({
     ...folderSettingsQueryOptions(resolvedFolderId),
     enabled: Boolean(resolvedFolderId),
   });
+  const { data: allFolderSettings = [] } = useQuery(
+    folderSettingsListQueryOptions()
+  );
   const { data: folderAgents = [] } = useQuery({
     ...folderAgentsQueryOptions(resolvedFolderId),
     enabled: Boolean(resolvedFolderId),
@@ -192,11 +221,16 @@ export function DocumentView({
   const { data: allKnowledgeBases = [] } = useQuery(
     knowledgeBasesQueryOptions()
   );
+  const { data: allSources = [] } = useQuery(sourcesQueryOptions());
 
-  const chatId = document?.chatId ?? "";
+  const folderChats = allChats.filter(
+    (item) => item.folderId === resolvedFolderId
+  );
+
+  const activeChatId = selectedChatId ?? document?.chatId ?? "";
   const { data: chat = null } = useQuery({
-    ...chatDetailQueryOptions(chatId),
-    enabled: Boolean(chatId),
+    ...chatDetailQueryOptions(activeChatId),
+    enabled: Boolean(activeChatId),
   });
 
   if (isDocumentLoading && !document) {
@@ -268,6 +302,85 @@ export function DocumentView({
         ]
       : undefined);
 
+  const patchFolderSettingsCache = (
+    updater: (list: readonly FolderSettings[]) => FolderSettings[]
+  ) => {
+    if (!resolvedFolderId) return;
+    const baseList =
+      queryClient.getQueryData<FolderSettings[]>(folderKeys.settingsList()) ??
+      allFolderSettings;
+    const nextList = updater(baseList);
+    queryClient.setQueryData(folderKeys.settingsList(), nextList);
+    const updated =
+      nextList.find((item) => item.folderId === resolvedFolderId) ?? null;
+    queryClient.setQueryData(folderKeys.settings(resolvedFolderId), updated);
+  };
+
+  function handleToggleSource(sourceId: string) {
+    patchFolderSettingsCache((list) =>
+      toggleSourceInFolderSettings(list, resolvedFolderId, sourceId)
+    );
+  }
+
+  function handleSelectOrchestrator(agentId: string) {
+    patchFolderSettingsCache((list) =>
+      updateFolderSettings(list, resolvedFolderId, { agentId })
+    );
+    const picked = folderAgents.find((a) => a.id === agentId);
+    if (picked) {
+      showToast(`Оркестратор папки: ${picked.name}`);
+    }
+  }
+
+  function handleToggleAutocomplete(enabled: boolean) {
+    patchFolderSettingsCache((list) =>
+      updateFolderSettings(list, resolvedFolderId, {
+        autocompleteEnabled: enabled,
+      })
+    );
+  }
+
+  function handleCreateFolderChat() {
+    panelChatSeq += 1;
+    const newId = `chat-panel-${panelChatSeq}`;
+    const now = getNow();
+    const newThread: ChatThread = {
+      id: newId,
+      title: `Новый чат · ${folderName}`,
+      folderId: resolvedFolderId || null,
+      agentId: orchestrator?.id ?? "sv",
+      modelOverride: null,
+      status: "idle",
+      updatedAt: now,
+      temporaryPermissions: [],
+      messages: [],
+    };
+    const summary = toChatSummary(newThread);
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(newId), newThread);
+    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+      upsertChatSummary(list ?? [], summary)
+    );
+    if (resolvedFolderId) {
+      queryClient.setQueryData<ChatSummary[]>(
+        chatKeys.byFolder(resolvedFolderId),
+        (list) => upsertChatSummary(list ?? [], summary)
+      );
+      if (folderTree) {
+        queryClient.setQueryData<FolderTree>(
+          folderKeys.tree(),
+          addChatToFolder(folderTree, resolvedFolderId, {
+            kind: "chat",
+            id: newId,
+            name: newThread.title,
+            lastActivityAt: now,
+          })
+        );
+      }
+    }
+    setSelectedChatId(newId);
+    showToast(`Создан новый чат в папке «${folderName}»`);
+  }
+
   function handleOpenFolderSettings() {
     if (resolvedFolderId) {
       setActiveFolderId(resolvedFolderId);
@@ -288,19 +401,29 @@ export function DocumentView({
   }
 
   function handleOpenFullChat() {
-    router.push(routes.chat(chatId || "chat-gost-arxiv"));
+    router.push(routes.chat(activeChatId || "chat-gost-arxiv"));
   }
 
   return (
     <DocumentWorkspace
       document={document}
       folderName={folderName}
+      folderDocsCount={folderDocsCount}
       mode="chat"
       reviewFiles={resolvedReviewFiles}
       chat={chat}
+      folderChats={folderChats}
+      onSelectChat={setSelectedChatId}
+      onCreateFolderChat={handleCreateFolderChat}
       folderAgents={folderAgents}
       orchestrator={orchestrator}
       attachedKbs={attachedKbs}
+      allSources={allSources}
+      selectedSourceIds={folderSettings?.sourceIds}
+      autocompleteEnabled={folderSettings?.autocompleteEnabled ?? true}
+      onToggleSource={handleToggleSource}
+      onSelectOrchestrator={handleSelectOrchestrator}
+      onToggleAutocomplete={handleToggleAutocomplete}
       sidebarOpen={sidebarOpen}
       onToggleSidebar={toggleSidebar}
       onOpenFolderSettings={handleOpenFolderSettings}

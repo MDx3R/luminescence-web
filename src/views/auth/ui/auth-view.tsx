@@ -130,7 +130,7 @@ export function AuthView() {
             <div
               role="alert"
               className={cn(
-                "flex items-start gap-[var(--space-2)] rounded-md px-[var(--space-3)] py-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-ui)] font-medium",
+                "ds-fade-in flex items-start gap-[var(--space-2)] rounded-md px-[var(--space-3)] py-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-ui)] font-medium",
                 notice.ok
                   ? "bg-success-tint text-success"
                   : "bg-danger-tint text-danger"
@@ -146,7 +146,7 @@ export function AuthView() {
             className="flex flex-col gap-[var(--space-4)]"
           >
             {isRegister ? (
-              <div className="flex flex-col gap-[var(--space-1-5)]">
+              <div className="ds-fade-in flex flex-col gap-[var(--space-1-5)]">
                 <label
                   htmlFor="mvp-auth-name"
                   className="text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-muted"

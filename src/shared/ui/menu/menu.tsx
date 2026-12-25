@@ -44,7 +44,7 @@ export function MenuContent({
         <MenuPrimitive.Popup
           data-slot="menu-content"
           className={cn(
-            "box-border flex flex-col gap-[var(--space-0-5)] rounded-lg border border-line-strong bg-surface p-[var(--menu-pad)] shadow-pop outline-none",
+            "box-border flex origin-[var(--transform-origin)] flex-col gap-[var(--space-0-5)] rounded-lg border border-line-strong bg-surface p-[var(--menu-pad)] shadow-pop transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0",
             className
           )}
           {...props}
@@ -55,7 +55,7 @@ export function MenuContent({
 }
 
 const menuItemClassName =
-  "box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink outline-none hover:bg-hover data-highlighted:bg-hover";
+  "box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-ink outline-none transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover data-highlighted:bg-hover";
 
 export function MenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   return (
@@ -128,7 +128,7 @@ export function MenuSwitchItem({
       {children}
       <span
         aria-hidden
-        className="ml-auto inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 items-center justify-start rounded-pill bg-fill p-[var(--space-0-5)] group-data-checked:justify-end group-data-checked:bg-accent"
+        className="ml-auto inline-flex h-[var(--status)] w-[var(--row-h)] shrink-0 items-center justify-start rounded-pill bg-fill p-[var(--space-0-5)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] group-data-checked:justify-end group-data-checked:bg-accent"
       >
         <span className="size-[var(--icon-md)] rounded-pill bg-surface shadow-hairline" />
       </span>

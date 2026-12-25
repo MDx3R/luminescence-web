@@ -2,6 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import type { AgentRecord } from "@/entities/agent";
@@ -29,13 +30,21 @@ import {
   useReviewEditsStore,
 } from "@/features/review-edits";
 import { AgentPicker, Composer } from "@/features/send-message";
+import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
+import { MenuSurface } from "@/shared/ui/menu";
 import { PanelMessages } from "@/shared/ui/panel";
 import { Tile, type TileTone } from "@/shared/ui/tile";
 import { useDocumentWorkspaceStore } from "@/widgets/document-workspace/model/store";
+
+const PANEL_ATTACHABLE_FILES = [
+  "Методика_главы_2.docx",
+  "Результаты_RAG.csv",
+  "Заметки_рецензента.pdf",
+] as const;
 
 export interface PanelChatTabProps {
   mode: "chat" | "edits";
@@ -302,6 +311,7 @@ export function PanelChatTab({
   onOpenFile,
   onEnterEditsMode,
 }: PanelChatTabProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -338,6 +348,8 @@ export function PanelChatTab({
   const [leadPickerOpen, setLeadPickerOpen] = useState(false);
   const [leadQuery, setLeadQuery] = useState("");
   const [methCollapsed, setMethCollapsed] = useState(true);
+  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
+  const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
 
   const effectiveOrchestrator =
@@ -372,6 +384,17 @@ export function PanelChatTab({
       return;
     }
     setChatDraft(nextValue);
+    setMentionPickerOpen(/(^|\s)@$/.test(nextValue));
+  };
+
+  const handleAttachNextFile = () => {
+    const nextFile =
+      PANEL_ATTACHABLE_FILES.find((file) => !attachedFiles.includes(file)) ??
+      PANEL_ATTACHABLE_FILES[0];
+    if (!attachedFiles.includes(nextFile)) {
+      setAttachedFiles((prev) => [...prev, nextFile]);
+    }
+    showToast(`Файл прикреплён: ${nextFile}`);
   };
 
   const handleSend = async () => {
@@ -411,6 +434,8 @@ export function PanelChatTab({
     }
 
     setChatDraft("");
+    setAttachedFiles([]);
+    setMentionPickerOpen(false);
     setIsSending(true);
 
     try {
@@ -512,10 +537,15 @@ export function PanelChatTab({
 
   const isArtboardDoc = documentId === "chapter-1" || documentId === "notes";
 
+  const showChapterArtboardFeed =
+    documentId === "chapter-1" &&
+    mode === "chat" &&
+    (!chat || chat.id === "chat-edits" || chat.id === "chat-methodology");
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelMessages ref={feedRef}>
-        {documentId === "chapter-1" && mode === "chat" ? (
+        {showChapterArtboardFeed ? (
           <>
             <Message role="user" compact>
               Какие метрики подойдут, чтобы оценить ответы RAG-ассистента в
@@ -539,11 +569,16 @@ export function PanelChatTab({
             >
               <p className="m-0">
                 Возьмём три группы: точность поиска, то есть Recall@k{" "}
-                <Citation index={1} title="Методы оценки моделей.pdf" />, опору
-                на источники — долю утверждений с цитатой{" "}
+                <Citation
+                  index={1}
+                  title="Методы оценки моделей.pdf"
+                  onClick={() => router.push(routes.source("s2"))}
+                />
+                , опору на источники — долю утверждений с цитатой{" "}
                 <Citation
                   index={2}
                   title="Систематический обзор RAG-систем.pdf"
+                  onClick={() => router.push(routes.source("s1"))}
                 />
                 , и экспертную оценку 1–5. Хватит ли 50 вопросов, попросил
                 проверить Методолога.
@@ -670,6 +705,7 @@ export function PanelChatTab({
                   ),
                   name: "Методичка кафедры.pdf",
                   where: "с. 22",
+                  onClick: () => router.push(routes.source("s4")),
                 },
               ]}
               actions={
@@ -689,9 +725,13 @@ export function PanelChatTab({
             >
               <p className="m-0">
                 Две правки по методичке{" "}
-                <Citation index={1} title="Методичка кафедры.pdf" />: подпись
-                таблицы 2.1 ставится над таблицей, а ссылки [1] и [2] — по ГОСТ
-                Р 7.0.5. Предложил их прямо в тексте.
+                <Citation
+                  index={1}
+                  title="Методичка кафедры.pdf"
+                  onClick={() => router.push(routes.source("s4"))}
+                />
+                : подпись таблицы 2.1 ставится над таблицей, а ссылки [1] и [2]
+                — по ГОСТ Р 7.0.5. Предложил их прямо в тексте.
               </p>
             </Message>
 
@@ -814,11 +854,38 @@ export function PanelChatTab({
       </PanelMessages>
 
       <div className="relative px-[var(--space-3)] pt-[var(--space-2-5)] pb-[var(--space-3)]">
+        {mentionPickerOpen && folderAgents.length > 0 ? (
+          <div className="ds-pop-up absolute right-[var(--space-3)] bottom-[calc(100%-var(--space-1))] left-[var(--space-3)] z-30">
+            <MenuSurface
+              role="listbox"
+              aria-label="Позвать агента"
+              className="w-full"
+              items={folderAgents.map((agent) => ({
+                id: agent.id,
+                icon: "agents",
+                label: `@${agent.name}`,
+                sub: agent.description,
+                onClick: () => {
+                  setChatDraft(
+                    chatDraft.replace(/(^|\s)@$/, `$1@${agent.name} `)
+                  );
+                  setMentionPickerOpen(false);
+                },
+              }))}
+            />
+          </div>
+        ) : null}
+
         <Composer
           compact
           value={chatDraft}
           onChange={handleDraftChange}
           onKeyDown={(event) => {
+            if (event.key === "Escape" && mentionPickerOpen) {
+              event.preventDefault();
+              setMentionPickerOpen(false);
+              return;
+            }
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
               void handleSend();
@@ -826,6 +893,14 @@ export function PanelChatTab({
           }}
           placeholder="Сообщение · @ — позвать агента"
           inputAriaLabel="Сообщение в чат папки"
+          attachments={attachedFiles.map((fileName) => ({
+            id: fileName,
+            name: fileName,
+            onRemove: () =>
+              setAttachedFiles((prev) =>
+                prev.filter((item) => item !== fileName)
+              ),
+          }))}
           allLibraryChip={
             wholeLibraryChip
               ? {
@@ -835,14 +910,14 @@ export function PanelChatTab({
                 }
               : undefined
           }
-          onAttach={() => showToast("Прикрепление файла")}
+          onAttach={handleAttachNextFile}
           rightActions={
             <>
               <Popover.Root
                 open={leadPickerOpen}
                 onOpenChange={setLeadPickerOpen}
               >
-                <Popover.Trigger className="inline-flex h-[var(--control-sm)] min-w-0 flex-[0_1_auto] cursor-pointer items-center gap-[var(--space-1-5)] overflow-hidden rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-muted hover:bg-hover hover:text-ink">
+                <Popover.Trigger className="inline-flex h-[var(--control-sm)] min-w-0 flex-[0_1_auto] cursor-pointer items-center gap-[var(--space-1-5)] overflow-hidden rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover hover:text-ink">
                   <Tile
                     size="xs"
                     tone={orchMeta.tone}
@@ -862,7 +937,7 @@ export function PanelChatTab({
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner side="top" align="end" sideOffset={8}>
-                    <Popover.Popup className="z-30 outline-none">
+                    <Popover.Popup className="ds-pop-up z-30 outline-none">
                       <AgentPicker
                         wide
                         scrollable

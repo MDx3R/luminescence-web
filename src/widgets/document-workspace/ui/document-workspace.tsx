@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { agentHueToTileTone, type AgentRecord } from "@/entities/agent";
-import type { ChatThread } from "@/entities/chat";
+import type { ChatSummary, ChatThread } from "@/entities/chat";
 import {
   type DocumentRecord,
   type FileReviewEntry,
   getActiveReviewFile,
   getReviewFlowMode,
 } from "@/entities/document";
-import type { KnowledgeBase } from "@/entities/source";
+import type { KnowledgeBase, Source } from "@/entities/source";
 import {
   DocumentEditor,
   DocumentExportMenu,
@@ -41,17 +41,30 @@ import { PanelChatTab } from "@/widgets/document-workspace/ui/panel-chat-tab";
 
 export type DocumentWorkspaceMode = "chat" | "edits";
 
+const MIN_PANEL_WIDTH = 320;
+const MAX_PANEL_WIDTH = 560;
+
 export interface DocumentWorkspaceProps {
   document: DocumentRecord;
   folderName: string;
+  folderDocsCount?: number;
   /** Режим рабочей области: чистый `ChatPanel` по умолчанию или `Edits` при разборе правок. */
   mode?: DocumentWorkspaceMode;
   /** Все файлы папки, участвующие в многофайловом ревью правок (в режиме `edits`). */
   reviewFiles?: readonly FileReviewEntry[];
   chat: ChatThread | null;
+  folderChats?: readonly ChatSummary[];
+  onSelectChat?: (chatId: string) => void;
+  onCreateFolderChat?: () => void;
   folderAgents: readonly AgentRecord[];
   orchestrator?: AgentRecord;
   attachedKbs: readonly KnowledgeBase[];
+  allSources?: readonly Source[];
+  selectedSourceIds?: readonly string[];
+  autocompleteEnabled?: boolean;
+  onToggleSource?: (sourceId: string) => void;
+  onSelectOrchestrator?: (agentId: string) => void;
+  onToggleAutocomplete?: (enabled: boolean) => void;
   sidebarOpen?: boolean;
   onToggleSidebar?: () => void;
   onOpenFolderSettings?: () => void;
@@ -77,22 +90,30 @@ function getAgentTile(agent: AgentRecord): {
 }
 
 /**
- * Рабочая область документа (`ChatPanel.dc.html` и `Edits.dc.html`):
- * - слева: `WorkspaceHeader` (путь, `SegmentedControl` Визуальный/Markdown, TOC, кнопка панели),
- *   `DocumentEditor` (чистая проза или инлайн-правки в абзацах) и нижний островок
- *   (`FolderStatusIsland` в `ChatPanel` или `DocumentReviewIsland` в `Edits`);
- * - справа: `Panel` (`variant="chat"`, `--chat-panel-w`, расширяемая через `.cp-panel-rz`)
- *   с переключателем чата, участниками (`Popover`) и боевым `<Composer compact />`.
+ * Рабочая область документа (`MvpWorkspace.dc.html`):
+ * - слева: `WorkspaceHeader`, живой `DocumentEditor` и интерактивный `FolderStatusIsland`;
+ * - справа: `Panel` (`variant="chat"`, `--chat-panel-w`, ресайз перетаскиванием и кликом)
+ *   с переключателем чатов папки, кнопкой предыдущего чата и боевым `<Composer compact />`.
  */
 export function DocumentWorkspace({
   document,
   folderName,
+  folderDocsCount = 2,
   mode = "chat",
   reviewFiles,
   chat,
+  folderChats = [],
+  onSelectChat,
+  onCreateFolderChat,
   folderAgents,
   orchestrator,
   attachedKbs,
+  allSources = [],
+  selectedSourceIds,
+  autocompleteEnabled = true,
+  onToggleSource,
+  onSelectOrchestrator,
+  onToggleAutocomplete,
   sidebarOpen = true,
   onToggleSidebar,
   onOpenFolderSettings,
@@ -128,11 +149,16 @@ export function DocumentWorkspace({
   const undoLast = useReviewEditsStore((state) => state.undoLast);
 
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [customPanelWidth, setCustomPanelWidth] = useState<number | null>(null);
+  const dragStateRef = useRef<{
+    startX: number;
+    startWidth: number;
+    moved: boolean;
+  } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const isEditsMode = mode === "edits";
 
-  // Инициализируем машину ревью только в режиме `edits`. При переключении между файлами
-  // одной многофайловой сессии вызываем `switchFile`, чтобы сохранить принятые решения и undoStack.
   const initializedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -237,13 +263,100 @@ export function DocumentWorkspace({
       : document.path;
   const headerBreadcrumbs = pathParts.length > 1 ? pathParts.slice(0, -1) : [];
 
-  const chatTitle =
-    document.id === "chapter-1" || document.id === "notes"
-      ? "Идеи для методологии"
-      : (chat?.title ?? "Идеи для методологии");
+  const resolvedChats: readonly ChatSummary[] =
+    folderChats.length > 0
+      ? folderChats
+      : chat
+        ? [
+            {
+              id: chat.id,
+              title: chat.title,
+              folderId: chat.folderId,
+              agentId: chat.agentId,
+              status: chat.status,
+              updatedAt: chat.updatedAt,
+              messageCount: chat.messages.length,
+            },
+          ]
+        : [];
+
+  const isDefaultChapterArtboard =
+    (document.id === "chapter-1" || document.id === "notes") &&
+    (!chat || chat.id === "chat-edits" || chat.id === "chat-methodology");
+  const chatTitle = isDefaultChapterArtboard
+    ? "Идеи для методологии"
+    : (chat?.title ?? "Идеи для методологии");
+
+  const handleSwitchPrevChat = () => {
+    if (resolvedChats.length < 2 || !onSelectChat) {
+      showToast("Других чатов в папке пока нет");
+      return;
+    }
+    const currentIdx = resolvedChats.findIndex((item) => item.id === chat?.id);
+    const nextIdx =
+      currentIdx >= 0 ? (currentIdx + 1) % resolvedChats.length : 0;
+    const target = resolvedChats[nextIdx];
+    if (target) {
+      onSelectChat(target.id);
+      showToast(`Открыт чат «${target.title}»`);
+    }
+  };
+
+  const handleResizePointerDown = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const currentWidth =
+      panelRef.current?.getBoundingClientRect().width ??
+      (panelWide ? 520 : 380);
+    dragStateRef.current = {
+      startX: event.clientX,
+      startWidth: currentWidth,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleResizePointerMove = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const state = dragStateRef.current;
+    if (!state) return;
+    const delta = state.startX - event.clientX;
+    if (Math.abs(delta) > 4) {
+      state.moved = true;
+    }
+    if (state.moved) {
+      const clamped = Math.max(
+        MIN_PANEL_WIDTH,
+        Math.min(MAX_PANEL_WIDTH, Math.round(state.startWidth + delta))
+      );
+      setCustomPanelWidth(clamped);
+    }
+  };
+
+  const handleResizePointerUp = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const state = dragStateRef.current;
+    dragStateRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (state && !state.moved) {
+      setCustomPanelWidth(null);
+      togglePanelWide();
+    }
+  };
 
   const leadAgent = orchestrator ?? folderAgents[0];
   const leadTile = leadAgent ? getAgentTile(leadAgent) : null;
+
+  const panelWidthStyle =
+    customPanelWidth !== null
+      ? `${customPanelWidth}px`
+      : panelWide
+        ? "calc(var(--sidebar-w) + var(--popover-w))"
+        : "var(--chat-panel-w)";
 
   return (
     <div
@@ -318,8 +431,10 @@ export function DocumentWorkspace({
         />
 
         <DocumentEditor
+          key={document.id}
           document={document}
           viewMode={viewMode}
+          autocompleteEnabled={autocompleteEnabled}
           reviewMode={isEditsMode}
           edits={activeEdits}
           activeEditId={review?.currentEditId ?? null}
@@ -355,9 +470,22 @@ export function DocumentWorkspace({
             ) : (
               <FolderStatusIsland
                 folderName={folderName}
+                folderDocsCount={folderDocsCount}
                 kbNames={attachedKbs.map((kb) => kb.name)}
+                allSources={allSources}
+                selectedSourceIds={selectedSourceIds}
+                onToggleSource={onToggleSource}
+                folderAgents={folderAgents}
                 orchestrator={orchestrator}
-                exportSlot={<DocumentExportMenu document={document} />}
+                onSelectOrchestrator={onSelectOrchestrator}
+                onOpenMyAgents={() => router.push(routes.agents)}
+                exportSlot={
+                  <DocumentExportMenu
+                    document={document}
+                    autocompleteEnabled={autocompleteEnabled}
+                    onToggleAutocomplete={onToggleAutocomplete}
+                  />
+                }
                 onOpenFolder={
                   document.folderId
                     ? () => router.push(routes.folder(document.folderId!))
@@ -370,23 +498,28 @@ export function DocumentWorkspace({
         </div>
       </div>
 
-      {/* Правая панель: встроенный чат папки (380px / 520px через токены) */}
+      {/* Правая панель: встроенный чат папки */}
       {rightPanelOpen ? (
         <Panel
+          ref={panelRef}
           variant="chat"
           aria-label="Чат папки"
-          style={{
-            width: panelWide
-              ? "calc(var(--sidebar-w) + var(--popover-w))"
-              : "var(--chat-panel-w)",
-          }}
-          className="relative h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-bg"
+          style={{ width: panelWidthStyle }}
+          className="ds-panel-in relative h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-bg"
         >
           <button
             type="button"
-            onClick={togglePanelWide}
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerUp}
+            onClick={() => {
+              // Клавиатурное переключение ширины панели через Enter/Space.
+              if (dragStateRef.current === null && customPanelWidth === null) {
+                togglePanelWide();
+              }
+            }}
             aria-label="Ширина панели"
-            className="cp-panel-rz absolute top-0 bottom-0 -left-[var(--space-1)] z-[6] w-[var(--space-1-5)] cursor-col-resize border-0 bg-transparent p-0"
+            className="cp-panel-rz absolute top-0 bottom-0 -left-[var(--space-1)] z-[6] w-[var(--space-1-5)] cursor-col-resize border-0 bg-transparent p-0 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-accent/25"
           />
 
           <PanelHead>
@@ -396,36 +529,39 @@ export function DocumentWorkspace({
               />
               <Popover.Portal>
                 <Popover.Positioner side="bottom" align="start" sideOffset={6}>
-                  <Popover.Popup className="z-30 outline-none">
+                  <Popover.Popup className="ds-pop-in z-30 outline-none">
                     <AgentPicker
                       variant="select"
                       ariaLabel="Чаты папки"
                       groups={[
                         {
-                          title: "Сегодня",
-                          items: [
-                            {
-                              id: "c1",
-                              name: "Идеи для методологии",
-                              tile: <Icon name="chat" size="md" />,
-                              selected: true,
-                              onSelect: () => setChatMenuOpen(false),
+                          title: "Чаты папки",
+                          items: resolvedChats.map((item) => ({
+                            id: item.id,
+                            name: item.title,
+                            tile: <Icon name="chat" size="md" />,
+                            selected: item.id === chat?.id,
+                            onSelect: () => {
+                              onSelectChat?.(item.id);
+                              setChatMenuOpen(false);
                             },
-                          ],
-                        },
-                        {
-                          title: "Вчера",
-                          items: [
-                            {
-                              id: "c2",
-                              name: "Выбор темы",
-                              tile: <Icon name="chat" size="md" />,
-                              selected: false,
-                              onSelect: () => setChatMenuOpen(false),
-                            },
-                          ],
+                          })),
                         },
                       ]}
+                      footerActions={
+                        onCreateFolderChat
+                          ? [
+                              {
+                                icon: "plus",
+                                label: "Новый чат",
+                                onClick: () => {
+                                  setChatMenuOpen(false);
+                                  onCreateFolderChat();
+                                },
+                              },
+                            ]
+                          : undefined
+                      }
                     />
                   </Popover.Popup>
                 </Popover.Positioner>
@@ -437,7 +573,7 @@ export function DocumentWorkspace({
                 size="sm"
                 label="Предыдущий чат"
                 tooltip="Предыдущий чат"
-                onClick={() => showToast("Переключение на предыдущий чат")}
+                onClick={handleSwitchPrevChat}
               >
                 <Icon name="arrow-right-left" size="sm" />
               </IconButton>
@@ -448,7 +584,7 @@ export function DocumentWorkspace({
                 size="sm"
                 label="Новый чат"
                 tooltip="Новый чат"
-                onClick={() => showToast("Создан новый чат папки")}
+                onClick={() => onCreateFolderChat?.()}
               >
                 <Icon name="plus" size="sm" />
               </IconButton>

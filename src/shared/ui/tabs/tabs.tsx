@@ -49,7 +49,7 @@ function TabsList({ className, variant, ...props }: TabsListProps) {
 }
 
 const tabsTabVariants = cva(
-  "cursor-pointer whitespace-nowrap text-muted outline-offset-[var(--focus-ring)] hover:not-data-disabled:text-ink focus-visible:rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent aria-selected:text-ink data-disabled:cursor-default data-disabled:text-muted data-disabled:opacity-40",
+  "cursor-pointer whitespace-nowrap text-muted outline-offset-[var(--focus-ring)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:not-data-disabled:text-ink focus-visible:rounded-xs focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent aria-selected:text-ink data-disabled:cursor-default data-disabled:text-muted data-disabled:opacity-40",
   {
     variants: {
       variant: {
@@ -107,7 +107,7 @@ function TabsPanel({ className, ...props }: TabsPanelProps) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-panel"
-      className={cn("outline-none", className)}
+      className={cn("ds-fade-in outline-none", className)}
       {...props}
     />
   );

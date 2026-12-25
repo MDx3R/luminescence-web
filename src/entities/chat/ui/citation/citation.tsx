@@ -20,7 +20,7 @@ export interface CitationProps {
 }
 
 const BADGE_CLASS =
-  "cite-badge box-border inline-flex h-[var(--status)] flex-none m-0 cursor-pointer items-center justify-center gap-[var(--space-0-5)] rounded-sm border-0 bg-cite-tint px-[var(--space-1-5)] font-mono text-[length:var(--text-2xs)] leading-none font-medium text-cite before:content-['['] after:content-[']'] [p_&]:mx-[var(--space-0-5)] [p_&]:align-[1px]";
+  "cite-badge box-border inline-flex h-[var(--status)] flex-none m-0 cursor-pointer items-center justify-center gap-[var(--space-0-5)] rounded-sm border-0 bg-cite-tint px-[var(--space-1-5)] font-mono text-[length:var(--text-2xs)] leading-none font-medium text-cite transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-info-tint before:content-['['] after:content-[']'] [p_&]:mx-[var(--space-0-5)] [p_&]:align-[1px]";
 
 /** Ссылка-индекс [n] или всплывающая карточка источника с цитатой. */
 export function Citation({
@@ -45,7 +45,7 @@ export function Citation({
       className={cn(
         "box-border block w-max max-w-full rounded-lg border border-line-strong bg-surface p-[var(--space-3)] shadow-pop",
         mode === "anchor" &&
-          "absolute bottom-[calc(100%+var(--space-1-5))] left-0 z-[70] hidden w-[var(--panel-w)] max-w-none group-focus-within/cite-anchor:block group-hover/cite-anchor:block",
+          "ds-pop-up absolute bottom-[calc(100%+var(--space-1-5))] left-0 z-[70] hidden w-[var(--panel-w)] max-w-none group-focus-within/cite-anchor:block group-hover/cite-anchor:block",
         mode === "card" && className
       )}
     >

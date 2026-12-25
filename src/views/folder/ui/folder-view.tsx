@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   agentHueToTileTone,
@@ -20,33 +20,63 @@ import {
   type ChatThread,
 } from "@/entities/chat";
 import {
+  documentKeys,
+  type DocumentRecord,
+  type DocumentSummary,
+} from "@/entities/document";
+import {
+  addChatToFolder,
+  addDocumentToFolder,
   collectFolderChats,
   findFolder,
+  folderKeys,
   folderSettingsQueryOptions,
   folderTreeQueryOptions,
+  toggleSourceInFolderSettings,
   type DocumentEntry,
   type FolderEntry,
   type FolderNode,
+  type FolderSettings,
+  type FolderTree,
 } from "@/entities/folder";
+import { homeQueries, type HomeFeed } from "@/entities/home";
 import { sourcesQueryOptions, type Source } from "@/entities/source";
+import {
+  SourceUploadDialog,
+  useManageSourcesStore,
+} from "@/features/manage-sources";
 import { AgentPicker, Composer } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
 import { Panel, PanelBody, PanelHead, PanelTitle } from "@/shared/ui/panel";
+import { RemovedScreen } from "@/shared/ui/removed-screen";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile, type TileProps } from "@/shared/ui/tile";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
 import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
 
+const FOLDER_ATTACHABLE_FILES = [
+  "План_эксперимента.pdf",
+  "Таблица_метрик.csv",
+  "Список_источников.docx",
+] as const;
+
 let folderChatSeq = 0;
+let folderDocSeq = 0;
 
 function nextFolderChatId(): string {
   folderChatSeq += 1;
   return `chat-folder-${folderChatSeq}`;
+}
+
+function nextFolderDocId(): string {
+  folderDocSeq += 1;
+  return `doc-folder-${folderDocSeq}`;
 }
 
 function collectFolderDocuments(
@@ -100,6 +130,7 @@ function formatFolderChatWhen(iso: string): string {
   if (iso.startsWith("2026-10-25T14:02")) return "вчера";
   if (iso.startsWith("2026-10-25T14:20")) return "14 окт.";
   if (iso.startsWith("2026-10-25T13:12")) return "12 окт.";
+  if (iso.startsWith("2026-10-25T14:0")) return "сейчас";
   return "9 окт.";
 }
 
@@ -135,9 +166,14 @@ export function FolderView({ folderId }: FolderViewProps) {
   const setActiveRailSection = useWorkspaceShellStore(
     (state) => state.setActiveRailSection
   );
+  const setUploadModalOpen = useManageSourcesStore(
+    (state) => state.setUploadModalOpen
+  );
   const showToast = useToastStore((state) => state.showToast);
 
-  const { data: tree } = useQuery(folderTreeQueryOptions());
+  const { data: tree, isPending: isTreePending } = useQuery(
+    folderTreeQueryOptions()
+  );
   const { data: settings } = useQuery(folderSettingsQueryOptions(folderId));
   const { data: agents = [] } = useQuery(myAgentsQueryOptions());
   const { data: folderAgentsData = [] } = useQuery(
@@ -150,11 +186,15 @@ export function FolderView({ folderId }: FolderViewProps) {
     : undefined;
 
   const defaultAgentId = settings?.agentId ?? agents[0]?.id ?? "sv";
-  const [selectedAgentId, setSelectedAgentId] =
-    useState<string>(defaultAgentId);
+  const [selectedAgentByFolder, setSelectedAgentByFolder] = useState<
+    Record<string, string>
+  >({});
+  const selectedAgentId = selectedAgentByFolder[folderId] ?? defaultAgentId;
+
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentQuery, setAgentQuery] = useState("");
   const [draft, setDraft] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
   const [panelOpen, setPanelOpen] = useState(true);
   const [openAgents, setOpenAgents] = useState(true);
   const [openDocs, setOpenDocs] = useState(true);
@@ -162,8 +202,27 @@ export function FolderView({ folderId }: FolderViewProps) {
   const [allDocs, setAllDocs] = useState(false);
   const [allSources, setAllSources] = useState(false);
 
+  useEffect(() => {
+    if (!agentOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setAgentOpen(false);
+        setAgentQuery("");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [agentOpen]);
+
   if (!folder) {
-    return null;
+    if (isTreePending) return null;
+    return (
+      <RemovedScreen
+        title="Папка не найдена"
+        note="Папка была удалена или ссылка устарела."
+      />
+    );
   }
 
   const rawFolderAgents: readonly AgentRecord[] =
@@ -185,7 +244,7 @@ export function FolderView({ folderId }: FolderViewProps) {
           .filter(
             (c) => c.id !== "chat-ask-review" && c.id !== "chat-confirm-web"
           )
-          .slice(0, 5)
+          .slice(0, 6)
       : allFolderChats;
   const rawFolderDocs = collectFolderDocuments(folder.entries);
   const folderDocs =
@@ -240,6 +299,95 @@ export function FolderView({ folderId }: FolderViewProps) {
     return `${agent.name} ${agent.description}`.toLowerCase().includes(q);
   });
 
+  const handleAttachFile = () => {
+    const nextFile =
+      FOLDER_ATTACHABLE_FILES.find((file) => !attachedFiles.includes(file)) ??
+      FOLDER_ATTACHABLE_FILES[0];
+    if (!attachedFiles.includes(nextFile)) {
+      setAttachedFiles((prev) => [...prev, nextFile]);
+    }
+    showToast(`Файл прикреплён: ${nextFile}`);
+  };
+
+  const handleCreateDoc = () => {
+    const docId = nextFolderDocId();
+    const createdAt = getNow();
+    const title = "Новый документ";
+    const path = `${title}.md`;
+
+    const newRecord: DocumentRecord = {
+      id: docId,
+      folderId: folder.id,
+      chatId: folderChats[0]?.id ?? "chat-methodology",
+      title,
+      path,
+      updatedAt: createdAt,
+      markdown: `# ${title}\n\nНачните писать текст документа…`,
+      tiptap: {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 1 },
+            content: [{ type: "text", text: title }],
+          },
+        ],
+      },
+      citations: [],
+      comments: [],
+      edits: [],
+    };
+    const summary: DocumentSummary = {
+      id: docId,
+      folderId: folder.id,
+      title,
+      path,
+      updatedAt: createdAt,
+      pendingEditsCount: 0,
+      unreadCommentsCount: 0,
+    };
+
+    queryClient.setQueryData<DocumentRecord>(
+      documentKeys.detail(docId),
+      newRecord
+    );
+    queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), (list) =>
+      list ? [summary, ...list] : [summary]
+    );
+    queryClient.setQueryData<DocumentSummary[]>(
+      documentKeys.byFolder(folder.id),
+      (list) => (list ? [summary, ...list] : [summary])
+    );
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+      current
+        ? addDocumentToFolder(current, folder.id, {
+            kind: "document",
+            id: docId,
+            name: title,
+            updatedAt: createdAt,
+          })
+        : current
+    );
+    showToast(`Создан документ «${title}»`);
+    router.push(routes.document(docId));
+  };
+
+  const handleSourceUploaded = (created: Source) => {
+    queryClient.setQueryData<FolderSettings[]>(
+      folderKeys.settingsList(),
+      (list) =>
+        list ? toggleSourceInFolderSettings(list, folder.id, created.id) : list
+    );
+    queryClient.setQueryData<FolderSettings | null>(
+      folderKeys.settings(folder.id),
+      (current) =>
+        current && !current.sourceIds.includes(created.id)
+          ? { ...current, sourceIds: [created.id, ...current.sourceIds] }
+          : current
+    );
+    showToast(`Источник «${created.name}» добавлен в папку`);
+  };
+
   const handleSend = () => {
     const prompt = draft.trim();
     if (!prompt) return;
@@ -277,8 +425,43 @@ export function FolderView({ folderId }: FolderViewProps) {
       chatKeys.byFolder(folder.id),
       (list) => upsertChatSummary(list ?? [], summary)
     );
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+      current
+        ? addChatToFolder(current, folder.id, {
+            kind: "chat",
+            id: newChatId,
+            name: newThread.title,
+            status: "running",
+            lastActivityAt: createdAt,
+          })
+        : current
+    );
+    queryClient.setQueryData<HomeFeed>(
+      homeQueries.feed().queryKey,
+      (current) =>
+        current
+          ? {
+              ...current,
+              recent: [
+                {
+                  id: newChatId,
+                  kind: "chat",
+                  title: newThread.title,
+                  folderId: folder.id,
+                  folderName: folder.name,
+                  when: "сейчас",
+                  href: routes.chat(newChatId),
+                  status: "working",
+                  statusTip: "Отвечает",
+                },
+                ...current.recent.filter((item) => item.id !== newChatId),
+              ],
+            }
+          : current
+    );
 
     setDraft("");
+    setAttachedFiles([]);
     showToast(`Создан новый чат в папке «${folder.name}»`);
 
     const replyAgentName = currentAgent?.name ?? "Научный руководитель";
@@ -389,7 +572,7 @@ export function FolderView({ folderId }: FolderViewProps) {
                     }}
                     className="fixed inset-0 z-30"
                   />
-                  <div className="absolute top-[calc(100%+var(--space-1))] right-0 z-40">
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] right-0 z-40">
                     <AgentPicker
                       wide
                       ariaLabel="Выбор агента"
@@ -415,7 +598,10 @@ export function FolderView({ folderId }: FolderViewProps) {
                             sub: agent.description,
                             selected: agent.id === currentAgent?.id,
                             onSelect: () => {
-                              setSelectedAgentId(agent.id);
+                              setSelectedAgentByFolder((prev) => ({
+                                ...prev,
+                                [folderId]: agent.id,
+                              }));
                               setAgentOpen(false);
                               setAgentQuery("");
                             },
@@ -449,7 +635,15 @@ export function FolderView({ folderId }: FolderViewProps) {
                 }}
                 inputAriaLabel={`Новый чат в папке «${folder.name}»`}
                 placeholder={`Новый чат в папке «${folder.name}»…`}
-                onAttach={() => showToast("Прикрепление файла")}
+                attachments={attachedFiles.map((fileName) => ({
+                  id: fileName,
+                  name: fileName,
+                  onRemove: () =>
+                    setAttachedFiles((prev) =>
+                      prev.filter((item) => item !== fileName)
+                    ),
+                }))}
+                onAttach={handleAttachFile}
                 agentChip={{
                   initial: agentLetter(
                     currentAgent?.name ?? "Научный руководитель"
@@ -503,7 +697,7 @@ export function FolderView({ folderId }: FolderViewProps) {
       {panelOpen ? (
         <Panel
           aria-label="Содержимое папки"
-          className="h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-surface"
+          className="ds-panel-in h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-surface"
         >
           <PanelHead>
             <PanelTitle>Содержимое папки</PanelTitle>
@@ -518,12 +712,15 @@ export function FolderView({ folderId }: FolderViewProps) {
                   type="button"
                   aria-expanded={openAgents}
                   onClick={() => setOpenAgents((prev) => !prev)}
-                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink hover:bg-hover"
+                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover"
                 >
                   <Icon
-                    name={openAgents ? "chevron-down" : "chevron-right"}
+                    name="chevron-right"
                     size="12"
-                    className="shrink-0"
+                    className={cn(
+                      "shrink-0 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+                      openAgents && "rotate-90"
+                    )}
                     aria-hidden
                   />
                   <span>Агенты папки</span>
@@ -539,8 +736,17 @@ export function FolderView({ folderId }: FolderViewProps) {
                 </IconButton>
               </div>
 
-              {openAgents ? (
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+              <div
+                className="ds-collapse"
+                data-open={openAgents ? "true" : "false"}
+                aria-hidden={!openAgents}
+              >
+                <div
+                  className={cn(
+                    "ds-collapse-inner flex flex-col gap-[var(--space-0-5)]",
+                    !openAgents && "invisible"
+                  )}
+                >
                   {folderAgents.map((agent) => (
                     <ListRow
                       key={agent.id}
@@ -563,13 +769,16 @@ export function FolderView({ folderId }: FolderViewProps) {
                         ) : null
                       }
                       onClick={() => {
-                        setSelectedAgentId(agent.id);
+                        setSelectedAgentByFolder((prev) => ({
+                          ...prev,
+                          [folderId]: agent.id,
+                        }));
                         showToast(`Выбран агент «${agent.name}»`);
                       }}
                     />
                   ))}
                 </div>
-              ) : null}
+              </div>
             </section>
 
             <hr className="m-0 h-px w-full border-0 bg-line" />
@@ -583,12 +792,15 @@ export function FolderView({ folderId }: FolderViewProps) {
                   type="button"
                   aria-expanded={openDocs}
                   onClick={() => setOpenDocs((prev) => !prev)}
-                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink hover:bg-hover"
+                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover"
                 >
                   <Icon
-                    name={openDocs ? "chevron-down" : "chevron-right"}
+                    name="chevron-right"
                     size="12"
-                    className="shrink-0"
+                    className={cn(
+                      "shrink-0 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+                      openDocs && "rotate-90"
+                    )}
                     aria-hidden
                   />
                   <span>Документы</span>
@@ -598,17 +810,23 @@ export function FolderView({ folderId }: FolderViewProps) {
                   label="Новый документ"
                   tooltip="Новый документ"
                   tooltipSide="bottom"
-                  onClick={() => {
-                    const firstDoc = folderDocs[0];
-                    if (firstDoc) router.push(routes.document(firstDoc.id));
-                  }}
+                  onClick={handleCreateDoc}
                 >
                   <Icon name="plus" size="sm" aria-hidden />
                 </IconButton>
               </div>
 
-              {openDocs ? (
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+              <div
+                className="ds-collapse"
+                data-open={openDocs ? "true" : "false"}
+                aria-hidden={!openDocs}
+              >
+                <div
+                  className={cn(
+                    "ds-collapse-inner flex flex-col gap-[var(--space-0-5)]",
+                    !openDocs && "invisible"
+                  )}
+                >
                   {shownDocs.map((doc, idx) => (
                     <ListRow
                       key={`${doc.id}-${idx}`}
@@ -621,7 +839,7 @@ export function FolderView({ folderId }: FolderViewProps) {
                     <button
                       type="button"
                       onClick={() => setAllDocs((prev) => !prev)}
-                      className="inline-flex h-[var(--seg-h)] cursor-pointer items-center gap-[var(--space-1)] self-start rounded-sm border-0 bg-transparent px-[var(--space-2-5)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle hover:bg-hover hover:text-ink"
+                      className="inline-flex h-[var(--seg-h)] cursor-pointer items-center gap-[var(--space-1)] self-start rounded-sm border-0 bg-transparent px-[var(--space-2-5)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover hover:text-ink"
                     >
                       {allDocs
                         ? "Свернуть"
@@ -629,7 +847,7 @@ export function FolderView({ folderId }: FolderViewProps) {
                     </button>
                   ) : null}
                 </div>
-              ) : null}
+              </div>
             </section>
 
             <hr className="m-0 h-px w-full border-0 bg-line" />
@@ -643,12 +861,15 @@ export function FolderView({ folderId }: FolderViewProps) {
                   type="button"
                   aria-expanded={openSources}
                   onClick={() => setOpenSources((prev) => !prev)}
-                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink hover:bg-hover"
+                  className="inline-flex h-[var(--control-sm)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2-5)] text-left font-sans text-[length:var(--text-sm)] leading-[var(--leading-ui)] font-semibold text-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover"
                 >
                   <Icon
-                    name={openSources ? "chevron-down" : "chevron-right"}
+                    name="chevron-right"
                     size="12"
-                    className="shrink-0"
+                    className={cn(
+                      "shrink-0 transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
+                      openSources && "rotate-90"
+                    )}
                     aria-hidden
                   />
                   <span>Источники</span>
@@ -658,17 +879,23 @@ export function FolderView({ folderId }: FolderViewProps) {
                   label="Добавить источник"
                   tooltip="Добавить источник"
                   tooltipSide="bottom"
-                  onClick={() => {
-                    const firstSource = folderSources[0];
-                    if (firstSource) router.push(routes.source(firstSource.id));
-                  }}
+                  onClick={() => setUploadModalOpen(true)}
                 >
                   <Icon name="plus" size="sm" aria-hidden />
                 </IconButton>
               </div>
 
-              {openSources ? (
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+              <div
+                className="ds-collapse"
+                data-open={openSources ? "true" : "false"}
+                aria-hidden={!openSources}
+              >
+                <div
+                  className={cn(
+                    "ds-collapse-inner flex flex-col gap-[var(--space-0-5)]",
+                    !openSources && "invisible"
+                  )}
+                >
                   {shownSources.map((source) => (
                     <ListRow
                       key={source.id}
@@ -693,7 +920,7 @@ export function FolderView({ folderId }: FolderViewProps) {
                     <button
                       type="button"
                       onClick={() => setAllSources((prev) => !prev)}
-                      className="inline-flex h-[var(--seg-h)] cursor-pointer items-center gap-[var(--space-1)] self-start rounded-sm border-0 bg-transparent px-[var(--space-2-5)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle hover:bg-hover hover:text-ink"
+                      className="inline-flex h-[var(--seg-h)] cursor-pointer items-center gap-[var(--space-1)] self-start rounded-sm border-0 bg-transparent px-[var(--space-2-5)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-medium text-subtle transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover hover:text-ink"
                     >
                       {allSources
                         ? "Свернуть"
@@ -701,11 +928,13 @@ export function FolderView({ folderId }: FolderViewProps) {
                     </button>
                   ) : null}
                 </div>
-              ) : null}
+              </div>
             </section>
           </PanelBody>
         </Panel>
       ) : null}
+
+      <SourceUploadDialog onUploaded={handleSourceUploaded} />
     </div>
   );
 }

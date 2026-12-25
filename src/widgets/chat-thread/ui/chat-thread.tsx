@@ -60,6 +60,7 @@ import {
 } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
+import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -566,6 +567,7 @@ export function ChatThread({
 }: ChatThreadProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [settingsOpen, setSettingsOpen] = useState(defaultSettingsOpen);
   const [agentQuery, setAgentQuery] = useState("");
@@ -1112,6 +1114,7 @@ export function ChatThread({
                       )
                       .join("\n\n");
                     void navigator.clipboard?.writeText(plain);
+                    showToast("Скопировано");
                   }}
                 >
                   <Icon name="copy" size="sm" aria-hidden />

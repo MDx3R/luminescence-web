@@ -122,22 +122,6 @@ export function buildCommandPaletteSections(
     }
   }
 
-  const matchedKbs: PaletteEntry[] = input.knowledgeBases
-    .filter((kb) => {
-      if (scopedFolderId && !kb.folderIds.includes(scopedFolderId)) {
-        return false;
-      }
-      return matchesQuery(needle, kb.name, kb.description);
-    })
-    .slice(0, MAX_PER_GROUP)
-    .map((kb) => ({
-      id: `kb:${kb.id}`,
-      icon: "database",
-      title: kb.name,
-      meta: "База знаний",
-      action: { kind: "navigate", href: routes.source(kb.id) },
-    }));
-
   const matchedSources: PaletteEntry[] = input.sources
     .filter((source) =>
       matchesQuery(needle, source.name, source.origin, source.tags.join(" "))
@@ -151,12 +135,8 @@ export function buildCommandPaletteSections(
       action: { kind: "navigate", href: routes.source(source.id) },
     }));
 
-  const sourceEntries = [...matchedKbs, ...matchedSources].slice(
-    0,
-    MAX_PER_GROUP
-  );
-  if (sourceEntries.length > 0) {
-    sections.push({ title: "Источники и базы знаний", items: sourceEntries });
+  if (matchedSources.length > 0) {
+    sections.push({ title: "Источники", items: matchedSources });
   }
 
   const matchedAgents: PaletteEntry[] = input.agents
@@ -176,7 +156,7 @@ export function buildCommandPaletteSections(
       icon: "agents",
       title: agent.name,
       meta: agent.scope.kind === "global" ? "Мои агенты" : "В папке",
-      action: { kind: "navigate", href: routes.agents },
+      action: { kind: "navigate", href: routes.agent({ agent: agent.id }) },
     }));
 
   if (matchedAgents.length > 0) {
@@ -196,6 +176,12 @@ export function buildCommandPaletteSections(
         icon: "agents",
         title: "Мои агенты",
         action: { kind: "navigate", href: routes.agents },
+      },
+      {
+        id: "nav:sources",
+        icon: "sources",
+        title: "Источники",
+        action: { kind: "navigate", href: routes.source("s1") },
       },
     ] satisfies PaletteEntry[]
   ).filter((cmd) => matchesQuery(needle, cmd.title));

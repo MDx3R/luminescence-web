@@ -1,13 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
-  countSourcesByTag,
-  countSourcesInKnowledgeBase,
-  formatTagHash,
+  appendAssistantMessage,
+  chatKeys,
+  generateMockReply,
+  toChatSummary,
+  upsertChatSummary,
+  type ChatSummary,
+  type ChatThread,
+} from "@/entities/chat";
+import {
+  addChatToFolder,
+  folderKeys,
+  type FolderTree,
+} from "@/entities/folder";
+import {
   sourceLibraryQueryOptions,
   sourceQueryOptions,
   type Source,
@@ -25,9 +36,11 @@ import {
   type SourcesStatusFilter,
 } from "@/features/manage-sources";
 import { routes } from "@/shared/config/routes";
+import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
-import { Icon } from "@/shared/ui/icon";
+import { Button } from "@/shared/ui/button";
+import { Icon, type IconName } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
 import {
@@ -35,6 +48,7 @@ import {
   MenuContent,
   MenuItem,
   MenuSeparator,
+  MenuSurface,
   MenuTrigger,
 } from "@/shared/ui/menu";
 import { RemovedScreen } from "@/shared/ui/removed-screen";
@@ -48,28 +62,46 @@ import {
 } from "@/widgets/sidebar";
 import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
-const SORT_OPTIONS: readonly { value: SourcesSortMode; label: string }[] = [
-  { value: "recent", label: "Недавние" },
-  { value: "name", label: "По названию" },
-  { value: "err", label: "С ошибкой сверху" },
+type FilterSubmenu = "sort" | "kind" | "status" | null;
+
+const SORT_OPTIONS: readonly {
+  value: SourcesSortMode;
+  label: string;
+  icon: IconName;
+}[] = [
+  { value: "recent", label: "Недавние", icon: "clock" },
+  { value: "name", label: "По названию", icon: "arrow-down-a-z" },
+  { value: "err", label: "С ошибкой сверху", icon: "circle-alert" },
 ];
 
-const KIND_OPTIONS: readonly { value: SourceKind | "all"; label: string }[] = [
-  { value: "all", label: "Все" },
-  { value: "file", label: "Файлы" },
-  { value: "link", label: "Ссылки" },
-  { value: "chat", label: "Из чата" },
-  { value: "folder-document", label: "Из документа" },
+const KIND_OPTIONS: readonly {
+  value: SourceKind | "all";
+  label: string;
+  icon: IconName;
+}[] = [
+  { value: "all", label: "Все", icon: "layers" },
+  { value: "file", label: "Файлы", icon: "file-text" },
+  { value: "link", label: "Ссылки", icon: "globe" },
+  { value: "chat", label: "Из чата", icon: "chat" },
+  { value: "folder-document", label: "Из документа", icon: "document" },
 ];
 
 const STATUS_OPTIONS: readonly {
   key: keyof SourcesStatusFilter;
   label: string;
+  icon: IconName;
 }[] = [
-  { key: "error", label: "С ошибкой" },
-  { key: "indexing", label: "Читается" },
-  { key: "watch", label: "Следим за страницей" },
+  { key: "error", label: "С ошибкой", icon: "circle-alert" },
+  { key: "indexing", label: "Читается", icon: "clock" },
+  { key: "watch", label: "Следим за страницей", icon: "globe" },
 ];
+
+let sourceChatSeq = 0;
+
+function nextSourceChatId(): string {
+  sourceChatSeq += 1;
+  return `chat-src-${sourceChatSeq}`;
+}
 
 export interface SourceViewProps {
   sourceId: string;
@@ -77,33 +109,24 @@ export interface SourceViewProps {
 }
 
 /**
- * Экран источника (`Sources.dc.html`):
- * единый 280px `Sidebar` с 3 взаимоисключающими зонами («Базы знаний», «Теги», «Все источники»),
- * прокручиваемым списком под ними, областью чтения документа и плавающим `Island`.
+ * Экран «Источники» (`MvpSources.dc.html`):
+ * плоский список источников в 280px `Sidebar`, 3-пунктовый фильтр с боковыми подменю
+ * (`Сортировка`, `Тип`, `Состояние`) + `Сбросить`, модалка добавления файла/ссылки
+ * и просмотрщик документа справа.
  */
 export function SourceView({ sourceId, className }: SourceViewProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   // Клиентски загруженный mock-источник живёт в кеше TanStack Query без серверного маршрута.
   const [clientSourceId, setClientSourceId] = useState<string | null>(null);
-  const [addingKb, setAddingKb] = useState(false);
-  const [newKbName, setNewKbName] = useState("");
-  const [addingTag, setAddingTag] = useState(false);
-  const [newTagName, setNewTagName] = useState("");
-  const [renaming, setRenaming] = useState<{
-    kind: "kb" | "tag";
-    id: string;
-  } | null>(null);
-  const [renameValue, setRenameValue] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterSub, setFilterSub] = useState<FilterSubmenu>(null);
 
   const { sidebarOpen, railSection, toggleSidebar } =
     useWorkspaceSidebarState();
   const openPalette = useCommandPaletteStore((state) => state.openPalette);
   const showToast = useToastStore((state) => state.showToast);
 
-  const activeZone = useManageSourcesStore((state) => state.activeZone);
-  const setActiveZone = useManageSourcesStore((state) => state.setActiveZone);
-  const sidebarZone = useManageSourcesStore((state) => state.sidebarZone);
-  const setSidebarZone = useManageSourcesStore((state) => state.setSidebarZone);
   const sourceSort = useManageSourcesStore((state) => state.sourceSort);
   const setSourceSort = useManageSourcesStore((state) => state.setSourceSort);
   const sourceKindFilter = useManageSourcesStore(
@@ -118,26 +141,13 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   const toggleSourceStatusFilter = useManageSourcesStore(
     (state) => state.toggleSourceStatusFilter
   );
-  const kbSort = useManageSourcesStore((state) => state.kbSort);
-  const setKbSort = useManageSourcesStore((state) => state.setKbSort);
-  const tagSort = useManageSourcesStore((state) => state.tagSort);
-  const setTagSort = useManageSourcesStore((state) => state.setTagSort);
   const searchQuery = useManageSourcesStore((state) => state.searchQuery);
   const selectSource = useManageSourcesStore((state) => state.selectSource);
   const setUploadModalOpen = useManageSourcesStore(
     (state) => state.setUploadModalOpen
   );
 
-  const {
-    createKb,
-    renameKb,
-    duplicateKb,
-    deleteKb,
-    createTag,
-    renameTag,
-    removeTag,
-    deleteSource,
-  } = useSourceMutations();
+  const { deleteSource } = useSourceMutations();
 
   const activeSourceId = clientSourceId ?? sourceId;
 
@@ -150,11 +160,15 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "u") {
         event.preventDefault();
         setUploadModalOpen(true);
+      } else if (event.key === "Escape" && filterOpen) {
+        event.preventDefault();
+        setFilterOpen(false);
+        setFilterSub(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [setUploadModalOpen]);
+  }, [filterOpen, setUploadModalOpen]);
 
   const { data: library, isLoading: isLibraryLoading } = useQuery(
     sourceLibraryQueryOptions()
@@ -164,8 +178,6 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   );
 
   const sources = library?.sources ?? [];
-  const knowledgeBases = library?.knowledgeBases ?? [];
-  const tags = library?.tags ?? [];
 
   const source =
     sources.find((item) => item.id === activeSourceId) ??
@@ -173,43 +185,33 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   const isLoading = (isLibraryLoading || isDetailLoading) && !source;
 
   const filteredSources = filterAndSortSources(sources, {
-    zone: activeZone,
+    zone: { kind: "all" },
     kind: sourceKindFilter,
     status: sourceStatusFilter,
     sort: sourceSort,
     query: searchQuery,
   });
 
-  const sortedKnowledgeBases = [...knowledgeBases].sort((a, b) => {
-    if (kbSort === "count") {
-      const diff =
-        countSourcesInKnowledgeBase(sources, b.id) -
-        countSourcesInKnowledgeBase(sources, a.id);
-      if (diff !== 0) return diff;
-    }
-    return a.name.localeCompare(b.name, "ru");
-  });
-
-  const sortedTags = [...tags].sort((a, b) => {
-    if (tagSort === "count") {
-      const diff =
-        countSourcesByTag(sources, b.name) - countSourcesByTag(sources, a.name);
-      if (diff !== 0) return diff;
-    }
-    return a.name.localeCompare(b.name, "ru");
-  });
-
-  const hasActiveFilterDot =
+  const hasActiveFilter =
     sourceKindFilter !== "all" ||
     sourceSort !== "recent" ||
     sourceStatusFilter.error ||
     sourceStatusFilter.indexing ||
     sourceStatusFilter.watch;
 
+  function handleClearFilter() {
+    setSourceSort("recent");
+    setSourceKindFilter("all");
+    if (sourceStatusFilter.error) toggleSourceStatusFilter("error");
+    if (sourceStatusFilter.indexing) toggleSourceStatusFilter("indexing");
+    if (sourceStatusFilter.watch) toggleSourceStatusFilter("watch");
+    setFilterOpen(false);
+    setFilterSub(null);
+  }
+
   function handleUploaded(created: Source) {
     setClientSourceId(created.id);
     selectSource(created.id);
-    setSidebarZone("src");
   }
 
   function handleOpenSource(item: Source) {
@@ -222,36 +224,82 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
     router.push(routes.source(item.id));
   }
 
-  function commitNewKb() {
-    const trimmed = newKbName.trim();
-    if (trimmed) {
-      createKb(trimmed);
-    }
-    setAddingKb(false);
-    setNewKbName("");
-  }
-
-  function commitNewTag() {
-    const trimmed = newTagName.trim();
-    if (trimmed) {
-      createTag(trimmed);
-    }
-    setAddingTag(false);
-    setNewTagName("");
-  }
-
-  function commitRename() {
-    if (!renaming) return;
-    const trimmed = renameValue.trim();
-    if (trimmed) {
-      if (renaming.kind === "kb") {
-        renameKb(renaming.id, trimmed);
-      } else {
-        renameTag(renaming.id, trimmed);
-      }
-    }
-    setRenaming(null);
-    setRenameValue("");
+  function handleAskInNewChat(item: Source) {
+    const newChatId = nextSourceChatId();
+    const createdAt = getNow();
+    const promptText = `#${item.name} Сделай краткую выжимку основных положений источника.`;
+    const newThread: ChatThread = {
+      id: newChatId,
+      title: `Вопросы по «${item.name}»`,
+      folderId: null,
+      agentId: "sv",
+      modelOverride: null,
+      status: "working",
+      updatedAt: createdAt,
+      temporaryPermissions: [],
+      messages: [
+        {
+          id: `${newChatId}-u1`,
+          role: "user",
+          createdAt,
+          text: promptText,
+          segments: [
+            {
+              type: "mention",
+              mention: {
+                kind: "source",
+                sourceId: item.id,
+                label: `#${item.name}`,
+              },
+            },
+            {
+              type: "text",
+              text: " Сделай краткую выжимку основных положений источника.",
+            },
+          ],
+        },
+      ],
+    };
+    const summary = toChatSummary(newThread);
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(newChatId), newThread);
+    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+      upsertChatSummary(list ?? [], summary)
+    );
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+      tree
+        ? addChatToFolder(tree, null, {
+            kind: "chat",
+            id: newChatId,
+            name: newThread.title,
+            status: "running",
+            lastActivityAt: createdAt,
+          })
+        : tree
+    );
+    void generateMockReply({
+      replyId: `${newChatId}-a1`,
+      prompt: promptText,
+      mentions: [],
+      modelLabel: "Sonnet 5.5",
+      agentName: "Научный руководитель",
+      agentInitial: "Н",
+      agentTone: "accent",
+    }).then((reply) => {
+      queryClient.setQueryData<ChatThread>(
+        chatKeys.detail(newChatId),
+        (current) => {
+          if (!current) return current;
+          const updated = appendAssistantMessage(current, reply);
+          const updatedSummary = toChatSummary(updated);
+          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+            list ? upsertChatSummary(list, updatedSummary) : list
+          );
+          return updated;
+        }
+      );
+    });
+    showToast(`Создан чат с источником «${item.name}»`);
+    router.push(routes.chat(newChatId));
   }
 
   return (
@@ -262,437 +310,325 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
       )}
     >
       {sidebarOpen && railSection === "sources" ? (
-        <Sidebar
-          shell
-          scrollable
-          ariaLabel="Источники"
-          head={
-            <SidebarHead>
-              <SidebarTitle>Источники</SidebarTitle>
-              <IconButton
-                label="Найти в источниках"
-                tooltip="Найти в источниках · Ctrl + K"
-                onClick={() => openPalette(null)}
-              >
-                <Icon name="search" size="md" />
-              </IconButton>
-            </SidebarHead>
-          }
-          paneHead={
-            <SidebarPaneHead>
-              <span className="truncate">Все источники</span>
-              <span className="flex items-center gap-[var(--space-0-5)]">
-                {true ? (
-                  <>
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton size="sm" label="Фильтр" tooltip="Фильтр">
-                            <Icon name="funnel" size="md" />
-                            {hasActiveFilterDot ? (
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
-                              />
-                            ) : null}
-                          </IconButton>
-                        }
-                      />
-                      <MenuContent align="end" className="w-[var(--popover-w)]">
-                        {SORT_OPTIONS.map((opt) => (
-                          <MenuItem
-                            key={opt.value}
-                            onClick={() => setSourceSort(opt.value)}
-                          >
-                            <Icon name="arrow-up-down" size="md" aria-hidden />
-                            <span className="flex-1">{opt.label}</span>
-                            {sourceSort === opt.value ? (
-                              <Icon name="check" size="md" aria-hidden />
-                            ) : null}
-                          </MenuItem>
-                        ))}
-                        <MenuSeparator />
-                        {KIND_OPTIONS.map((opt) => (
-                          <MenuItem
-                            key={opt.value}
-                            onClick={() => setSourceKindFilter(opt.value)}
-                          >
-                            <Icon name="layers" size="md" aria-hidden />
-                            <span className="flex-1">{opt.label}</span>
-                            {sourceKindFilter === opt.value ? (
-                              <Icon name="check" size="md" aria-hidden />
-                            ) : null}
-                          </MenuItem>
-                        ))}
-                        <MenuSeparator />
-                        {STATUS_OPTIONS.map((opt) => (
-                          <MenuItem
-                            key={opt.key}
-                            onClick={() => toggleSourceStatusFilter(opt.key)}
-                          >
-                            <Icon name="circle-alert" size="md" aria-hidden />
-                            <span className="flex-1">{opt.label}</span>
-                            {sourceStatusFilter[opt.key] ? (
-                              <Icon name="check" size="md" aria-hidden />
-                            ) : null}
-                          </MenuItem>
-                        ))}
-                      </MenuContent>
-                    </Menu>
-                    <IconButton
+        <div className="ds-sidebar-in flex h-full shrink-0">
+          <Sidebar
+            shell
+            scrollable
+            ariaLabel="Источники"
+            head={
+              <SidebarHead>
+                <SidebarTitle>Источники</SidebarTitle>
+                <IconButton
+                  label="Найти в источниках"
+                  tooltip="Найти в источниках · Ctrl + K"
+                  onClick={() => openPalette(null)}
+                >
+                  <Icon name="search" size="md" />
+                </IconButton>
+              </SidebarHead>
+            }
+            paneHead={
+              <SidebarPaneHead>
+                <span className="truncate">Все источники</span>
+                <span className="flex items-center gap-[var(--space-0-5)]">
+                  {hasActiveFilter ? (
+                    <Button
+                      variant="ghost"
                       size="sm"
-                      label="Добавить источники"
-                      tooltip="Добавить источники · Ctrl + U"
-                      onClick={() => setUploadModalOpen(true)}
+                      onClick={handleClearFilter}
                     >
-                      <Icon name="plus" size="md" />
-                    </IconButton>
-                  </>
-                ) : sidebarZone === "bases" ? (
-                  <>
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton
-                            size="sm"
-                            label="Сортировка"
-                            tooltip="Сортировка"
-                          >
-                            <Icon name="arrow-up-down" size="md" />
-                            {kbSort === "count" ? (
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
-                              />
-                            ) : null}
-                          </IconButton>
-                        }
-                      />
-                      <MenuContent align="end">
-                        <MenuItem onClick={() => setKbSort("name")}>
-                          <Icon name="arrow-down-a-z" size="md" aria-hidden />
-                          <span className="flex-1">По имени</span>
-                          {kbSort === "name" ? (
-                            <Icon name="check" size="md" aria-hidden />
-                          ) : null}
-                        </MenuItem>
-                        <MenuItem onClick={() => setKbSort("count")}>
-                          <Icon name="arrow-down-1-0" size="md" aria-hidden />
-                          <span className="flex-1">По количеству</span>
-                          {kbSort === "count" ? (
-                            <Icon name="check" size="md" aria-hidden />
-                          ) : null}
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
+                      Сбросить
+                    </Button>
+                  ) : null}
+
+                  <span className="relative inline-flex">
                     <IconButton
                       size="sm"
-                      label="Новая база"
-                      tooltip="Новая база"
+                      active={filterOpen}
+                      aria-expanded={filterOpen}
+                      aria-haspopup="menu"
+                      label="Фильтр"
+                      tooltip="Фильтр"
                       onClick={() => {
-                        setAddingKb(true);
-                        setNewKbName("");
+                        setFilterOpen((prev) => {
+                          if (prev) setFilterSub(null);
+                          return !prev;
+                        });
                       }}
                     >
-                      <Icon name="plus" size="md" />
-                    </IconButton>
-                  </>
-                ) : (
-                  <>
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton
-                            size="sm"
-                            label="Сортировка"
-                            tooltip="Сортировка"
-                          >
-                            <Icon name="arrow-up-down" size="md" />
-                            {tagSort === "count" ? (
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
-                              />
-                            ) : null}
-                          </IconButton>
-                        }
-                      />
-                      <MenuContent align="end">
-                        <MenuItem onClick={() => setTagSort("name")}>
-                          <Icon name="arrow-down-a-z" size="md" aria-hidden />
-                          <span className="flex-1">По имени</span>
-                          {tagSort === "name" ? (
-                            <Icon name="check" size="md" aria-hidden />
-                          ) : null}
-                        </MenuItem>
-                        <MenuItem onClick={() => setTagSort("count")}>
-                          <Icon name="arrow-down-1-0" size="md" aria-hidden />
-                          <span className="flex-1">По количеству</span>
-                          {tagSort === "count" ? (
-                            <Icon name="check" size="md" aria-hidden />
-                          ) : null}
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
-                    <IconButton
-                      size="sm"
-                      label="Новый тег"
-                      tooltip="Новый тег"
-                      onClick={() => {
-                        setAddingTag(true);
-                        setNewTagName("");
-                      }}
-                    >
-                      <Icon name="plus" size="md" />
-                    </IconButton>
-                  </>
-                )}
-              </span>
-            </SidebarPaneHead>
-          }
-        >
-          {sidebarZone === "bases" ? (
-            <>
-              {addingKb ? (
-                <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-surface px-[var(--space-2)] shadow-[inset_0_0_0_var(--check-border)_var(--accent)]">
-                  <Icon
-                    name="database"
-                    size="md"
-                    className="shrink-0 text-subtle"
-                  />
-                  <input
-                    autoFocus
-                    value={newKbName}
-                    aria-label="Название базы"
-                    placeholder="Название базы"
-                    onChange={(event) => setNewKbName(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setAddingKb(false);
-                        setNewKbName("");
-                      } else if (event.key === "Enter") {
-                        event.preventDefault();
-                        commitNewKb();
-                      }
-                    }}
-                    onBlur={commitNewKb}
-                    className="min-w-0 flex-1 border-0 bg-transparent text-[length:var(--text-base)] text-ink outline-none"
-                  />
-                </div>
-              ) : null}
-
-              {sortedKnowledgeBases.map((kb) => {
-                const isEditing =
-                  renaming?.kind === "kb" && renaming.id === kb.id;
-                if (isEditing) {
-                  return (
-                    <div
-                      key={kb.id}
-                      className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-surface px-[var(--space-2)] shadow-[inset_0_0_0_var(--check-border)_var(--accent)]"
-                    >
-                      <Icon
-                        name="database"
-                        size="md"
-                        className="shrink-0 text-subtle"
-                      />
-                      <input
-                        autoFocus
-                        value={renameValue}
-                        aria-label="Название базы"
-                        onChange={(event) => setRenameValue(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Escape") {
-                            setRenaming(null);
-                          } else if (event.key === "Enter") {
-                            event.preventDefault();
-                            commitRename();
-                          }
-                        }}
-                        onBlur={commitRename}
-                        className="min-w-0 flex-1 border-0 bg-transparent text-[length:var(--text-base)] text-ink outline-none"
-                      />
-                    </div>
-                  );
-                }
-
-                const isSelected =
-                  activeZone.kind === "kb" && activeZone.kbId === kb.id;
-                const count = countSourcesInKnowledgeBase(sources, kb.id);
-
-                return (
-                  <ListRow
-                    key={kb.id}
-                    active={isSelected}
-                    leading={
-                      <Icon
-                        name="database"
-                        size="md"
-                        className="shrink-0 text-subtle"
-                      />
-                    }
-                    title={kb.name}
-                    meta={count}
-                    onClick={() => {
-                      if (isSelected) {
-                        setActiveZone({ kind: "all" });
-                      } else {
-                        setActiveZone({ kind: "kb", kbId: kb.id });
-                        setSidebarZone("src");
-                      }
-                    }}
-                    actions={
-                      <Menu>
-                        <MenuTrigger
-                          render={
-                            <IconButton
-                              size="sm"
-                              label={`Действия с базой «${kb.name}»`}
-                              tooltip={false}
-                            >
-                              <Icon name="ellipsis" size="md" />
-                            </IconButton>
-                          }
+                      <Icon name="funnel" size="md" />
+                      {hasActiveFilter ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
                         />
-                        <MenuContent align="end">
-                          <MenuItem
-                            onClick={() =>
-                              showToast(
-                                `База «${kb.name}» добавлена в папку «ML-курсовая»`
-                              )
-                            }
-                          >
-                            <Icon name="folder" size="md" aria-hidden />
-                            Добавить в папку
-                          </MenuItem>
-                          <MenuItem
-                            onClick={() => {
-                              setRenaming({ kind: "kb", id: kb.id });
-                              setRenameValue(kb.name);
-                            }}
-                          >
-                            <Icon name="pencil" size="md" aria-hidden />
-                            Переименовать
-                          </MenuItem>
-                          <MenuItem onClick={() => duplicateKb(kb.id)}>
-                            <Icon name="copy" size="md" aria-hidden />
-                            Дублировать
-                          </MenuItem>
-                          <MenuSeparator />
-                          <MenuItem
-                            className="text-danger"
-                            onClick={() => {
-                              if (isSelected) {
-                                setActiveZone({ kind: "all" });
-                              }
-                              deleteKb(kb.id);
-                            }}
-                          >
-                            <Icon name="trash-2" size="md" aria-hidden />
-                            Удалить базу
-                          </MenuItem>
-                        </MenuContent>
-                      </Menu>
-                    }
-                  />
-                );
-              })}
+                      ) : null}
+                    </IconButton>
 
-              {sortedKnowledgeBases.length === 0 ? (
-                <SidebarEmpty>Баз знаний пока нет</SidebarEmpty>
-              ) : null}
-            </>
-          ) : sidebarZone === "tags" ? (
-            <>
-              {addingTag ? (
-                <div className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-surface px-[var(--space-2)] shadow-[inset_0_0_0_var(--check-border)_var(--tag)]">
-                  <span className="w-[var(--icon-md)] flex-none text-center text-tag">
-                    #
+                    {filterOpen ? (
+                      <>
+                        <div
+                          aria-hidden="true"
+                          onClick={() => {
+                            setFilterOpen(false);
+                            setFilterSub(null);
+                          }}
+                          className="fixed inset-0 z-30"
+                        />
+                        <div className="ds-pop-in absolute top-[calc(100%+var(--space-1-5))] right-0 z-40">
+                          <MenuSurface
+                            role="menu"
+                            aria-label="Фильтр источников"
+                            className="w-[var(--popover-w)] overflow-visible"
+                          >
+                            {/* 1. Сортировка */}
+                            <div
+                              className="relative"
+                              onMouseEnter={() => setFilterSub("sort")}
+                            >
+                              <ListRow
+                                active={filterSub === "sort"}
+                                leading={
+                                  <Icon
+                                    name="arrow-up-down"
+                                    size="md"
+                                    aria-hidden
+                                  />
+                                }
+                                title="Сортировка"
+                                meta={
+                                  <Icon
+                                    name="chevron-right"
+                                    size="12"
+                                    aria-hidden
+                                  />
+                                }
+                                onClick={() => setFilterSub("sort")}
+                              />
+                              {filterSub === "sort" ? (
+                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                  <MenuSurface
+                                    role="menu"
+                                    aria-label="Сортировка"
+                                    className="w-[var(--popover-w)]"
+                                  >
+                                    {SORT_OPTIONS.map((opt) => (
+                                      <ListRow
+                                        key={opt.value}
+                                        active={sourceSort === opt.value}
+                                        leading={
+                                          <Icon
+                                            name={opt.icon}
+                                            size="md"
+                                            aria-hidden
+                                          />
+                                        }
+                                        title={opt.label}
+                                        meta={
+                                          sourceSort === opt.value ? (
+                                            <Icon
+                                              name="check"
+                                              size="md"
+                                              className="text-accent"
+                                              aria-hidden
+                                            />
+                                          ) : null
+                                        }
+                                        onClick={() => {
+                                          setSourceSort(opt.value);
+                                          setFilterOpen(false);
+                                          setFilterSub(null);
+                                        }}
+                                      />
+                                    ))}
+                                  </MenuSurface>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            {/* 2. Тип */}
+                            <div
+                              className="relative"
+                              onMouseEnter={() => setFilterSub("kind")}
+                            >
+                              <ListRow
+                                active={filterSub === "kind"}
+                                leading={
+                                  <Icon name="layers" size="md" aria-hidden />
+                                }
+                                title="Тип"
+                                meta={
+                                  <Icon
+                                    name="chevron-right"
+                                    size="12"
+                                    aria-hidden
+                                  />
+                                }
+                                onClick={() => setFilterSub("kind")}
+                              />
+                              {filterSub === "kind" ? (
+                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                  <MenuSurface
+                                    role="menu"
+                                    aria-label="Тип источника"
+                                    className="w-[var(--popover-w)]"
+                                  >
+                                    {KIND_OPTIONS.map((opt) => (
+                                      <ListRow
+                                        key={opt.value}
+                                        active={sourceKindFilter === opt.value}
+                                        leading={
+                                          <Icon
+                                            name={opt.icon}
+                                            size="md"
+                                            aria-hidden
+                                          />
+                                        }
+                                        title={opt.label}
+                                        meta={
+                                          sourceKindFilter === opt.value ? (
+                                            <Icon
+                                              name="check"
+                                              size="md"
+                                              className="text-accent"
+                                              aria-hidden
+                                            />
+                                          ) : null
+                                        }
+                                        onClick={() => {
+                                          setSourceKindFilter(opt.value);
+                                          setFilterOpen(false);
+                                          setFilterSub(null);
+                                        }}
+                                      />
+                                    ))}
+                                  </MenuSurface>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            {/* 3. Состояние */}
+                            <div
+                              className="relative"
+                              onMouseEnter={() => setFilterSub("status")}
+                            >
+                              <ListRow
+                                active={filterSub === "status"}
+                                leading={
+                                  <Icon
+                                    name="circle-alert"
+                                    size="md"
+                                    aria-hidden
+                                  />
+                                }
+                                title="Состояние"
+                                meta={
+                                  <Icon
+                                    name="chevron-right"
+                                    size="12"
+                                    aria-hidden
+                                  />
+                                }
+                                onClick={() => setFilterSub("status")}
+                              />
+                              {filterSub === "status" ? (
+                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                  <MenuSurface
+                                    role="menu"
+                                    aria-label="Состояние"
+                                    className="w-[var(--popover-w)]"
+                                  >
+                                    {STATUS_OPTIONS.map((opt) => {
+                                      const on = sourceStatusFilter[opt.key];
+                                      return (
+                                        <ListRow
+                                          key={opt.key}
+                                          active={on}
+                                          leading={
+                                            <Icon
+                                              name={opt.icon}
+                                              size="md"
+                                              aria-hidden
+                                            />
+                                          }
+                                          title={opt.label}
+                                          meta={
+                                            on ? (
+                                              <Icon
+                                                name="check"
+                                                size="md"
+                                                className="text-accent"
+                                                aria-hidden
+                                              />
+                                            ) : null
+                                          }
+                                          onClick={() =>
+                                            toggleSourceStatusFilter(opt.key)
+                                          }
+                                        />
+                                      );
+                                    })}
+                                  </MenuSurface>
+                                </div>
+                              ) : null}
+                            </div>
+                          </MenuSurface>
+                        </div>
+                      </>
+                    ) : null}
                   </span>
-                  <input
-                    autoFocus
-                    value={newTagName}
-                    aria-label="Название тега"
-                    placeholder="Название тега"
-                    onChange={(event) => setNewTagName(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setAddingTag(false);
-                        setNewTagName("");
-                      } else if (event.key === "Enter") {
-                        event.preventDefault();
-                        commitNewTag();
-                      }
-                    }}
-                    onBlur={commitNewTag}
-                    className="min-w-0 flex-1 border-0 bg-transparent text-[length:var(--text-base)] text-ink outline-none"
-                  />
-                </div>
-              ) : null}
 
-              {sortedTags.map((tag) => {
-                const isEditing =
-                  renaming?.kind === "tag" && renaming.id === tag.name;
-                if (isEditing) {
-                  return (
-                    <div
-                      key={tag.id}
-                      className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] rounded-sm bg-surface px-[var(--space-2)] shadow-[inset_0_0_0_var(--check-border)_var(--tag)]"
-                    >
-                      <span className="w-[var(--icon-md)] flex-none text-center text-tag">
-                        #
-                      </span>
-                      <input
-                        autoFocus
-                        value={renameValue}
-                        aria-label="Название тега"
-                        onChange={(event) => setRenameValue(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Escape") {
-                            setRenaming(null);
-                          } else if (event.key === "Enter") {
-                            event.preventDefault();
-                            commitRename();
-                          }
-                        }}
-                        onBlur={commitRename}
-                        className="min-w-0 flex-1 border-0 bg-transparent text-[length:var(--text-base)] text-ink outline-none"
-                      />
-                    </div>
-                  );
-                }
-
-                const isSelected =
-                  activeZone.kind === "tag" && activeZone.tag === tag.name;
-                const count = countSourcesByTag(sources, tag.name);
+                  <IconButton
+                    size="sm"
+                    label="Добавить источники"
+                    tooltip="Добавить источники · Ctrl + U"
+                    onClick={() => setUploadModalOpen(true)}
+                  >
+                    <Icon name="plus" size="md" />
+                  </IconButton>
+                </span>
+              </SidebarPaneHead>
+            }
+          >
+            {filteredSources.length === 0 ? (
+              <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
+            ) : (
+              filteredSources.map((item) => {
+                const isCurrent = item.id === activeSourceId;
+                const isIndexing = item.status === "indexing";
+                const isError = item.status === "error";
 
                 return (
                   <ListRow
-                    key={tag.id}
-                    active={isSelected}
-                    leading={
-                      <Icon
-                        name="hash"
-                        size="md"
-                        className="shrink-0 text-tag"
-                      />
+                    key={item.id}
+                    active={isCurrent}
+                    leading={<SourceRowTile source={item} />}
+                    title={item.name}
+                    className={
+                      isIndexing ? "[&_span.truncate]:text-subtle" : undefined
                     }
-                    title={tag.name}
-                    meta={count}
-                    onClick={() => {
-                      if (isSelected) {
-                        setActiveZone({ kind: "all" });
-                      } else {
-                        setActiveZone({ kind: "tag", tag: tag.name });
-                        setSidebarZone("src");
-                      }
-                    }}
+                    meta={
+                      isIndexing ? (
+                        <StatusIndicator
+                          status="working"
+                          wrapped
+                          label={`Читаем и индексируем · ${item.indexProgress ?? 46}%`}
+                        />
+                      ) : isError ? (
+                        <StatusIndicator
+                          status="error"
+                          label="Не удалось прочитать · откройте, чтобы исправить"
+                        />
+                      ) : undefined
+                    }
+                    onClick={() => handleOpenSource(item)}
                     actions={
                       <Menu>
                         <MenuTrigger
                           render={
                             <IconButton
                               size="sm"
-                              label={`Действия с тегом ${formatTagHash(tag.name)}`}
+                              label={`Действия с источником «${item.name}»`}
                               tooltip={false}
                             >
                               <Icon name="ellipsis" size="md" />
@@ -700,109 +636,27 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
                           }
                         />
                         <MenuContent align="end">
-                          <MenuItem
-                            onClick={() => {
-                              setRenaming({ kind: "tag", id: tag.name });
-                              setRenameValue(tag.name);
-                            }}
-                          >
-                            <Icon name="pencil" size="md" aria-hidden />
-                            Переименовать
+                          <MenuItem onClick={() => handleAskInNewChat(item)}>
+                            <Icon name="chat" size="md" aria-hidden />
+                            Спросить в новом чате
                           </MenuItem>
                           <MenuSeparator />
                           <MenuItem
                             className="text-danger"
-                            onClick={() => {
-                              if (isSelected) {
-                                setActiveZone({ kind: "all" });
-                              }
-                              removeTag(tag.name);
-                            }}
+                            onClick={() => deleteSource(item.id)}
                           >
                             <Icon name="trash-2" size="md" aria-hidden />
-                            Удалить тег
+                            Удалить
                           </MenuItem>
                         </MenuContent>
                       </Menu>
                     }
                   />
                 );
-              })}
-
-              {sortedTags.length === 0 ? (
-                <SidebarEmpty>Тегов пока нет</SidebarEmpty>
-              ) : null}
-            </>
-          ) : filteredSources.length === 0 ? (
-            <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
-          ) : (
-            filteredSources.map((item) => {
-              const isCurrent = item.id === activeSourceId;
-              const isIndexing = item.status === "indexing";
-              const isError = item.status === "error";
-
-              return (
-                <ListRow
-                  key={item.id}
-                  active={isCurrent}
-                  leading={<SourceRowTile source={item} />}
-                  title={item.name}
-                  className={
-                    isIndexing ? "[&_span.truncate]:text-subtle" : undefined
-                  }
-                  meta={
-                    isIndexing ? (
-                      <StatusIndicator
-                        status="working"
-                        wrapped
-                        label={`Читаем и индексируем · ${item.indexProgress ?? 46}%`}
-                      />
-                    ) : isError ? (
-                      <StatusIndicator
-                        status="error"
-                        label="Не удалось прочитать · откройте, чтобы исправить"
-                      />
-                    ) : undefined
-                  }
-                  onClick={() => handleOpenSource(item)}
-                  actions={
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <IconButton
-                            size="sm"
-                            label={`Действия с источником «${item.name}»`}
-                            tooltip={false}
-                          >
-                            <Icon name="ellipsis" size="md" />
-                          </IconButton>
-                        }
-                      />
-                      <MenuContent align="end">
-                        <MenuItem
-                          onClick={() =>
-                            showToast(`Новый чат с источником «${item.name}»`)
-                          }
-                        >
-                          <Icon name="chat" size="md" aria-hidden />
-                          Спросить в новом чате
-                        </MenuItem>
-                        <MenuSeparator />
-                        <MenuItem
-                          className="text-danger"
-                          onClick={() => deleteSource(item.id)}
-                        >
-                          <Icon name="trash-2" size="md" aria-hidden />
-                          Удалить
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
-                  }
-                />
-              );
-            })
-          )}
-        </Sidebar>
+              })
+            )}
+          </Sidebar>
+        </div>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">

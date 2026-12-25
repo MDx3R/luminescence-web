@@ -270,3 +270,173 @@ export function updateFolderSettings(
     settings.folderId === folderId ? { ...settings, ...patch } : settings
   );
 }
+
+/** Переключает подключение источника (`sourceId`) в настройках папки. */
+export function toggleSourceInFolderSettings(
+  list: readonly FolderSettings[],
+  folderId: string,
+  sourceId: string
+): FolderSettings[] {
+  return list.map((settings) => {
+    if (settings.folderId !== folderId) return settings;
+    const exists = settings.sourceIds.includes(sourceId);
+    return {
+      ...settings,
+      sourceIds: exists
+        ? settings.sourceIds.filter((id) => id !== sourceId)
+        : [...settings.sourceIds, sourceId],
+    };
+  });
+}
+
+function filterEntries(
+  entries: readonly FolderEntry[],
+  predicate: (entry: FolderEntry) => boolean
+): FolderEntry[] {
+  const result: FolderEntry[] = [];
+  for (const entry of entries) {
+    if (!predicate(entry)) continue;
+    if (entry.kind === "folder") {
+      result.push({
+        ...entry,
+        entries: filterEntries(entry.entries, predicate),
+      });
+    } else {
+      result.push(entry);
+    }
+  }
+  return result;
+}
+
+/** Добавляет чат в начало списка записей папки (или в `looseChats` при `folderId === null`). */
+export function addChatToFolder(
+  tree: FolderTree,
+  folderId: string | null,
+  chat: ChatEntry
+): FolderTree {
+  if (folderId === null) {
+    return {
+      ...tree,
+      looseChats: [
+        chat,
+        ...tree.looseChats.filter((item) => item.id !== chat.id),
+      ],
+    };
+  }
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => {
+      if (folder.id !== folderId) return folder;
+      return {
+        ...folder,
+        entries: [
+          chat,
+          ...folder.entries.filter(
+            (entry) => !(entry.kind === "chat" && entry.id === chat.id)
+          ),
+        ],
+      };
+    }),
+  };
+}
+
+/** Переименовывает чат в дереве папок или свободных чатах. */
+export function renameChatInTree(
+  tree: FolderTree,
+  chatId: string,
+  name: string
+): FolderTree {
+  const trimmed = name.trim();
+  if (!trimmed) return tree;
+  return {
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: mapEntries(folder.entries, (entry) =>
+        entry.kind === "chat" && entry.id === chatId
+          ? { ...entry, name: trimmed }
+          : entry
+      ),
+    })),
+    looseChats: tree.looseChats.map((chat) =>
+      chat.id === chatId ? { ...chat, name: trimmed } : chat
+    ),
+  };
+}
+
+/** Удаляет чат из дерева папок и свободных чатов. */
+export function deleteChatFromTree(
+  tree: FolderTree,
+  chatId: string
+): FolderTree {
+  return {
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: filterEntries(
+        folder.entries,
+        (entry) => !(entry.kind === "chat" && entry.id === chatId)
+      ),
+    })),
+    looseChats: tree.looseChats.filter((chat) => chat.id !== chatId),
+  };
+}
+
+/** Добавляет документ в начало списка записей папки. */
+export function addDocumentToFolder(
+  tree: FolderTree,
+  folderId: string,
+  doc: Extract<FolderEntry, { kind: "document" }>
+): FolderTree {
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => {
+      if (folder.id !== folderId) return folder;
+      return {
+        ...folder,
+        entries: [
+          doc,
+          ...folder.entries.filter(
+            (entry) => !(entry.kind === "document" && entry.id === doc.id)
+          ),
+        ],
+      };
+    }),
+  };
+}
+
+/** Переименовывает документ в дереве папок. */
+export function renameDocumentInTree(
+  tree: FolderTree,
+  documentId: string,
+  name: string
+): FolderTree {
+  const trimmed = name.trim();
+  if (!trimmed) return tree;
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: mapEntries(folder.entries, (entry) =>
+        entry.kind === "document" && entry.id === documentId
+          ? { ...entry, name: trimmed }
+          : entry
+      ),
+    })),
+  };
+}
+
+/** Удаляет документ из дерева папок. */
+export function deleteDocumentFromTree(
+  tree: FolderTree,
+  documentId: string
+): FolderTree {
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: filterEntries(
+        folder.entries,
+        (entry) => !(entry.kind === "document" && entry.id === documentId)
+      ),
+    })),
+  };
+}

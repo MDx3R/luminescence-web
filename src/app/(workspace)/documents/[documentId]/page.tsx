@@ -24,8 +24,14 @@ async function prefetchDocument(
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
   const queryClient = makeQueryClient();
-  const [document] = await Promise.all([
-    queryClient.fetchQuery(documentDetailQueryOptions(documentId)),
+  const document = await queryClient.fetchQuery(
+    documentDetailQueryOptions(documentId)
+  );
+  if (!document) {
+    // Документ мог быть создан на клиенте в текущей сессии — не перетираем клиентский кэш.
+    return { found: false, state: dehydrate(makeQueryClient()) };
+  }
+  await Promise.all([
     queryClient.prefetchQuery(documentsListQueryOptions()),
     documentId === "chapter-1"
       ? queryClient.prefetchQuery(documentDetailQueryOptions("notes"))
@@ -34,9 +40,13 @@ async function prefetchDocument(
         : Promise.resolve(),
   ]);
   return {
-    found: document !== null,
+    found: true,
     state: dehydrate(queryClient),
   };
+}
+
+function isClientCreatedDocumentId(documentId: string): boolean {
+  return /^doc-(?:(?:folder|side)-)?\d+$/.test(documentId);
 }
 
 export default async function DocumentPage({
@@ -44,7 +54,7 @@ export default async function DocumentPage({
 }: PageProps<"/documents/[documentId]">) {
   const { documentId } = await params;
   const result = await prefetchDocument(documentId);
-  if (!result.found) notFound();
+  if (!result.found && !isClientCreatedDocumentId(documentId)) notFound();
 
   return (
     <HydrationBoundary state={result.state}>

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import {
   accountQueries,
@@ -17,13 +17,7 @@ import { cn } from "@/shared/lib/utils";
 import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/shared/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/shared/ui/menu";
 import { Rail, RailDot } from "@/shared/ui/rail";
 import { Tile } from "@/shared/ui/tile";
 import { Toaster } from "@/shared/ui/toast";
@@ -104,6 +98,17 @@ export function WorkspaceShell({
       },
     });
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "\\") {
+        event.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleSidebar]);
 
   return (
     <div
@@ -207,7 +212,6 @@ export function WorkspaceShell({
                   </span>
                 </span>
               </div>
-              <MenuSeparator />
               <MenuItem onClick={handleLogout}>
                 <Icon name="log-out" size="md" aria-hidden />
                 Выйти
@@ -217,7 +221,9 @@ export function WorkspaceShell({
         </div>
       </Rail>
 
-      {sidebarOpen && sidebar ? sidebar : null}
+      {sidebarOpen && sidebar ? (
+        <div className="ds-sidebar-in flex h-full shrink-0">{sidebar}</div>
+      ) : null}
 
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
         {children}
@@ -227,6 +233,7 @@ export function WorkspaceShell({
         onSelectFolder={(folderId) => {
           setActiveFolderId(folderId, pathname);
           setActiveRailSection("folders", pathname);
+          router.push(routes.folder(folderId));
         }}
       />
 

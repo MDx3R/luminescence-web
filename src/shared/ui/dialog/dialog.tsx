@@ -26,12 +26,15 @@ export function DialogContent({
   return (
     <DialogPrimitive.Portal container={container}>
       <DialogPrimitive.Backdrop
-        className={cn("fixed inset-0 z-50", backdropClassName)}
+        className={cn(
+          "fixed inset-0 z-50 transition-opacity duration-[var(--duration-base)] ease-[var(--ease-standard)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+          backdropClassName
+        )}
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 box-border flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette outline-none",
+          "fixed top-1/2 left-1/2 z-50 box-border flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette transition-[opacity,transform] duration-[var(--duration-base)] ease-[var(--ease-out)] outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0",
           className
         )}
         {...props}
@@ -47,11 +50,11 @@ export function DialogSheet({
 }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ink/15" />
+      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ink/15 transition-opacity duration-[var(--duration-panel)] ease-[var(--ease-standard)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <DialogPrimitive.Popup
         data-slot="dialog-sheet"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex max-w-full flex-col border-l border-line-strong bg-surface shadow-dialog outline-none",
+          "fixed inset-y-0 right-0 z-50 flex max-w-full flex-col border-l border-line-strong bg-surface shadow-dialog transition-[opacity,transform] duration-[var(--duration-panel)] ease-[var(--ease-out)] outline-none data-[ending-style]:translate-x-[var(--space-4)] data-[ending-style]:opacity-0 data-[starting-style]:translate-x-[var(--space-4)] data-[starting-style]:opacity-0",
           className
         )}
         {...props}

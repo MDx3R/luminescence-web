@@ -37,7 +37,7 @@ type SegmentedControlProps<Value extends string> = {
 };
 
 const segmentClassName =
-  "flex flex-1 cursor-pointer items-center justify-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent p-0 font-normal whitespace-nowrap text-muted outline-offset-[var(--focus-ring)] hover:not-disabled:text-ink focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent disabled:cursor-default disabled:text-muted disabled:opacity-40 data-pressed:bg-surface data-pressed:font-medium data-pressed:text-ink data-pressed:shadow-seg";
+  "flex flex-1 cursor-pointer items-center justify-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent p-0 font-normal whitespace-nowrap text-muted outline-offset-[var(--focus-ring)] transition-[background-color,color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:not-disabled:text-ink focus-visible:outline focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-accent disabled:cursor-default disabled:text-muted disabled:opacity-40 data-pressed:bg-surface data-pressed:font-medium data-pressed:text-ink data-pressed:shadow-seg";
 
 /** Переключатель из двух-четырёх равных вариантов; один выбран всегда. */
 function SegmentedControl<Value extends string>({

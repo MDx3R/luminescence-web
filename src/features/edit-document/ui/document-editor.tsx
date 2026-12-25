@@ -1,7 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   addCommentThread,
@@ -27,18 +28,22 @@ import {
   extractAgentMention,
 } from "@/features/edit-document/model/comments";
 import { useEditDocumentStore } from "@/features/edit-document/model/store";
+import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
-import { Icon } from "@/shared/ui/icon";
+import { Icon, type IconName } from "@/shared/ui/icon";
 import { IslandDivider } from "@/shared/ui/island";
 import { Kbd } from "@/shared/ui/kbd";
+import { MenuSurface } from "@/shared/ui/menu";
 import { Tile } from "@/shared/ui/tile";
 
 export interface DocumentEditorProps {
   document: DocumentRecord;
   /** Режим отображения документа: визуальный или исходный Markdown. */
   viewMode?: "visual" | "source";
+  /** Включено ли автодополнение в настройках текущей папки. */
+  autocompleteEnabled?: boolean;
   /** Активен ли режим разбора правок агента (`Edits.dc.html`). */
   reviewMode?: boolean;
   /** Правки агента в текущем документе (передаются из DocumentWorkspace). */
@@ -55,15 +60,103 @@ export interface DocumentEditorProps {
   className?: string;
 }
 
+type IslandPopoverKind = "none" | "ai" | "comment" | "plus" | "style" | "list";
+type TextStyleId = "p" | "h1" | "h2" | "h3" | "quote" | "code";
+type ListStyleId = "" | "ul" | "ol" | "todo";
+type InlineFormatId = "bold" | "italic" | "underline" | "strike" | "code";
+
+interface InsertedBlock {
+  id: string;
+  kind: "table" | "list" | "code" | "quote" | "hr";
+}
+
 const SELECTED_PASSAGE =
   "В образовательном контексте это особенно важно, потому что студентам нужны проверяемые ответы со ссылками на конкретные источники, а не просто правдоподобный текст.";
 
-const INLINE_FORMAT_BUTTONS = [
-  { label: "B", tip: "Жирный · Ctrl+B", format: "bold" as const },
-  { label: "I", tip: "Курсив · Ctrl+I", format: "italic" as const },
-  { label: "U", tip: "Подчёркнутый · Ctrl+U", format: "underline" as const },
-  { label: "S", tip: "Зачёркнутый", format: "strike" as const },
-  { label: "{}", tip: "Код", format: "code" as const },
+const GHOST_COMPLETION =
+  ": как отличить собственный вклад студента от текста, предложенного моделью, и как ссылаться на ответы агента";
+
+const INLINE_FORMAT_BUTTONS: readonly {
+  label: string;
+  tip: string;
+  format: InlineFormatId;
+}[] = [
+  { label: "B", tip: "Жирный · Ctrl+B", format: "bold" },
+  { label: "I", tip: "Курсив · Ctrl+I", format: "italic" },
+  { label: "U", tip: "Подчёркнутый · Ctrl+U", format: "underline" },
+  { label: "S", tip: "Зачёркнутый", format: "strike" },
+  { label: "{}", tip: "Код", format: "code" },
+];
+
+const AI_QUICK_ACTIONS: readonly {
+  id: string;
+  icon: IconName;
+  label: string;
+  transform: (text: string) => string;
+}[] = [
+  {
+    id: "polish",
+    icon: "sparkles",
+    label: "Улучшить академический стиль",
+    transform: () =>
+      "В академической среде это принципиально важно: студентам требуются верифицируемые ответы со ссылками на первоисточники, а не лишь правдоподобные формулировки.",
+  },
+  {
+    id: "shorten",
+    icon: "align-left",
+    label: "Сократить фрагмент",
+    transform: () =>
+      "В образовании это критично: студентам нужны проверяемые ответы со ссылками на источники.",
+  },
+  {
+    id: "expand",
+    icon: "book",
+    label: "Добавить аргумент из обзора",
+    transform: () =>
+      "В образовательном контексте это особенно важно, потому что студентам нужны проверяемые ответы со ссылками на конкретные источники, а не просто правдоподобный текст; по данным обзоров 2024–2026 гг. это повышает доверие преподавателей к ИИ-ассистентам.",
+  },
+];
+
+const TEXT_STYLE_OPTIONS: readonly {
+  id: TextStyleId;
+  icon: IconName;
+  label: string;
+  meta: string;
+}[] = [
+  { id: "p", icon: "align-left", label: "Обычный текст", meta: "Текст" },
+  { id: "h1", icon: "type", label: "Заголовок 1", meta: "H1" },
+  { id: "h2", icon: "type", label: "Заголовок 2", meta: "H2" },
+  { id: "h3", icon: "type", label: "Заголовок 3", meta: "H3" },
+  { id: "quote", icon: "quote", label: "Цитата", meta: ">" },
+  { id: "code", icon: "code", label: "Блок кода", meta: "</>" },
+];
+
+const LIST_STYLE_OPTIONS: readonly {
+  id: Exclude<ListStyleId, "">;
+  icon: IconName;
+  label: string;
+  meta: string;
+}[] = [
+  { id: "ul", icon: "list", label: "Маркированный список", meta: "-" },
+  {
+    id: "ol",
+    icon: "arrow-down-1-0",
+    label: "Нумерованный список",
+    meta: "1.",
+  },
+  { id: "todo", icon: "check", label: "Чек-лист", meta: "- [ ]" },
+];
+
+const INSERT_BLOCK_OPTIONS: readonly {
+  kind: InsertedBlock["kind"];
+  icon: IconName;
+  label: string;
+  meta: string;
+}[] = [
+  { kind: "table", icon: "layout-grid", label: "Таблица", meta: "| |" },
+  { kind: "list", icon: "list", label: "Список", meta: "-" },
+  { kind: "code", icon: "code", label: "Блок кода", meta: "```" },
+  { kind: "quote", icon: "quote", label: "Цитата", meta: ">" },
 ];
 
 function HeadingWithGutter({
@@ -195,14 +288,15 @@ function InlineEditSpan({
 }
 
 /**
- * Поверхность редактора документа (`ChatPanel.dc.html` и `Edits.dc.html`).
- * В визуальном режиме показывает чистую вёрстку `Luminescence.Document`,
- * плавающий `EditingIsland` над выделенным фрагментом и инлайн-правки агента
- * прямо в абзацах, списке и ячейке таблицы без вынесения карточек над текстом.
+ * Поверхность редактора документа (`MvpWorkspace.dc.html`):
+ * чистая вёрстка `Luminescence.Document`, живое редактирование текста и Markdown,
+ * полнофункциональный `EditingIsland` с дропдаунами стилей/списков/вставки/ИИ,
+ * интерактивное автодополнение (`Tab` / `Esc`) и навигация по цитатам `[n]`.
  */
 export function DocumentEditor({
   document,
   viewMode = "visual",
+  autocompleteEnabled = true,
   reviewMode = false,
   edits = [],
   activeEditId = null,
@@ -213,6 +307,7 @@ export function DocumentEditor({
   availableAgents = [],
   className,
 }: DocumentEditorProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
 
@@ -227,32 +322,141 @@ export function DocumentEditor({
     (state) => state.clearReplyDraft
   );
 
-  // В артборде ChatPanel выделение и EditingIsland открыты на втором абзаце;
-  // в Edits они скрыты, чтобы фокус оставался на инлайн-правках агента.
+  // В артборде MvpWorkspace выделение и EditingIsland открыты на втором абзаце.
   const [inlineMenuOpen, setInlineMenuOpen] = useState(!reviewMode);
-  const [commentComposeOpen, setCommentComposeOpen] = useState(false);
+  const [activePopover, setActivePopover] = useState<IslandPopoverKind>("none");
+  const [passageText, setPassageText] = useState(SELECTED_PASSAGE);
+  const [passageStyle, setPassageStyle] = useState<TextStyleId>("p");
+  const [passageList, setPassageList] = useState<ListStyleId>("");
+  const [activeFormats, setActiveFormats] = useState<
+    ReadonlySet<InlineFormatId>
+  >(() => new Set());
+  const [passageLinked, setPassageLinked] = useState(false);
+  const [extraCitationCount, setExtraCitationCount] = useState(0);
+  const [insertedBlocks, setInsertedBlocks] = useState<InsertedBlock[]>([]);
+  const [ghostState, setGhostState] = useState<
+    "idle" | "accepted" | "dismissed"
+  >("idle");
   const [threadOpen, setThreadOpen] = useState(false);
   const [userThreads, setUserThreads] = useState<DocumentCommentThread[]>([]);
+  const [freeDraft, setFreeDraft] = useState(document.markdown);
 
-  const updateDocumentCache = (
-    updater: (prev: DocumentRecord) => DocumentRecord
-  ) => {
-    queryClient.setQueryData<DocumentRecord | null>(
-      documentKeys.detail(document.id),
-      (prev) => {
-        const base = prev ?? document;
-        const next = updater(base);
-        const summary = toDocumentSummary(next);
-        queryClient.setQueryData<DocumentSummary[]>(
-          documentKeys.lists(),
-          (list) =>
-            list
-              ? list.map((item) => (item.id === summary.id ? summary : item))
-              : list
-        );
-        return next;
+  const updateDocumentCache = useCallback(
+    (updater: (prev: DocumentRecord) => DocumentRecord) => {
+      queryClient.setQueryData<DocumentRecord | null>(
+        documentKeys.detail(document.id),
+        (prev) => {
+          const base = prev ?? document;
+          const next = updater(base);
+          const summary = toDocumentSummary(next);
+          queryClient.setQueryData<DocumentSummary[]>(
+            documentKeys.lists(),
+            (list) =>
+              list
+                ? list.map((item) => (item.id === summary.id ? summary : item))
+                : list
+          );
+          return next;
+        }
+      );
+    },
+    [document, queryClient]
+  );
+
+  const acceptGhostCompletion = useCallback(() => {
+    setGhostState("accepted");
+    updateDocumentCache((prev) => ({
+      ...prev,
+      markdown: `${prev.markdown}\n\nПри этом остаются открытыми вопросы качества источников и академической честности${GHOST_COMPLETION}.`,
+      updatedAt: getNow(),
+    }));
+    showToast("Автодополнение принято", {
+      label: "Отменить",
+      onSelect: () => setGhostState("idle"),
+    });
+  }, [showToast, updateDocumentCache]);
+
+  // Клавиатурное управление автодополнением (Tab принять / Esc скрыть) и закрытие дропдаунов.
+  useEffect(() => {
+    if (reviewMode || viewMode !== "visual") return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isInputFocused =
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.closest('[role="dialog"]') !== null);
+
+      if (event.key === "Escape") {
+        if (activePopover !== "none") {
+          event.preventDefault();
+          setActivePopover("none");
+          return;
+        }
+        if (
+          !isInputFocused &&
+          document.id === "chapter-1" &&
+          autocompleteEnabled &&
+          ghostState === "idle"
+        ) {
+          event.preventDefault();
+          setGhostState("dismissed");
+          showToast("Подсказка скрыта");
+        }
+        return;
       }
-    );
+
+      if (
+        event.key === "Tab" &&
+        !isInputFocused &&
+        document.id === "chapter-1" &&
+        autocompleteEnabled &&
+        ghostState === "idle"
+      ) {
+        event.preventDefault();
+        acceptGhostCompletion();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    acceptGhostCompletion,
+    activePopover,
+    autocompleteEnabled,
+    document.id,
+    ghostState,
+    reviewMode,
+    showToast,
+    viewMode,
+  ]);
+
+  const toggleFormat = (format: InlineFormatId, tip: string) => {
+    setActiveFormats((prev) => {
+      const next = new Set(prev);
+      if (next.has(format)) {
+        next.delete(format);
+      } else {
+        next.add(format);
+      }
+      return next;
+    });
+    showToast(tip.split(" · ")[0] ?? tip);
+  };
+
+  const handleInsertBlock = (kind: InsertedBlock["kind"], label: string) => {
+    const id = `blk-${insertedBlocks.length + 1}`;
+    setInsertedBlocks((prev) => [...prev, { id, kind }]);
+    setActivePopover("none");
+    showToast(`Вставлен блок: ${label}`);
+  };
+
+  const handleNavigateCitation = (index: number) => {
+    const citation = document.citations.find((c) => c.index === index);
+    if (citation) {
+      router.push(routes.source(citation.sourceId));
+      return;
+    }
+    router.push(routes.source("s1"));
   };
 
   const handleCreateComment = () => {
@@ -262,9 +466,9 @@ export function DocumentEditor({
     const thread = createUserCommentThread({
       id: threadId,
       messageId: `${threadId}-m1`,
-      quote: SELECTED_PASSAGE,
+      quote: passageText,
       anchorFrom: 0,
-      anchorTo: SELECTED_PASSAGE.length,
+      anchorTo: passageText.length,
       rawText: composeDraft,
       agents: availableAgents,
     });
@@ -295,7 +499,7 @@ export function DocumentEditor({
       updatedAt: timestamp,
     }));
     cancelCompose();
-    setCommentComposeOpen(false);
+    setActivePopover("none");
     setInlineMenuOpen(false);
     setThreadOpen(true);
   };
@@ -331,7 +535,23 @@ export function DocumentEditor({
   if (viewMode === "source") {
     return (
       <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
-        <Document mode="markdown" page source={document.markdown} />
+        <div className="mx-auto box-border w-[min(100%,var(--doc-w))] px-[var(--space-6)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)]">
+          <textarea
+            aria-label="Исходный Markdown документа"
+            value={freeDraft}
+            onChange={(event) => {
+              const nextMd = event.target.value;
+              setFreeDraft(nextMd);
+              updateDocumentCache((prev) => ({
+                ...prev,
+                markdown: nextMd,
+                updatedAt: getNow(),
+              }));
+            }}
+            rows={26}
+            className="w-full resize-none border-0 bg-transparent p-0 font-mono text-[length:var(--text-mono)] leading-[var(--leading-relaxed)] text-ink outline-none"
+          />
+        </div>
       </div>
     );
   }
@@ -352,6 +572,25 @@ export function DocumentEditor({
 
   const showEditingIsland = !reviewMode && inlineMenuOpen;
   const activeThread = userThreads[userThreads.length - 1];
+
+  const passageClassName = cn(
+    !reviewMode && "cursor-text outline-none",
+    showEditingIsland && "rounded-xs bg-selection outline outline-selection",
+    activeFormats.has("bold") && "font-semibold",
+    activeFormats.has("italic") && "italic",
+    activeFormats.has("underline") && "underline",
+    activeFormats.has("strike") && "line-through",
+    activeFormats.has("code") &&
+      "rounded-xs bg-fill px-[var(--space-1)] font-mono text-[length:var(--text-sm)]",
+    passageLinked && "text-cite underline decoration-cite",
+    passageStyle === "h1" && "text-[length:var(--text-2xl)] font-semibold",
+    passageStyle === "h2" && "text-[length:var(--text-lg)] font-semibold",
+    passageStyle === "h3" && "text-[length:var(--text-base)] font-semibold",
+    passageStyle === "quote" &&
+      "block border-l-[length:var(--gutter-w)] border-accent pl-[var(--space-3)] text-muted italic",
+    passageStyle === "code" &&
+      "block rounded-sm bg-fill p-[var(--space-2-5)] font-mono text-[length:var(--text-sm)]"
+  );
 
   return (
     <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
@@ -380,60 +619,99 @@ export function DocumentEditor({
                   className="absolute top-[var(--space-0-5)] bottom-[var(--space-0-5)] -left-[var(--space-5)] w-[var(--gutter-w)] rounded-pill bg-accent"
                 />
               ) : null}
-              Большие языковые модели{" "}
-              {reviewMode ? (
-                <InlineEditSpan
-                  edit={c1}
-                  fallbackText="хорошо справляются с генерацией текста"
-                  active={activeEditId === "c1"}
-                  cleanView={cleanView}
-                  onSelect={onSelectEdit}
-                  onAccept={onAcceptEdit}
-                  onReject={onRejectEdit}
-                />
-              ) : (
-                "хорошо справляются с генерацией текста"
-              )}
-              , но склонны к фактическим ошибкам, когда отвечают «по памяти»{" "}
-              <DocumentCitationBadge index={1} />. Подход retrieval-augmented
-              generation дополняет модель поиском по внешним источникам: перед
-              ответом система{" "}
-              {reviewMode ? (
-                <InlineEditSpan
-                  edit={c2}
-                  fallbackText="извлекает релевантные фрагменты"
-                  active={activeEditId === "c2"}
-                  cleanView={cleanView}
-                  onSelect={onSelectEdit}
-                  onAccept={onAcceptEdit}
-                  onReject={onRejectEdit}
-                />
-              ) : (
-                "извлекает релевантные фрагменты"
-              )}{" "}
-              и передаёт их модели вместе с вопросом{" "}
-              <DocumentCitationBadge index={2} />.
+              <span
+                contentEditable={!reviewMode}
+                suppressContentEditableWarning
+                className="outline-none"
+              >
+                Большие языковые модели{" "}
+                {reviewMode ? (
+                  <InlineEditSpan
+                    edit={c1}
+                    fallbackText="хорошо справляются с генерацией текста"
+                    active={activeEditId === "c1"}
+                    cleanView={cleanView}
+                    onSelect={onSelectEdit}
+                    onAccept={onAcceptEdit}
+                    onReject={onRejectEdit}
+                  />
+                ) : (
+                  "хорошо справляются с генерацией текста"
+                )}
+                , но склонны к фактическим ошибкам, когда отвечают «по памяти»
+              </span>{" "}
+              <DocumentCitationBadge
+                index={1}
+                onClick={() => handleNavigateCitation(1)}
+              />
+              <span
+                contentEditable={!reviewMode}
+                suppressContentEditableWarning
+                className="outline-none"
+              >
+                . Подход retrieval-augmented generation дополняет модель поиском
+                по внешним источникам: перед ответом система{" "}
+                {reviewMode ? (
+                  <InlineEditSpan
+                    edit={c2}
+                    fallbackText="извлекает релевантные фрагменты"
+                    active={activeEditId === "c2"}
+                    cleanView={cleanView}
+                    onSelect={onSelectEdit}
+                    onAccept={onAcceptEdit}
+                    onReject={onRejectEdit}
+                  />
+                ) : (
+                  "извлекает релевантные фрагменты"
+                )}{" "}
+                и передаёт их модели вместе с вопросом
+              </span>{" "}
+              <DocumentCitationBadge
+                index={2}
+                onClick={() => handleNavigateCitation(2)}
+              />
+              .
             </p>
 
             <div className={cn("relative", !reviewMode && "inline-block")}>
               <p>
+                {passageList === "ul" ? "• " : null}
+                {passageList === "ol" ? "1. " : null}
+                {passageList === "todo" ? "☐ " : null}
                 <span
+                  contentEditable={!reviewMode}
+                  suppressContentEditableWarning
                   onClick={() => {
-                    if (!reviewMode) {
-                      setInlineMenuOpen((prev) => !prev);
+                    if (!reviewMode && !inlineMenuOpen) {
+                      setInlineMenuOpen(true);
                     }
                   }}
-                  className={cn(
-                    !reviewMode && "cursor-text",
-                    showEditingIsland &&
-                      "rounded-xs bg-selection outline outline-selection"
-                  )}
+                  onBlur={(event) => {
+                    const nextText = event.currentTarget.textContent?.trim();
+                    if (nextText && nextText !== passageText) {
+                      setPassageText(nextText);
+                    }
+                  }}
+                  className={passageClassName}
                 >
-                  {SELECTED_PASSAGE}
-                </span>{" "}
+                  {passageText}
+                </span>
+                {Array.from({ length: extraCitationCount }, (_, idx) => (
+                  <span key={`extra-cite-${idx}`}>
+                    {" "}
+                    <DocumentCitationBadge
+                      index={idx + 5}
+                      onClick={() => handleNavigateCitation(1)}
+                    />
+                  </span>
+                ))}{" "}
                 Исследования последних лет показывают, что RAG заметно снижает
                 долю выдуманных фактов по сравнению с ответами без поиска{" "}
-                <DocumentCitationBadge index={3} />.
+                <DocumentCitationBadge
+                  index={3}
+                  onClick={() => handleNavigateCitation(3)}
+                />
+                .
               </p>
 
               {showEditingIsland ? (
@@ -441,24 +719,51 @@ export function DocumentEditor({
                   <EditingIsland ariaLabel="Островок редактирования">
                     <EditingIslandButton
                       icon="quick-actions"
+                      active={activePopover === "ai"}
                       aria-label="Быстрые действия ИИ"
+                      aria-haspopup="menu"
+                      aria-expanded={activePopover === "ai"}
                       onClick={() =>
-                        showToast("Быстрые действия ИИ доступны по выделению")
+                        setActivePopover((prev) =>
+                          prev === "ai" ? "none" : "ai"
+                        )
                       }
                     />
                     <EditingIslandButton
                       icon="comment"
-                      active={commentComposeOpen}
+                      active={activePopover === "comment"}
                       aria-label="Комментарий"
-                      onClick={() => setCommentComposeOpen((prev) => !prev)}
+                      aria-expanded={activePopover === "comment"}
+                      onClick={() =>
+                        setActivePopover((prev) =>
+                          prev === "comment" ? "none" : "comment"
+                        )
+                      }
                     />
                     <IslandDivider />
                     <EditingIslandButton
                       icon="plus"
+                      active={activePopover === "plus"}
                       aria-label="Вставить блок"
-                      onClick={() => showToast("Вставка блока")}
+                      aria-haspopup="menu"
+                      aria-expanded={activePopover === "plus"}
+                      onClick={() =>
+                        setActivePopover((prev) =>
+                          prev === "plus" ? "none" : "plus"
+                        )
+                      }
                     />
-                    <EditingIslandButton aria-label="Стиль текста">
+                    <EditingIslandButton
+                      active={activePopover === "style"}
+                      aria-label="Стиль текста"
+                      aria-haspopup="menu"
+                      aria-expanded={activePopover === "style"}
+                      onClick={() =>
+                        setActivePopover((prev) =>
+                          prev === "style" ? "none" : "style"
+                        )
+                      }
+                    >
                       <span
                         aria-hidden="true"
                         className="before:content-['тТ']"
@@ -470,21 +775,47 @@ export function DocumentEditor({
                       <EditingIslandButton
                         key={btn.label}
                         format={btn.format}
+                        active={activeFormats.has(btn.format)}
                         aria-label={btn.tip}
+                        onClick={() => toggleFormat(btn.format, btn.tip)}
                       >
                         <span aria-hidden="true">{btn.label}</span>
                       </EditingIslandButton>
                     ))}
                     <IslandDivider />
-                    <EditingIslandButton aria-label="Список">
+                    <EditingIslandButton
+                      active={activePopover === "list"}
+                      aria-label="Список"
+                      aria-haspopup="menu"
+                      aria-expanded={activePopover === "list"}
+                      onClick={() =>
+                        setActivePopover((prev) =>
+                          prev === "list" ? "none" : "list"
+                        )
+                      }
+                    >
                       <Icon name="list" size="lg" aria-hidden />
                       <Icon name="chevron-down" size="xs" aria-hidden />
                     </EditingIslandButton>
                     <IslandDivider />
-                    <EditingIslandButton icon="link" aria-label="Ссылка" />
+                    <EditingIslandButton
+                      icon="link"
+                      active={passageLinked}
+                      aria-label="Ссылка"
+                      onClick={() => {
+                        setPassageLinked((prev) => !prev);
+                        showToast(
+                          passageLinked ? "Ссылка убрана" : "Ссылка добавлена"
+                        );
+                      }}
+                    />
                     <EditingIslandButton
                       format="cite"
                       aria-label="Ссылка на источник"
+                      onClick={() => {
+                        setExtraCitationCount((prev) => prev + 1);
+                        showToast("Добавлена ссылка на источник папки");
+                      }}
                     >
                       <span
                         aria-hidden="true"
@@ -493,8 +824,93 @@ export function DocumentEditor({
                     </EditingIslandButton>
                   </EditingIsland>
 
-                  {commentComposeOpen ? (
-                    <div className="absolute top-[calc(100%-var(--space-1))] left-0 z-21">
+                  {activePopover === "ai" ? (
+                    <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-21">
+                      <MenuSurface
+                        aria-label="Быстрые действия ИИ"
+                        className="w-[var(--popover-w)]"
+                        items={AI_QUICK_ACTIONS.map((action) => ({
+                          id: action.id,
+                          icon: action.icon,
+                          label: action.label,
+                          onClick: () => {
+                            const prevText = passageText;
+                            setPassageText(action.transform(prevText));
+                            setActivePopover("none");
+                            showToast(`Применено: ${action.label}`, {
+                              label: "Отменить",
+                              onSelect: () => setPassageText(prevText),
+                            });
+                          },
+                        }))}
+                      />
+                    </div>
+                  ) : null}
+
+                  {activePopover === "plus" ? (
+                    <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-[calc(var(--control-lg)*2+var(--space-2))] z-21">
+                      <MenuSurface
+                        aria-label="Вставить блок"
+                        className="w-[var(--popover-w)]"
+                        items={INSERT_BLOCK_OPTIONS.map((opt) => ({
+                          id: opt.kind,
+                          icon: opt.icon,
+                          label: opt.label,
+                          meta: opt.meta,
+                          onClick: () => handleInsertBlock(opt.kind, opt.label),
+                        }))}
+                      />
+                    </div>
+                  ) : null}
+
+                  {activePopover === "style" ? (
+                    <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-[calc(var(--control-lg)*3+var(--space-2))] z-21">
+                      <MenuSurface
+                        aria-label="Стиль текста"
+                        className="w-[var(--popover-w)]"
+                        items={TEXT_STYLE_OPTIONS.map((opt) => ({
+                          id: opt.id,
+                          icon: opt.icon,
+                          label: opt.label,
+                          meta: passageStyle === opt.id ? undefined : opt.meta,
+                          active: passageStyle === opt.id,
+                          selected: passageStyle === opt.id,
+                          onClick: () => {
+                            setPassageStyle(opt.id);
+                            setActivePopover("none");
+                            showToast(`Стиль текста: ${opt.label}`);
+                          },
+                        }))}
+                      />
+                    </div>
+                  ) : null}
+
+                  {activePopover === "list" ? (
+                    <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] right-0 z-21">
+                      <MenuSurface
+                        aria-label="Список"
+                        className="w-[var(--popover-w)]"
+                        items={LIST_STYLE_OPTIONS.map((opt) => ({
+                          id: opt.id,
+                          icon: opt.icon,
+                          label: opt.label,
+                          meta: passageList === opt.id ? undefined : opt.meta,
+                          active: passageList === opt.id,
+                          selected: passageList === opt.id,
+                          onClick: () => {
+                            setPassageList((prev) =>
+                              prev === opt.id ? "" : opt.id
+                            );
+                            setActivePopover("none");
+                            showToast(`Применён: ${opt.label}`);
+                          },
+                        }))}
+                      />
+                    </div>
+                  ) : null}
+
+                  {activePopover === "comment" ? (
+                    <div className="ds-pop-in absolute top-[calc(100%-var(--space-1))] left-0 z-21">
                       <Comment
                         mode="compose"
                         ariaLabel="Комментарий к фрагменту"
@@ -503,7 +919,7 @@ export function DocumentEditor({
                         placeholder="Комментарий или @агент…"
                         onKeyDown={(event) => {
                           if (event.key === "Escape") {
-                            setCommentComposeOpen(false);
+                            setActivePopover("none");
                           }
                           if (event.key === "Enter" && !event.shiftKey) {
                             event.preventDefault();
@@ -531,7 +947,7 @@ export function DocumentEditor({
               ) : null}
 
               {threadOpen && activeThread ? (
-                <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-22">
+                <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-22">
                   <Comment
                     mode="thread"
                     ariaLabel="Комментарии к фрагменту"
@@ -554,11 +970,57 @@ export function DocumentEditor({
               ) : null}
             </div>
 
+            {insertedBlocks.map((block) => {
+              if (block.kind === "table") {
+                return (
+                  <DocumentTable
+                    key={block.id}
+                    caption="Новая таблица"
+                    columns={[{ label: "Параметр" }, { label: "Значение" }]}
+                    rows={[{ cells: ["Метрика", "Recall@5"] }]}
+                  />
+                );
+              }
+              if (block.kind === "list") {
+                return (
+                  <ul key={block.id}>
+                    <li contentEditable suppressContentEditableWarning>
+                      Новый пункт списка
+                    </li>
+                  </ul>
+                );
+              }
+              if (block.kind === "code") {
+                return (
+                  <pre
+                    key={block.id}
+                    contentEditable
+                    suppressContentEditableWarning
+                    className="rounded-sm bg-fill p-[var(--space-3)] font-mono text-[length:var(--text-sm)] text-ink outline-none"
+                  >
+                    {"retrieve(query, top_k=5)"}
+                  </pre>
+                );
+              }
+              return (
+                <blockquote
+                  key={block.id}
+                  contentEditable
+                  suppressContentEditableWarning
+                  className="border-l-[length:var(--gutter-w)] border-accent pl-[var(--space-3)] text-muted italic outline-none"
+                >
+                  Цитата из источника папки
+                </blockquote>
+              );
+            })}
+
             <HeadingWithGutter id="toc-s2" level={2}>
               1.2 Применение в высшем образовании
             </HeadingWithGutter>
 
-            <p>Выделяют три основных сценария использования:</p>
+            <p contentEditable={!reviewMode} suppressContentEditableWarning>
+              Выделяют три основных сценария использования:
+            </p>
 
             <ul>
               <li className="relative">
@@ -586,7 +1048,11 @@ export function DocumentEditor({
               </li>
               <li>
                 помощь в написании курсовых и выпускных работ{" "}
-                <DocumentCitationBadge index={4} />;
+                <DocumentCitationBadge
+                  index={4}
+                  onClick={() => handleNavigateCitation(4)}
+                />
+                ;
               </li>
               <li>проверка оформления по стандартам вуза и ГОСТ.</li>
             </ul>
@@ -651,15 +1117,21 @@ export function DocumentEditor({
             <p>
               При этом остаются открытыми вопросы качества источников и
               академической честности
-              {!reviewMode ? (
+              {!reviewMode && ghostState === "accepted" ? (
+                <span>{`${GHOST_COMPLETION}.`}</span>
+              ) : !reviewMode &&
+                autocompleteEnabled &&
+                ghostState === "idle" ? (
                 <>
                   <span
                     aria-hidden="true"
                     className="ml-[var(--space-0-5)] inline-block h-[1em] w-[var(--space-1-5)] bg-ink align-[calc(var(--space-0-5)*-1)]"
                   />
-                  <span className="inline-flex items-center gap-[var(--space-1-5)] text-faint">
-                    : как отличить собственный вклад студента от текста,
-                    предложенного моделью, и как ссылаться на ответы агента
+                  <span
+                    onClick={acceptGhostCompletion}
+                    className="inline-flex cursor-pointer items-center gap-[var(--space-1-5)] text-faint transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:text-subtle"
+                  >
+                    {GHOST_COMPLETION}
                     <Kbd>Tab</Kbd>
                   </span>
                 </>
@@ -686,7 +1158,12 @@ export function DocumentEditor({
                 }
                 const matchingEdit = reviewMode ? edits[index] : undefined;
                 return (
-                  <p key={`p-${index}`} className="relative">
+                  <p
+                    key={`p-${index}`}
+                    contentEditable={!reviewMode}
+                    suppressContentEditableWarning
+                    className="relative outline-none"
+                  >
                     {matchingEdit ? (
                       <InlineEditSpan
                         edit={matchingEdit}
@@ -703,6 +1180,14 @@ export function DocumentEditor({
                   </p>
                 );
               })}
+            {!reviewMode ? (
+              <p
+                contentEditable
+                suppressContentEditableWarning
+                data-placeholder="Начните писать текст документа…"
+                className="min-h-[var(--space-10)] outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]"
+              />
+            ) : null}
           </>
         )}
       </Document>

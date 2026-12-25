@@ -30,7 +30,8 @@ async function prefetchFolder(
   const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
   const folder = findFolder(tree, folderId);
   if (!folder) {
-    return { found: false, state: dehydrate(queryClient) };
+    // Папка могла быть создана на клиенте в текущей сессии — не перетираем клиентский кэш.
+    return { found: false, state: dehydrate(makeQueryClient()) };
   }
 
   await Promise.all([
@@ -50,7 +51,7 @@ export default async function FolderPage({
 }: PageProps<"/folders/[folderId]">) {
   const { folderId } = await params;
   const result = await prefetchFolder(folderId);
-  if (!result.found) notFound();
+  if (!result.found && !folderId.startsWith("folder-")) notFound();
 
   return (
     <HydrationBoundary state={result.state}>

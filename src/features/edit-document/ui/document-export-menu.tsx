@@ -15,12 +15,16 @@ import {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
+  MenuSeparator,
+  MenuSwitchItem,
   MenuTrigger,
 } from "@/shared/ui/menu";
 import { Tile, type TileTone } from "@/shared/ui/tile";
 
 export interface DocumentExportMenuProps {
   document: Pick<DocumentRecord, "title" | "markdown">;
+  autocompleteEnabled?: boolean;
+  onToggleAutocomplete?: (enabled: boolean) => void;
 }
 
 interface ExportFormatOption {
@@ -47,9 +51,14 @@ const EXPORT_FORMATS: readonly ExportFormatOption[] = [
 ];
 
 /**
- * Меню экспорта документа (`⋮`) в правом конце нижнего островка папки (`ChatPanel.dc.html`).
+ * Меню действий и экспорта документа (`⋮`) в правом конце нижнего островка папки (`MvpWorkspace.dc.html`):
+ * переключатель автодополнения и форматы экспорта.
  */
-export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
+export function DocumentExportMenu({
+  document,
+  autocompleteEnabled = true,
+  onToggleAutocomplete,
+}: DocumentExportMenuProps) {
   const showToast = useToastStore((state) => state.showToast);
 
   const handleExport = (format: DocumentExportFormat) => {
@@ -64,8 +73,8 @@ export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
         render={
           <IconButton
             size="sm"
-            label="Экспорт документа"
-            tooltip="Экспорт документа"
+            label="Действия и экспорт"
+            tooltip="Действия и экспорт"
             aria-haspopup="menu"
           >
             <Icon name="ellipsis" size="sm" />
@@ -73,6 +82,25 @@ export function DocumentExportMenu({ document }: DocumentExportMenuProps) {
         }
       />
       <MenuContent side="top" align="end" className="w-[var(--popover-w)]">
+        {onToggleAutocomplete ? (
+          <>
+            <MenuSwitchItem
+              checked={autocompleteEnabled}
+              onCheckedChange={(checked) => {
+                onToggleAutocomplete(checked);
+                showToast(
+                  checked
+                    ? "Автодополнение включено"
+                    : "Автодополнение выключено"
+                );
+              }}
+            >
+              <Icon name="align-left" size="md" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">Автодополнение</span>
+            </MenuSwitchItem>
+            <MenuSeparator />
+          </>
+        ) : null}
         <MenuGroup>
           <MenuGroupLabel>Экспорт</MenuGroupLabel>
           {EXPORT_FORMATS.map((item) => (

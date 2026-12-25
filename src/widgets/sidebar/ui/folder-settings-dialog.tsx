@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import type { AgentRecord } from "@/entities/agent";
+import { agentHueToTileTone, type AgentRecord } from "@/entities/agent";
 import type { FolderNode, FolderSettings } from "@/entities/folder";
-import type { KnowledgeBase } from "@/entities/source";
+import type { KnowledgeBase, Source } from "@/entities/source";
 import { RenameField, useRenameItemStore } from "@/features/rename-item";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
@@ -16,39 +16,64 @@ import {
 } from "@/shared/ui/dialog";
 import { Icon } from "@/shared/ui/icon";
 import { ListRow } from "@/shared/ui/list-row";
-import { Tile } from "@/shared/ui/tile";
+import { Tile, type TileProps } from "@/shared/ui/tile";
 
-type SettingsPane = "main" | "kbs" | "orchestrator";
+type SettingsPane = "main" | "sources" | "orchestrator";
+
+function formatSourcesCount(count: number): string {
+  if (count === 0) return "Не подключены";
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} источник`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} источника`;
+  }
+  return `${count} источников`;
+}
+
+function sourceTileTone(source: Source): TileProps["tone"] {
+  const ext = (source.ext ?? "").toUpperCase();
+  if (ext === "PDF") return "pdf";
+  if (ext === "DOC" || ext === "DOCX") return "doc";
+  if (ext === "CSV" || ext === "XLS" || ext === "XLSX") return "csv";
+  if (ext === "WEB" || source.kind === "link") return "info";
+  return "folder";
+}
 
 export interface FolderSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   folder: FolderNode | null;
   settings: FolderSettings | null;
-  knowledgeBases: readonly KnowledgeBase[];
+  /** Плоский список источников библиотеки (MVP). */
+  sources?: readonly Source[];
+  /** Совместимость со старыми вызовами. */
+  knowledgeBases?: readonly KnowledgeBase[];
   agents: readonly AgentRecord[];
   onRenameFolder: (folderId: string, nextName: string) => void;
-  onToggleKnowledgeBase: (folderId: string, kbId: string) => void;
+  onToggleSource?: (folderId: string, sourceId: string) => void;
+  onToggleKnowledgeBase?: (folderId: string, kbId: string) => void;
   onSelectOrchestrator: (folderId: string, agentId: string) => void;
   onToggleAutocomplete: (folderId: string, enabled: boolean) => void;
   onDeleteFolder: (folderId: string) => void;
 }
 
-/** Единый диалог «Настройки папки»: имя, базы знаний, оркестратор и автодополнение. */
+/** Единый диалог «Настройки папки» (MVP): имя, плоские источники папки, агент по умолчанию и автодополнение. */
 export function FolderSettingsDialog({
   open,
   onOpenChange,
   folder,
   settings,
-  knowledgeBases,
+  sources = [],
   agents,
   onRenameFolder,
-  onToggleKnowledgeBase,
+  onToggleSource,
   onSelectOrchestrator,
   onToggleAutocomplete,
   onDeleteFolder,
 }: FolderSettingsDialogProps) {
   const [pane, setPane] = useState<SettingsPane>("main");
+  const [sourceQuery, setSourceQuery] = useState("");
   const renameTarget = useRenameItemStore((state) => state.target);
   const renameDraft = useRenameItemStore((state) => state.draft);
   const startRename = useRenameItemStore((state) => state.start);
@@ -61,35 +86,42 @@ export function FolderSettingsDialog({
   const isRenaming =
     renameTarget?.kind === "folder" && renameTarget.id === folder.id;
   const folderLetter = folder.initials ?? folder.name.slice(0, 1).toUpperCase();
-  const attachedKbs = knowledgeBases.filter((kb) =>
-    settings.kbIds.includes(kb.id)
-  );
-  const kbSubtitle =
-    attachedKbs.length > 0
-      ? attachedKbs.map((kb) => kb.name).join(", ")
-      : "Не подключены";
+  const attachedSourcesCount = settings.sourceIds.filter((id) =>
+    sources.some((src) => src.id === id)
+  ).length;
+  const sourcesSubtitle = formatSourcesCount(attachedSourcesCount);
   const orchestrator =
     agents.find((agent) => agent.id === settings.agentId) ?? agents[0];
   const orchestratorLetter = orchestrator
     ? orchestrator.name.slice(0, 1).toUpperCase()
     : "А";
 
+  const normalizedSourceQuery = sourceQuery.trim().toLowerCase();
+  const visibleSources = normalizedSourceQuery
+    ? sources.filter((src) =>
+        src.name.toLowerCase().includes(normalizedSourceQuery)
+      )
+    : sources;
+
   const rows: DialogFolderSettingsRow[] = [
     {
       kind: "nav",
-      id: "kbs",
+      id: "sources",
       leadTone: "cite",
-      leadIcon: "database",
-      title: "Базы знаний",
-      subtitle: kbSubtitle,
-      onClick: () => setPane("kbs"),
+      leadIcon: "sources",
+      title: "Источники папки",
+      subtitle: sourcesSubtitle,
+      onClick: () => {
+        setSourceQuery("");
+        setPane("sources");
+      },
     },
     {
       kind: "nav",
       id: "orchestrator",
       leadTone: "letter",
       leadLetter: orchestratorLetter,
-      title: "Оркестратор",
+      title: "Агент по умолчанию",
       subtitle: orchestrator?.name ?? "Не выбран",
       onClick: () => setPane("orchestrator"),
     },
@@ -118,6 +150,7 @@ export function FolderSettingsDialog({
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen) {
       setPane("main");
+      setSourceQuery("");
       cancelRename();
     }
     onOpenChange(nextOpen);
@@ -132,15 +165,9 @@ export function FolderSettingsDialog({
         <DialogSurface
           role="presentation"
           variant="folder-settings"
-          title={
-            pane === "kbs"
-              ? "Базы знаний"
-              : pane === "orchestrator"
-                ? "Оркестратор"
-                : undefined
-          }
-          onBack={pane !== "main" ? () => setPane("main") : undefined}
-          className={pane !== "main" ? "p-[var(--space-2)]" : undefined}
+          title={pane === "orchestrator" ? "Агент по умолчанию" : undefined}
+          onBack={pane === "orchestrator" ? () => setPane("main") : undefined}
+          className={pane === "orchestrator" ? "p-[var(--space-2)]" : undefined}
         >
           {pane === "main" ? (
             isRenaming ? (
@@ -179,39 +206,79 @@ export function FolderSettingsDialog({
             )
           ) : null}
 
-          {pane === "kbs" ? (
-            <div className="mt-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]">
-              {knowledgeBases.map((kb) => {
-                const checked = settings.kbIds.includes(kb.id);
-                return (
-                  <label
-                    key={kb.id}
-                    className="box-border flex min-h-[var(--row-h)] cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row text-ink hover:bg-hover"
-                  >
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() =>
-                        onToggleKnowledgeBase(folder.id, kb.id)
-                      }
-                      aria-label={kb.name}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{kb.name}</span>
-                  </label>
-                );
-              })}
+          {pane === "sources" ? (
+            <div className="flex flex-col">
+              <div className="flex h-[var(--palette-row-h)] items-center gap-[var(--space-2)] border-b border-line px-[var(--space-2)]">
+                <button
+                  type="button"
+                  aria-label="Назад"
+                  onClick={() => setPane("main")}
+                  className="inline-flex size-[var(--seg-h)] shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover hover:text-ink"
+                >
+                  <Icon name="arrow-left" size="sm" aria-hidden />
+                </button>
+                <input
+                  type="text"
+                  value={sourceQuery}
+                  onChange={(event) => setSourceQuery(event.target.value)}
+                  placeholder="Источники папки…"
+                  aria-label="Найти источник папки"
+                  autoFocus
+                  className="min-w-0 flex-1 border-0 bg-transparent text-[length:var(--text-sm)] text-ink outline-none placeholder:text-faint"
+                />
+                <span className="shrink-0 pr-[var(--space-1)] text-[length:var(--text-xs)] text-subtle tabular-nums">
+                  {attachedSourcesCount}
+                </span>
+              </div>
+
+              <div className="flex max-h-[calc(var(--row-h)*7)] flex-col gap-[var(--space-0-5)] overflow-y-auto p-[var(--space-1-5)]">
+                {visibleSources.length > 0 ? (
+                  visibleSources.map((src) => {
+                    const checked = settings.sourceIds.includes(src.id);
+                    return (
+                      <label
+                        key={src.id}
+                        className="box-border flex min-h-[var(--row-h)] cursor-pointer items-center gap-[var(--space-2)] rounded-sm px-[var(--space-2)] text-ui-row text-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() =>
+                            onToggleSource?.(folder.id, src.id)
+                          }
+                          aria-label={src.name}
+                        />
+                        <Tile size="sm" tone={sourceTileTone(src)} ext>
+                          {src.ext ?? "TXT"}
+                        </Tile>
+                        <span className="min-w-0 flex-1 truncate">
+                          {src.name}
+                        </span>
+                      </label>
+                    );
+                  })
+                ) : (
+                  <div className="px-[var(--space-2)] py-[var(--space-3)] text-ui-row text-subtle">
+                    Источники не найдены
+                  </div>
+                )}
+              </div>
             </div>
           ) : null}
 
           {pane === "orchestrator" ? (
-            <div className="mt-[var(--space-2)] flex flex-col gap-[var(--space-0-5)]">
+            <div className="mt-[var(--space-2)] flex max-h-[calc(var(--row-h)*7)] flex-col gap-[var(--space-0-5)] overflow-y-auto">
               {agents.map((agent) => {
                 const active = agent.id === settings.agentId;
+                const tone =
+                  agent.icon.kind === "photo"
+                    ? "accent"
+                    : agentHueToTileTone(agent.icon.hue);
                 return (
                   <ListRow
                     key={agent.id}
                     active={active}
                     leading={
-                      <Tile size="sm" tone="accent" aria-hidden="true">
+                      <Tile size="sm" tone={tone} aria-hidden="true">
                         {agent.name.slice(0, 1).toUpperCase()}
                       </Tile>
                     }

@@ -133,7 +133,7 @@ function ListRow({
   }
 
   const baseClassName = cn(
-    "group box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-subtle focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent",
+    "group box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-sm border-0 bg-transparent px-[var(--space-2)] text-left text-ui-row text-subtle transition-[background-color,color] duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent",
     subtitle && "py-[var(--space-1-5)]",
     !isActive && "hover:bg-hover",
     isHovered && !isActive && "bg-hover",

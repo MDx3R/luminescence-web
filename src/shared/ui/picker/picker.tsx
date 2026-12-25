@@ -259,7 +259,7 @@ export function PickerRow({
   );
 
   const rowClassName = cn(
-    "box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center rounded-sm border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-subtle outline-none hover:bg-hover focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-[var(--focus-ring)] focus-visible:outline-accent",
+    "box-border flex min-h-[var(--row-h)] w-full cursor-pointer items-center rounded-sm border-0 bg-transparent px-[var(--space-2)] py-[var(--space-1-5)] text-left text-ui-row text-subtle transition-[background-color,color] duration-[var(--duration-fast)] ease-[var(--ease-standard)] outline-none hover:bg-hover focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-[var(--focus-ring)] focus-visible:outline-accent",
     subtitle ? "gap-[var(--space-2-5)]" : "gap-[var(--space-2)]",
     isActive && "bg-selected text-ink hover:bg-selected",
     isLocked && "cursor-default hover:bg-transparent",

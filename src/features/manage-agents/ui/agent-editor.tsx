@@ -1,7 +1,8 @@
 "use client";
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import {
@@ -14,7 +15,19 @@ import {
   type AgentRecord,
   type IconPickerMode,
 } from "@/entities/agent";
-import { folderTreeQueryOptions } from "@/entities/folder";
+import {
+  chatKeys,
+  toChatSummary,
+  upsertChatSummary,
+  type ChatSummary,
+  type ChatThread,
+} from "@/entities/chat";
+import {
+  addChatToFolder,
+  folderKeys,
+  folderTreeQueryOptions,
+  type FolderTree,
+} from "@/entities/folder";
 import {
   DEFAULT_GENERATION_PARAMS,
   LONG_HISTORY_OPTIONS,
@@ -34,6 +47,8 @@ import {
   useManageAgentsStore,
   type AgentEditorTab,
 } from "@/features/manage-agents/model/store";
+import { routes } from "@/shared/config/routes";
+import { getNow } from "@/shared/lib/clock";
 import { useSaveShortcut } from "@/shared/lib/use-save-shortcut";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
@@ -92,6 +107,13 @@ export interface AgentEditorProps {
  * шапка `.agent-hero` с инлайн-редактированием имени/роли, полоса оттенков и категории `.agent-meta-bar`,
  * 4 вкладки (плюс 5-я «Папки» для глобальных агентов) и плавающий островок действий внизу.
  */
+let agentChatSeq = 0;
+
+function nextAgentChatId(): string {
+  agentChatSeq += 1;
+  return `chat-agent-${agentChatSeq}`;
+}
+
 export function AgentEditor({
   agent,
   folderId,
@@ -99,6 +121,8 @@ export function AgentEditor({
   onDeleted,
   onSelectAgent,
 }: AgentEditorProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const activeEditorTab = useManageAgentsStore(
     (state) => state.activeEditorTab
   );
@@ -310,6 +334,46 @@ export function AgentEditor({
       )
     : allSources;
 
+  function handleStartNewChat() {
+    const newChatId = nextAgentChatId();
+    const createdAt = getNow();
+    const targetFolderId = folderId ?? null;
+    const newThread: ChatThread = {
+      id: newChatId,
+      title: `Чат с «${agent.name}»`,
+      folderId: targetFolderId,
+      agentId: agent.id,
+      modelOverride: agent.model.auto ? null : agent.model.modelId,
+      status: "idle",
+      updatedAt: createdAt,
+      temporaryPermissions: [],
+      messages: [],
+    };
+    const summary = toChatSummary(newThread);
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(newChatId), newThread);
+    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+      upsertChatSummary(list ?? [], summary)
+    );
+    if (targetFolderId) {
+      queryClient.setQueryData<ChatSummary[]>(
+        chatKeys.byFolder(targetFolderId),
+        (list) => upsertChatSummary(list ?? [], summary)
+      );
+    }
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+      tree
+        ? addChatToFolder(tree, targetFolderId, {
+            kind: "chat",
+            id: newChatId,
+            name: newThread.title,
+            lastActivityAt: createdAt,
+          })
+        : tree
+    );
+    showToast(`Новый чат с «${agent.name}»`);
+    router.push(routes.chat(newChatId));
+  }
+
   return (
     <>
       <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col gap-[var(--space-5)] px-[var(--space-10)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)] [&_.bg-auto-surface_.text-subtle]:text-muted [&_.text-faint]:text-subtle">
@@ -333,7 +397,7 @@ export function AgentEditor({
                 sideOffset={8}
                 className="z-50"
               >
-                <PopoverPrimitive.Popup className="outline-none">
+                <PopoverPrimitive.Popup className="ds-pop-in outline-none">
                   <IconPicker
                     mode={agent.icon.kind}
                     modes={[
@@ -775,7 +839,7 @@ export function AgentEditor({
                     sideOffset={8}
                     className="z-50"
                   >
-                    <PopoverPrimitive.Popup className="outline-none">
+                    <PopoverPrimitive.Popup className="ds-pop-up outline-none">
                       <ModelPicker
                         mode="catalog"
                         ariaLabel="Каталог моделей"
@@ -847,7 +911,7 @@ export function AgentEditor({
         isDirty={isDirty}
         onHistory={() => showToast("Откроется история версий агента")}
         onSave={handleSaveExplicit}
-        onNewChat={() => showToast(`Новый чат с «${agent.name}»`)}
+        onNewChat={handleStartNewChat}
         onDuplicate={() => {
           const copy = duplicateAgent(agent);
           onSelectAgent?.(copy.id);

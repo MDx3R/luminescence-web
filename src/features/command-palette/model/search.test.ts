@@ -106,7 +106,7 @@ const agents: AgentRecord[] = [
 ];
 
 describe("buildCommandPaletteSections", () => {
-  it("filters across chats, documents, folders, sources, KBs, and agents", () => {
+  it("filters across chats, documents, folders, sources, and agents", () => {
     const sections = buildCommandPaletteSections({
       query: "RAG",
       folders,
@@ -118,7 +118,7 @@ describe("buildCommandPaletteSections", () => {
     });
 
     const flat = flattenPaletteEntries(sections);
-    expect(flat.map((item) => item.id)).toEqual(["kb:kb-1", "source:s-1"]);
+    expect(flat.map((item) => item.id)).toEqual(["source:s-1"]);
   });
 
   it("restricts chats, documents, KBs, and agents when folder scope is active", () => {

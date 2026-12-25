@@ -22,14 +22,22 @@ async function prefetchChat(
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
   const queryClient = makeQueryClient();
-  const [chat] = await Promise.all([
-    queryClient.fetchQuery(chatDetailQueryOptions(chatId)),
-    queryClient.prefetchQuery(folderTreeQueryOptions()),
-  ]);
+  const chat = await queryClient.fetchQuery(chatDetailQueryOptions(chatId));
+  if (!chat) {
+    // Чат мог быть создан на клиенте в текущей сессии — не перетираем клиентский кэш.
+    return { found: false, state: dehydrate(makeQueryClient()) };
+  }
+  await queryClient.prefetchQuery(folderTreeQueryOptions());
   return {
-    found: chat !== null,
+    found: true,
     state: dehydrate(queryClient),
   };
+}
+
+function isClientCreatedChatId(chatId: string): boolean {
+  return /^chat-(?:(?:home|folder|agent|src|side|panel)-)?\d+(?:-\d+)?$/.test(
+    chatId
+  );
 }
 
 export default async function ChatPage({
@@ -37,7 +45,7 @@ export default async function ChatPage({
 }: PageProps<"/chats/[chatId]">) {
   const { chatId } = await params;
   const result = await prefetchChat(chatId);
-  if (!result.found) notFound();
+  if (!result.found && !isClientCreatedChatId(chatId)) notFound();
 
   return (
     <HydrationBoundary state={result.state}>

@@ -491,7 +491,7 @@ export function Message({
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex text-subtle",
+                "inline-flex text-subtle transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
                 trace.open && "rotate-90"
               )}
             >
@@ -512,7 +512,7 @@ export function Message({
         )}
 
         {trace.open && trace.steps && trace.steps.length > 0 ? (
-          <ol className="m-0 flex list-none flex-col gap-[var(--space-0-5)] border-t border-fill px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-3)]">
+          <ol className="ds-fade-in m-0 flex list-none flex-col gap-[var(--space-0-5)] border-t border-fill px-[var(--space-2)] pt-[var(--space-1)] pb-[var(--space-3)]">
             {trace.steps.map((step, idx) => {
               const isLast = idx === (trace.steps?.length ?? 0) - 1;
               const stepTone = step.tone ?? "route";
@@ -678,7 +678,7 @@ export function Message({
             key={`${source.name}-${source.where ?? ""}`}
             type="button"
             onClick={source.onClick}
-            className="box-border inline-flex h-[var(--seg-h)] max-w-full cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border border-line bg-surface px-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-ink has-[.cite-badge]:pl-[var(--space-1)] [&_.cite-badge]:rounded-pill"
+            className="box-border inline-flex h-[var(--seg-h)] max-w-full cursor-pointer items-center gap-[var(--space-1-5)] rounded-pill border border-line bg-surface px-[var(--space-2-5)] text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal whitespace-nowrap text-ink transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-hover has-[.cite-badge]:pl-[var(--space-1)] [&_.cite-badge]:rounded-pill"
           >
             {source.tile ?? null}
             <span className="truncate">{source.name}</span>

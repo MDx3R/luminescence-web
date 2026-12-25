@@ -16,14 +16,23 @@ import {
   removeChatFromList,
   renameChatInList,
   upsertChatSummary,
+  type ChatSummary,
+  type ChatThread,
 } from "@/entities/chat";
-import { documentKeys, documentsListQueryOptions } from "@/entities/document";
 import {
-  attachKnowledgeBaseToFolderSettings,
+  documentKeys,
+  documentsListQueryOptions,
+  type DocumentRecord,
+  type DocumentSummary,
+} from "@/entities/document";
+import {
+  addChatToFolder,
+  addDocumentToFolder,
   countWaitingChats,
   createFolder,
+  deleteChatFromTree,
+  deleteDocumentFromTree,
   deleteFolder,
-  detachKnowledgeBaseFromFolderSettings,
   findFolder,
   folderAggregateStatus,
   folderKeys,
@@ -34,8 +43,11 @@ import {
   folderSettingsQueryOptions,
   type FolderTree,
   folderTreeQueryOptions,
+  renameChatInTree,
+  renameDocumentInTree,
   renameFolder,
   toggleFolderPin,
+  toggleSourceInFolderSettings,
   updateFolderSettings,
 } from "@/entities/folder";
 import {
@@ -307,36 +319,95 @@ export function WorkspaceSidebar({
       "chat",
       chats.map((chat) => chat.id)
     );
-    const newChat = {
+    const agentId = folderSettings?.agentId ?? agents[0]?.id ?? "sv";
+    const newThread: ChatThread = {
       id,
       title: "Новый чат",
       folderId,
-      agentId: folderSettings?.agentId ?? agents[0]?.id ?? "sv",
-      status: "idle" as const,
+      agentId,
+      modelOverride: null,
+      status: "idle",
+      updatedAt: nowIso,
+      temporaryPermissions: [],
+      messages: [],
+    };
+    const newChat: ChatSummary = {
+      id,
+      title: newThread.title,
+      folderId,
+      agentId,
+      status: "idle",
       updatedAt: nowIso,
       messageCount: 0,
     };
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(id), newThread);
     queryClient.setQueryData(
       chatKeys.lists(),
       upsertChatSummary(chats, newChat)
     );
+    if (folderId) {
+      queryClient.setQueryData<ChatSummary[]>(
+        chatKeys.byFolder(folderId),
+        (prev) => upsertChatSummary(prev ?? [], newChat)
+      );
+    }
+    if (tree) {
+      updateTreeCache(
+        addChatToFolder(tree, folderId, {
+          kind: "chat",
+          id,
+          name: newThread.title,
+          lastActivityAt: nowIso,
+        })
+      );
+    }
     router.push(routes.chat(id));
   };
 
   const handleRenameChat = (chatId: string, nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) return;
     queryClient.setQueryData(
       chatKeys.lists(),
-      renameChatInList(chats, chatId, nextTitle)
+      renameChatInList(chats, chatId, trimmed)
     );
+    queryClient.setQueryData<ChatThread | null>(
+      chatKeys.detail(chatId),
+      (prev) => (prev ? { ...prev, title: trimmed } : prev)
+    );
+    if (tree) {
+      updateTreeCache(renameChatInTree(tree, chatId, trimmed));
+    }
   };
 
   const handleDeleteChat = (chatId: string) => {
     const previous = chats;
+    const previousDetail = queryClient.getQueryData<ChatThread | null>(
+      chatKeys.detail(chatId)
+    );
+    const previousTree = tree;
     const next = removeChatFromList(chats, chatId);
     removeWithUndo({
       label: "Чат удалён",
-      apply: () => queryClient.setQueryData(chatKeys.lists(), next),
-      rollback: () => queryClient.setQueryData(chatKeys.lists(), previous),
+      apply: () => {
+        queryClient.setQueryData(chatKeys.lists(), next);
+        queryClient.setQueryData<ChatThread | null>(
+          chatKeys.detail(chatId),
+          null
+        );
+        if (previousTree) {
+          updateTreeCache(deleteChatFromTree(previousTree, chatId));
+        }
+      },
+      rollback: () => {
+        queryClient.setQueryData(chatKeys.lists(), previous);
+        if (previousDetail !== undefined) {
+          queryClient.setQueryData(chatKeys.detail(chatId), previousDetail);
+        }
+        if (previousTree) {
+          updateTreeCache(previousTree);
+        }
+      },
     });
   };
 
@@ -346,17 +417,119 @@ export function WorkspaceSidebar({
       "doc",
       documents.map((doc) => doc.id)
     );
-    const newDoc = {
+    const title = "Новый документ";
+    const newRecord: DocumentRecord = {
       id,
       folderId,
-      title: "Новый документ.md",
-      path: "Новый документ.md",
+      chatId: scopedChats[0]?.id ?? "chat-edits",
+      title,
+      path: `${title}.md`,
+      updatedAt: nowIso,
+      markdown: `# ${title}\n\nНачните писать здесь…`,
+      tiptap: {
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 1 },
+            content: [{ type: "text", text: title }],
+          },
+        ],
+      },
+      citations: [],
+      comments: [],
+      edits: [],
+    };
+    const newDoc: DocumentSummary = {
+      id,
+      folderId,
+      title,
+      path: newRecord.path,
       updatedAt: nowIso,
       pendingEditsCount: 0,
       unreadCommentsCount: 0,
     };
-    queryClient.setQueryData(documentKeys.lists(), [newDoc, ...documents]);
+    queryClient.setQueryData<DocumentRecord>(
+      documentKeys.detail(id),
+      newRecord
+    );
+    queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), [
+      newDoc,
+      ...documents,
+    ]);
+    queryClient.setQueryData<DocumentSummary[]>(
+      documentKeys.byFolder(folderId),
+      (prev) => (prev ? [newDoc, ...prev] : [newDoc])
+    );
+    if (tree) {
+      updateTreeCache(
+        addDocumentToFolder(tree, folderId, {
+          kind: "document",
+          id,
+          name: title,
+          updatedAt: nowIso,
+        })
+      );
+    }
     router.push(routes.document(id));
+  };
+
+  const handleRenameDocument = (docId: string, nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) return;
+    queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), (list) =>
+      list
+        ? list.map((doc) =>
+            doc.id === docId
+              ? { ...doc, title: trimmed, path: `${trimmed}.md` }
+              : doc
+          )
+        : list
+    );
+    queryClient.setQueryData<DocumentRecord | null>(
+      documentKeys.detail(docId),
+      (prev) =>
+        prev ? { ...prev, title: trimmed, path: `${trimmed}.md` } : prev
+    );
+    if (tree) {
+      updateTreeCache(renameDocumentInTree(tree, docId, trimmed));
+    }
+  };
+
+  const handleDeleteDocument = (docId: string) => {
+    const previousDocs = documents;
+    const previousDetail = queryClient.getQueryData<DocumentRecord | null>(
+      documentKeys.detail(docId)
+    );
+    const previousTree = tree;
+    removeWithUndo({
+      label: "Документ удалён",
+      apply: () => {
+        queryClient.setQueryData<DocumentSummary[]>(
+          documentKeys.lists(),
+          previousDocs.filter((doc) => doc.id !== docId)
+        );
+        queryClient.setQueryData<DocumentRecord | null>(
+          documentKeys.detail(docId),
+          null
+        );
+        if (previousTree) {
+          updateTreeCache(deleteDocumentFromTree(previousTree, docId));
+        }
+      },
+      rollback: () => {
+        queryClient.setQueryData<DocumentSummary[]>(
+          documentKeys.lists(),
+          previousDocs
+        );
+        if (previousDetail !== undefined) {
+          queryClient.setQueryData(documentKeys.detail(docId), previousDetail);
+        }
+        if (previousTree) {
+          updateTreeCache(previousTree);
+        }
+      },
+    });
   };
 
   const handleCreateKnowledgeBase = () => {
@@ -1163,17 +1336,90 @@ export function WorkspaceSidebar({
 
               {folderZone === "documents" ? (
                 folderDocs.length > 0 ? (
-                  folderDocs.map((doc) => (
-                    <ListRow
-                      key={doc.id}
-                      active={activeItemId === doc.id}
-                      leading={
-                        <Icon name="document" size="md" className="shrink-0" />
-                      }
-                      title={doc.title}
-                      onClick={() => router.push(routes.document(doc.id))}
-                    />
-                  ))
+                  folderDocs.map((doc) => {
+                    const isRenaming =
+                      renameTarget?.kind === "document" &&
+                      renameTarget.id === doc.id;
+                    if (isRenaming) {
+                      return (
+                        <div
+                          key={doc.id}
+                          className="flex h-[var(--row-h)] items-center gap-[var(--space-2)] px-[var(--space-2)]"
+                        >
+                          <Icon
+                            name="document"
+                            size="md"
+                            className="shrink-0 text-subtle"
+                          />
+                          <RenameField
+                            value={renameDraft}
+                            ariaLabel="Название документа"
+                            onChange={setRenameDraft}
+                            onCancel={cancelRename}
+                            onCommit={() =>
+                              commitRename((target, nextName) => {
+                                if (target.kind === "document") {
+                                  handleRenameDocument(target.id, nextName);
+                                }
+                              })
+                            }
+                          />
+                        </div>
+                      );
+                    }
+                    return (
+                      <ListRow
+                        key={doc.id}
+                        active={activeItemId === doc.id}
+                        leading={
+                          <Icon
+                            name="document"
+                            size="md"
+                            className="shrink-0"
+                          />
+                        }
+                        title={doc.title}
+                        onClick={() => router.push(routes.document(doc.id))}
+                        actions={
+                          <Menu>
+                            <MenuTrigger
+                              render={
+                                <IconButton
+                                  size="sm"
+                                  label="Действия"
+                                  tooltip={false}
+                                >
+                                  <Icon name="ellipsis" size="md" />
+                                </IconButton>
+                              }
+                            />
+                            <MenuContent align="end">
+                              <MenuItem
+                                onClick={() =>
+                                  startRename({
+                                    kind: "document",
+                                    id: doc.id,
+                                    initialName: doc.title,
+                                  })
+                                }
+                              >
+                                <Icon name="pencil" size="md" aria-hidden />
+                                Переименовать
+                              </MenuItem>
+                              <MenuSeparator />
+                              <MenuItem
+                                className="text-danger"
+                                onClick={() => handleDeleteDocument(doc.id)}
+                              >
+                                <Icon name="trash-2" size="md" aria-hidden />
+                                Удалить
+                              </MenuItem>
+                            </MenuContent>
+                          </Menu>
+                        }
+                      />
+                    );
+                  })
                 ) : (
                   <SidebarEmpty>Документов пока нет</SidebarEmpty>
                 )
@@ -1268,16 +1514,13 @@ export function WorkspaceSidebar({
         onOpenChange={onFolderSettingsOpenChange}
         folder={activeFolder}
         settings={folderSettings ?? null}
-        knowledgeBases={knowledgeBases}
+        sources={sources}
         agents={agents}
         onRenameFolder={handleRenameFolder}
-        onToggleKnowledgeBase={(folderId, kbId) =>
-          updateSettingsCache(folderId, (list) => {
-            const current = list.find((item) => item.folderId === folderId);
-            return current?.kbIds.includes(kbId)
-              ? detachKnowledgeBaseFromFolderSettings(list, folderId, kbId)
-              : attachKnowledgeBaseToFolderSettings(list, folderId, kbId);
-          })
+        onToggleSource={(folderId, sourceId) =>
+          updateSettingsCache(folderId, (list) =>
+            toggleSourceInFolderSettings(list, folderId, sourceId)
+          )
         }
         onSelectOrchestrator={(folderId, agentId) =>
           updateSettingsCache(folderId, (list) =>

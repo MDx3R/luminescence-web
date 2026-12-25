@@ -15,6 +15,11 @@ import {
   type ChatThread,
 } from "@/entities/chat";
 import {
+  addChatToFolder,
+  folderKeys,
+  type FolderTree,
+} from "@/entities/folder";
+import {
   canSend,
   createdChatNotice,
   HOME_AGENTS,
@@ -24,8 +29,10 @@ import {
   homeQueries,
   RECENT_LIMIT,
   type HomeAgentChoice,
+  type HomeFeed,
   type HomeFolderChoice,
 } from "@/entities/home";
+import { sourcesQueryOptions } from "@/entities/source";
 import { Composer } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
@@ -69,6 +76,7 @@ export function HomeView({ className }: HomeViewProps) {
 
   const { data: feed } = useQuery(homeQueries.feed());
   const { data: account } = useQuery(accountQueries.profile());
+  const { data: allSources = [] } = useQuery(sourcesQueryOptions());
 
   const showToast = useToastStore((state) => state.showToast);
 
@@ -185,6 +193,40 @@ export function HomeView({ className }: HomeViewProps) {
         (list) => upsertChatSummary(list ?? [], summary)
       );
     }
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+      tree
+        ? addChatToFolder(tree, folderId, {
+            kind: "chat",
+            id: newChatId,
+            name: newThread.title,
+            status: "running",
+            lastActivityAt: createdAt,
+          })
+        : tree
+    );
+    queryClient.setQueryData<HomeFeed>(
+      homeQueries.feed().queryKey,
+      (current) =>
+        current
+          ? {
+              ...current,
+              recent: [
+                {
+                  id: newChatId,
+                  kind: "chat",
+                  title: newThread.title,
+                  folderId: activeFolder.id,
+                  folderName: activeFolder.name,
+                  when: "сейчас",
+                  href: routes.chat(newChatId),
+                  status: "working",
+                  statusTip: "Отвечает",
+                },
+                ...current.recent.filter((item) => item.id !== newChatId),
+              ],
+            }
+          : current
+    );
 
     const notice = createdChatNotice(prompt, activeFolder.name);
     if (notice) {
@@ -258,7 +300,7 @@ export function HomeView({ className }: HomeViewProps) {
                 ) : null}
 
                 {activePicker === "attach" ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-40">
                     <MenuSurface
                       variant="wide"
                       role="menu"
@@ -276,13 +318,13 @@ export function HomeView({ className }: HomeViewProps) {
                           id: "sources",
                           icon: "sources",
                           label: "Выбрать источники",
-                          desc: "Базы знаний, файлы и вся библиотека через #",
+                          desc: "Файлы, документы и вся библиотека через #",
                           kbd: "#",
                           onClick: () => setActivePicker("hash"),
                         },
                         {
                           id: "all-lib",
-                          icon: "database",
+                          icon: "sources",
                           label: allLibrary
                             ? "Вся библиотека · включена"
                             : "Вся библиотека",
@@ -298,7 +340,7 @@ export function HomeView({ className }: HomeViewProps) {
                 ) : null}
 
                 {activePicker === "folder" ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] left-0 z-40">
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-40">
                     <MenuSurface
                       role="listbox"
                       aria-label="Где создать чат"
@@ -340,7 +382,7 @@ export function HomeView({ className }: HomeViewProps) {
                 ) : null}
 
                 {activePicker === "agent" ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] right-0 z-40">
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] right-0 z-40">
                     <MenuSurface
                       role="listbox"
                       aria-label="Выбор агента"
@@ -382,7 +424,7 @@ export function HomeView({ className }: HomeViewProps) {
                 ) : null}
 
                 {hashMenuOpen ? (
-                  <div className="absolute top-[calc(100%+var(--space-1))] left-[var(--space-3)] z-40">
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-[var(--space-3)] z-40">
                     <MenuSurface
                       role="listbox"
                       aria-label="Добавить контекст"
@@ -399,23 +441,20 @@ export function HomeView({ className }: HomeViewProps) {
                             setActivePicker("none");
                           },
                         },
-                        {
-                          id: "kb-rag",
-                          icon: "database",
-                          label: "Курсовая по RAG",
-                          sub: "База знаний · 6 источников",
+                        ...allSources.slice(0, 3).map((src) => ({
+                          id: `src-${src.id}`,
+                          icon: "document" as const,
+                          label: src.name,
+                          sub: src.meta,
                           onClick: () => {
                             setDraft((prev) =>
                               /(^|\s)#$/.test(prev)
-                                ? prev.replace(
-                                    /(^|\s)#$/,
-                                    "$1#Курсовая по RAG "
-                                  )
-                                : `${prev ? `${prev} ` : ""}#Курсовая по RAG `
+                                ? prev.replace(/(^|\s)#$/, `$1#${src.name} `)
+                                : `${prev ? `${prev} ` : ""}#${src.name} `
                             );
                             setActivePicker("none");
                           },
-                        },
+                        })),
                       ]}
                     />
                   </div>

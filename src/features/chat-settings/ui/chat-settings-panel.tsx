@@ -12,6 +12,7 @@ import {
   type ChatPermissionId,
   type ChatThread,
 } from "@/entities/chat";
+import { folderSettingsQueryOptions } from "@/entities/folder";
 import {
   AUTO_MODEL_ID,
   DEFAULT_GENERATION_PARAMS,
@@ -26,11 +27,7 @@ import {
   type LongHistoryMode,
   type ReasoningDepth,
 } from "@/entities/model";
-import {
-  countSourcesInKnowledgeBase,
-  knowledgeBasesQueryOptions,
-  sourcesQueryOptions,
-} from "@/entities/source";
+import { sourcesQueryOptions, type Source } from "@/entities/source";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
@@ -126,8 +123,11 @@ export function ChatSettingsPanel({
   >({});
 
   const { data: catalog = [] } = useQuery(modelCatalogQueryOptions());
-  const { data: knowledgeBases = [] } = useQuery(knowledgeBasesQueryOptions());
   const { data: sources = [] } = useQuery(sourcesQueryOptions());
+  const { data: folderSettings } = useQuery({
+    ...folderSettingsQueryOptions(chat.folderId ?? ""),
+    enabled: Boolean(chat.folderId),
+  });
 
   const isAuto =
     chat.modelOverride === null || chat.modelOverride === AUTO_MODEL_ID;
@@ -167,16 +167,33 @@ export function ChatSettingsPanel({
     );
   };
 
-  const { folderId } = chat;
-  const folderKbs = folderId
-    ? knowledgeBases.filter((kb) => kb.folderIds.includes(folderId))
-    : knowledgeBases;
-  const knowledgeRows = folderKbs.map((kb) => ({
-    isBase: true,
-    icon: "database" as const,
-    label: kb.name,
-    meta: `${countSourcesInKnowledgeBase(sources, kb.id)} док.`,
-  }));
+  const sourceById = new Map(sources.map((item) => [item.id, item]));
+  const scopedSources: Source[] =
+    chat.folderId && folderSettings && folderSettings.sourceIds.length > 0
+      ? folderSettings.sourceIds
+          .map((id) => sourceById.get(id))
+          .filter((item): item is Source => item !== undefined)
+      : sources.slice(0, 6);
+
+  const knowledgeRows = scopedSources.map((src) => {
+    const ext = (src.ext ?? "TXT").toUpperCase();
+    const tone: "pdf" | "doc" | "csv" | "info" | "folder" =
+      ext === "PDF"
+        ? "pdf"
+        : ext === "DOC" || ext === "DOCX"
+          ? "doc"
+          : ext === "CSV" || ext === "XLS" || ext === "XLSX"
+            ? "csv"
+            : ext === "WEB" || src.kind === "link"
+              ? "info"
+              : "folder";
+    return {
+      ext,
+      tone,
+      label: src.name,
+      meta: src.meta,
+    };
+  });
 
   const grantedIds = new Set(
     chat.temporaryPermissions.map((grant) => grant.permissionId)
@@ -281,7 +298,7 @@ export function ChatSettingsPanel({
     <Panel
       variant="settings"
       aria-label="Настройки чата"
-      className={cn("h-full shrink-0", className)}
+      className={cn("ds-panel-in h-full shrink-0", className)}
     >
       <PanelHead>
         <PanelTitle>Настройки чата</PanelTitle>
@@ -420,7 +437,7 @@ export function ChatSettingsPanel({
               />
 
               {modelPickerOpen ? (
-                <div className="absolute top-[calc(var(--row-h)*2+var(--space-2))] right-0 left-0 z-30">
+                <div className="ds-pop-in absolute top-[calc(var(--row-h)*2+var(--space-2))] right-0 left-0 z-30">
                   <ModelPicker
                     ariaLabel="Выбор модели чата"
                     autoOption={{
@@ -457,7 +474,7 @@ export function ChatSettingsPanel({
           <>
             <PanelKnowledge
               title="Где чат ищет"
-              meta={chat.folderId ? "Базы папки" : "Вся библиотека"}
+              meta={chat.folderId ? "Источники папки" : "Вся библиотека"}
               folderDocs={Boolean(chat.folderId)}
               sources={knowledgeRows}
             />

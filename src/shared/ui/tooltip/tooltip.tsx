@@ -77,7 +77,11 @@ export function TooltipContent({
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
-          className={cn(tooltipSurfaceClassName, className)}
+          className={cn(
+            tooltipSurfaceClassName,
+            "origin-[var(--transform-origin)] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
+            className
+          )}
           {...props}
         >
           {children}

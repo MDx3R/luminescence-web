@@ -122,7 +122,7 @@ function ToastCard({ toast }: { toast: ToastRecord }) {
       onFocus={profile ? undefined : () => setPaused(true)}
       onBlur={profile ? undefined : () => setPaused(false)}
       className={cn(
-        "fixed bottom-[var(--space-6)] z-50 -translate-x-1/2",
+        "ds-toast-in fixed bottom-[var(--space-6)] z-50 -translate-x-1/2",
         profile ? "left-[calc(50%+var(--rail-w)/2)]" : "left-1/2"
       )}
     >

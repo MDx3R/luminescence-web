@@ -375,6 +375,128 @@
     font-size: var(--text-ui-row);
     line-height: var(--text-ui-row--line-height);
   }
+
+  @keyframes ds-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ds-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--space-1) * -1)) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes ds-pop-up {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1)) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes ds-toast-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, var(--space-2)) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  }
+
+  @keyframes ds-panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--space-2));
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes ds-sidebar-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--space-2) * -1));
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes ds-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .ds-fade-in {
+    animation: ds-fade-in var(--duration-fast) var(--ease-standard);
+  }
+
+  .ds-pop-in {
+    animation: ds-pop-in var(--duration-fast) var(--ease-out);
+  }
+
+  .ds-pop-up {
+    animation: ds-pop-up var(--duration-fast) var(--ease-out);
+  }
+
+  .ds-toast-in {
+    animation: ds-toast-in var(--duration-base) var(--ease-out);
+  }
+
+  .ds-panel-in {
+    animation: ds-panel-in var(--duration-panel) var(--ease-out);
+  }
+
+  .ds-sidebar-in {
+    animation: ds-sidebar-in var(--duration-panel) var(--ease-out);
+  }
+
+  .ds-page-in {
+    animation: ds-page-in var(--duration-base) var(--ease-out);
+  }
+
+  .ds-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .ds-collapse[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .ds-collapse > .ds-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
 }
 
 @layer base {
