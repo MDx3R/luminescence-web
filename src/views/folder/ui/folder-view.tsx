@@ -12,8 +12,10 @@ import {
 } from "@/entities/agent";
 import { peekNextPendingChatId } from "@/entities/chat";
 import {
+  allocatePendingDocumentId,
   createDocumentRemote,
   documentKeys,
+  usePendingDocumentStore,
   type DocumentRecord,
   type DocumentSummary,
 } from "@/entities/document";
@@ -29,6 +31,7 @@ import {
   folderTreeQueryOptions,
   removeSourceFromFolderRemote,
   renameFolder,
+  replaceDocumentIdInTree,
   restoreFolderRemote,
   toggleSourceInFolderSettings,
   updateFolderRemote,
@@ -382,8 +385,52 @@ export function FolderView({ folderId }: FolderViewProps) {
     };
 
     if (isApiEnabled() && isUuid(folder.id)) {
+      const tempDocId = allocatePendingDocumentId();
+      commitDoc(tempDocId);
       void createDocumentRemote(folder.id, { title, path, markdown })
-        .then(({ document_id }) => commitDoc(document_id))
+        .then(({ document_id: serverDocId }) => {
+          const existing = queryClient.getQueryData<DocumentRecord>(
+            documentKeys.detail(tempDocId)
+          );
+          if (existing) {
+            queryClient.setQueryData<DocumentRecord>(
+              documentKeys.detail(serverDocId),
+              { ...existing, id: serverDocId }
+            );
+          }
+          queryClient.setQueryData<DocumentSummary[]>(
+            documentKeys.lists(),
+            (list) =>
+              list
+                ? list.map((doc) =>
+                    doc.id === tempDocId ? { ...doc, id: serverDocId } : doc
+                  )
+                : list
+          );
+          queryClient.setQueryData<DocumentSummary[]>(
+            documentKeys.byFolder(folder.id),
+            (list) =>
+              list
+                ? list.map((doc) =>
+                    doc.id === tempDocId ? { ...doc, id: serverDocId } : doc
+                  )
+                : list
+          );
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+            current
+              ? replaceDocumentIdInTree(current, tempDocId, serverDocId)
+              : current
+          );
+          usePendingDocumentStore
+            .getState()
+            .resolveDocumentId(tempDocId, serverDocId);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname === routes.document(tempDocId)
+          ) {
+            window.history.replaceState(null, "", routes.document(serverDocId));
+          }
+        })
         .catch((error: unknown) => {
           showToast(
             error instanceof Error

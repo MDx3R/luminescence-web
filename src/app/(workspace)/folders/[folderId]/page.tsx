@@ -17,6 +17,8 @@ import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { FolderView } from "@/views/folder";
 
+import FolderLoading from "./loading";
+
 export async function generateStaticParams() {
   if (isApiEnabled()) return [{ folderId: "__placeholder__" }];
   const queryClient = makeQueryClient();
@@ -52,18 +54,28 @@ async function prefetchFolder(
   };
 }
 
-export default async function FolderPage({
+async function FolderPageContent({
   params,
-}: PageProps<"/folders/[folderId]">) {
+}: {
+  params: Promise<{ folderId: string }>;
+}) {
   const { folderId } = await params;
   const result = await prefetchFolder(folderId);
   if (!result.found && !folderId.startsWith("folder-")) notFound();
 
   return (
     <HydrationBoundary state={result.state}>
-      <Suspense fallback={null}>
-        <FolderView folderId={folderId} />
-      </Suspense>
+      <FolderView folderId={folderId} />
     </HydrationBoundary>
+  );
+}
+
+export default function FolderPage({
+  params,
+}: PageProps<"/folders/[folderId]">) {
+  return (
+    <Suspense fallback={<FolderLoading />}>
+      <FolderPageContent params={params} />
+    </Suspense>
   );
 }

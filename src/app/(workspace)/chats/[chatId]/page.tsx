@@ -10,7 +10,9 @@ import { chatDetailQueryOptions, chatsListQueryOptions } from "@/entities/chat";
 import { folderTreeQueryOptions } from "@/entities/folder";
 import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
-import { ChatPending, ChatView } from "@/views/chat";
+import { ChatView } from "@/views/chat";
+
+import ChatLoading from "./loading";
 
 export async function generateStaticParams() {
   if (isApiEnabled()) return [{ chatId: "__placeholder__" }];
@@ -46,18 +48,26 @@ function isClientCreatedChatId(chatId: string): boolean {
   );
 }
 
-export default async function ChatPage({
+async function ChatPageContent({
   params,
-}: PageProps<"/chats/[chatId]">) {
+}: {
+  params: Promise<{ chatId: string }>;
+}) {
   const { chatId } = await params;
   const result = await prefetchChat(chatId);
   if (!result.found && !isClientCreatedChatId(chatId)) notFound();
 
   return (
     <HydrationBoundary state={result.state}>
-      <Suspense fallback={<ChatPending />}>
-        <ChatView chatId={chatId} />
-      </Suspense>
+      <ChatView chatId={chatId} />
     </HydrationBoundary>
+  );
+}
+
+export default function ChatPage({ params }: PageProps<"/chats/[chatId]">) {
+  return (
+    <Suspense fallback={<ChatLoading />}>
+      <ChatPageContent params={params} />
+    </Suspense>
   );
 }

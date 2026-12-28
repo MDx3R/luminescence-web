@@ -484,3 +484,52 @@ export function deleteDocumentFromTree(
     })),
   };
 }
+
+/** Заменяет временный ID документа в дереве папок на серверный UUID без дубликатов. */
+export function replaceDocumentIdInTree(
+  tree: FolderTree,
+  oldId: string,
+  newId: string
+): FolderTree {
+  const dedupeEntries = (entries: readonly FolderEntry[]): FolderEntry[] => {
+    const seen = new Set<string>();
+    const result: FolderEntry[] = [];
+    for (const entry of entries) {
+      if (entry.kind === "document") {
+        const nextId = entry.id === oldId ? newId : entry.id;
+        if (seen.has(`doc:${nextId}`)) continue;
+        seen.add(`doc:${nextId}`);
+        result.push(entry.id === oldId ? { ...entry, id: newId } : entry);
+      } else if (entry.kind === "folder") {
+        result.push({ ...entry, entries: dedupeEntries(entry.entries) });
+      } else {
+        result.push(entry);
+      }
+    }
+    return result;
+  };
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: dedupeEntries(folder.entries),
+    })),
+  };
+}
+
+/** Заменяет временный ID корневой папки на серверный UUID без дубликатов. */
+export function replaceFolderIdInTree(
+  tree: FolderTree,
+  oldId: string,
+  newId: string
+): FolderTree {
+  const seen = new Set<string>();
+  const folders: FolderNode[] = [];
+  for (const folder of tree.folders) {
+    const nextId = folder.id === oldId ? newId : folder.id;
+    if (seen.has(nextId)) continue;
+    seen.add(nextId);
+    folders.push(folder.id === oldId ? { ...folder, id: newId } : folder);
+  }
+  return { ...tree, folders };
+}

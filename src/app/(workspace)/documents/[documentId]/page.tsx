@@ -14,6 +14,8 @@ import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { DocumentView } from "@/views/document";
 
+import DocumentLoading from "./loading";
+
 export async function generateStaticParams() {
   if (isApiEnabled()) return [{ documentId: "__placeholder__" }];
   const queryClient = makeQueryClient();
@@ -52,21 +54,31 @@ async function prefetchDocument(
 }
 
 function isClientCreatedDocumentId(documentId: string): boolean {
-  return /^doc-(?:(?:folder|side)-)?\d+$/.test(documentId);
+  return /^doc-(?:(?:folder|side|pending)-)?\d+$/.test(documentId);
 }
 
-export default async function DocumentPage({
+async function DocumentPageContent({
   params,
-}: PageProps<"/documents/[documentId]">) {
+}: {
+  params: Promise<{ documentId: string }>;
+}) {
   const { documentId } = await params;
   const result = await prefetchDocument(documentId);
   if (!result.found && !isClientCreatedDocumentId(documentId)) notFound();
 
   return (
     <HydrationBoundary state={result.state}>
-      <Suspense>
-        <DocumentView documentId={documentId} />
-      </Suspense>
+      <DocumentView documentId={documentId} />
     </HydrationBoundary>
+  );
+}
+
+export default function DocumentPage({
+  params,
+}: PageProps<"/documents/[documentId]">) {
+  return (
+    <Suspense fallback={<DocumentLoading />}>
+      <DocumentPageContent params={params} />
+    </Suspense>
   );
 }

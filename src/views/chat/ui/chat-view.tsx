@@ -3,7 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { chatDetailQueryOptions, usePendingChatStore } from "@/entities/chat";
+import {
+  chatDetailQueryOptions,
+  chatsListQueryOptions,
+  usePendingChatStore,
+} from "@/entities/chat";
 import { findFolder, folderTreeQueryOptions } from "@/entities/folder";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
@@ -50,10 +54,23 @@ export function ChatView({
         }
       : {}),
   });
+  const { data: chatsList = [] } = useQuery(chatsListQueryOptions());
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
 
   if (isPending) {
-    return <ChatPending className={className} />;
+    const summary = chatsList.find((item) => item.id === effectiveChatId);
+    const pendingScope =
+      summary?.folderId && folderTree
+        ? (findFolder(folderTree, summary.folderId)?.name ?? NO_FOLDER_LABEL)
+        : NO_FOLDER_LABEL;
+    return (
+      <ChatPending
+        title={summary?.title}
+        scopeLabel={pendingScope}
+        status={summary?.status}
+        className={className}
+      />
+    );
   }
 
   if (!chat) {

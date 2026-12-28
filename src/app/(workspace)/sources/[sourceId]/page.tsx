@@ -15,6 +15,8 @@ import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { SourceView } from "@/views/source";
 
+import SourceLoading from "./loading";
+
 export async function generateStaticParams() {
   if (isApiEnabled()) return [{ sourceId: "__placeholder__" }];
   const queryClient = makeQueryClient();
@@ -43,18 +45,28 @@ async function prefetchSource(
   };
 }
 
-export default async function SourcePage({
+async function SourcePageContent({
   params,
-}: PageProps<"/sources/[sourceId]">) {
+}: {
+  params: Promise<{ sourceId: string }>;
+}) {
   const { sourceId } = await params;
   const result = await prefetchSource(sourceId);
   if (!result.found && !sourceId.startsWith("src-upload-")) notFound();
 
   return (
     <HydrationBoundary state={result.state}>
-      <Suspense>
-        <SourceView sourceId={sourceId} />
-      </Suspense>
+      <SourceView sourceId={sourceId} />
     </HydrationBoundary>
+  );
+}
+
+export default function SourcePage({
+  params,
+}: PageProps<"/sources/[sourceId]">) {
+  return (
+    <Suspense fallback={<SourceLoading />}>
+      <SourcePageContent params={params} />
+    </Suspense>
   );
 }

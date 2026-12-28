@@ -6,18 +6,22 @@ import { useEffect, useRef, useState } from "react";
 
 import { folderAgentsQueryOptions } from "@/entities/agent";
 import {
+  allocatePendingChatId,
   chatDetailQueryOptions,
   chatKeys,
   chatsListQueryOptions,
   type ChatSummary,
   type ChatThread,
+  replaceChatIdInList,
   toChatSummary,
   upsertChatSummary,
+  usePendingChatStore,
 } from "@/entities/chat";
 import {
   type DocumentEditSuggestion,
   documentDetailQueryOptions,
   type FileReviewEntry,
+  usePendingDocumentStore,
 } from "@/entities/document";
 import {
   addChatToFolder,
@@ -34,6 +38,7 @@ import {
   type FolderTree,
   folderTreeQueryOptions,
   removeSourceFromFolderRemote,
+  replaceChatIdInTree,
   toggleSourceInFolderSettings,
   updateFolderRemote,
   updateFolderSettings,
@@ -187,16 +192,21 @@ export function DocumentView({
     }
   }, [documentId, initialPanelOpen, setRightPanelOpen]);
 
+  const resolvedDocumentId = usePendingDocumentStore(
+    (state) => state.resolvedIds[documentId]
+  );
+  const effectiveDocumentId = resolvedDocumentId ?? documentId;
+
   const { data: document, isLoading: isDocumentLoading } = useQuery(
-    documentDetailQueryOptions(documentId)
+    documentDetailQueryOptions(effectiveDocumentId)
   );
   const { data: chapter1Document } = useQuery({
     ...documentDetailQueryOptions("chapter-1"),
-    enabled: isEditsMode && documentId === "notes",
+    enabled: isEditsMode && effectiveDocumentId === "notes",
   });
   const { data: notesDocument } = useQuery({
     ...documentDetailQueryOptions("notes"),
-    enabled: isEditsMode && documentId === "chapter-1",
+    enabled: isEditsMode && effectiveDocumentId === "chapter-1",
   });
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
   const { data: allChats = [] } = useQuery(chatsListQueryOptions());
@@ -423,11 +433,40 @@ export function DocumentView({
     };
 
     if (isApiEnabled() && resolvedFolderId && isUuid(resolvedFolderId)) {
+      const tempChatId = allocatePendingChatId();
+      commitChatToCache(tempChatId);
       void createFolderChatRemote(resolvedFolderId, {
         title,
         agent_id: isUuid(orchestrator?.id) ? orchestrator.id : null,
       })
-        .then(({ chat_id }) => commitChatToCache(chat_id))
+        .then(({ chat_id: serverChatId }) => {
+          const existing = queryClient.getQueryData<ChatThread>(
+            chatKeys.detail(tempChatId)
+          );
+          if (existing) {
+            queryClient.setQueryData<ChatThread>(
+              chatKeys.detail(serverChatId),
+              { ...existing, id: serverChatId }
+            );
+          }
+          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+            list ? replaceChatIdInList(list, tempChatId, serverChatId) : list
+          );
+          queryClient.setQueryData<ChatSummary[]>(
+            chatKeys.byFolder(resolvedFolderId),
+            (list) =>
+              list ? replaceChatIdInList(list, tempChatId, serverChatId) : list
+          );
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+            tree ? replaceChatIdInTree(tree, tempChatId, serverChatId) : tree
+          );
+          usePendingChatStore
+            .getState()
+            .resolveChatId(tempChatId, serverChatId);
+          setSelectedChatId((current) =>
+            current === tempChatId ? serverChatId : current
+          );
+        })
         .catch(() => {
           showToast("Не удалось создать чат папки на сервере");
         });

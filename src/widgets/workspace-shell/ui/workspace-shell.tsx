@@ -132,6 +132,14 @@ export function WorkspaceShell({
   };
 
   useEffect(() => {
+    router.prefetch(routes.chat("__placeholder__"));
+    router.prefetch(routes.folder("__placeholder__"));
+    router.prefetch(routes.document("__placeholder__"));
+    router.prefetch(routes.source("__placeholder__"));
+    router.prefetch(routes.agents);
+  }, [router]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "\\") {
         event.preventDefault();

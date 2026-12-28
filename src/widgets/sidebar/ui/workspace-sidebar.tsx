@@ -11,25 +11,30 @@ import {
   myAgentsQueryOptions,
 } from "@/entities/agent";
 import {
+  allocatePendingChatId,
   chatKeys,
   chatsListQueryOptions,
   createChatRemote,
   deleteChatRemote,
   removeChatFromList,
   renameChatInList,
+  replaceChatIdInList,
   restoreChatRemote,
   updateChatRemote,
   upsertChatSummary,
+  usePendingChatStore,
   type ChatSummary,
   type ChatThread,
 } from "@/entities/chat";
 import {
+  allocatePendingDocumentId,
   createDocumentRemote,
   deleteDocumentRemote,
   documentKeys,
   documentsListQueryOptions,
   restoreDocumentRemote,
   updateDocumentRemote,
+  usePendingDocumentStore,
   type DocumentRecord,
   type DocumentSummary,
 } from "@/entities/document";
@@ -60,6 +65,9 @@ import {
   renameChatInTree,
   renameDocumentInTree,
   renameFolder,
+  replaceChatIdInTree,
+  replaceDocumentIdInTree,
+  replaceFolderIdInTree,
   restoreFolderChatRemote,
   restoreFolderRemote,
   toggleFolderPin,
@@ -298,47 +306,10 @@ export function WorkspaceSidebar({
     const count = tree.folders.length + 1;
     const folderName = `Новая папка ${count}`;
     const defaultAgentId = agents[0]?.id ?? "sv";
-
-    if (isApiEnabled()) {
-      handleFolderPickerOpenChange(false);
-      void createFolderRemote({
-        name: folderName,
-        tone: "accent",
-      })
-        .then(({ folder_id: serverId }) => {
-          const { tree: nextTree, created } = createFolder(tree, {
-            id: serverId,
-            name: folderName,
-            tone: "accent",
-            now: getNow(),
-          });
-          updateTreeCache(nextTree);
-          const defaultSettings: FolderSettings = {
-            folderId: created.id,
-            kbIds: [],
-            sourceIds: [],
-            agentId: defaultAgentId,
-            autocompleteEnabled: true,
-          };
-          queryClient.setQueryData(folderKeys.settingsList(), [
-            ...allFolderSettings,
-            defaultSettings,
-          ]);
-          queryClient.setQueryData(
-            folderKeys.settings(created.id),
-            defaultSettings
-          );
-          onSelectFolder(created.id);
-        })
-        .catch((error: unknown) => {
-          showToast(
-            error instanceof Error ? error.message : "Не удалось создать папку"
-          );
-        });
-      return;
-    }
+    const tempId = `folder-pending-${Date.now()}`;
 
     const { tree: nextTree, created } = createFolder(tree, {
+      id: isApiEnabled() ? tempId : undefined,
       name: folderName,
       tone: "accent",
       now: getNow(),
@@ -351,13 +322,50 @@ export function WorkspaceSidebar({
       agentId: defaultAgentId,
       autocompleteEnabled: true,
     };
-    queryClient.setQueryData(folderKeys.settingsList(), [
-      ...allFolderSettings,
-      defaultSettings,
-    ]);
+    queryClient.setQueryData<FolderSettings[]>(
+      folderKeys.settingsList(),
+      (prev) => [...(prev ?? allFolderSettings), defaultSettings]
+    );
     queryClient.setQueryData(folderKeys.settings(created.id), defaultSettings);
     handleFolderPickerOpenChange(false);
     onSelectFolder(created.id);
+
+    if (isApiEnabled()) {
+      void createFolderRemote({
+        name: folderName,
+        tone: "accent",
+      })
+        .then(({ folder_id: serverId }) => {
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+            current
+              ? replaceFolderIdInTree(current, created.id, serverId)
+              : current
+          );
+          const migratedSettings: FolderSettings = {
+            ...defaultSettings,
+            folderId: serverId,
+          };
+          queryClient.setQueryData<FolderSettings[]>(
+            folderKeys.settingsList(),
+            (prev) =>
+              prev
+                ? prev.map((item) =>
+                    item.folderId === created.id ? migratedSettings : item
+                  )
+                : [migratedSettings]
+          );
+          queryClient.setQueryData(
+            folderKeys.settings(serverId),
+            migratedSettings
+          );
+          onSelectFolder(serverId);
+        })
+        .catch((error: unknown) => {
+          showToast(
+            error instanceof Error ? error.message : "Не удалось создать папку"
+          );
+        });
+    }
   };
 
   const handleRenameFolder = (folderId: string, nextName: string) => {
@@ -461,6 +469,8 @@ export function WorkspaceSidebar({
     };
 
     if (isApiEnabled()) {
+      const tempChatId = allocatePendingChatId();
+      hydrateAndOpenChat(tempChatId);
       const remoteAgentId = isUuid(agentId) ? agentId : null;
       const createPromise =
         folderId && isUuid(folderId)
@@ -474,7 +484,41 @@ export function WorkspaceSidebar({
             });
       void createPromise
         .then(({ chat_id: serverChatId }) => {
-          hydrateAndOpenChat(serverChatId);
+          const existing = queryClient.getQueryData<ChatThread>(
+            chatKeys.detail(tempChatId)
+          );
+          if (existing) {
+            queryClient.setQueryData<ChatThread>(
+              chatKeys.detail(serverChatId),
+              { ...existing, id: serverChatId }
+            );
+          }
+          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+            list ? replaceChatIdInList(list, tempChatId, serverChatId) : list
+          );
+          if (folderId) {
+            queryClient.setQueryData<ChatSummary[]>(
+              chatKeys.byFolder(folderId),
+              (list) =>
+                list
+                  ? replaceChatIdInList(list, tempChatId, serverChatId)
+                  : list
+            );
+          }
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+            current
+              ? replaceChatIdInTree(current, tempChatId, serverChatId)
+              : current
+          );
+          usePendingChatStore
+            .getState()
+            .resolveChatId(tempChatId, serverChatId);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname === routes.chat(tempChatId)
+          ) {
+            window.history.replaceState(null, "", routes.chat(serverChatId));
+          }
         })
         .catch((error: unknown) => {
           showToast(
@@ -660,8 +704,52 @@ export function WorkspaceSidebar({
     };
 
     if (isApiEnabled() && isUuid(folderId)) {
+      const tempDocId = allocatePendingDocumentId();
+      hydrateAndOpenDoc(tempDocId);
       void createDocumentRemote(folderId, { title, path, markdown })
-        .then(({ document_id }) => hydrateAndOpenDoc(document_id))
+        .then(({ document_id: serverDocId }) => {
+          const existing = queryClient.getQueryData<DocumentRecord>(
+            documentKeys.detail(tempDocId)
+          );
+          if (existing) {
+            queryClient.setQueryData<DocumentRecord>(
+              documentKeys.detail(serverDocId),
+              { ...existing, id: serverDocId }
+            );
+          }
+          queryClient.setQueryData<DocumentSummary[]>(
+            documentKeys.lists(),
+            (list) =>
+              list
+                ? list.map((doc) =>
+                    doc.id === tempDocId ? { ...doc, id: serverDocId } : doc
+                  )
+                : list
+          );
+          queryClient.setQueryData<DocumentSummary[]>(
+            documentKeys.byFolder(folderId),
+            (list) =>
+              list
+                ? list.map((doc) =>
+                    doc.id === tempDocId ? { ...doc, id: serverDocId } : doc
+                  )
+                : list
+          );
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+            current
+              ? replaceDocumentIdInTree(current, tempDocId, serverDocId)
+              : current
+          );
+          usePendingDocumentStore
+            .getState()
+            .resolveDocumentId(tempDocId, serverDocId);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname === routes.document(tempDocId)
+          ) {
+            window.history.replaceState(null, "", routes.document(serverDocId));
+          }
+        })
         .catch((error: unknown) => {
           showToast(
             error instanceof Error

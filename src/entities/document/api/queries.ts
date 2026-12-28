@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { toDocumentSummary } from "@/entities/document/model/comments";
+import { isPendingDocumentId } from "@/entities/document/model/pending-document-store";
 import type {
   DocumentRecord,
   DocumentSummary,
@@ -124,8 +125,15 @@ export function folderDocumentsQueryOptions(folderId: string) {
 
 /** Полные данные документа (`GET /api/v1/folders/{folder_id}/documents/{document_id}`). */
 export function documentDetailQueryOptions(documentId: string) {
+  const isPending = isPendingDocumentId(documentId);
   return queryOptions<DocumentRecord | null>({
     queryKey: documentKeys.detail(documentId),
+    ...(isPending
+      ? {
+          staleTime: Number.POSITIVE_INFINITY,
+          refetchOnWindowFocus: false,
+        }
+      : {}),
     queryFn: async () => {
       if (!isApiEnabled()) {
         const found =

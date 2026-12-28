@@ -13,7 +13,9 @@ export function peekNextPendingChatId(): string {
 /** Выделяет новый оптимистичный идентификатор чата для мгновенного перехода. */
 export function allocatePendingChatId(): string {
   pendingChatSeq += 1;
-  return `${PENDING_CHAT_PREFIX}${pendingChatSeq}`;
+  const id = `${PENDING_CHAT_PREFIX}${pendingChatSeq}`;
+  usePendingChatStore.getState().setLatestPendingChatId(id);
+  return id;
 }
 
 /** Проверяет, является ли идентификатор временным оптимистичным ID ещё не созданного чата. */
@@ -34,8 +36,11 @@ export interface ActiveChatStreamHandle {
 interface PendingChatStoreState {
   /** Отображение временного ID (`chat-pending-N`) в реальный UUID сервера. */
   resolvedIds: Record<string, string>;
+  /** Последний выделенный оптимистичный ID для мгновенного рендера `loading.tsx` на первом кадре. */
+  latestPendingChatId: string | null;
   /** Активные фоновые стримы (начатые до или сразу после создания чата). */
   activeStreams: Record<string, ActiveChatStreamHandle>;
+  setLatestPendingChatId: (chatId: string | null) => void;
   resolveChatId: (tempId: string, serverChatId: string) => void;
   registerStream: (chatId: string, abort: () => void) => void;
   setStreamMessageId: (chatId: string, messageId: string) => void;
@@ -53,7 +58,10 @@ interface PendingChatStoreState {
 export const usePendingChatStore = create<PendingChatStoreState>()(
   (set, get) => ({
     resolvedIds: {},
+    latestPendingChatId: null,
     activeStreams: {},
+
+    setLatestPendingChatId: (chatId) => set({ latestPendingChatId: chatId }),
 
     resolveChatId: (tempId, serverChatId) =>
       set((state) => ({
@@ -61,6 +69,10 @@ export const usePendingChatStore = create<PendingChatStoreState>()(
           ...state.resolvedIds,
           [tempId]: serverChatId,
         },
+        latestPendingChatId:
+          state.latestPendingChatId === tempId
+            ? serverChatId
+            : state.latestPendingChatId,
       })),
 
     registerStream: (chatId, abort) =>
@@ -113,6 +125,7 @@ export const usePendingChatStore = create<PendingChatStoreState>()(
       return handle.messageId;
     },
 
-    reset: () => set({ resolvedIds: {}, activeStreams: {} }),
+    reset: () =>
+      set({ resolvedIds: {}, latestPendingChatId: null, activeStreams: {} }),
   })
 );

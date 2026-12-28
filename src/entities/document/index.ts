@@ -20,6 +20,11 @@ export {
   toDocumentSummary,
 } from "./model/comments";
 export {
+  allocatePendingDocumentId,
+  isPendingDocumentId,
+  usePendingDocumentStore,
+} from "./model/pending-document-store";
+export {
   acceptAllInFile,
   acceptEdit,
   createReviewState,
