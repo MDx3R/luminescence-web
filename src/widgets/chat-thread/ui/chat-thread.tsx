@@ -6,6 +6,7 @@ import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -16,6 +17,7 @@ import {
   type AgentRecord,
 } from "@/entities/agent";
 import {
+  addSourceToChatRemote,
   Ask,
   chatKeys,
   Citation,
@@ -26,6 +28,7 @@ import {
   MessageGenerationInfo,
   MessageHandoff,
   MessageStepDot,
+  setChatAssistantRemote,
   setChatModelOverride,
   updateFileEditDecision,
   type AskPayload,
@@ -52,12 +55,14 @@ import {
   AgentPicker,
   Composer,
   getChatDraft,
+  useCancelMessage,
   useComposerStore,
   useResolveAsk,
   useResolveConfirm,
   useSendMessage,
   type ComposerDraftSegment,
 } from "@/features/send-message";
+import { isApiEnabled } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
@@ -615,8 +620,11 @@ export function ChatThread({
   const { data: sources = [] } = useQuery(sourcesQueryOptions());
 
   const sendMessage = useSendMessage();
+  const cancelMessage = useCancelMessage();
   const resolveAsk = useResolveAsk();
   const resolveConfirm = useResolveConfirm();
+  const streamAbortRef = useRef<AbortController | null>(null);
+  const activeAssistantMsgIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!draft.recording.active) return;
@@ -656,18 +664,38 @@ export function ChatThread({
   const handleSend = (overrideText?: string) => {
     const prompt = (overrideText ?? draft.text).trim();
     if (!prompt && draft.mentions.length === 0) return;
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    activeAssistantMsgIdRef.current = null;
+
     sendMessage.mutate({
       chatId: chat.id,
       text: prompt,
       mentions: draft.mentions,
       modelLabel,
+      agentId: activeAgent?.id,
       agentName: resolvedOrchestrator.name,
       agentInitial: resolvedOrchestrator.initial,
       agentTone: resolvedOrchestrator.tone,
+      signal: controller.signal,
+      onCancelableMessageId: (messageId) => {
+        activeAssistantMsgIdRef.current = messageId;
+      },
     });
     if (overrideText === undefined) {
       clearDraftAfterSend(chat.id);
     }
+  };
+
+  const handleStop = () => {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+    const activeMessageId = activeAssistantMsgIdRef.current;
+    if (isApiEnabled() && activeMessageId) {
+      cancelMessage.mutate({ chatId: chat.id, messageId: activeMessageId });
+    }
+    activeAssistantMsgIdRef.current = null;
   };
 
   const handleSelectMention = (mention: MessageMention) => {
@@ -1344,6 +1372,22 @@ export function ChatThread({
                       onSelect={(id) => {
                         setSelectedAgentId(chat.id, id);
                         setActivePicker(chat.id, "none");
+                        if (isApiEnabled()) {
+                          queryClient.setQueryData<ChatThreadRecord>(
+                            chatKeys.detail(chat.id),
+                            (current) =>
+                              current ? { ...current, agentId: id } : current
+                          );
+                          void setChatAssistantRemote(chat.id, id).catch(
+                            (error: unknown) => {
+                              showToast(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Не удалось сменить агента чата"
+                              );
+                            }
+                          );
+                        }
                       }}
                       footerActions={[
                         {
@@ -1411,12 +1455,47 @@ export function ChatThread({
                             id: src.id,
                             name: src.name,
                             meta: src.meta,
-                            onSelect: () =>
+                            onSelect: () => {
+                              if (
+                                isApiEnabled() &&
+                                draft.activePicker === "source"
+                              ) {
+                                queryClient.setQueryData<ChatThreadRecord>(
+                                  chatKeys.detail(chat.id),
+                                  (current) => {
+                                    if (!current) return current;
+                                    const existing = current.sourceIds ?? [];
+                                    if (existing.includes(src.id)) {
+                                      return current;
+                                    }
+                                    return {
+                                      ...current,
+                                      sourceIds: [...existing, src.id],
+                                    };
+                                  }
+                                );
+                                setActivePicker(chat.id, "none");
+                                void addSourceToChatRemote(chat.id, src.id)
+                                  .then(() => {
+                                    showToast(
+                                      `Источник «${src.name}» добавлен в чат`
+                                    );
+                                  })
+                                  .catch((error: unknown) => {
+                                    showToast(
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Не удалось добавить источник в чат"
+                                    );
+                                  });
+                                return;
+                              }
                               handleSelectMention({
                                 kind: "source",
                                 sourceId: src.id,
                                 label: `#${src.name}`,
-                              }),
+                              });
+                            },
                           })),
                         },
                       ]}
@@ -1666,6 +1745,7 @@ export function ChatThread({
                       ),
                   }}
                   onSend={() => handleSend()}
+                  onStop={handleStop}
                   isStreaming={sendMessage.isPending}
                   sendDisabled={sendMessage.isPending}
                 />

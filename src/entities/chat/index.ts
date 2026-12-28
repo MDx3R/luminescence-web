@@ -1,9 +1,36 @@
 export {
+  addSourceToChatRemote,
+  cancelChatMessageRemote,
+  createChatRemote,
+  deleteChatRemote,
+  removeSourceFromChatRemote,
+  sendChatMessageRemote,
+  setChatAssistantRemote,
+  streamChatMessageResponseRemote,
+  updateChatNameRemote,
+  type CreateLuminaryChatPayload,
+} from "./api/commands";
+export {
+  mapLuminaryChatSummary,
+  mapLuminaryChatThread,
+  mapLuminaryMessage,
+  parseAssistantMarkdownBlocks,
+  type LuminaryChatDetailDto,
+  type LuminaryChatSourceItemDto,
+  type LuminaryChatSummaryDto,
+  type LuminaryMessageAttachmentDto,
+  type LuminaryMessageDto,
+} from "./api/mappers";
+export {
   chatDetailQueryOptions,
   chatKeys,
   chatsListQueryOptions,
   folderChatsQueryOptions,
 } from "./api/queries";
+export {
+  sendAndStreamReplyIntoCache,
+  type SendAndStreamReplyOptions,
+} from "./api/stream-reply";
 export {
   appendAssistantMessage,
   appendUserMessage,

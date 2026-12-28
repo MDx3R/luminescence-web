@@ -11,10 +11,12 @@ import {
   sourceQueryOptions,
   sourcesQueryOptions,
 } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { SourceView } from "@/views/source";
 
 export async function generateStaticParams() {
+  if (isApiEnabled()) return [];
   const queryClient = makeQueryClient();
   const sources = await queryClient.fetchQuery(sourcesQueryOptions());
   return sources.map((source) => ({ sourceId: source.id }));
@@ -24,6 +26,10 @@ async function prefetchSource(
   sourceId: string
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
+  if (isApiEnabled()) {
+    // В режиме Luminary Bearer-токен хранится на клиенте; данные загружаются клиентским QueryClient.
+    return { found: true, state: dehydrate(makeQueryClient()) };
+  }
   const queryClient = makeQueryClient();
   const source = await queryClient.fetchQuery(sourceQueryOptions(sourceId));
   if (!source) {

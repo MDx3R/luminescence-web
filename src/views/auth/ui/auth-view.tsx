@@ -78,6 +78,15 @@ export function AuthView() {
             });
             router.push(routes.home);
           },
+          onError: (err) => {
+            setNotice({
+              text:
+                err instanceof Error
+                  ? err.message
+                  : "Не удалось создать аккаунт",
+              ok: false,
+            });
+          },
         }
       );
       return;
@@ -89,6 +98,12 @@ export function AuthView() {
         onSuccess: () => {
           setNotice({ text: "Вход выполнен", ok: true });
           router.push(routes.home);
+        },
+        onError: (err) => {
+          setNotice({
+            text: err instanceof Error ? err.message : "Не удалось войти",
+            ok: false,
+          });
         },
       }
     );

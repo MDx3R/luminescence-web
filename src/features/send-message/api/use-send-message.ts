@@ -5,11 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   appendAssistantMessage,
   appendUserMessage,
+  cancelChatMessageRemote,
   chatKeys,
   generateMockReply,
   PERMISSION_LABELS,
   resolveAskInChat,
   resolveConfirmInChat,
+  sendAndStreamReplyIntoCache,
   toChatSummary,
   upsertChatSummary,
   type AssistantMessage,
@@ -20,6 +22,7 @@ import {
   type UserAnswerItem,
   type UserMessage,
 } from "@/entities/chat";
+import { isApiEnabled } from "@/shared/api/config";
 import { getNow } from "@/shared/lib/clock";
 import type { TileTone } from "@/shared/ui/tile";
 
@@ -28,12 +31,20 @@ export interface SendMessageVariables {
   text: string;
   mentions?: readonly MessageMention[];
   modelLabel?: string;
+  agentId?: string;
   agentName?: string;
   agentInitial?: string;
   agentTone?: TileTone;
   targetDocumentId?: string;
   targetDocumentTitle?: string;
   compact?: boolean;
+  signal?: AbortSignal;
+  onCancelableMessageId?: (messageId: string) => void;
+}
+
+export interface CancelMessageVariables {
+  chatId: string;
+  messageId: string;
 }
 
 export interface ResolveAskVariables {
@@ -84,18 +95,24 @@ function syncChatListsCache(
   }
 }
 
-/** Мутация отправки сообщения пользователя с генерацией мок-ответа ассистента через кэш TanStack Query. */
+/**
+ * Мутация отправки сообщения пользователя.
+ * В режиме Luminary (`NEXT_PUBLIC_API_URL`) выполняет 2-шаговый контракт:
+ * 1) `POST /api/v1/chats/{chat_id}/messages` -> `{ id }`,
+ * 2) `POST /api/v1/chats/{chat_id}/messages/{message_id}/response` (SSE) с потоковым обновлением кэша.
+ */
 export function useSendMessage() {
   const queryClient = useQueryClient();
 
   return useMutation<AssistantMessage, Error, SendMessageVariables>({
     mutationFn: async (variables) => {
       const createdAt = getNow();
+      const trimmedText = variables.text.trim();
       const userMessage: UserMessage = {
         id: nextMessageId("user"),
         role: "user",
         createdAt,
-        text: variables.text.trim(),
+        text: trimmedText,
         segments:
           variables.mentions && variables.mentions.length > 0
             ? [
@@ -103,11 +120,11 @@ export function useSendMessage() {
                   type: "mention" as const,
                   mention,
                 })),
-                ...(variables.text.trim()
+                ...(trimmedText
                   ? [
                       {
                         type: "text" as const,
-                        text: ` ${variables.text.trim()}`,
+                        text: ` ${trimmedText}`,
                       },
                     ]
                   : []),
@@ -124,6 +141,22 @@ export function useSendMessage() {
           return next;
         }
       );
+
+      if (isApiEnabled()) {
+        return sendAndStreamReplyIntoCache({
+          queryClient,
+          chatId: variables.chatId,
+          content: trimmedText,
+          agentId: variables.agentId,
+          agentName: variables.agentName,
+          agentInitial: variables.agentInitial,
+          agentTone: variables.agentTone,
+          modelLabel: variables.modelLabel,
+          compact: variables.compact,
+          signal: variables.signal,
+          onCancelableMessageId: variables.onCancelableMessageId,
+        });
+      }
 
       const reply = await generateMockReply({
         replyId: nextMessageId("assistant"),
@@ -149,6 +182,16 @@ export function useSendMessage() {
       );
 
       return reply;
+    },
+  });
+}
+
+/** Мутация отмены активной генерации ответа (`POST /api/v1/chats/{id}/messages/{mid}/cancel`). */
+export function useCancelMessage() {
+  return useMutation<void, Error, CancelMessageVariables>({
+    mutationFn: async ({ chatId, messageId }) => {
+      if (!isApiEnabled()) return;
+      await cancelChatMessageRemote(chatId, messageId);
     },
   });
 }

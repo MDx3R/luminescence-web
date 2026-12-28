@@ -8,6 +8,7 @@ import {
   applyLibraryUpdate,
   copyToMyAgents,
   makeLocalCopy,
+  mapLuminaryAssistant,
   moveToMyAgents,
   removeAgentFromList,
   updateAgentInList,
@@ -15,8 +16,11 @@ import {
   type AgentRecord,
   type AgentUpdateSelection,
   type LibraryAgentItem,
+  type LuminaryAssistantDetailDto,
 } from "@/entities/agent";
 import type { AgentPublishVisibility } from "@/features/manage-agents/model/store";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
+import { apiRequest, type LuminaryIdResponse } from "@/shared/api/http-client";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
 
@@ -83,12 +87,69 @@ export function useAgentMutations() {
     if (toastMessage) {
       showToast(toastMessage);
     }
+    if (isApiEnabled() && isUuid(next.id)) {
+      const encodedId = encodeURIComponent(next.id);
+      void Promise.all([
+        apiRequest<void>(`/api/v1/assistants/${encodedId}`, {
+          method: "PUT",
+          body: {
+            name: next.name,
+            description: next.description,
+            tags: [...next.tags],
+          },
+        }),
+        apiRequest<void>(`/api/v1/assistants/${encodedId}/instructions`, {
+          method: "PUT",
+          body: { prompt: next.instruction },
+        }),
+      ]).catch(() => {
+        showToast("Не удалось сохранить изменения агента на сервере");
+      });
+    }
     return next;
   }
 
   function createAgent(agent: AgentRecord): AgentRecord {
     syncAgentAcrossCaches(queryClient, agent);
     showToast(`Агент «${agent.name}» создан`);
+    if (isApiEnabled()) {
+      void apiRequest<LuminaryIdResponse>("/api/v1/assistants/", {
+        method: "POST",
+        body: {
+          name: agent.name,
+          description: agent.description,
+          prompt: agent.instruction || null,
+        },
+      })
+        .then(({ id }) =>
+          apiRequest<LuminaryAssistantDetailDto>(
+            `/api/v1/assistants/${encodeURIComponent(id)}`
+          )
+        )
+        .then((dto) => {
+          const serverAgent = mapLuminaryAssistant(dto);
+          queryClient.setQueryData<AgentRecord[]>(
+            agentQueryKeys.myList(),
+            (current) =>
+              current
+                ? [
+                    serverAgent,
+                    ...current.filter(
+                      (item) =>
+                        item.id !== agent.id && item.id !== serverAgent.id
+                    ),
+                  ]
+                : [serverAgent]
+          );
+          queryClient.setQueryData(
+            agentQueryKeys.detail(serverAgent.id),
+            serverAgent
+          );
+        })
+        .catch(() => {
+          showToast("Не удалось создать агента на сервере");
+        });
+    }
     return agent;
   }
 
@@ -106,6 +167,39 @@ export function useAgentMutations() {
     };
     syncAgentAcrossCaches(queryClient, copy);
     showToast("Создана копия · память не копируется");
+    if (isApiEnabled()) {
+      void apiRequest<LuminaryIdResponse>(
+        `/api/v1/assistants/${encodeURIComponent(agent.id)}/clone`,
+        { method: "POST" }
+      )
+        .then(({ id }) =>
+          apiRequest<LuminaryAssistantDetailDto>(
+            `/api/v1/assistants/${encodeURIComponent(id)}`
+          )
+        )
+        .then((dto) => {
+          const serverCopy = mapLuminaryAssistant(dto);
+          queryClient.setQueryData<AgentRecord[]>(
+            agentQueryKeys.myList(),
+            (current) =>
+              current
+                ? [
+                    serverCopy,
+                    ...current.filter(
+                      (item) => item.id !== copy.id && item.id !== serverCopy.id
+                    ),
+                  ]
+                : [serverCopy]
+          );
+          queryClient.setQueryData(
+            agentQueryKeys.detail(serverCopy.id),
+            serverCopy
+          );
+        })
+        .catch(() => {
+          showToast("Не удалось клонировать агента на сервере");
+        });
+    }
     return copy;
   }
 
@@ -140,6 +234,26 @@ export function useAgentMutations() {
       agentQueryKeys.detail(agent.id),
       null
     );
+
+    if (isApiEnabled()) {
+      showToast(`Агент «${agent.name}» удалён`);
+      void apiRequest<void>(
+        `/api/v1/assistants/${encodeURIComponent(agent.id)}`,
+        { method: "DELETE" }
+      ).catch(() => {
+        if (previousMy) {
+          queryClient.setQueryData(agentQueryKeys.myList(), previousMy);
+        }
+        for (const [folderId, prev] of previousFolders.entries()) {
+          if (prev) {
+            queryClient.setQueryData(agentQueryKeys.folderList(folderId), prev);
+          }
+        }
+        queryClient.setQueryData(agentQueryKeys.detail(agent.id), agent);
+        showToast("Не удалось удалить агента на сервере");
+      });
+      return;
+    }
 
     showToast(`Агент «${agent.name}» удалён`, {
       label: "Отменить",
@@ -254,6 +368,14 @@ export function useAgentMutations() {
           ? "Опубликован по ссылке"
           : "Опубликован в библиотеке"
     );
+    if (isApiEnabled()) {
+      void apiRequest<void>(
+        `/api/v1/assistants/${encodeURIComponent(agent.id)}/publish`,
+        { method: "POST" }
+      ).catch(() => {
+        showToast("Не удалось опубликовать агента на сервере");
+      });
+    }
     return updated;
   }
 
@@ -304,6 +426,40 @@ export function useAgentMutations() {
     );
 
     showToast(`«${item.name}» добавлен в «Мои агенты»`);
+    if (isApiEnabled()) {
+      void apiRequest<LuminaryIdResponse>(
+        `/api/v1/assistants/${encodeURIComponent(item.id)}/clone`,
+        { method: "POST" }
+      )
+        .then(({ id }) =>
+          apiRequest<LuminaryAssistantDetailDto>(
+            `/api/v1/assistants/${encodeURIComponent(id)}`
+          )
+        )
+        .then((dto) => {
+          const serverAgent = mapLuminaryAssistant(dto);
+          queryClient.setQueryData<AgentRecord[]>(
+            agentQueryKeys.myList(),
+            (current) =>
+              current
+                ? [
+                    serverAgent,
+                    ...current.filter(
+                      (entry) =>
+                        entry.id !== installed.id && entry.id !== serverAgent.id
+                    ),
+                  ]
+                : [serverAgent]
+          );
+          queryClient.setQueryData(
+            agentQueryKeys.detail(serverAgent.id),
+            serverAgent
+          );
+        })
+        .catch(() => {
+          showToast("Не удалось клонировать агента из библиотеки на сервере");
+        });
+    }
     return installed;
   }
 

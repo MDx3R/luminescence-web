@@ -22,6 +22,7 @@ import {
   sourcesQueryOptions,
   sourceTagsQueryOptions,
 } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { WorkspaceShell } from "@/widgets/workspace-shell";
 
@@ -34,6 +35,11 @@ import { WorkspaceSidebarSlot } from "./workspace-sidebar-slot";
 async function prefetchSidebar(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
+  // В режиме Luminary на сервере нет Bearer-токена пользователя: не кладём пустые
+  // ответы в HydrationBoundary, чтобы клиент загрузил реальные данные после гидратации.
+  if (isApiEnabled()) {
+    return dehydrate(queryClient);
+  }
   await Promise.all([
     queryClient.prefetchQuery(folderTreeQueryOptions()),
     queryClient.prefetchQuery(folderSettingsListQueryOptions()),

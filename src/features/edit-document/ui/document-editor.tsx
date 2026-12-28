@@ -19,6 +19,9 @@ import {
   EditingIslandButton,
   replyToCommentThread,
   ReviewIsland,
+  saveFolderEditorRemote,
+  streamFolderEditorAutocompleteRemote,
+  streamFolderEditorInlineRemote,
   toDocumentSummary,
 } from "@/entities/document";
 import {
@@ -28,6 +31,7 @@ import {
   extractAgentMention,
 } from "@/features/edit-document/model/comments";
 import { useEditDocumentStore } from "@/features/edit-document/model/store";
+import { isApiEnabled } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -365,16 +369,22 @@ export function DocumentEditor({
 
   const acceptGhostCompletion = useCallback(() => {
     setGhostState("accepted");
+    const nextMarkdown = `${document.markdown}\n\nПри этом остаются открытыми вопросы качества источников и академической честности${GHOST_COMPLETION}.`;
     updateDocumentCache((prev) => ({
       ...prev,
-      markdown: `${prev.markdown}\n\nПри этом остаются открытыми вопросы качества источников и академической честности${GHOST_COMPLETION}.`,
+      markdown: nextMarkdown,
       updatedAt: getNow(),
     }));
+    if (isApiEnabled() && document.folderId) {
+      void saveFolderEditorRemote(document.folderId, nextMarkdown).catch(() => {
+        showToast("Не удалось сохранить документ на сервере");
+      });
+    }
     showToast("Автодополнение принято", {
       label: "Отменить",
       onSelect: () => setGhostState("idle"),
     });
-  }, [showToast, updateDocumentCache]);
+  }, [document.folderId, document.markdown, showToast, updateDocumentCache]);
 
   // Клавиатурное управление автодополнением (Tab принять / Esc скрыть) и закрытие дропдаунов.
   useEffect(() => {
@@ -547,6 +557,55 @@ export function DocumentEditor({
                 markdown: nextMd,
                 updatedAt: getNow(),
               }));
+            }}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Tab" &&
+                isApiEnabled() &&
+                autocompleteEnabled &&
+                document.folderId
+              ) {
+                event.preventDefault();
+                const cursor = event.currentTarget.selectionStart;
+                const before = freeDraft.slice(0, cursor);
+                const after = freeDraft.slice(cursor);
+                const folderId = document.folderId;
+                void streamFolderEditorAutocompleteRemote(
+                  folderId,
+                  {
+                    text_before_cursor: before,
+                    text_after_cursor: after,
+                  },
+                  (_chunk, accumulated) => {
+                    const merged = `${before}${accumulated}${after}`;
+                    setFreeDraft(merged);
+                    updateDocumentCache((prev) => ({
+                      ...prev,
+                      markdown: merged,
+                      updatedAt: getNow(),
+                    }));
+                  }
+                )
+                  .then((completion) => {
+                    if (!completion) return;
+                    const merged = `${before}${completion}${after}`;
+                    void saveFolderEditorRemote(folderId, merged).catch(
+                      () => undefined
+                    );
+                  })
+                  .catch(() => {
+                    showToast("Не удалось получить автодополнение от сервера");
+                  });
+              }
+            }}
+            onBlur={() => {
+              if (isApiEnabled() && document.folderId) {
+                void saveFolderEditorRemote(document.folderId, freeDraft).catch(
+                  () => {
+                    showToast("Не удалось сохранить документ на сервере");
+                  }
+                );
+              }
             }}
             rows={26}
             className="w-full resize-none border-0 bg-transparent p-0 font-mono text-[length:var(--text-mono)] leading-[var(--leading-relaxed)] text-ink outline-none"
@@ -835,8 +894,35 @@ export function DocumentEditor({
                           label: action.label,
                           onClick: () => {
                             const prevText = passageText;
-                            setPassageText(action.transform(prevText));
                             setActivePopover("none");
+                            if (isApiEnabled() && document.folderId) {
+                              void streamFolderEditorInlineRemote(
+                                document.folderId,
+                                {
+                                  instruction: action.label,
+                                  document_markdown: prevText,
+                                },
+                                (_chunk, accumulated) => {
+                                  if (accumulated.trim()) {
+                                    setPassageText(accumulated);
+                                  }
+                                }
+                              )
+                                .then((finalText) => {
+                                  if (finalText.trim()) {
+                                    setPassageText(finalText.trim());
+                                  }
+                                  showToast(`Применено: ${action.label}`, {
+                                    label: "Отменить",
+                                    onSelect: () => setPassageText(prevText),
+                                  });
+                                })
+                                .catch(() => {
+                                  showToast("Не удалось выполнить ИИ-действие");
+                                });
+                              return;
+                            }
+                            setPassageText(action.transform(prevText));
                             showToast(`Применено: ${action.label}`, {
                               label: "Отменить",
                               onSelect: () => setPassageText(prevText),

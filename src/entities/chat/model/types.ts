@@ -296,6 +296,8 @@ export interface ChatThread {
   title: string;
   folderId: string | null;
   agentId: string;
+  /** Идентификаторы источников, прикреплённых к чату (`ChatResponse.sources` в Luminary). */
+  sourceIds?: string[];
   /** Переопределение модели на уровне чата; null означает наследование от агента. */
   modelOverride: string | null;
   status: ChatStatus;

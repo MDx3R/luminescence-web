@@ -14,6 +14,7 @@ import {
   appendAssistantMessage,
   chatKeys,
   generateMockReply,
+  sendAndStreamReplyIntoCache,
   toChatSummary,
   upsertChatSummary,
   type ChatSummary,
@@ -27,7 +28,9 @@ import {
 import {
   addChatToFolder,
   addDocumentToFolder,
+  addSourceToFolderRemote,
   collectFolderChats,
+  createFolderChatRemote,
   findFolder,
   folderKeys,
   folderSettingsQueryOptions,
@@ -46,6 +49,7 @@ import {
   useManageSourcesStore,
 } from "@/features/manage-sources";
 import { AgentPicker, Composer } from "@/features/send-message";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -385,6 +389,17 @@ export function FolderView({ folderId }: FolderViewProps) {
           ? { ...current, sourceIds: [created.id, ...current.sourceIds] }
           : current
     );
+    if (isApiEnabled() && isUuid(created.id)) {
+      void addSourceToFolderRemote(folder.id, created.id).catch(
+        (error: unknown) => {
+          showToast(
+            error instanceof Error
+              ? error.message
+              : "Не удалось привязать источник к папке"
+          );
+        }
+      );
+    }
     showToast(`Источник «${created.name}» добавлен в папку`);
   };
 
@@ -392,86 +407,123 @@ export function FolderView({ folderId }: FolderViewProps) {
     const prompt = draft.trim();
     if (!prompt) return;
 
-    const newChatId = nextFolderChatId();
     const createdAt = getNow();
-    const userMessageId = `${newChatId}-user-1`;
-    const replyId = `${newChatId}-assistant-1`;
+    const chatTitle = deriveChatTitle(prompt);
+    const replyAgentName = currentAgent?.name ?? "Научный руководитель";
+    const replyAgentInitial = agentLetter(replyAgentName);
 
-    const newThread: ChatThread = {
-      id: newChatId,
-      title: deriveChatTitle(prompt),
-      folderId: folder.id,
-      agentId: currentAgent?.id ?? "sv",
-      modelOverride: null,
-      status: "working",
-      updatedAt: createdAt,
-      temporaryPermissions: [],
-      messages: [
-        {
-          id: userMessageId,
-          role: "user",
-          createdAt,
-          text: prompt,
-        },
-      ],
-    };
+    const hydrateAndNavigate = (newChatId: string) => {
+      const newThread: ChatThread = {
+        id: newChatId,
+        title: chatTitle,
+        folderId: folder.id,
+        agentId: currentAgent?.id ?? "sv",
+        modelOverride: null,
+        status: "working",
+        updatedAt: createdAt,
+        temporaryPermissions: [],
+        messages: [
+          {
+            id: `${newChatId}-user-1`,
+            role: "user",
+            createdAt,
+            text: prompt,
+          },
+        ],
+      };
 
-    const summary = toChatSummary(newThread);
-    queryClient.setQueryData<ChatThread>(chatKeys.detail(newChatId), newThread);
-    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-      upsertChatSummary(list ?? [], summary)
-    );
-    queryClient.setQueryData<ChatSummary[]>(
-      chatKeys.byFolder(folder.id),
-      (list) => upsertChatSummary(list ?? [], summary)
-    );
-    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
-      current
-        ? addChatToFolder(current, folder.id, {
-            kind: "chat",
-            id: newChatId,
-            name: newThread.title,
-            status: "running",
-            lastActivityAt: createdAt,
-          })
-        : current
-    );
-    queryClient.setQueryData<HomeFeed>(
-      homeQueries.feed().queryKey,
-      (current) =>
+      const summary = toChatSummary(newThread);
+      queryClient.setQueryData<ChatThread>(
+        chatKeys.detail(newChatId),
+        newThread
+      );
+      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+        upsertChatSummary(list ?? [], summary)
+      );
+      queryClient.setQueryData<ChatSummary[]>(
+        chatKeys.byFolder(folder.id),
+        (list) => upsertChatSummary(list ?? [], summary)
+      );
+      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
         current
-          ? {
-              ...current,
-              recent: [
-                {
-                  id: newChatId,
-                  kind: "chat",
-                  title: newThread.title,
-                  folderId: folder.id,
-                  folderName: folder.name,
-                  when: "сейчас",
-                  href: routes.chat(newChatId),
-                  status: "working",
-                  statusTip: "Отвечает",
-                },
-                ...current.recent.filter((item) => item.id !== newChatId),
-              ],
-            }
+          ? addChatToFolder(current, folder.id, {
+              kind: "chat",
+              id: newChatId,
+              name: newThread.title,
+              status: "running",
+              lastActivityAt: createdAt,
+            })
           : current
-    );
+      );
+      queryClient.setQueryData<HomeFeed>(
+        homeQueries.feed().queryKey,
+        (current) =>
+          current
+            ? {
+                ...current,
+                recent: [
+                  {
+                    id: newChatId,
+                    kind: "chat",
+                    title: newThread.title,
+                    folderId: folder.id,
+                    folderName: folder.name,
+                    when: "сейчас",
+                    href: routes.chat(newChatId),
+                    status: "working",
+                    statusTip: "Отвечает",
+                  },
+                  ...current.recent.filter((item) => item.id !== newChatId),
+                ],
+              }
+            : current
+      );
+
+      showToast(`Создан новый чат в папке «${folder.name}»`);
+      router.push(routes.chat(newChatId));
+    };
 
     setDraft("");
     setAttachedFiles([]);
-    showToast(`Создан новый чат в папке «${folder.name}»`);
 
-    const replyAgentName = currentAgent?.name ?? "Научный руководитель";
+    if (isApiEnabled()) {
+      void createFolderChatRemote(folder.id, {
+        name: chatTitle,
+        assistant_id: isUuid(currentAgent?.id) ? currentAgent.id : null,
+      })
+        .then(async ({ id: serverChatId }) => {
+          hydrateAndNavigate(serverChatId);
+          await sendAndStreamReplyIntoCache({
+            queryClient,
+            chatId: serverChatId,
+            content: prompt,
+            agentId: currentAgent?.id,
+            agentName: replyAgentName,
+            agentInitial: replyAgentInitial,
+            agentTone: "accent",
+          });
+        })
+        .catch((error: unknown) => {
+          showToast(
+            error instanceof Error
+              ? error.message
+              : "Не удалось создать чат в папке"
+          );
+        });
+      return;
+    }
+
+    const newChatId = nextFolderChatId();
+    const replyId = `${newChatId}-assistant-1`;
+    hydrateAndNavigate(newChatId);
+
     void generateMockReply({
       replyId,
       prompt,
       mentions: [],
       modelLabel: "Sonnet 5.5",
       agentName: replyAgentName,
-      agentInitial: agentLetter(replyAgentName),
+      agentInitial: replyAgentInitial,
       agentTone: "accent",
     }).then((reply) => {
       queryClient.setQueryData<ChatThread>(
@@ -491,8 +543,6 @@ export function FolderView({ folderId }: FolderViewProps) {
         }
       );
     });
-
-    router.push(routes.chat(newChatId));
   };
 
   const folderDescription =

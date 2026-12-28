@@ -1,4 +1,10 @@
 export {
+  mapLuminaryAssistant,
+  mapLuminaryPublicAssistant,
+  type LuminaryAssistantDetailDto,
+  type LuminaryAssistantSummaryDto,
+} from "./api/mappers";
+export {
   agentDetailQueryOptions,
   agentQueryKeys,
   folderAgentsQueryOptions,

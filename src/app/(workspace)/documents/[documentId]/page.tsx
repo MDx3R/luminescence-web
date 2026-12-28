@@ -10,10 +10,12 @@ import {
   documentDetailQueryOptions,
   documentsListQueryOptions,
 } from "@/entities/document";
+import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { DocumentView } from "@/views/document";
 
 export async function generateStaticParams() {
+  if (isApiEnabled()) return [];
   const queryClient = makeQueryClient();
   const documents = await queryClient.fetchQuery(documentsListQueryOptions());
   return documents.map((document) => ({ documentId: document.id }));
@@ -23,6 +25,10 @@ async function prefetchDocument(
   documentId: string
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
+  if (isApiEnabled()) {
+    // В режиме Luminary Bearer-токен хранится на клиенте; данные загружаются клиентским QueryClient.
+    return { found: true, state: dehydrate(makeQueryClient()) };
+  }
   const queryClient = makeQueryClient();
   const document = await queryClient.fetchQuery(
     documentDetailQueryOptions(documentId)

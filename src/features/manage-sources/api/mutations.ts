@@ -20,17 +20,21 @@ import {
   detachSourceFromKnowledgeBase,
   duplicateKnowledgeBase,
   formatTagHash,
+  mapLuminarySource,
   normalizeTagName,
   parseMockUploadedFile,
   removeTagFromSource,
   renameKnowledgeBase,
   sourceKeys,
   type KnowledgeBase,
+  type LuminarySourceDto,
   type MockUploadedFileInput,
   type Source,
   type SourceLibrarySnapshot,
   type SourceWatchFrequency,
 } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
+import { apiRequest, type LuminaryIdResponse } from "@/shared/api/http-client";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
 
@@ -247,7 +251,12 @@ export function useSourceMutations() {
 
   function uploadMockFile(
     file: MockUploadedFileInput,
-    options: { kbIds?: string[]; tags?: string[] } = {}
+    options: {
+      kbIds?: string[];
+      tags?: string[];
+      nativeFile?: File;
+      onRemoteCreated?: (created: Source) => void;
+    } = {}
   ): Source {
     const current = readSnapshot(queryClient);
     uploadSequence += 1;
@@ -271,7 +280,111 @@ export function useSourceMutations() {
 
     writeSnapshot(queryClient, nextSnapshot);
     showToast(`Файл «${parsed.name}» добавлен в источники`);
+
+    if (isApiEnabled()) {
+      const formData = new FormData();
+      const blob =
+        options.nativeFile ??
+        new Blob([file.content ?? ""], {
+          type: file.mimeType ?? "application/octet-stream",
+        });
+      formData.append("file", blob, file.name);
+      formData.append("title", file.name);
+
+      void apiRequest<LuminaryIdResponse>("/api/v1/sources/file", {
+        method: "POST",
+        body: formData,
+      })
+        .then(({ id }) =>
+          apiRequest<LuminarySourceDto>(
+            `/api/v1/sources/${encodeURIComponent(id)}`
+          )
+        )
+        .then((dto) => {
+          const created = mapLuminarySource(dto);
+          const snap = readSnapshot(queryClient);
+          writeSnapshot(queryClient, {
+            ...snap,
+            sources: [
+              created,
+              ...snap.sources.filter(
+                (item) => item.id !== parsed.id && item.id !== created.id
+              ),
+            ],
+          });
+          options.onRemoteCreated?.(created);
+        })
+        .catch(() => {
+          showToast("Не удалось загрузить файл на сервер");
+        });
+    }
+
     return parsed;
+  }
+
+  function uploadLinkSource(
+    title: string,
+    url: string,
+    options: { onRemoteCreated?: (created: Source) => void } = {}
+  ): Source {
+    const current = readSnapshot(queryClient);
+    uploadSequence += 1;
+    const now = getNow();
+    const optimistic: Source = {
+      id: `src-upload-${uploadSequence}`,
+      name: title,
+      kind: "link",
+      ext: url.toLowerCase().includes("arxiv.org") ? "arX" : "WEB",
+      origin: url,
+      meta: "WEB · Индексируется",
+      status: "indexing",
+      indexProgress: 30,
+      version: 1,
+      kbIds: [],
+      tags: [],
+      previewText: `Источник добавлен по ссылке: ${url}`,
+      sections: [],
+      unsaved: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    writeSnapshot(queryClient, {
+      ...current,
+      sources: [optimistic, ...current.sources],
+    });
+    showToast(`Ссылка «${title}» добавлена в источники`);
+
+    if (isApiEnabled()) {
+      void apiRequest<LuminaryIdResponse>("/api/v1/sources/link", {
+        method: "POST",
+        body: { title, url },
+      })
+        .then(({ id }) =>
+          apiRequest<LuminarySourceDto>(
+            `/api/v1/sources/${encodeURIComponent(id)}`
+          )
+        )
+        .then((dto) => {
+          const created = mapLuminarySource(dto);
+          const snap = readSnapshot(queryClient);
+          writeSnapshot(queryClient, {
+            ...snap,
+            sources: [
+              created,
+              ...snap.sources.filter(
+                (item) => item.id !== optimistic.id && item.id !== created.id
+              ),
+            ],
+          });
+          options.onRemoteCreated?.(created);
+        })
+        .catch(() => {
+          showToast("Не удалось сохранить ссылку на сервере");
+        });
+    }
+
+    return optimistic;
   }
 
   function saveSourceEdits(
@@ -300,6 +413,20 @@ export function useSourceMutations() {
     if (!saved) return null;
     writeSnapshot(queryClient, { ...current, sources });
     showToast("Источник сохранён");
+    if (isApiEnabled()) {
+      const nextTitle = patch.name.trim();
+      if (nextTitle) {
+        void apiRequest<void>(
+          `/api/v1/sources/${encodeURIComponent(sourceId)}`,
+          {
+            method: "PUT",
+            body: { title: nextTitle },
+          }
+        ).catch(() => {
+          showToast("Не удалось обновить источник на сервере");
+        });
+      }
+    }
     return saved;
   }
 
@@ -336,6 +463,16 @@ export function useSourceMutations() {
       sources: current.sources.filter((item) => item.id !== sourceId),
     };
     writeSnapshot(queryClient, nextSnapshot);
+    if (isApiEnabled()) {
+      showToast("Источник удалён");
+      void apiRequest<void>(`/api/v1/sources/${encodeURIComponent(sourceId)}`, {
+        method: "DELETE",
+      }).catch(() => {
+        writeSnapshot(queryClient, current);
+        showToast("Не удалось удалить источник на сервере");
+      });
+      return;
+    }
     showToast("Источник удалён", {
       label: "Отменить",
       onSelect: () => writeSnapshot(queryClient, current),
@@ -362,6 +499,14 @@ export function useSourceMutations() {
       };
     });
     writeSnapshot(queryClient, { ...current, sources });
+    if (isApiEnabled() && patch.name?.trim()) {
+      void apiRequest<void>(`/api/v1/sources/${encodeURIComponent(sourceId)}`, {
+        method: "PUT",
+        body: { title: patch.name.trim() },
+      }).catch(() => {
+        showToast("Не удалось переименовать источник на сервере");
+      });
+    }
   }
 
   function restoreSourceVersion(
@@ -405,6 +550,7 @@ export function useSourceMutations() {
     updateSourceMeta,
     restoreSourceVersion,
     uploadMockFile,
+    uploadLinkSource,
     saveSourceEdits,
   };
 }

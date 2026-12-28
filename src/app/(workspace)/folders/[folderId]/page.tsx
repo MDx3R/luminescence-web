@@ -13,10 +13,12 @@ import {
   folderTreeQueryOptions,
 } from "@/entities/folder";
 import { sourcesQueryOptions } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { FolderView } from "@/views/folder";
 
 export async function generateStaticParams() {
+  if (isApiEnabled()) return [];
   const queryClient = makeQueryClient();
   const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
   return tree.folders.map((folder) => ({ folderId: folder.id }));
@@ -26,6 +28,10 @@ async function prefetchFolder(
   folderId: string
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
+  if (isApiEnabled()) {
+    // В режиме Luminary Bearer-токен хранится на клиенте; данные загружаются клиентским QueryClient.
+    return { found: true, state: dehydrate(makeQueryClient()) };
+  }
   const queryClient = makeQueryClient();
   const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
   const folder = findFolder(tree, folderId);

@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
+  addSourceToChatRemote,
   appendAssistantMessage,
   chatKeys,
+  createChatRemote,
   generateMockReply,
+  sendAndStreamReplyIntoCache,
   toChatSummary,
   upsertChatSummary,
   type ChatSummary,
@@ -35,6 +38,7 @@ import {
   type SourcesSortMode,
   type SourcesStatusFilter,
 } from "@/features/manage-sources";
+import { isApiEnabled } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -225,57 +229,90 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   }
 
   function handleAskInNewChat(item: Source) {
-    const newChatId = nextSourceChatId();
     const createdAt = getNow();
     const promptText = `#${item.name} Сделай краткую выжимку основных положений источника.`;
-    const newThread: ChatThread = {
-      id: newChatId,
-      title: `Вопросы по «${item.name}»`,
-      folderId: null,
-      agentId: "sv",
-      modelOverride: null,
-      status: "working",
-      updatedAt: createdAt,
-      temporaryPermissions: [],
-      messages: [
-        {
-          id: `${newChatId}-u1`,
-          role: "user",
-          createdAt,
-          text: promptText,
-          segments: [
-            {
-              type: "mention",
-              mention: {
-                kind: "source",
-                sourceId: item.id,
-                label: `#${item.name}`,
+    const chatTitle = `Вопросы по «${item.name}»`;
+
+    const hydrateAndOpen = (newChatId: string) => {
+      const newThread: ChatThread = {
+        id: newChatId,
+        title: chatTitle,
+        folderId: null,
+        agentId: "sv",
+        sourceIds: [item.id],
+        modelOverride: null,
+        status: "working",
+        updatedAt: createdAt,
+        temporaryPermissions: [],
+        messages: [
+          {
+            id: `${newChatId}-u1`,
+            role: "user",
+            createdAt,
+            text: promptText,
+            segments: [
+              {
+                type: "mention",
+                mention: {
+                  kind: "source",
+                  sourceId: item.id,
+                  label: `#${item.name}`,
+                },
               },
-            },
-            {
-              type: "text",
-              text: " Сделай краткую выжимку основных положений источника.",
-            },
-          ],
-        },
-      ],
+              {
+                type: "text",
+                text: " Сделай краткую выжимку основных положений источника.",
+              },
+            ],
+          },
+        ],
+      };
+      const summary = toChatSummary(newThread);
+      queryClient.setQueryData<ChatThread>(
+        chatKeys.detail(newChatId),
+        newThread
+      );
+      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+        upsertChatSummary(list ?? [], summary)
+      );
+      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+        tree
+          ? addChatToFolder(tree, null, {
+              kind: "chat",
+              id: newChatId,
+              name: newThread.title,
+              status: "running",
+              lastActivityAt: createdAt,
+            })
+          : tree
+      );
+      showToast(`Создан чат с источником «${item.name}»`);
+      router.push(routes.chat(newChatId));
     };
-    const summary = toChatSummary(newThread);
-    queryClient.setQueryData<ChatThread>(chatKeys.detail(newChatId), newThread);
-    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-      upsertChatSummary(list ?? [], summary)
-    );
-    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
-      tree
-        ? addChatToFolder(tree, null, {
-            kind: "chat",
-            id: newChatId,
-            name: newThread.title,
-            status: "running",
-            lastActivityAt: createdAt,
-          })
-        : tree
-    );
+
+    if (isApiEnabled()) {
+      void createChatRemote({ name: chatTitle })
+        .then(async ({ id: serverChatId }) => {
+          await addSourceToChatRemote(serverChatId, item.id);
+          hydrateAndOpen(serverChatId);
+          await sendAndStreamReplyIntoCache({
+            queryClient,
+            chatId: serverChatId,
+            content: promptText,
+            agentId: "universal",
+            agentName: "Ассистент",
+            agentInitial: "А",
+            agentTone: "accent",
+          });
+        })
+        .catch(() => {
+          showToast("Не удалось создать чат с источником на сервере");
+        });
+      return;
+    }
+
+    const newChatId = nextSourceChatId();
+    hydrateAndOpen(newChatId);
     void generateMockReply({
       replyId: `${newChatId}-a1`,
       prompt: promptText,
@@ -298,8 +335,6 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
         }
       );
     });
-    showToast(`Создан чат с источником «${item.name}»`);
-    router.push(routes.chat(newChatId));
   }
 
   return (

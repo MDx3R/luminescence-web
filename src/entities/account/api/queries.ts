@@ -16,11 +16,45 @@ import type {
   ProfileStatisticsBundle,
 } from "@/entities/account/model/statistics";
 import type { PaymentRecord } from "@/entities/account/model/tariff";
+import { isApiEnabled } from "@/shared/api/config";
+import { ApiError } from "@/shared/api/errors";
+import { apiRequest } from "@/shared/api/http-client";
 import { respond } from "@/shared/api/respond";
+import { getAccessToken, getRefreshToken } from "@/shared/api/token-storage";
 import { DEMO_NOW, getNow } from "@/shared/lib/clock";
 
-function fetchAccount(): Promise<ProfileAccount> {
-  return respond(PROFILE_ACCOUNT);
+interface LuminaryIdentityDto {
+  id: string;
+  username: string;
+}
+
+async function fetchAccount(): Promise<ProfileAccount> {
+  if (!isApiEnabled()) {
+    return respond(PROFILE_ACCOUNT);
+  }
+  if (!getAccessToken() && !getRefreshToken()) {
+    return respond(PROFILE_ACCOUNT);
+  }
+  try {
+    const me = await apiRequest<LuminaryIdentityDto>("/users/me");
+    const displayName = me.username.includes("@")
+      ? me.username.split("@")[0] || me.username
+      : me.username;
+    return {
+      ...PROFILE_ACCOUNT,
+      name: displayName,
+      email: me.username,
+      avatar: {
+        ...PROFILE_ACCOUNT.avatar,
+        letter: displayName.slice(0, 1).toUpperCase() || "П",
+      },
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return respond(PROFILE_ACCOUNT);
+    }
+    throw error;
+  }
 }
 
 function fetchSettings(): Promise<ProfileSettings> {

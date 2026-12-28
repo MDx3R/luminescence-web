@@ -9,6 +9,7 @@ import {
 } from "@/entities/source";
 import { useSourceMutations } from "@/features/manage-sources/api/mutations";
 import { useManageSourcesStore } from "@/features/manage-sources/model/store";
+import { isApiEnabled } from "@/shared/api/config";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -64,10 +65,11 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
   const [mode, setMode] = useState<"file" | "url">("file");
   const [selectedFile, setSelectedFile] =
     useState<MockUploadedFileInput | null>(null);
+  const [nativeFile, setNativeFile] = useState<File | undefined>(undefined);
   const [urlValue, setUrlValue] = useState("");
   const [isDragging, setIsDragging] = useState(false);
 
-  const { uploadMockFile } = useSourceMutations();
+  const { uploadMockFile, uploadLinkSource } = useSourceMutations();
 
   const isUrlValid = URL_RE.test(urlValue.trim());
   const canSubmit = mode === "file" ? Boolean(selectedFile) : isUrlValid;
@@ -75,6 +77,7 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
   function resetForm() {
     setMode("file");
     setSelectedFile(null);
+    setNativeFile(undefined);
     setUrlValue("");
     setIsDragging(false);
   }
@@ -86,6 +89,7 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
 
   function handleNativeFile(file: File | undefined) {
     if (!file) return;
+    setNativeFile(file);
     setSelectedFile({
       name: file.name,
       sizeBytes: file.size || 240_000,
@@ -94,11 +98,23 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
   }
 
   function handleSubmit() {
+    const apiEnabled = isApiEnabled();
+
     if (mode === "file") {
       if (!selectedFile) return;
-      const created = uploadMockFile(selectedFile);
-      selectSource(created.id);
-      onUploaded?.(created);
+      const created = uploadMockFile(selectedFile, {
+        nativeFile,
+        onRemoteCreated: apiEnabled
+          ? (serverSource) => {
+              selectSource(serverSource.id);
+              onUploaded?.(serverSource);
+            }
+          : undefined,
+      });
+      if (!apiEnabled) {
+        selectSource(created.id);
+        onUploaded?.(created);
+      }
       handleClose();
       return;
     }
@@ -113,14 +129,18 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
     } catch {
       displayName = trimmedUrl;
     }
-    const created = uploadMockFile({
-      name: `${displayName}.html`,
-      sizeBytes: 12_400,
-      mimeType: "text/html",
-      content: `# ${displayName}\n\nИсточник добавлен по ссылке: ${trimmedUrl}`,
+    const created = uploadLinkSource(displayName, trimmedUrl, {
+      onRemoteCreated: apiEnabled
+        ? (serverSource) => {
+            selectSource(serverSource.id);
+            onUploaded?.(serverSource);
+          }
+        : undefined,
     });
-    selectSource(created.id);
-    onUploaded?.(created);
+    if (!apiEnabled) {
+      selectSource(created.id);
+      onUploaded?.(created);
+    }
     handleClose();
   }
 
@@ -225,7 +245,10 @@ export function SourceUploadDialog({ onUploaded }: SourceUploadDialogProps) {
                     <button
                       key={sample.name}
                       type="button"
-                      onClick={() => setSelectedFile(sample)}
+                      onClick={() => {
+                        setSelectedFile(sample);
+                        setNativeFile(undefined);
+                      }}
                       className="cursor-pointer rounded-pill border border-line bg-surface px-[var(--space-2)] py-[var(--space-0-5)] text-[length:var(--text-xs)] text-subtle hover:bg-hover hover:text-ink"
                     >
                       {sample.name}

@@ -22,6 +22,8 @@ import {
   Message,
   MessageCode,
   MessageHandoff,
+  sendAndStreamReplyIntoCache,
+  setChatAssistantRemote,
   type UserMessage,
 } from "@/entities/chat";
 import { getPendingEdits } from "@/entities/document";
@@ -30,6 +32,7 @@ import {
   useReviewEditsStore,
 } from "@/features/review-edits";
 import { AgentPicker, Composer } from "@/features/send-message";
+import { isApiEnabled } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
@@ -439,6 +442,20 @@ export function PanelChatTab({
     setIsSending(true);
 
     try {
+      if (isApiEnabled() && chat) {
+        await sendAndStreamReplyIntoCache({
+          queryClient,
+          chatId: chat.id,
+          content: trimmed,
+          agentId: effectiveOrchestrator?.id,
+          agentName: orchName,
+          agentInitial: orchMeta.initial,
+          agentTone: orchMeta.tone,
+          compact: true,
+        });
+        return;
+      }
+
       const reply = await generateMockReply({
         replyId: `panel-a-${baseCount + 2}`,
         prompt: trimmed,
@@ -465,6 +482,12 @@ export function PanelChatTab({
           (prev) => (prev ? appendAssistantMessage(prev, reply) : prev)
         );
       }
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : "Не удалось отправить сообщение"
+      );
     } finally {
       setIsSending(false);
     }
@@ -535,9 +558,11 @@ export function PanelChatTab({
     agent.name.toLowerCase().includes(leadQuery.trim().toLowerCase())
   );
 
-  const isArtboardDoc = documentId === "chapter-1" || documentId === "notes";
+  const isArtboardDoc =
+    !isApiEnabled() && (documentId === "chapter-1" || documentId === "notes");
 
   const showChapterArtboardFeed =
+    !isApiEnabled() &&
     documentId === "chapter-1" &&
     mode === "chat" &&
     (!chat || chat.id === "chat-edits" || chat.id === "chat-methodology");
@@ -969,6 +994,18 @@ export function PanelChatTab({
                                 onSelect: () => {
                                   setSelectedOrchestratorId(agent.id);
                                   setLeadPickerOpen(false);
+                                  if (isApiEnabled() && chat) {
+                                    void setChatAssistantRemote(
+                                      chat.id,
+                                      agent.id
+                                    ).catch((error: unknown) => {
+                                      showToast(
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Не удалось сменить агента"
+                                      );
+                                    });
+                                  }
                                 },
                               };
                             }),

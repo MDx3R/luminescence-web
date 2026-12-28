@@ -1,13 +1,19 @@
 import { QueryClient } from "@tanstack/react-query";
 
+import { isApiEnabled } from "./config";
+
 /**
  * Клиент запросов с общими настройками. На сервере он свой у каждого рендера:
- * страница заранее загружает данные и передаёт их браузеру через
- * HydrationBoundary, поэтому клиент не запрашивает их второй раз.
+ * в автономном режиме демо-данные кэшируются бессрочно, а при подключении к
+ * Luminary (`NEXT_PUBLIC_API_URL`) используется короткий `staleTime`, чтобы
+ * данные пользователя обновлялись при навигации и после авторизации.
  */
 export function makeQueryClient(): QueryClient {
-  // Демо-данные не меняются на «сервере», перезапрашивать их незачем.
   return new QueryClient({
-    defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+    defaultOptions: {
+      queries: {
+        staleTime: isApiEnabled() ? 30_000 : Number.POSITIVE_INFINITY,
+      },
+    },
   });
 }

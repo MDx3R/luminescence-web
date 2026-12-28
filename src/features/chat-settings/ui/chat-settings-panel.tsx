@@ -7,6 +7,7 @@ import {
   CANONICAL_PERMISSIONS,
   chatKeys,
   PERMISSION_LABELS,
+  removeSourceFromChatRemote,
   resetChatPermissions,
   setChatModelOverride,
   type ChatPermissionId,
@@ -28,7 +29,9 @@ import {
   type ReasoningDepth,
 } from "@/entities/model";
 import { sourcesQueryOptions, type Source } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
 import { cn } from "@/shared/lib/utils";
+import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { IconButton } from "@/shared/ui/icon-button";
@@ -110,6 +113,7 @@ export function ChatSettingsPanel({
   className,
 }: ChatSettingsPanelProps) {
   const queryClient = useQueryClient();
+  const showToast = useToastStore((state) => state.showToast);
   const [activeTab, setActiveTab] = useState<SettingsTab>("model");
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [depth, setDepth] = useState<ReasoningDepth>("flex");
@@ -168,14 +172,21 @@ export function ChatSettingsPanel({
   };
 
   const sourceById = new Map(sources.map((item) => [item.id, item]));
+  const apiEnabled = isApiEnabled();
+  const chatAttachedSources: Source[] = (chat.sourceIds ?? [])
+    .map((id) => sourceById.get(id))
+    .filter((item): item is Source => item !== undefined);
+
   const scopedSources: Source[] =
     chat.folderId && folderSettings && folderSettings.sourceIds.length > 0
       ? folderSettings.sourceIds
           .map((id) => sourceById.get(id))
           .filter((item): item is Source => item !== undefined)
-      : sources.slice(0, 6);
+      : apiEnabled
+        ? chatAttachedSources
+        : sources.slice(0, 6);
 
-  const knowledgeRows = scopedSources.map((src) => {
+  const toTileMeta = (src: Source) => {
     const ext = (src.ext ?? "TXT").toUpperCase();
     const tone: "pdf" | "doc" | "csv" | "info" | "folder" =
       ext === "PDF"
@@ -187,6 +198,11 @@ export function ChatSettingsPanel({
             : ext === "WEB" || src.kind === "link"
               ? "info"
               : "folder";
+    return { ext, tone };
+  };
+
+  const knowledgeRows = scopedSources.map((src) => {
+    const { ext, tone } = toTileMeta(src);
     return {
       ext,
       tone,
@@ -194,6 +210,30 @@ export function ChatSettingsPanel({
       meta: src.meta,
     };
   });
+
+  const handleRemoveChatSource = (sourceId: string, sourceName: string) => {
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chat.id), (current) =>
+      current
+        ? {
+            ...current,
+            sourceIds: (current.sourceIds ?? []).filter(
+              (id) => id !== sourceId
+            ),
+          }
+        : current
+    );
+    void removeSourceFromChatRemote(chat.id, sourceId)
+      .then(() => {
+        showToast(`Источник «${sourceName}» убран из чата`);
+      })
+      .catch((error: unknown) => {
+        showToast(
+          error instanceof Error
+            ? error.message
+            : "Не удалось убрать источник из чата"
+        );
+      });
+  };
 
   const grantedIds = new Set(
     chat.temporaryPermissions.map((grant) => grant.permissionId)
@@ -483,7 +523,51 @@ export function ChatSettingsPanel({
                 Выбрать источники
               </Button>
             ) : null}
-            {visibleAttached.length > 0 ? (
+            {apiEnabled ? (
+              chatAttachedSources.length > 0 ? (
+                <section
+                  aria-label="Прикреплено в чат"
+                  className="flex flex-col gap-[var(--space-2-5)]"
+                >
+                  <div className="text-[length:var(--text-base)] leading-[var(--leading-ui)] font-medium text-ink">
+                    Прикреплено в чат
+                  </div>
+                  <div className="overflow-hidden rounded-lg border border-line bg-surface">
+                    {chatAttachedSources.map((src) => {
+                      const { ext, tone } = toTileMeta(src);
+                      return (
+                        <div
+                          key={src.id}
+                          className="box-border flex min-h-[var(--row-h)] items-center gap-[var(--space-2-5)] border-t border-fill px-[var(--space-3)] py-[var(--space-2)] first:border-t-0"
+                        >
+                          <Tile size="md" tone={tone}>
+                            {ext}
+                          </Tile>
+                          <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
+                            <span className="truncate text-ui-row text-ink">
+                              {src.name}
+                            </span>
+                            <span className="truncate text-[length:var(--text-xs)] leading-[var(--leading-snug)] text-faint">
+                              {src.meta}
+                            </span>
+                          </span>
+                          <IconButton
+                            size="sm"
+                            label={`Убрать ${src.name}`}
+                            tooltip={false}
+                            onClick={() =>
+                              handleRemoveChatSource(src.id, src.name)
+                            }
+                          >
+                            <Icon name="close" size="sm" aria-hidden />
+                          </IconButton>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : null
+            ) : visibleAttached.length > 0 ? (
               <section
                 aria-label="Прикреплено в чат"
                 className="flex flex-col gap-[var(--space-2-5)]"

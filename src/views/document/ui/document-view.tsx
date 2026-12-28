@@ -21,7 +21,9 @@ import {
 } from "@/entities/document";
 import {
   addChatToFolder,
+  addSourceToFolderRemote,
   countFolderDocuments,
+  createFolderChatRemote,
   findFolder,
   folderKeys,
   type FolderEntry,
@@ -31,6 +33,8 @@ import {
   folderSettingsQueryOptions,
   type FolderTree,
   folderTreeQueryOptions,
+  removeSourceFromFolderRemote,
+  setFolderAssistantRemote,
   toggleSourceInFolderSettings,
   updateFolderSettings,
 } from "@/entities/folder";
@@ -38,6 +42,7 @@ import {
   knowledgeBasesQueryOptions,
   sourcesQueryOptions,
 } from "@/entities/source";
+import { isApiEnabled } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -317,9 +322,18 @@ export function DocumentView({
   };
 
   function handleToggleSource(sourceId: string) {
+    const wasAttached = Boolean(folderSettings?.sourceIds.includes(sourceId));
     patchFolderSettingsCache((list) =>
       toggleSourceInFolderSettings(list, resolvedFolderId, sourceId)
     );
+    if (isApiEnabled() && resolvedFolderId) {
+      const req = wasAttached
+        ? removeSourceFromFolderRemote(resolvedFolderId, sourceId)
+        : addSourceToFolderRemote(resolvedFolderId, sourceId);
+      void req.catch(() => {
+        showToast("Не удалось обновить источники папки на сервере");
+      });
+    }
   }
 
   function handleSelectOrchestrator(agentId: string) {
@@ -329,6 +343,11 @@ export function DocumentView({
     const picked = folderAgents.find((a) => a.id === agentId);
     if (picked) {
       showToast(`Оркестратор папки: ${picked.name}`);
+    }
+    if (isApiEnabled() && resolvedFolderId) {
+      void setFolderAssistantRemote(resolvedFolderId, agentId).catch(() => {
+        showToast("Не удалось сменить ассистента папки на сервере");
+      });
     }
   }
 
@@ -342,43 +361,61 @@ export function DocumentView({
 
   function handleCreateFolderChat() {
     panelChatSeq += 1;
-    const newId = `chat-panel-${panelChatSeq}`;
+    const optimisticId = `chat-panel-${panelChatSeq}`;
     const now = getNow();
-    const newThread: ChatThread = {
-      id: newId,
-      title: `Новый чат · ${folderName}`,
-      folderId: resolvedFolderId || null,
-      agentId: orchestrator?.id ?? "sv",
-      modelOverride: null,
-      status: "idle",
-      updatedAt: now,
-      temporaryPermissions: [],
-      messages: [],
-    };
-    const summary = toChatSummary(newThread);
-    queryClient.setQueryData<ChatThread>(chatKeys.detail(newId), newThread);
-    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-      upsertChatSummary(list ?? [], summary)
-    );
-    if (resolvedFolderId) {
-      queryClient.setQueryData<ChatSummary[]>(
-        chatKeys.byFolder(resolvedFolderId),
-        (list) => upsertChatSummary(list ?? [], summary)
+    const title = `Новый чат · ${folderName}`;
+
+    const commitChatToCache = (chatId: string) => {
+      const newThread: ChatThread = {
+        id: chatId,
+        title,
+        folderId: resolvedFolderId || null,
+        agentId: orchestrator?.id ?? "sv",
+        modelOverride: null,
+        status: "idle",
+        updatedAt: now,
+        temporaryPermissions: [],
+        messages: [],
+      };
+      const summary = toChatSummary(newThread);
+      queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), newThread);
+      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+        upsertChatSummary(list ?? [], summary)
       );
-      if (folderTree) {
-        queryClient.setQueryData<FolderTree>(
-          folderKeys.tree(),
-          addChatToFolder(folderTree, resolvedFolderId, {
-            kind: "chat",
-            id: newId,
-            name: newThread.title,
-            lastActivityAt: now,
-          })
+      if (resolvedFolderId) {
+        queryClient.setQueryData<ChatSummary[]>(
+          chatKeys.byFolder(resolvedFolderId),
+          (list) => upsertChatSummary(list ?? [], summary)
         );
+        if (folderTree) {
+          queryClient.setQueryData<FolderTree>(
+            folderKeys.tree(),
+            addChatToFolder(folderTree, resolvedFolderId, {
+              kind: "chat",
+              id: chatId,
+              name: newThread.title,
+              lastActivityAt: now,
+            })
+          );
+        }
       }
+      setSelectedChatId(chatId);
+      showToast(`Создан новый чат в папке «${folderName}»`);
+    };
+
+    if (isApiEnabled() && resolvedFolderId) {
+      void createFolderChatRemote(resolvedFolderId, {
+        name: title,
+        assistant_id: orchestrator?.id ?? null,
+      })
+        .then(({ id }) => commitChatToCache(id))
+        .catch(() => {
+          showToast("Не удалось создать чат папки на сервере");
+        });
+      return;
     }
-    setSelectedChatId(newId);
-    showToast(`Создан новый чат в папке «${folderName}»`);
+
+    commitChatToCache(optimisticId);
   }
 
   function handleOpenFolderSettings() {

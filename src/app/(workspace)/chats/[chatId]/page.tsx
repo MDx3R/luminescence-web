@@ -8,10 +8,12 @@ import { Suspense } from "react";
 
 import { chatDetailQueryOptions, chatsListQueryOptions } from "@/entities/chat";
 import { folderTreeQueryOptions } from "@/entities/folder";
+import { isApiEnabled } from "@/shared/api/config";
 import { makeQueryClient } from "@/shared/api/query-client";
 import { ChatPending, ChatView } from "@/views/chat";
 
 export async function generateStaticParams() {
+  if (isApiEnabled()) return [];
   const queryClient = makeQueryClient();
   const chats = await queryClient.fetchQuery(chatsListQueryOptions());
   return chats.map((chat) => ({ chatId: chat.id }));
@@ -21,6 +23,10 @@ async function prefetchChat(
   chatId: string
 ): Promise<{ found: boolean; state: DehydratedState }> {
   "use cache";
+  if (isApiEnabled()) {
+    // В режиме Luminary Bearer-токен хранится на клиенте; данные загружаются клиентским QueryClient.
+    return { found: true, state: dehydrate(makeQueryClient()) };
+  }
   const queryClient = makeQueryClient();
   const chat = await queryClient.fetchQuery(chatDetailQueryOptions(chatId));
   if (!chat) {
