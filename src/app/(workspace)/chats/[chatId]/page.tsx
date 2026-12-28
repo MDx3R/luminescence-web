@@ -41,7 +41,7 @@ async function prefetchChat(
 }
 
 function isClientCreatedChatId(chatId: string): boolean {
-  return /^chat-(?:(?:home|folder|agent|src|side|panel)-)?\d+(?:-\d+)?$/.test(
+  return /^chat-(?:(?:home|folder|agent|src|side|panel|pending)-)?\d+(?:-\d+)?$/.test(
     chatId
   );
 }

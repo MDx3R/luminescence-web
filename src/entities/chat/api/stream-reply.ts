@@ -142,6 +142,10 @@ async function consumeChatSseIntoCache(params: {
           ...latestAssistant,
           id: nextId,
           status: "writing",
+          trace:
+            collectedSteps.length > 0
+              ? mapApiTrace(collectedSteps, true)
+              : undefined,
           blocks: parseAssistantMarkdownBlocks(accumulated, indexSet),
         };
       } else if (event.type === "done") {
@@ -245,6 +249,10 @@ export interface SendAndStreamReplyOptions {
   modelLabel?: string;
   compact?: boolean;
   signal?: AbortSignal;
+  /** Локальный ID сообщения пользователя для замены на серверный `user_message_id`. */
+  existingUserId?: string;
+  /** Локальный ID оптимистичной заготовки ответа ассистента для обновления на месте. */
+  existingAssistantId?: string;
   /** Вызывается сразу после шага 1 с `assistant_message_id` для отмены через `/cancel`. */
   onCancelableMessageId?: (messageId: string) => void;
 }
@@ -269,18 +277,15 @@ export async function sendAndStreamReplyIntoCache(
     modelLabel,
     compact,
     signal,
+    existingUserId,
+    existingAssistantId,
     onCancelableMessageId,
   } = options;
 
-  const { assistant_message_id } = await sendChatMessageRemote(
-    chatId,
-    content,
-    attachmentIds
-  );
-  onCancelableMessageId?.(assistant_message_id);
-
-  const initialAssistant: AssistantMessage = {
-    id: assistant_message_id,
+  const placeholderId =
+    existingAssistantId ?? `${chatId}-assistant-pending-${Date.now()}`;
+  const placeholderAssistant: AssistantMessage = {
+    id: placeholderId,
     role: "assistant",
     createdAt: getNow(),
     status: "writing",
@@ -293,12 +298,69 @@ export async function sendAndStreamReplyIntoCache(
       tone: agentTone,
       meta: modelLabel,
     },
+    trace: {
+      label: "Подготовка ответа…",
+      working: true,
+      steps: [],
+    },
     blocks: [],
+  };
+
+  if (!existingAssistantId) {
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
+      if (!current) return current;
+      const next = appendAssistantMessage(current, placeholderAssistant);
+      syncChatSummaryCaches(queryClient, next);
+      return next;
+    });
+  }
+
+  let userMessageId: string;
+  let assistantMessageId: string;
+  try {
+    const sent = await sendChatMessageRemote(chatId, content, attachmentIds);
+    userMessageId = sent.user_message_id;
+    assistantMessageId = sent.assistant_message_id;
+  } catch (error) {
+    const failed: AssistantMessage = {
+      ...placeholderAssistant,
+      status: "error",
+      trace: undefined,
+      errorText:
+        error instanceof Error
+          ? error.message
+          : "Не удалось отправить сообщение на сервер",
+    };
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
+      if (!current) return current;
+      const next = patchAssistantMessage(current, placeholderId, failed);
+      syncChatSummaryCaches(queryClient, next);
+      return next;
+    });
+    throw error;
+  }
+
+  onCancelableMessageId?.(assistantMessageId);
+
+  const initialAssistant: AssistantMessage = {
+    ...placeholderAssistant,
+    id: assistantMessageId,
   };
 
   queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
     if (!current) return current;
-    const next = appendAssistantMessage(current, initialAssistant);
+    const withRealUser = existingUserId
+      ? replaceMessageInChat(current, existingUserId, (msg) => ({
+          ...msg,
+          id: userMessageId,
+        }))
+      : current;
+    const hasPlaceholder = withRealUser.messages.some(
+      (msg) => msg.id === placeholderId
+    );
+    const next = hasPlaceholder
+      ? patchAssistantMessage(withRealUser, placeholderId, initialAssistant)
+      : appendAssistantMessage(withRealUser, initialAssistant);
     syncChatSummaryCaches(queryClient, next);
     return next;
   });
@@ -306,10 +368,10 @@ export async function sendAndStreamReplyIntoCache(
   return consumeChatSseIntoCache({
     queryClient,
     chatId,
-    assistantMessageId: assistant_message_id,
+    assistantMessageId,
     initialAssistant,
     streamFn: (onEvent) =>
-      streamChatMessageRemote(chatId, assistant_message_id, onEvent, signal),
+      streamChatMessageRemote(chatId, assistantMessageId, onEvent, signal),
   });
 }
 

@@ -228,6 +228,23 @@ export function removeChatFromList(
   return list.filter((item) => item.id !== chatId);
 }
 
+/** Заменяет временный идентификатор чата на серверный без дубликатов. */
+export function replaceChatIdInList(
+  list: readonly ChatSummary[],
+  oldId: string,
+  newId: string
+): ChatSummary[] {
+  const seen = new Set<string>();
+  const result: ChatSummary[] = [];
+  for (const item of list) {
+    const nextId = item.id === oldId ? newId : item.id;
+    if (seen.has(nextId)) continue;
+    seen.add(nextId);
+    result.push(item.id === oldId ? { ...item, id: newId } : item);
+  }
+  return result;
+}
+
 /** Добавляет или обновляет сводку чата в начале списка. */
 export function upsertChatSummary(
   list: readonly ChatSummary[],

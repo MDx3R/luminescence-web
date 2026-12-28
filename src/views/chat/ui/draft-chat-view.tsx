@@ -9,26 +9,11 @@ import {
   myAgentsQueryOptions,
   type AgentRecord,
 } from "@/entities/agent";
+import { peekNextPendingChatId, type MessageMention } from "@/entities/chat";
 import {
-  appendAssistantMessage,
-  chatKeys,
-  createChatRemote,
-  generateMockReply,
-  sendAndStreamReplyIntoCache,
-  toChatSummary,
-  upsertChatSummary,
-  type ChatSummary,
-  type ChatThread,
-  type MessageMention,
-} from "@/entities/chat";
-import {
-  addChatToFolder,
-  createFolderChatRemote,
-  folderKeys,
   FolderPicker,
   folderTreeQueryOptions,
   type FolderTone,
-  type FolderTree,
 } from "@/entities/folder";
 import {
   AUTO_MODEL_ID,
@@ -40,11 +25,10 @@ import {
   AgentPicker,
   Composer,
   formatRecordingDuration,
+  startOptimisticChatAndSend,
   type ComposerDraftSegment,
 } from "@/features/send-message";
-import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
-import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
@@ -69,13 +53,6 @@ interface FolderChoice {
   name: string;
   tone: FolderTone;
   loose: boolean;
-}
-
-let draftChatSeq = 0;
-
-function nextDraftChatId(): string {
-  draftChatSeq += 1;
-  return `chat-draft-${draftChatSeq}`;
 }
 
 function agentInitial(agent: AgentRecord | undefined): string {
@@ -145,6 +122,10 @@ export function DraftChatView({
     active: boolean;
     elapsedSeconds: number;
   }>({ active: false, elapsedSeconds: 0 });
+
+  useEffect(() => {
+    router.prefetch(routes.chat(peekNextPendingChatId()));
+  }, [router]);
 
   useEffect(() => {
     if (!recording.active) return;
@@ -235,7 +216,6 @@ export function DraftChatView({
     const prompt = (overridePrompt ?? draft).trim();
     if (!prompt && mentions.length === 0) return;
 
-    const createdAt = getNow();
     const folderId = activeFolder.loose ? null : activeFolder.id;
     const chatTitle = deriveDraftTitle(prompt || "Новый чат");
     const resolvedAgentId = activeAgent?.id ?? "universal";
@@ -243,147 +223,41 @@ export function DraftChatView({
     const resolvedAgentInitial = agentInitial(activeAgent);
     const resolvedAgentTone = agentTone(activeAgent);
     const currentMentions = mentions;
-
-    const hydrateAndNavigate = (newChatId: string) => {
-      const newThread: ChatThread = {
-        id: newChatId,
-        title: chatTitle,
-        folderId,
-        agentId: resolvedAgentId,
-        modelOverride,
-        status: "working",
-        updatedAt: createdAt,
-        temporaryPermissions: [],
-        messages: [
-          {
-            id: `${newChatId}-user-1`,
-            role: "user",
-            createdAt,
-            text: prompt,
-            segments:
-              currentMentions.length > 0
-                ? [
-                    ...currentMentions.map((mention) => ({
-                      type: "mention" as const,
-                      mention,
-                    })),
-                    ...(prompt
-                      ? [{ type: "text" as const, text: ` ${prompt}` }]
-                      : []),
-                  ]
-                : undefined,
-          },
-        ],
-      };
-
-      const summary = toChatSummary(newThread);
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        newThread
-      );
-      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-        upsertChatSummary(list ?? [], summary)
-      );
-      if (folderId) {
-        queryClient.setQueryData<ChatSummary[]>(
-          chatKeys.byFolder(folderId),
-          (list) => upsertChatSummary(list ?? [], summary)
-        );
-      }
-      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
-        tree
-          ? addChatToFolder(tree, folderId, {
-              kind: "chat",
-              id: newChatId,
-              name: newThread.title,
-              status: "running",
-              lastActivityAt: createdAt,
-            })
-          : tree
-      );
-
-      router.replace(routes.chat(newChatId));
-    };
+    const effectiveModelOverride =
+      modelOverride && modelOverride !== AUTO_MODEL_ID ? modelOverride : null;
 
     setDraft("");
     setMentions([]);
     setActivePicker("none");
 
-    if (isApiEnabled()) {
-      const remoteAgentId = isUuid(resolvedAgentId) ? resolvedAgentId : null;
-      const createPromise =
-        folderId && isUuid(folderId)
-          ? createFolderChatRemote(folderId, {
-              title: chatTitle,
-              agent_id: remoteAgentId,
-              model_override:
-                modelOverride && modelOverride !== AUTO_MODEL_ID
-                  ? modelOverride
-                  : null,
-              all_library: allLibrary,
-            })
-          : createChatRemote({
-              title: chatTitle,
-              agent_id: remoteAgentId,
-              model_override:
-                modelOverride && modelOverride !== AUTO_MODEL_ID
-                  ? modelOverride
-                  : null,
-              all_library: allLibrary,
-            });
-
-      void createPromise
-        .then(async ({ chat_id: serverChatId }) => {
-          hydrateAndNavigate(serverChatId);
-          await sendAndStreamReplyIntoCache({
-            queryClient,
-            chatId: serverChatId,
-            content: prompt,
-            agentId: resolvedAgentId,
-            agentName: resolvedAgentName,
-            agentInitial: resolvedAgentInitial,
-            agentTone: resolvedAgentTone,
-            modelLabel,
-          });
-        })
-        .catch((error: unknown) => {
-          showToast(
-            error instanceof Error ? error.message : "Не удалось создать чат"
-          );
-        });
-      return;
-    }
-
-    const newChatId = nextDraftChatId();
-    hydrateAndNavigate(newChatId);
-
-    void generateMockReply({
-      replyId: `${newChatId}-assistant-1`,
+    startOptimisticChatAndSend({
+      queryClient,
+      title: chatTitle,
       prompt,
-      mentions: currentMentions,
-      modelLabel,
+      folderId,
+      agentId: resolvedAgentId,
       agentName: resolvedAgentName,
       agentInitial: resolvedAgentInitial,
       agentTone: resolvedAgentTone,
-    }).then((reply) => {
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        (current) => {
-          if (!current) return current;
-          const updated = appendAssistantMessage(current, reply);
-          const updatedSummary = toChatSummary(updated);
-          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-            list ? upsertChatSummary(list, updatedSummary) : list
-          );
-          if (updated.folderId) {
-            queryClient.setQueryData<ChatSummary[]>(
-              chatKeys.byFolder(updated.folderId),
-              (list) => (list ? upsertChatSummary(list, updatedSummary) : list)
-            );
-          }
-          return updated;
-        }
-      );
+      modelOverride: effectiveModelOverride,
+      modelLabel,
+      allLibrary,
+      mentions: currentMentions,
+      userSegments:
+        currentMentions.length > 0
+          ? [
+              ...currentMentions.map((mention) => ({
+                type: "mention" as const,
+                mention,
+              })),
+              ...(prompt
+                ? [{ type: "text" as const, text: ` ${prompt}` }]
+                : []),
+            ]
+          : undefined,
+      navigate: (href) => router.replace(href),
+      onError: (message) => showToast(message),
+      errorFallback: "Не удалось создать чат",
     });
   };
 

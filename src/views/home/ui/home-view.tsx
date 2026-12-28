@@ -5,23 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { accountQueries, PROFILE_ACCOUNT } from "@/entities/account";
-import {
-  appendAssistantMessage,
-  chatKeys,
-  createChatRemote,
-  generateMockReply,
-  sendAndStreamReplyIntoCache,
-  toChatSummary,
-  upsertChatSummary,
-  type ChatSummary,
-  type ChatThread,
-} from "@/entities/chat";
-import {
-  addChatToFolder,
-  createFolderChatRemote,
-  folderKeys,
-  type FolderTree,
-} from "@/entities/folder";
+import { peekNextPendingChatId } from "@/entities/chat";
 import {
   canSend,
   createdChatNotice,
@@ -32,21 +16,21 @@ import {
   homeQueries,
   RECENT_LIMIT,
   type HomeAgentChoice,
-  type HomeFeed,
   type HomeFolderChoice,
 } from "@/entities/home";
 import { sourcesQueryOptions } from "@/entities/source";
-import { Composer } from "@/features/send-message";
-import { isApiEnabled, isUuid } from "@/shared/api/config";
+import { useCommandPaletteStore } from "@/features/command-palette";
+import { Composer, startOptimisticChatAndSend } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
-import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon } from "@/shared/ui/icon";
+import { IconButton } from "@/shared/ui/icon-button";
 import { ListRow } from "@/shared/ui/list-row";
 import { MenuSurface } from "@/shared/ui/menu";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile } from "@/shared/ui/tile";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 type HomePickerKind = "none" | "attach" | "folder" | "agent" | "hash";
 
@@ -55,13 +39,6 @@ const MOCK_ATTACHABLE_FILES = [
   "Данные_эксперимента.csv",
   "Методика_оценки.docx",
 ] as const;
-
-let homeChatSeq = 0;
-
-function nextHomeChatId(): string {
-  homeChatSeq += 1;
-  return `chat-home-${homeChatSeq}`;
-}
 
 function deriveChatTitle(prompt: string): string {
   const clean = prompt.trim().replace(/\s+/g, " ");
@@ -94,6 +71,10 @@ export function HomeView({ className }: HomeViewProps) {
     HOME_AGENTS[0]?.id ?? "universal"
   );
   const [activePicker, setActivePicker] = useState<HomePickerKind>("none");
+
+  useEffect(() => {
+    router.prefetch(routes.chat(peekNextPendingChatId()));
+  }, [router]);
 
   useEffect(() => {
     if (activePicker === "none") return;
@@ -160,163 +141,64 @@ export function HomeView({ className }: HomeViewProps) {
     const prompt = (overridePrompt ?? draft).trim();
     if (!canSend(prompt)) return;
 
-    const createdAt = getNow();
     const folderId =
       activeFolder.id === HOME_FOLDER_NONE.id ? null : activeFolder.id;
     const chatTitle = deriveChatTitle(prompt);
 
-    const hydrateAndNavigate = (newChatId: string) => {
-      const newThread: ChatThread = {
-        id: newChatId,
-        title: chatTitle,
-        folderId,
-        agentId: activeAgent.id,
-        modelOverride: null,
-        status: "working",
-        updatedAt: createdAt,
-        temporaryPermissions: [],
-        messages: [
-          {
-            id: `${newChatId}-user-1`,
-            role: "user",
-            createdAt,
-            text: prompt,
-          },
-        ],
-      };
-
-      const summary = toChatSummary(newThread);
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        newThread
-      );
-      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-        upsertChatSummary(list ?? [], summary)
-      );
-      if (folderId) {
-        queryClient.setQueryData<ChatSummary[]>(
-          chatKeys.byFolder(folderId),
-          (list) => upsertChatSummary(list ?? [], summary)
-        );
-      }
-      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
-        tree
-          ? addChatToFolder(tree, folderId, {
-              kind: "chat",
-              id: newChatId,
-              name: newThread.title,
-              status: "running",
-              lastActivityAt: createdAt,
-            })
-          : tree
-      );
-      queryClient.setQueryData<HomeFeed>(
-        homeQueries.feed().queryKey,
-        (current) =>
-          current
-            ? {
-                ...current,
-                recent: [
-                  {
-                    id: newChatId,
-                    kind: "chat",
-                    title: newThread.title,
-                    folderId: activeFolder.id,
-                    folderName: activeFolder.name,
-                    when: "сейчас",
-                    href: routes.chat(newChatId),
-                    status: "working",
-                    statusTip: "Отвечает",
-                  },
-                  ...current.recent.filter((item) => item.id !== newChatId),
-                ],
-              }
-            : current
-      );
-
-      const notice = createdChatNotice(prompt, activeFolder.name);
-      if (notice) {
-        showToast(notice);
-      }
-
-      router.push(routes.chat(newChatId));
-    };
-
     setDraft("");
     setActivePicker("none");
 
-    if (isApiEnabled()) {
-      const remoteAgentId = isUuid(activeAgent.id) ? activeAgent.id : null;
-      const createPromise =
-        folderId && isUuid(folderId)
-          ? createFolderChatRemote(folderId, {
-              title: chatTitle,
-              agent_id: remoteAgentId,
-              all_library: allLibrary,
-            })
-          : createChatRemote({
-              title: chatTitle,
-              agent_id: remoteAgentId,
-              all_library: allLibrary,
-            });
-
-      void createPromise
-        .then(async ({ chat_id: serverChatId }) => {
-          hydrateAndNavigate(serverChatId);
-          await sendAndStreamReplyIntoCache({
-            queryClient,
-            chatId: serverChatId,
-            content: prompt,
-            agentId: activeAgent.id,
-            agentName: activeAgent.name,
-            agentInitial: activeAgent.letter,
-            agentTone: activeAgent.tone,
-          });
-        })
-        .catch((error: unknown) => {
-          showToast(
-            error instanceof Error ? error.message : "Не удалось создать чат"
-          );
-        });
-      return;
+    const notice = createdChatNotice(prompt, activeFolder.name);
+    if (notice) {
+      showToast(notice);
     }
 
-    const newChatId = nextHomeChatId();
-    const replyId = `${newChatId}-assistant-1`;
-    hydrateAndNavigate(newChatId);
-
-    void generateMockReply({
-      replyId,
+    startOptimisticChatAndSend({
+      queryClient,
+      title: chatTitle,
       prompt,
-      mentions: [],
-      modelLabel: "Sonnet 5.5",
+      folderId,
+      folderName: activeFolder.name,
+      agentId: activeAgent.id,
       agentName: activeAgent.name,
       agentInitial: activeAgent.letter,
       agentTone: activeAgent.tone,
-    }).then((reply) => {
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        (current) => {
-          if (!current) return current;
-          const updated = appendAssistantMessage(current, reply);
-          const updatedSummary = toChatSummary(updated);
-          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-            list ? upsertChatSummary(list, updatedSummary) : list
-          );
-          if (updated.folderId) {
-            queryClient.setQueryData<ChatSummary[]>(
-              chatKeys.byFolder(updated.folderId),
-              (list) => (list ? upsertChatSummary(list, updatedSummary) : list)
-            );
-          }
-          return updated;
-        }
-      );
+      allLibrary,
+      navigate: (href) => router.push(href),
+      onError: (message) => showToast(message),
+      errorFallback: "Не удалось создать чат",
     });
   };
 
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const openPalette = useCommandPaletteStore((state) => state.openPalette);
+
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col bg-bg", className)}>
+      <header
+        aria-label="Навигация"
+        className="hidden h-[var(--header-h)] shrink-0 items-center justify-between border-b border-line bg-bg px-[var(--space-2-5)] max-md:flex"
+      >
+        <div className="flex items-center gap-[var(--space-2)]">
+          <IconButton
+            size="md"
+            label={sidebarOpen ? "Скрыть меню" : "Открыть меню"}
+            onClick={toggleSidebar}
+          >
+            <Icon name="panel-left" size="md" />
+          </IconButton>
+          <span className="inline-flex items-center gap-[var(--space-2)] text-ui-title font-semibold text-ink">
+            <span
+              aria-hidden="true"
+              className="size-[var(--icon-sm)] rounded-pill bg-accent shadow-[var(--shadow-logo)]"
+            />
+            Luminescence
+          </span>
+        </div>
+        <IconButton size="md" label="Поиск" onClick={() => openPalette(null)}>
+          <Icon name="search" size="md" />
+        </IconButton>
+      </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
           data-slot="home-col"

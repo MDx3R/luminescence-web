@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { chatDetailQueryOptions } from "@/entities/chat";
+import { chatDetailQueryOptions, usePendingChatStore } from "@/entities/chat";
 import { findFolder, folderTreeQueryOptions } from "@/entities/folder";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
@@ -32,8 +32,24 @@ export function ChatView({
   className,
 }: ChatViewProps) {
   const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const resolvedChatId = usePendingChatStore(
+    (state) => state.resolvedIds[chatId]
+  );
+  const effectiveChatId = resolvedChatId ?? chatId;
+  const hasActiveStream = usePendingChatStore((state) =>
+    Boolean(state.activeStreams[effectiveChatId])
+  );
 
-  const { data: chat, isPending } = useQuery(chatDetailQueryOptions(chatId));
+  const { data: chat, isPending } = useQuery({
+    ...chatDetailQueryOptions(effectiveChatId),
+    ...(hasActiveStream
+      ? {
+          staleTime: Number.POSITIVE_INFINITY,
+          refetchOnMount: false,
+          refetchOnWindowFocus: false,
+        }
+      : {}),
+  });
   const { data: folderTree } = useQuery(folderTreeQueryOptions());
 
   if (isPending) {

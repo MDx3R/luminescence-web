@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
@@ -10,16 +10,7 @@ import {
   myAgentsQueryOptions,
   type AgentRecord,
 } from "@/entities/agent";
-import {
-  appendAssistantMessage,
-  chatKeys,
-  generateMockReply,
-  sendAndStreamReplyIntoCache,
-  toChatSummary,
-  upsertChatSummary,
-  type ChatSummary,
-  type ChatThread,
-} from "@/entities/chat";
+import { peekNextPendingChatId } from "@/entities/chat";
 import {
   createDocumentRemote,
   documentKeys,
@@ -27,29 +18,38 @@ import {
   type DocumentSummary,
 } from "@/entities/document";
 import {
-  addChatToFolder,
   addDocumentToFolder,
   addSourceToFolderRemote,
   collectFolderChats,
-  createFolderChatRemote,
+  deleteFolder,
+  deleteFolderRemote,
   findFolder,
   folderKeys,
   folderSettingsQueryOptions,
   folderTreeQueryOptions,
+  removeSourceFromFolderRemote,
+  renameFolder,
+  restoreFolderRemote,
   toggleSourceInFolderSettings,
+  updateFolderRemote,
+  updateFolderSettings,
   type DocumentEntry,
   type FolderEntry,
   type FolderNode,
   type FolderSettings,
   type FolderTree,
 } from "@/entities/folder";
-import { homeQueries, type HomeFeed } from "@/entities/home";
 import { sourcesQueryOptions, type Source } from "@/entities/source";
 import {
   SourceUploadDialog,
   useManageSourcesStore,
 } from "@/features/manage-sources";
-import { AgentPicker, Composer } from "@/features/send-message";
+import { useRemoveWithUndo } from "@/features/remove-with-undo";
+import {
+  AgentPicker,
+  Composer,
+  startOptimisticChatAndSend,
+} from "@/features/send-message";
 import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
@@ -64,7 +64,8 @@ import { RemovedScreen } from "@/shared/ui/removed-screen";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile, type TileProps } from "@/shared/ui/tile";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceShellStore } from "@/widgets/workspace-shell";
+import { FolderSettingsDialog } from "@/widgets/sidebar";
+import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
 
 const FOLDER_ATTACHABLE_FILES = [
   "План_эксперимента.pdf",
@@ -72,13 +73,7 @@ const FOLDER_ATTACHABLE_FILES = [
   "Список_источников.docx",
 ] as const;
 
-let folderChatSeq = 0;
 let folderDocSeq = 0;
-
-function nextFolderChatId(): string {
-  folderChatSeq += 1;
-  return `chat-folder-${folderChatSeq}`;
-}
 
 function nextFolderDocId(): string {
   folderDocSeq += 1;
@@ -163,16 +158,12 @@ export interface FolderViewProps {
 /** Обзор папки (MvpFolder): герой, композер, чаты папки и сворачиваемая панель содержимого. */
 export function FolderView({ folderId }: FolderViewProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
 
-  const openFolderSettings = useWorkspaceShellStore(
-    (state) => state.openFolderSettings
-  );
-  const setActiveRailSection = useWorkspaceShellStore(
-    (state) => state.setActiveRailSection
-  );
+  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const removeWithUndo = useRemoveWithUndo();
+  const [headerSettingsOpen, setHeaderSettingsOpen] = useState(false);
   const setUploadModalOpen = useManageSourcesStore(
     (state) => state.setUploadModalOpen
   );
@@ -211,6 +202,10 @@ export function FolderView({ folderId }: FolderViewProps) {
   const [openSources, setOpenSources] = useState(true);
   const [allDocs, setAllDocs] = useState(false);
   const [allSources, setAllSources] = useState(false);
+
+  useEffect(() => {
+    router.prefetch(routes.chat(peekNextPendingChatId()));
+  }, [router]);
 
   useEffect(() => {
     if (!agentOpen) return;
@@ -433,141 +428,27 @@ export function FolderView({ folderId }: FolderViewProps) {
     const prompt = draft.trim();
     if (!prompt) return;
 
-    const createdAt = getNow();
     const chatTitle = deriveChatTitle(prompt);
     const replyAgentName = currentAgent?.name ?? "Научный руководитель";
     const replyAgentInitial = agentLetter(replyAgentName);
 
-    const hydrateAndNavigate = (newChatId: string) => {
-      const newThread: ChatThread = {
-        id: newChatId,
-        title: chatTitle,
-        folderId: folder.id,
-        agentId: currentAgent?.id ?? "sv",
-        modelOverride: null,
-        status: "working",
-        updatedAt: createdAt,
-        temporaryPermissions: [],
-        messages: [
-          {
-            id: `${newChatId}-user-1`,
-            role: "user",
-            createdAt,
-            text: prompt,
-          },
-        ],
-      };
-
-      const summary = toChatSummary(newThread);
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        newThread
-      );
-      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-        upsertChatSummary(list ?? [], summary)
-      );
-      queryClient.setQueryData<ChatSummary[]>(
-        chatKeys.byFolder(folder.id),
-        (list) => upsertChatSummary(list ?? [], summary)
-      );
-      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
-        current
-          ? addChatToFolder(current, folder.id, {
-              kind: "chat",
-              id: newChatId,
-              name: newThread.title,
-              status: "running",
-              lastActivityAt: createdAt,
-            })
-          : current
-      );
-      queryClient.setQueryData<HomeFeed>(
-        homeQueries.feed().queryKey,
-        (current) =>
-          current
-            ? {
-                ...current,
-                recent: [
-                  {
-                    id: newChatId,
-                    kind: "chat",
-                    title: newThread.title,
-                    folderId: folder.id,
-                    folderName: folder.name,
-                    when: "сейчас",
-                    href: routes.chat(newChatId),
-                    status: "working",
-                    statusTip: "Отвечает",
-                  },
-                  ...current.recent.filter((item) => item.id !== newChatId),
-                ],
-              }
-            : current
-      );
-
-      showToast(`Создан новый чат в папке «${folder.name}»`);
-      router.push(routes.chat(newChatId));
-    };
-
     setDraft("");
     setAttachedFiles([]);
+    showToast(`Создан новый чат в папке «${folder.name}»`);
 
-    if (isApiEnabled() && isUuid(folder.id)) {
-      void createFolderChatRemote(folder.id, {
-        title: chatTitle,
-        agent_id: isUuid(currentAgent?.id) ? currentAgent.id : null,
-      })
-        .then(async ({ chat_id: serverChatId }) => {
-          hydrateAndNavigate(serverChatId);
-          await sendAndStreamReplyIntoCache({
-            queryClient,
-            chatId: serverChatId,
-            content: prompt,
-            agentId: currentAgent?.id,
-            agentName: replyAgentName,
-            agentInitial: replyAgentInitial,
-            agentTone: "accent",
-          });
-        })
-        .catch((error: unknown) => {
-          showToast(
-            error instanceof Error
-              ? error.message
-              : "Не удалось создать чат в папке"
-          );
-        });
-      return;
-    }
-
-    const newChatId = nextFolderChatId();
-    const replyId = `${newChatId}-assistant-1`;
-    hydrateAndNavigate(newChatId);
-
-    void generateMockReply({
-      replyId,
+    startOptimisticChatAndSend({
+      queryClient,
+      title: chatTitle,
       prompt,
-      mentions: [],
-      modelLabel: "Sonnet 5.5",
+      folderId: folder.id,
+      folderName: folder.name,
+      agentId: currentAgent?.id ?? "sv",
       agentName: replyAgentName,
       agentInitial: replyAgentInitial,
       agentTone: "accent",
-    }).then((reply) => {
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        (current) => {
-          if (!current) return current;
-          const updated = appendAssistantMessage(current, reply);
-          const updatedSummary = toChatSummary(updated);
-          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-            list ? upsertChatSummary(list, updatedSummary) : list
-          );
-          queryClient.setQueryData<ChatSummary[]>(
-            chatKeys.byFolder(folder.id),
-            (list) => (list ? upsertChatSummary(list, updatedSummary) : list)
-          );
-          return updated;
-        }
-      );
+      navigate: (href) => router.push(href),
+      onError: (message) => showToast(message),
+      errorFallback: "Не удалось создать чат в папке",
     });
   };
 
@@ -581,7 +462,16 @@ export function FolderView({ folderId }: FolderViewProps) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <WorkspaceHeader
           ariaLabel={`Папка ${folder.name}`}
-          sidebarToggle={null}
+          sidebarToggle={
+            <IconButton
+              size="md"
+              label={sidebarOpen ? "Скрыть панель" : "Показать панель"}
+              onClick={toggleSidebar}
+              className="hidden max-md:inline-flex"
+            >
+              <Icon name="panel-left" size="md" />
+            </IconButton>
+          }
           breadcrumbs={["Папки"]}
           tileSlot={
             <Tile size="xs" tone={folder.tone} aria-hidden="true">
@@ -591,18 +481,156 @@ export function FolderView({ folderId }: FolderViewProps) {
           title={folder.name}
           actions={
             <>
-              <IconButton
-                size="md"
-                label="Настройки папки"
-                tooltip="Настройки папки"
-                tooltipSide="bottom"
-                onClick={() => {
-                  setActiveRailSection("folders", pathname);
-                  openFolderSettings();
+              <FolderSettingsDialog
+                open={headerSettingsOpen}
+                onOpenChange={setHeaderSettingsOpen}
+                align="end"
+                sideOffset={6}
+                trigger={
+                  <IconButton
+                    size="md"
+                    active={headerSettingsOpen}
+                    aria-expanded={headerSettingsOpen}
+                    label="Настройки папки"
+                    tooltip="Настройки папки"
+                    tooltipSide="bottom"
+                  >
+                    <Icon name="sliders-horizontal" size="md" aria-hidden />
+                  </IconButton>
+                }
+                folder={folder}
+                settings={
+                  settings ?? {
+                    folderId: folder.id,
+                    kbIds: [],
+                    sourceIds: [],
+                    agentId: defaultAgentId,
+                    autocompleteEnabled: true,
+                  }
+                }
+                sources={sources}
+                agents={agents}
+                onRenameFolder={(id, nextName) => {
+                  if (!tree) return;
+                  queryClient.setQueryData<FolderTree>(
+                    folderKeys.tree(),
+                    renameFolder(tree, id, nextName)
+                  );
+                  if (isApiEnabled() && isUuid(id)) {
+                    void updateFolderRemote(id, { name: nextName }).catch(
+                      () => {
+                        showToast("Не удалось переименовать папку");
+                      }
+                    );
+                  }
                 }}
-              >
-                <Icon name="sliders-horizontal" size="md" aria-hidden />
-              </IconButton>
+                onToggleSource={(id, sourceId) => {
+                  const hadSource =
+                    settings?.sourceIds.includes(sourceId) ?? false;
+                  queryClient.setQueryData<FolderSettings[]>(
+                    folderKeys.settingsList(),
+                    (list) =>
+                      list
+                        ? toggleSourceInFolderSettings(list, id, sourceId)
+                        : list
+                  );
+                  queryClient.setQueryData<FolderSettings | null>(
+                    folderKeys.settings(id),
+                    (prev) =>
+                      prev
+                        ? (toggleSourceInFolderSettings(
+                            [prev],
+                            id,
+                            sourceId
+                          )[0] ?? prev)
+                        : prev
+                  );
+                  if (isApiEnabled() && isUuid(id) && isUuid(sourceId)) {
+                    const req = hadSource
+                      ? removeSourceFromFolderRemote(id, sourceId)
+                      : addSourceToFolderRemote(id, sourceId);
+                    void req.catch(() => {
+                      showToast("Не удалось обновить источники папки");
+                    });
+                  }
+                }}
+                onSelectOrchestrator={(id, agentId) => {
+                  queryClient.setQueryData<FolderSettings[]>(
+                    folderKeys.settingsList(),
+                    (list) =>
+                      list ? updateFolderSettings(list, id, { agentId }) : list
+                  );
+                  queryClient.setQueryData<FolderSettings | null>(
+                    folderKeys.settings(id),
+                    (prev) => (prev ? { ...prev, agentId } : prev)
+                  );
+                  if (isApiEnabled() && isUuid(id) && isUuid(agentId)) {
+                    void updateFolderRemote(id, { agent_id: agentId }).catch(
+                      () => {
+                        showToast("Не удалось сменить агента папки");
+                      }
+                    );
+                  }
+                }}
+                onToggleAutocomplete={(id, enabled) => {
+                  queryClient.setQueryData<FolderSettings[]>(
+                    folderKeys.settingsList(),
+                    (list) =>
+                      list
+                        ? updateFolderSettings(list, id, {
+                            autocompleteEnabled: enabled,
+                          })
+                        : list
+                  );
+                  queryClient.setQueryData<FolderSettings | null>(
+                    folderKeys.settings(id),
+                    (prev) =>
+                      prev ? { ...prev, autocompleteEnabled: enabled } : prev
+                  );
+                  if (isApiEnabled() && isUuid(id)) {
+                    void updateFolderRemote(id, {
+                      autocomplete_enabled: enabled,
+                    }).catch(() => {
+                      showToast(
+                        "Не удалось обновить автодополнение на сервере"
+                      );
+                    });
+                  }
+                }}
+                onDeleteFolder={(id) => {
+                  if (!tree) return;
+                  const result = deleteFolder(tree, id);
+                  if (!result) return;
+                  removeWithUndo({
+                    label: "Папка удалена",
+                    apply: () => {
+                      queryClient.setQueryData<FolderTree>(
+                        folderKeys.tree(),
+                        result.tree
+                      );
+                      router.push(routes.home);
+                      if (isApiEnabled() && isUuid(id)) {
+                        void deleteFolderRemote(id).catch(() => {
+                          queryClient.setQueryData<FolderTree>(
+                            folderKeys.tree(),
+                            result.undoTree
+                          );
+                          showToast("Не удалось удалить папку");
+                        });
+                      }
+                    },
+                    rollback: () => {
+                      queryClient.setQueryData<FolderTree>(
+                        folderKeys.tree(),
+                        result.undoTree
+                      );
+                      if (isApiEnabled() && isUuid(id)) {
+                        void restoreFolderRemote(id).catch(() => undefined);
+                      }
+                    },
+                  });
+                }}
+              />
               <IconButton
                 size="md"
                 active={panelOpen}

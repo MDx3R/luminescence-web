@@ -24,6 +24,7 @@ export {
   grantChatPermission,
   removeChatFromList,
   renameChatInList,
+  replaceChatIdInList,
   replaceMessageInChat,
   resetChatPermissions,
   resolveAskInChat,
@@ -38,6 +39,13 @@ export {
   generateMockReply,
   type MockReplyInput,
 } from "./model/llm-mock";
+export {
+  allocatePendingChatId,
+  isPendingChatId,
+  peekNextPendingChatId,
+  usePendingChatStore,
+  type ActiveChatStreamHandle,
+} from "./model/pending-chat-store";
 export {
   CANONICAL_PERMISSIONS,
   PERMISSION_LABELS,

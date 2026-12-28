@@ -3,7 +3,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   AGENT_AVATAR_HUES,
@@ -16,10 +16,14 @@ import {
   type IconPickerMode,
 } from "@/entities/agent";
 import {
+  allocatePendingChatId,
   chatKeys,
   createChatRemote,
+  peekNextPendingChatId,
+  replaceChatIdInList,
   toChatSummary,
   upsertChatSummary,
+  usePendingChatStore,
   type ChatSummary,
   type ChatThread,
 } from "@/entities/chat";
@@ -28,6 +32,7 @@ import {
   createFolderChatRemote,
   folderKeys,
   folderTreeQueryOptions,
+  replaceChatIdInTree,
   type FolderTree,
 } from "@/entities/folder";
 import {
@@ -110,13 +115,6 @@ export interface AgentEditorProps {
  * шапка `.agent-hero` с инлайн-редактированием имени/роли, полоса оттенков и категории `.agent-meta-bar`,
  * 4 вкладки (плюс 5-я «Папки» для глобальных агентов) и плавающий островок действий внизу.
  */
-let agentChatSeq = 0;
-
-function nextAgentChatId(): string {
-  agentChatSeq += 1;
-  return `chat-agent-${agentChatSeq}`;
-}
-
 export function AgentEditor({
   agent,
   folderId,
@@ -358,50 +356,50 @@ export function AgentEditor({
       )
     : allSources;
 
+  useEffect(() => {
+    router.prefetch(routes.chat(peekNextPendingChatId()));
+  }, [router]);
+
   function handleStartNewChat() {
     const createdAt = getNow();
     const targetFolderId = folderId ?? null;
     const title = `Чат с «${agent.name}»`;
+    const tempId = allocatePendingChatId();
 
-    const commitAndNavigate = (newChatId: string) => {
-      const newThread: ChatThread = {
-        id: newChatId,
-        title,
-        folderId: targetFolderId,
-        agentId: agent.id,
-        modelOverride: agent.model.auto ? null : agent.model.modelId,
-        status: "idle",
-        updatedAt: createdAt,
-        temporaryPermissions: [],
-        messages: [],
-      };
-      const summary = toChatSummary(newThread);
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(newChatId),
-        newThread
-      );
-      queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
-        upsertChatSummary(list ?? [], summary)
-      );
-      if (targetFolderId) {
-        queryClient.setQueryData<ChatSummary[]>(
-          chatKeys.byFolder(targetFolderId),
-          (list) => upsertChatSummary(list ?? [], summary)
-        );
-      }
-      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
-        tree
-          ? addChatToFolder(tree, targetFolderId, {
-              kind: "chat",
-              id: newChatId,
-              name: newThread.title,
-              lastActivityAt: createdAt,
-            })
-          : tree
-      );
-      showToast(`Новый чат с «${agent.name}»`);
-      router.push(routes.chat(newChatId));
+    const newThread: ChatThread = {
+      id: tempId,
+      title,
+      folderId: targetFolderId,
+      agentId: agent.id,
+      modelOverride: agent.model.auto ? null : agent.model.modelId,
+      status: "idle",
+      updatedAt: createdAt,
+      temporaryPermissions: [],
+      messages: [],
     };
+    const summary = toChatSummary(newThread);
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(tempId), newThread);
+    queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+      upsertChatSummary(list ?? [], summary)
+    );
+    if (targetFolderId) {
+      queryClient.setQueryData<ChatSummary[]>(
+        chatKeys.byFolder(targetFolderId),
+        (list) => upsertChatSummary(list ?? [], summary)
+      );
+    }
+    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+      tree
+        ? addChatToFolder(tree, targetFolderId, {
+            kind: "chat",
+            id: tempId,
+            name: newThread.title,
+            lastActivityAt: createdAt,
+          })
+        : tree
+    );
+    showToast(`Новый чат с «${agent.name}»`);
+    router.push(routes.chat(tempId));
 
     if (isApiEnabled()) {
       const remoteAgentId = isUuid(agent.id) ? agent.id : null;
@@ -413,14 +411,44 @@ export function AgentEditor({
             })
           : createChatRemote({ title, agent_id: remoteAgentId });
       void req
-        .then(({ chat_id }) => commitAndNavigate(chat_id))
+        .then(({ chat_id: serverChatId }) => {
+          const current = queryClient.getQueryData<ChatThread>(
+            chatKeys.detail(tempId)
+          );
+          if (current) {
+            queryClient.setQueryData<ChatThread>(
+              chatKeys.detail(serverChatId),
+              {
+                ...current,
+                id: serverChatId,
+              }
+            );
+          }
+          queryClient.setQueryData<ChatSummary[]>(chatKeys.lists(), (list) =>
+            list ? replaceChatIdInList(list, tempId, serverChatId) : list
+          );
+          if (targetFolderId) {
+            queryClient.setQueryData<ChatSummary[]>(
+              chatKeys.byFolder(targetFolderId),
+              (list) =>
+                list ? replaceChatIdInList(list, tempId, serverChatId) : list
+            );
+          }
+          queryClient.setQueryData<FolderTree>(folderKeys.tree(), (tree) =>
+            tree ? replaceChatIdInTree(tree, tempId, serverChatId) : tree
+          );
+          usePendingChatStore.getState().resolveChatId(tempId, serverChatId);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname === routes.chat(tempId)
+          ) {
+            window.history.replaceState(null, "", routes.chat(serverChatId));
+          }
+        })
         .catch(() => {
           showToast("Не удалось создать чат на сервере");
         });
-      return;
     }
-
-    commitAndNavigate(nextAgentChatId());
   }
 
   return (

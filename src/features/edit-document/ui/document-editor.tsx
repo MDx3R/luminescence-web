@@ -42,6 +42,8 @@ import { Kbd } from "@/shared/ui/kbd";
 import { MenuSurface } from "@/shared/ui/menu";
 import { Tile } from "@/shared/ui/tile";
 
+import { RichMarkdownEditor } from "./rich-markdown-editor";
+
 export interface DocumentEditorProps {
   document: DocumentRecord;
   /** Режим отображения документа: визуальный или исходный Markdown. */
@@ -1264,201 +1266,35 @@ export function DocumentEditor({
             </p>
           </>
         ) : (
-          <>
-            <HeadingWithGutter id="toc-h1" level={1}>
-              {document.title}
-            </HeadingWithGutter>
-            {!reviewMode &&
-            isApiEnabled() &&
-            document.folderId &&
-            isUuid(document.folderId) &&
-            isUuid(document.id) ? (
-              <div className="relative mb-[var(--space-3)] inline-block">
-                <EditingIsland>
-                  <EditingIslandButton
-                    icon="quick-actions"
-                    active={activePopover === "ai"}
-                    aria-label="Быстрые действия ИИ"
-                    aria-haspopup="menu"
-                    aria-expanded={activePopover === "ai"}
-                    onClick={() =>
-                      setActivePopover((prev) =>
-                        prev === "ai" ? "none" : "ai"
-                      )
-                    }
-                  />
-                </EditingIsland>
-                {activePopover === "ai" ? (
-                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-21">
-                    <MenuSurface
-                      aria-label="Быстрые действия ИИ"
-                      className="w-[var(--popover-w)]"
-                      items={AI_QUICK_ACTIONS.map((action) => ({
-                        id: action.id,
-                        icon: action.icon,
-                        label: action.label,
-                        onClick: () => {
-                          const prevMd = document.markdown;
-                          const targetFolderId = document.folderId;
-                          const targetDocId = document.id;
-                          setActivePopover("none");
-                          void streamDocumentInlineRemote(
-                            targetFolderId,
-                            targetDocId,
-                            {
-                              instruction: action.label,
-                              document_markdown: prevMd,
-                            },
-                            (_event, accumulated) => {
-                              if (!accumulated.trim()) return;
-                              setFreeDraft(accumulated);
-                              updateDocumentCache((prev) => ({
-                                ...prev,
-                                markdown: accumulated,
-                                updatedAt: getNow(),
-                              }));
-                            }
-                          )
-                            .then((finalText) => {
-                              const nextMd = finalText.trim();
-                              if (!nextMd) return;
-                              setFreeDraft(nextMd);
-                              updateDocumentCache((prev) => ({
-                                ...prev,
-                                markdown: nextMd,
-                                updatedAt: getNow(),
-                              }));
-                              void updateDocumentRemote(
-                                targetFolderId,
-                                targetDocId,
-                                { markdown: nextMd }
-                              ).catch(() => undefined);
-                              showToast(`Применено: ${action.label}`, {
-                                label: "Отменить",
-                                onSelect: () => {
-                                  setFreeDraft(prevMd);
-                                  updateDocumentCache((prev) => ({
-                                    ...prev,
-                                    markdown: prevMd,
-                                    updatedAt: getNow(),
-                                  }));
-                                  void updateDocumentRemote(
-                                    targetFolderId,
-                                    targetDocId,
-                                    { markdown: prevMd }
-                                  ).catch(() => undefined);
-                                },
-                              });
-                            })
-                            .catch(() => {
-                              showToast("Не удалось выполнить ИИ-действие");
-                            });
-                        },
-                      }))}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            {document.markdown
-              .split(/\n{2,}/)
-              .filter((block) => block.trim() && !block.startsWith("# "))
-              .map((block, index) => {
-                if (block.startsWith("## ")) {
-                  return (
-                    <HeadingWithGutter key={`h-${index}`} level={2}>
-                      {block.replace(/^##\s+/, "")}
-                    </HeadingWithGutter>
-                  );
-                }
-                const matchingEdit = reviewMode ? edits[index] : undefined;
-                return (
-                  <p
-                    key={`p-${index}`}
-                    contentEditable={!reviewMode}
-                    suppressContentEditableWarning
-                    onBlur={(event) => {
-                      if (
-                        reviewMode ||
-                        !isApiEnabled() ||
-                        !document.folderId ||
-                        !isUuid(document.folderId) ||
-                        !isUuid(document.id)
-                      ) {
-                        return;
-                      }
-                      const nextParagraph =
-                        event.currentTarget.textContent?.trim() ?? "";
-                      if (!nextParagraph || nextParagraph === block) return;
-                      const nextMd = document.markdown.replace(
-                        block,
-                        nextParagraph
-                      );
-                      setFreeDraft(nextMd);
-                      updateDocumentCache((prev) => ({
-                        ...prev,
-                        markdown: nextMd,
-                        updatedAt: getNow(),
-                      }));
-                      void updateDocumentRemote(
-                        document.folderId,
-                        document.id,
-                        { markdown: nextMd }
-                      ).catch(() => {
-                        showToast("Не удалось сохранить документ на сервере");
-                      });
-                    }}
-                    className="relative outline-none"
-                  >
-                    {matchingEdit ? (
-                      <InlineEditSpan
-                        edit={matchingEdit}
-                        fallbackText={block}
-                        active={activeEditId === matchingEdit.id}
-                        cleanView={cleanView}
-                        onSelect={onSelectEdit}
-                        onAccept={onAcceptEdit}
-                        onReject={onRejectEdit}
-                      />
-                    ) : (
-                      block
-                    )}
-                  </p>
-                );
-              })}
-            {!reviewMode ? (
-              <p
-                contentEditable
-                suppressContentEditableWarning
-                data-placeholder="Начните писать текст документа…"
-                onBlur={(event) => {
-                  const added = event.currentTarget.textContent?.trim() ?? "";
-                  if (!added) return;
-                  const nextMd = `${document.markdown.trimEnd()}\n\n${added}`;
-                  event.currentTarget.textContent = "";
-                  setFreeDraft(nextMd);
-                  updateDocumentCache((prev) => ({
-                    ...prev,
-                    markdown: nextMd,
-                    updatedAt: getNow(),
-                  }));
-                  if (
-                    isApiEnabled() &&
-                    document.folderId &&
-                    isUuid(document.folderId) &&
-                    isUuid(document.id)
-                  ) {
-                    void updateDocumentRemote(document.folderId, document.id, {
-                      markdown: nextMd,
-                    }).catch(() => {
-                      showToast("Не удалось сохранить документ на сервере");
-                    });
-                  }
-                }}
-                className="min-h-[var(--space-10)] outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]"
-              />
-            ) : null}
-          </>
+          <RichMarkdownEditor
+            document={document}
+            autocompleteEnabled={autocompleteEnabled}
+            readOnly={reviewMode}
+            availableAgents={availableAgents}
+            onSaveMarkdown={(nextMd) => {
+              setFreeDraft(nextMd);
+              updateDocumentCache((prev) => ({
+                ...prev,
+                markdown: nextMd,
+                updatedAt: getNow(),
+              }));
+              if (
+                isApiEnabled() &&
+                document.folderId &&
+                isUuid(document.folderId) &&
+                isUuid(document.id)
+              ) {
+                void updateDocumentRemote(document.folderId, document.id, {
+                  markdown: nextMd,
+                }).catch(() => {
+                  showToast("Не удалось сохранить документ на сервере");
+                });
+              }
+            }}
+            onAddCommentThread={(thread) => {
+              updateDocumentCache((prev) => addCommentThread(prev, thread));
+            }}
+          />
         )}
       </Document>
     </div>

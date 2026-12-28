@@ -274,7 +274,12 @@ export function DocumentWorkspace({
     pathParts.length > 1
       ? (pathParts[pathParts.length - 1] ?? document.title)
       : document.path;
-  const headerBreadcrumbs = pathParts.length > 1 ? pathParts.slice(0, -1) : [];
+  const headerBreadcrumbs =
+    pathParts.length > 1
+      ? pathParts.slice(0, -1)
+      : folderName
+        ? [folderName]
+        : [];
 
   const resolvedChats: readonly ChatSummary[] =
     folderChats.length > 0
@@ -385,7 +390,7 @@ export function DocumentWorkspace({
           sidebarOpen={sidebarOpen}
           onToggleSidebar={onToggleSidebar}
           breadcrumbs={headerBreadcrumbs}
-          icon="file-text"
+          icon="document"
           title={headerFileName}
           savedLabel={hasActiveReview ? undefined : "Сохранено"}
           statusSlot={
@@ -403,7 +408,7 @@ export function DocumentWorkspace({
                 autoWidth
                 value={viewMode}
                 onValueChange={setViewMode}
-                itemClassName="w-[var(--control-sm)] flex-none px-0"
+                itemClassName="w-[var(--seg-h)] flex-none px-0"
                 options={[
                   {
                     value: "visual",

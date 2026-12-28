@@ -380,6 +380,50 @@ export function deleteChatFromTree(
   };
 }
 
+/** Заменяет временный идентификатор чата на серверный в папках и свободных чатах. */
+export function replaceChatIdInTree(
+  tree: FolderTree,
+  oldId: string,
+  newId: string
+): FolderTree {
+  const dedupeChats = (entries: readonly FolderEntry[]): FolderEntry[] => {
+    const seenChatIds = new Set<string>();
+    const result: FolderEntry[] = [];
+    for (const entry of entries) {
+      if (entry.kind === "folder") {
+        result.push({ ...entry, entries: dedupeChats(entry.entries) });
+        continue;
+      }
+      if (entry.kind === "chat") {
+        const nextId = entry.id === oldId ? newId : entry.id;
+        if (seenChatIds.has(nextId)) continue;
+        seenChatIds.add(nextId);
+        result.push(entry.id === oldId ? { ...entry, id: newId } : entry);
+        continue;
+      }
+      result.push(entry);
+    }
+    return result;
+  };
+
+  const seenLooseIds = new Set<string>();
+  const looseChats: ChatEntry[] = [];
+  for (const chat of tree.looseChats) {
+    const nextId = chat.id === oldId ? newId : chat.id;
+    if (seenLooseIds.has(nextId)) continue;
+    seenLooseIds.add(nextId);
+    looseChats.push(chat.id === oldId ? { ...chat, id: newId } : chat);
+  }
+
+  return {
+    folders: tree.folders.map((folder) => ({
+      ...folder,
+      entries: dedupeChats(folder.entries),
+    })),
+    looseChats,
+  };
+}
+
 /** Добавляет документ в начало списка записей папки. */
 export function addDocumentToFolder(
   tree: FolderTree,

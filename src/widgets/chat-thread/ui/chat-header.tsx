@@ -16,10 +16,11 @@ export interface ChatHeaderProps {
   onToggleSidebar?: () => void;
   settingsOpen?: boolean;
   onToggleSettings?: () => void;
+  showSettingsButton?: boolean;
   className?: string;
 }
 
-/** Шапка экрана чата (14px): статус ожидания/работы/готовности и переключатель панели настроек. */
+/** Шапка экрана чата (`MvpChat.dc.html`): путь, заголовок и индикатор статуса. */
 export function ChatHeader({
   title,
   scopeLabel = "Без папки",
@@ -29,6 +30,7 @@ export function ChatHeader({
   onToggleSidebar,
   settingsOpen = false,
   onToggleSettings,
+  showSettingsButton = false,
   className,
 }: ChatHeaderProps) {
   const statusSlot =
@@ -53,16 +55,18 @@ export function ChatHeader({
       title={title}
       statusSlot={statusSlot}
       actions={
-        <IconButton
-          size="md"
-          active={settingsOpen}
-          aria-pressed={settingsOpen}
-          label={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
-          tooltip={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
-          onClick={onToggleSettings}
-        >
-          <Icon name="sliders-horizontal" size="md" aria-hidden />
-        </IconButton>
+        showSettingsButton && onToggleSettings ? (
+          <IconButton
+            size="md"
+            active={settingsOpen}
+            aria-pressed={settingsOpen}
+            label={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
+            tooltip={settingsOpen ? "Скрыть настройки чата" : "Настройки чата"}
+            onClick={onToggleSettings}
+          >
+            <Icon name="sliders-horizontal" size="md" aria-hidden />
+          </IconButton>
+        ) : undefined
       }
       className={className}
     />

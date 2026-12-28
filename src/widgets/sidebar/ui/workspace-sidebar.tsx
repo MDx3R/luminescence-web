@@ -90,6 +90,7 @@ import { RenameField, useRenameItemStore } from "@/features/rename-item";
 import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon } from "@/shared/ui/icon";
@@ -106,6 +107,7 @@ import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { Tile } from "@/shared/ui/tile";
 
 import { FolderSettingsDialog } from "./folder-settings-dialog";
+import { MobileNavDrawer } from "./mobile-nav-drawer";
 import {
   Sidebar,
   SidebarDivider,
@@ -134,6 +136,7 @@ export interface WorkspaceSidebarProps {
   folderSettingsOpen: boolean;
   onSelectFolder: (folderId: string | null) => void;
   onFolderSettingsOpenChange: (open: boolean) => void;
+  onCloseMobileDrawer?: () => void;
   className?: string;
 }
 
@@ -193,9 +196,11 @@ export function WorkspaceSidebar({
   folderSettingsOpen,
   onSelectFolder,
   onFolderSettingsOpenChange,
+  onCloseMobileDrawer,
   className,
 }: WorkspaceSidebarProps) {
   const router = useRouter();
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const removeWithUndo = useRemoveWithUndo();
   const showToast = useToastStore((state) => state.showToast);
@@ -211,6 +216,9 @@ export function WorkspaceSidebar({
   const activeSourceZone = useManageSourcesStore((state) => state.activeZone);
   const setActiveSourceZone = useManageSourcesStore(
     (state) => state.setActiveZone
+  );
+  const setUploadModalOpen = useManageSourcesStore(
+    (state) => state.setUploadModalOpen
   );
 
   const renameTarget = useRenameItemStore((state) => state.target);
@@ -833,6 +841,103 @@ export function WorkspaceSidebar({
       },
     });
   };
+
+  if (isMobile) {
+    return (
+      <MobileNavDrawer
+        activeItemId={activeItemId ?? undefined}
+        folders={tree?.folders ?? []}
+        activeFolder={activeFolder}
+        folderSettings={folderSettings ?? null}
+        chats={chats}
+        documents={documents}
+        agents={agents}
+        folderAgents={folderAgentsList}
+        sources={sources}
+        folderSettingsOpen={folderSettingsOpen}
+        onFolderSettingsOpenChange={onFolderSettingsOpenChange}
+        onClose={() => onCloseMobileDrawer?.()}
+        onGoHome={() => router.push(routes.home)}
+        onOpenSearch={() => openPalette(null)}
+        onCreateFolder={handleCreateFolder}
+        onSelectFolder={onSelectFolder}
+        onOpenFolderPage={(folderId) => router.push(routes.folder(folderId))}
+        onOpenChat={(chatId) => router.push(routes.chat(chatId))}
+        onCreateChat={handleCreateChat}
+        onOpenDocument={(docId) => router.push(routes.document(docId))}
+        onCreateDocument={handleCreateDocument}
+        onOpenAgent={(agentId, folderId) => {
+          selectAgent(agentId);
+          router.push(
+            folderId
+              ? routes.agent({ folder: folderId, agent: agentId })
+              : routes.agent({ agent: agentId })
+          );
+        }}
+        onCreateAgent={() => {
+          openCreateAgentDialog(null);
+          router.push(routes.agents);
+        }}
+        onOpenSource={(sourceId) => router.push(routes.source(sourceId))}
+        onOpenUploadSource={() => {
+          setUploadModalOpen(true);
+          router.push(routes.source(sources[0]?.id ?? "s1"));
+        }}
+        onRenameFolder={handleRenameFolder}
+        onToggleSource={(folderId, sourceId) => {
+          const hadSource =
+            folderSettings?.sourceIds.includes(sourceId) ?? false;
+          updateSettingsCache(folderId, (list) =>
+            toggleSourceInFolderSettings(list, folderId, sourceId)
+          );
+          if (isApiEnabled() && isUuid(folderId) && isUuid(sourceId)) {
+            const req = hadSource
+              ? removeSourceFromFolderRemote(folderId, sourceId)
+              : addSourceToFolderRemote(folderId, sourceId);
+            void req.catch((error: unknown) => {
+              showToast(
+                error instanceof Error
+                  ? error.message
+                  : "Не удалось обновить источники папки"
+              );
+            });
+          }
+        }}
+        onSelectOrchestrator={(folderId, agentId) => {
+          updateSettingsCache(folderId, (list) =>
+            updateFolderSettings(list, folderId, { agentId })
+          );
+          if (isApiEnabled() && isUuid(folderId) && isUuid(agentId)) {
+            void updateFolderRemote(folderId, { agent_id: agentId }).catch(
+              (error: unknown) => {
+                showToast(
+                  error instanceof Error
+                    ? error.message
+                    : "Не удалось сменить агента папки"
+                );
+              }
+            );
+          }
+        }}
+        onToggleAutocomplete={(folderId, enabled) => {
+          updateSettingsCache(folderId, (list) =>
+            updateFolderSettings(list, folderId, {
+              autocompleteEnabled: enabled,
+            })
+          );
+          if (isApiEnabled() && isUuid(folderId)) {
+            void updateFolderRemote(folderId, {
+              autocomplete_enabled: enabled,
+            }).catch(() => {
+              showToast("Не удалось обновить автодополнение на сервере");
+            });
+          }
+        }}
+        onDeleteFolder={handleDeleteFolder}
+        className={className}
+      />
+    );
+  }
 
   if (section === "sources") {
     return (
@@ -1471,12 +1576,82 @@ export function WorkspaceSidebar({
             </Popover.Root>
             {activeFolder ? (
               <>
-                <IconButton
-                  label="Настройки папки"
-                  onClick={() => onFolderSettingsOpenChange(true)}
-                >
-                  <Icon name="sliders-horizontal" size="md" />
-                </IconButton>
+                <FolderSettingsDialog
+                  open={folderSettingsOpen}
+                  onOpenChange={onFolderSettingsOpenChange}
+                  align="start"
+                  sideOffset={6}
+                  trigger={
+                    <IconButton
+                      active={folderSettingsOpen}
+                      aria-expanded={folderSettingsOpen}
+                      label="Настройки папки"
+                    >
+                      <Icon name="sliders-horizontal" size="md" />
+                    </IconButton>
+                  }
+                  folder={activeFolder}
+                  settings={folderSettings ?? null}
+                  sources={sources}
+                  agents={agents}
+                  onRenameFolder={handleRenameFolder}
+                  onToggleSource={(folderId, sourceId) => {
+                    const hadSource =
+                      folderSettings?.sourceIds.includes(sourceId) ?? false;
+                    updateSettingsCache(folderId, (list) =>
+                      toggleSourceInFolderSettings(list, folderId, sourceId)
+                    );
+                    if (
+                      isApiEnabled() &&
+                      isUuid(folderId) &&
+                      isUuid(sourceId)
+                    ) {
+                      const req = hadSource
+                        ? removeSourceFromFolderRemote(folderId, sourceId)
+                        : addSourceToFolderRemote(folderId, sourceId);
+                      void req.catch((error: unknown) => {
+                        showToast(
+                          error instanceof Error
+                            ? error.message
+                            : "Не удалось обновить источники папки"
+                        );
+                      });
+                    }
+                  }}
+                  onSelectOrchestrator={(folderId, agentId) => {
+                    updateSettingsCache(folderId, (list) =>
+                      updateFolderSettings(list, folderId, { agentId })
+                    );
+                    if (isApiEnabled() && isUuid(folderId) && isUuid(agentId)) {
+                      void updateFolderRemote(folderId, {
+                        agent_id: agentId,
+                      }).catch((error: unknown) => {
+                        showToast(
+                          error instanceof Error
+                            ? error.message
+                            : "Не удалось сменить агента папки"
+                        );
+                      });
+                    }
+                  }}
+                  onToggleAutocomplete={(folderId, enabled) => {
+                    updateSettingsCache(folderId, (list) =>
+                      updateFolderSettings(list, folderId, {
+                        autocompleteEnabled: enabled,
+                      })
+                    );
+                    if (isApiEnabled() && isUuid(folderId)) {
+                      void updateFolderRemote(folderId, {
+                        autocomplete_enabled: enabled,
+                      }).catch(() => {
+                        showToast(
+                          "Не удалось обновить автодополнение на сервере"
+                        );
+                      });
+                    }
+                  }}
+                  onDeleteFolder={handleDeleteFolder}
+                />
                 <IconButton
                   label="Поиск"
                   onClick={() =>
@@ -1768,66 +1943,6 @@ export function WorkspaceSidebar({
           </SidebarList>
         )}
       </Sidebar>
-
-      <FolderSettingsDialog
-        open={folderSettingsOpen}
-        onOpenChange={onFolderSettingsOpenChange}
-        folder={activeFolder}
-        settings={folderSettings ?? null}
-        sources={sources}
-        agents={agents}
-        onRenameFolder={handleRenameFolder}
-        onToggleSource={(folderId, sourceId) => {
-          const hadSource =
-            folderSettings?.sourceIds.includes(sourceId) ?? false;
-          updateSettingsCache(folderId, (list) =>
-            toggleSourceInFolderSettings(list, folderId, sourceId)
-          );
-          if (isApiEnabled() && isUuid(folderId) && isUuid(sourceId)) {
-            const req = hadSource
-              ? removeSourceFromFolderRemote(folderId, sourceId)
-              : addSourceToFolderRemote(folderId, sourceId);
-            void req.catch((error: unknown) => {
-              showToast(
-                error instanceof Error
-                  ? error.message
-                  : "Не удалось обновить источники папки"
-              );
-            });
-          }
-        }}
-        onSelectOrchestrator={(folderId, agentId) => {
-          updateSettingsCache(folderId, (list) =>
-            updateFolderSettings(list, folderId, { agentId })
-          );
-          if (isApiEnabled() && isUuid(folderId) && isUuid(agentId)) {
-            void updateFolderRemote(folderId, { agent_id: agentId }).catch(
-              (error: unknown) => {
-                showToast(
-                  error instanceof Error
-                    ? error.message
-                    : "Не удалось сменить агента папки"
-                );
-              }
-            );
-          }
-        }}
-        onToggleAutocomplete={(folderId, enabled) => {
-          updateSettingsCache(folderId, (list) =>
-            updateFolderSettings(list, folderId, {
-              autocompleteEnabled: enabled,
-            })
-          );
-          if (isApiEnabled() && isUuid(folderId)) {
-            void updateFolderRemote(folderId, {
-              autocomplete_enabled: enabled,
-            }).catch(() => {
-              showToast("Не удалось обновить автодополнение на сервере");
-            });
-          }
-        }}
-        onDeleteFolder={handleDeleteFolder}
-      />
     </>
   );
 }

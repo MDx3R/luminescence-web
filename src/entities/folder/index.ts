@@ -40,6 +40,7 @@ export {
   renameChatInTree,
   renameDocumentInTree,
   renameFolder,
+  replaceChatIdInTree,
   toggleFolderPin,
   toggleSourceInFolderSettings,
   updateFolderSettings,

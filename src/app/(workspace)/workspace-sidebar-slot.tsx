@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { chatsListQueryOptions } from "@/entities/chat";
 import { documentsListQueryOptions } from "@/entities/document";
 import { useManageAgentsStore } from "@/features/manage-agents";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { WorkspaceSidebar } from "@/widgets/sidebar";
 import {
   useWorkspaceShellStore,
@@ -25,6 +26,7 @@ export function extractActiveItemId(pathname: string): string | undefined {
 /** Клиентская связка слота сайдбара с состоянием оболочки без cross-импорта между виджетами. */
 export function WorkspaceSidebarSlot() {
   const searchParams = useSearchParams();
+  const isMobile = useIsMobile();
   const { pathname, railSection, railSectionOverridden, defaultFolderZone } =
     useWorkspaceSidebarState();
 
@@ -43,6 +45,9 @@ export function WorkspaceSidebarSlot() {
   const setFolderSettingsOpen = useWorkspaceShellStore(
     (state) => state.setFolderSettingsOpen
   );
+  const setSidebarOpen = useWorkspaceShellStore(
+    (state) => state.setSidebarOpen
+  );
   const selectedAgentId = useManageAgentsStore(
     (state) => state.selectedAgentId
   );
@@ -50,9 +55,13 @@ export function WorkspaceSidebarSlot() {
   const { data: chats = [] } = useQuery(chatsListQueryOptions());
   const { data: documents = [] } = useQuery(documentsListQueryOptions());
 
-  // На `/sources/*` в режиме источников 3-зонную библиотеку рендерит сам SourceView,
-  // поэтому скрываем дублирующий `<aside>` оболочки.
-  if (pathname.startsWith("/sources/") && railSection === "sources") {
+  // На `/sources/*` в десктопном режиме 3-зонную библиотеку рендерит сам SourceView,
+  // а на мобилке единый ChatGPT-дровер рендерит WorkspaceSidebar.
+  if (
+    !isMobile &&
+    pathname.startsWith("/sources/") &&
+    railSection === "sources"
+  ) {
     return null;
   }
 
@@ -103,6 +112,7 @@ export function WorkspaceSidebarSlot() {
       folderSettingsOpen={folderSettingsOpen}
       onSelectFolder={(folderId) => setActiveFolderId(folderId, pathname)}
       onFolderSettingsOpenChange={setFolderSettingsOpen}
+      onCloseMobileDrawer={() => setSidebarOpen(false, pathname)}
     />
   );
 }

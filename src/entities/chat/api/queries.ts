@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { toChatSummary } from "@/entities/chat/model/cache";
+import { isPendingChatId } from "@/entities/chat/model/pending-chat-store";
 import type {
   ChatStatus,
   ChatSummary,
@@ -139,8 +140,15 @@ export function folderChatsQueryOptions(folderId: string) {
 
 /** Полные данные одного чата (`GET /api/v1/chats/{id}` + `GET /api/v1/chats/{id}/messages?limit=100`). */
 export function chatDetailQueryOptions(chatId: string) {
+  const isPending = isPendingChatId(chatId);
   return queryOptions<ChatThread | null>({
     queryKey: chatKeys.detail(chatId),
+    ...(isPending
+      ? {
+          staleTime: Number.POSITIVE_INFINITY,
+          refetchOnWindowFocus: false,
+        }
+      : {}),
     queryFn: async () => {
       if (!isApiEnabled()) {
         const found = MOCK_CHATS.find((chat) => chat.id === chatId) ?? null;

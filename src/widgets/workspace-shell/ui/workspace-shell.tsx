@@ -145,7 +145,7 @@ export function WorkspaceShell({
   return (
     <div
       className={cn(
-        "flex h-dvh w-full overflow-hidden bg-bg text-ink max-md:flex-col-reverse",
+        "flex h-dvh w-full overflow-hidden bg-bg text-ink",
         className
       )}
     >
@@ -259,9 +259,9 @@ export function WorkspaceShell({
             type="button"
             aria-label="Закрыть боковую панель"
             onClick={() => setSidebarOpen(false, pathname)}
-            className="fixed inset-x-0 top-0 bottom-[var(--rail-w)] z-30 hidden border-0 bg-backdrop p-0 max-md:block"
+            className="fixed inset-0 z-30 hidden border-0 bg-backdrop p-0 max-md:block"
           />
-          <div className="ds-sidebar-in flex h-full shrink-0 max-md:fixed max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:left-0 max-md:z-40 max-md:h-auto max-md:max-w-[calc(100vw-var(--space-10))] max-md:animate-none max-md:shadow-dialog">
+          <div className="ds-sidebar-in flex h-full shrink-0 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:h-dvh max-md:w-[min(86vw,320px)] max-md:animate-none max-md:shadow-pop">
             {sidebar}
           </div>
         </>

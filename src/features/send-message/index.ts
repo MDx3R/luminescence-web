@@ -1,4 +1,8 @@
 export {
+  startOptimisticChatAndSend,
+  type StartOptimisticChatOptions,
+} from "./api/create-chat-and-send";
+export {
   useCancelMessage,
   useRegenerateMessage,
   useResolveAsk,

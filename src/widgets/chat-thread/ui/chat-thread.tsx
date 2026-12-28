@@ -31,6 +31,7 @@ import {
   setChatModelOverride,
   updateChatRemote,
   updateFileEditDecision,
+  usePendingChatStore,
   type AskPayload,
   type AssistantMessage,
   type ChatCitation,
@@ -709,10 +710,18 @@ export function ChatThread({
     }
   };
 
+  const hasActiveExternalStream = usePendingChatStore((state) =>
+    Boolean(state.activeStreams[chat.id])
+  );
+
   const handleStop = () => {
     streamAbortRef.current?.abort();
     streamAbortRef.current = null;
-    const activeMessageId = activeAssistantMsgIdRef.current;
+    const externalMessageId = usePendingChatStore
+      .getState()
+      .cancelActiveStream(chat.id);
+    const activeMessageId =
+      activeAssistantMsgIdRef.current ?? externalMessageId;
     if (isApiEnabled() && activeMessageId) {
       cancelMessage.mutate({ chatId: chat.id, messageId: activeMessageId });
     }
@@ -1233,6 +1242,11 @@ export function ChatThread({
             ) : undefined
           }
         >
+          {isWriting && msg.blocks.length === 0 ? (
+            <p className="m-0">
+              <MessageCaret />
+            </p>
+          ) : null}
           {msg.blocks.map((block, blockIndex) => {
             const isLastBlock = blockIndex === msg.blocks.length - 1;
             const node =
@@ -1800,10 +1814,14 @@ export function ChatThread({
                   onSend={() => handleSend()}
                   onStop={handleStop}
                   isStreaming={
-                    sendMessage.isPending || regenerateMessage.isPending
+                    sendMessage.isPending ||
+                    regenerateMessage.isPending ||
+                    hasActiveExternalStream
                   }
                   sendDisabled={
-                    sendMessage.isPending || regenerateMessage.isPending
+                    sendMessage.isPending ||
+                    regenerateMessage.isPending ||
+                    hasActiveExternalStream
                   }
                 />
               </>
