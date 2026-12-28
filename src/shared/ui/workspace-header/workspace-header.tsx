@@ -68,7 +68,10 @@ function WorkspaceHeader({
       {title ? (
         <span className="ml-[var(--space-1)] flex min-w-0 flex-1 items-center gap-[var(--space-1-5)] overflow-visible text-ui-row whitespace-nowrap text-ink">
           {breadcrumbs.map((crumb) => (
-            <span key={crumb} className="contents">
+            <span
+              key={crumb}
+              className="inline-flex flex-none items-center gap-[var(--space-1-5)] max-sm:hidden"
+            >
               <span className="flex-none text-muted">{crumb}</span>
               <span aria-hidden="true" className="flex-none text-faint">
                 /

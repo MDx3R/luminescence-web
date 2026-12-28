@@ -135,7 +135,7 @@ export function ModelConfig({
         <div
           className={cn(
             "grid gap-[var(--space-4)]",
-            panel ? "grid-cols-1" : "grid-cols-2"
+            panel ? "grid-cols-1" : "grid-cols-2 max-md:grid-cols-1"
           )}
         >
           {depthOptions ? (
@@ -187,7 +187,7 @@ export function ModelConfig({
             <div
               className={cn(
                 "grid gap-[var(--space-3)]",
-                panel ? "grid-cols-1" : "grid-cols-3"
+                panel ? "grid-cols-1" : "grid-cols-3 max-md:grid-cols-1"
               )}
             >
               {params.map((param) => {

@@ -321,7 +321,7 @@ export function HomeView({ className }: HomeViewProps) {
         <div
           data-slot="home-col"
           className={cn(
-            "mx-auto flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] pb-[var(--space-12)]",
+            "mx-auto box-border flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] pb-[var(--space-12)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-8)] max-md:pb-[var(--space-8)]",
             attachedFiles.length > 0
               ? "pt-[max(var(--space-4),calc(50vh-var(--space-14)*3-var(--space-12)))]"
               : "pt-[max(var(--space-12),calc(50vh-var(--space-14)*3))]"
@@ -594,7 +594,7 @@ export function HomeView({ className }: HomeViewProps) {
                   <span className="min-w-0 flex-[0_1_auto] truncate text-ink">
                     {item.title}
                   </span>
-                  <span className="flex-none text-[length:var(--text-xs)] text-subtle">
+                  <span className="flex-none text-[length:var(--text-xs)] text-subtle max-sm:max-w-[40%] max-sm:truncate">
                     {`${item.folderName} · ${item.when}`}
                   </span>
                   {item.status === "working" ? (

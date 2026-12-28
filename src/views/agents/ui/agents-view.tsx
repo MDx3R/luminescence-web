@@ -19,10 +19,14 @@ import {
 } from "@/features/manage-agents";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { Button } from "@/shared/ui/button";
 import { StatusIndicator } from "@/shared/ui/status-indicator";
 import { WorkspaceHeader } from "@/shared/ui/workspace-header";
-import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
+import {
+  useWorkspaceShellStore,
+  useWorkspaceSidebarState,
+} from "@/widgets/workspace-shell";
 
 export interface AgentsViewProps {
   /** Идентификатор агента, переданный маршрутом до чтения query-параметров. */
@@ -53,10 +57,14 @@ export function AgentsView({
 }: AgentsViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isMobile = useIsMobile();
   const queryAgentId = initialAgentId ?? searchParams.get("agent");
   const resolvedFolderId = folderId ?? searchParams.get("folder");
 
-  const { sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const { pathname, sidebarOpen, toggleSidebar } = useWorkspaceSidebarState();
+  const setSidebarOpen = useWorkspaceShellStore(
+    (state) => state.setSidebarOpen
+  );
 
   const selectedAgentId = useManageAgentsStore(
     (state) => state.selectedAgentId
@@ -134,6 +142,9 @@ export function AgentsView({
   const headerScope = resolvedFolderId ? "Агенты" : "Мои агенты";
 
   function handleSelectAgent(nextId: string | null) {
+    if (isMobile) {
+      setSidebarOpen(false, pathname);
+    }
     selectAgent(nextId);
     setLocalOverride({ forQuery: queryAgentId, agentId: nextId });
     if (queryAgentId && !resolvedFolderId && nextId !== queryAgentId) {
@@ -186,6 +197,16 @@ export function AgentsView({
     createAgentRef.current(targetFolder);
   }, [createDialog.open, createDialog.folderId, closeCreateDialog]);
 
+  const prevSelectedAgentRef = useRef(selectedAgentId);
+  useEffect(() => {
+    if (prevSelectedAgentRef.current !== selectedAgentId) {
+      prevSelectedAgentRef.current = selectedAgentId;
+      if (isMobile) {
+        setSidebarOpen(false, pathname);
+      }
+    }
+  }, [isMobile, pathname, selectedAgentId, setSidebarOpen]);
+
   function handleAgentDeleted() {
     const remaining = allAgents.filter((item) => item.id !== activeAgent?.id);
     handleSelectAgent(remaining[0]?.id ?? null);
@@ -228,7 +249,7 @@ export function AgentsView({
             onSelectAgent={handleSelectAgent}
           />
         ) : (
-          <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col px-[var(--space-10)] py-[var(--space-10)]">
+          <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col px-[var(--space-10)] py-[var(--space-10)] max-md:px-[var(--space-4)] max-md:py-[var(--space-6)]">
             <section
               aria-label="Пустой список агентов"
               className="flex flex-col items-start gap-[var(--space-3)] rounded-lg border border-line bg-surface p-[var(--space-6)]"

@@ -26,6 +26,7 @@ import {
 } from "@/features/review-edits";
 import { AgentPicker } from "@/features/send-message";
 import { routes } from "@/shared/config/routes";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon, type IconName } from "@/shared/ui/icon";
@@ -125,9 +126,13 @@ export function DocumentWorkspace({
   const router = useRouter();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.showToast);
+  const isMobile = useIsMobile();
 
   const rightPanelOpen = useDocumentWorkspaceStore(
     (state) => state.rightPanelOpen
+  );
+  const setRightPanelOpen = useDocumentWorkspaceStore(
+    (state) => state.setRightPanelOpen
   );
   const toggleRightPanel = useDocumentWorkspaceStore(
     (state) => state.toggleRightPanel
@@ -138,6 +143,14 @@ export function DocumentWorkspace({
   );
   const viewMode = useDocumentWorkspaceStore((state) => state.viewMode);
   const setViewMode = useDocumentWorkspaceStore((state) => state.setViewMode);
+
+  const mobilePanelInitializedRef = useRef(false);
+  useEffect(() => {
+    if (isMobile && !mobilePanelInitializedRef.current) {
+      mobilePanelInitializedRef.current = true;
+      setRightPanelOpen(false);
+    }
+  }, [isMobile, setRightPanelOpen]);
 
   const review = useReviewEditsStore((state) => state.review);
   const initReview = useReviewEditsStore((state) => state.initReview);
@@ -446,7 +459,7 @@ export function DocumentWorkspace({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-[var(--space-4)] z-20 flex justify-center px-[var(--space-4)]">
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto max-w-full">
             {hasActiveReview ? (
               <DocumentReviewIsland
                 agent={{
@@ -504,8 +517,8 @@ export function DocumentWorkspace({
           ref={panelRef}
           variant="chat"
           aria-label="Чат папки"
-          style={{ width: panelWidthStyle }}
-          className="ds-panel-in relative h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-bg"
+          style={isMobile ? undefined : { width: panelWidthStyle }}
+          className="ds-panel-in relative h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-bg max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:z-30 max-md:h-auto max-md:w-full max-md:animate-none max-md:border-l-0"
         >
           <button
             type="button"
@@ -519,7 +532,7 @@ export function DocumentWorkspace({
               }
             }}
             aria-label="Ширина панели"
-            className="cp-panel-rz absolute top-0 bottom-0 -left-[var(--space-1)] z-[6] w-[var(--space-1-5)] cursor-col-resize border-0 bg-transparent p-0 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-accent/25"
+            className="cp-panel-rz absolute top-0 bottom-0 -left-[var(--space-1)] z-[6] w-[var(--space-1-5)] cursor-col-resize border-0 bg-transparent p-0 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] hover:bg-accent/25 max-md:hidden"
           />
 
           <PanelHead>
@@ -598,6 +611,16 @@ export function DocumentWorkspace({
                 <Icon name="maximize-2" size="sm" />
               </IconButton>
             )}
+
+            <IconButton
+              size="sm"
+              label="Закрыть чат папки"
+              tooltip={false}
+              onClick={toggleRightPanel}
+              className="hidden max-md:inline-flex"
+            >
+              <Icon name="close" size="md" aria-hidden />
+            </IconButton>
           </PanelHead>
 
           <PanelChatTab

@@ -53,6 +53,7 @@ import { AgentPicker, Composer } from "@/features/send-message";
 import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Icon } from "@/shared/ui/icon";
@@ -164,6 +165,7 @@ export function FolderView({ folderId }: FolderViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
 
   const openFolderSettings = useWorkspaceShellStore(
     (state) => state.openFolderSettings
@@ -200,7 +202,10 @@ export function FolderView({ folderId }: FolderViewProps) {
   const [agentQuery, setAgentQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpenOverride, setPanelOpenOverride] = useState<boolean | null>(
+    null
+  );
+  const panelOpen = panelOpenOverride ?? !isMobile;
   const [openAgents, setOpenAgents] = useState(true);
   const [openDocs, setOpenDocs] = useState(true);
   const [openSources, setOpenSources] = useState(true);
@@ -608,7 +613,7 @@ export function FolderView({ folderId }: FolderViewProps) {
                   panelOpen ? "Скрыть панель папки" : "Показать панель папки"
                 }
                 tooltipSide="bottom"
-                onClick={() => setPanelOpen((prev) => !prev)}
+                onClick={() => setPanelOpenOverride(!panelOpen)}
               >
                 <Icon name="panel-right" size="md" aria-hidden />
               </IconButton>
@@ -617,7 +622,7 @@ export function FolderView({ folderId }: FolderViewProps) {
         />
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto box-border flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] px-[var(--space-6)] pt-[max(var(--space-12),calc(50vh-var(--space-14)*3-var(--header-h)))] pb-[var(--space-12)]">
+          <div className="mx-auto box-border flex w-[var(--column-w)] max-w-full flex-col gap-[var(--space-5)] px-[var(--space-6)] pt-[max(var(--space-12),calc(50vh-var(--space-14)*3-var(--header-h)))] pb-[var(--space-12)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-6)] max-md:pb-[var(--space-8)]">
             <header className="flex flex-col items-center gap-[var(--space-2-5)] text-center">
               <div className="inline-flex items-center gap-[var(--space-2-5)]">
                 <Tile size="md" tone={folder.tone} aria-hidden="true">
@@ -768,10 +773,19 @@ export function FolderView({ folderId }: FolderViewProps) {
       {panelOpen ? (
         <Panel
           aria-label="Содержимое папки"
-          className="ds-panel-in h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-surface"
+          className="ds-panel-in h-full shrink-0 rounded-none border-y-0 border-r-0 border-l border-line bg-surface max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:z-30 max-md:h-auto max-md:w-full max-md:animate-none max-md:border-l-0"
         >
           <PanelHead>
             <PanelTitle>Содержимое папки</PanelTitle>
+            <IconButton
+              size="sm"
+              label="Закрыть панель папки"
+              tooltip={false}
+              onClick={() => setPanelOpenOverride(false)}
+              className="hidden max-md:inline-flex"
+            >
+              <Icon name="close" size="md" aria-hidden />
+            </IconButton>
           </PanelHead>
           <PanelBody className="gap-[var(--space-4)]">
             <section

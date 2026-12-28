@@ -34,7 +34,7 @@ export function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 box-border flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette transition-[opacity,transform] duration-[var(--duration-base)] ease-[var(--ease-out)] outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 box-border flex max-h-[calc(100%-var(--space-10))] max-w-[calc(100%-var(--space-10))] -translate-1/2 flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-palette transition-[opacity,transform] duration-[var(--duration-base)] ease-[var(--ease-out)] outline-none data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 max-md:max-h-[calc(100%-var(--space-6))] max-md:max-w-[calc(100%-var(--space-6))]",
           className
         )}
         {...props}
@@ -84,9 +84,11 @@ export const dialogSurfaceVariants = cva(
   {
     variants: {
       variant: {
-        default: "w-[var(--dialog-w)] gap-[var(--space-3)] p-[var(--space-4)]",
+        default:
+          "w-[var(--dialog-w)] max-w-full gap-[var(--space-3)] p-[var(--space-4)]",
         wide: "w-[var(--palette-w)] max-w-full gap-[var(--space-3)] p-[var(--space-4)]",
-        "folder-settings": "w-[var(--sidebar-w)] gap-0 overflow-hidden p-0",
+        "folder-settings":
+          "w-[var(--sidebar-w)] max-w-full gap-0 overflow-hidden p-0",
         publish: "w-[var(--modal-md-w)] max-w-full gap-0 overflow-hidden p-0",
         update: "w-[var(--modal-md-w)] max-w-full gap-0 overflow-hidden p-0",
         "create-agent":

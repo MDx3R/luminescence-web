@@ -425,7 +425,7 @@ export function AgentEditor({
 
   return (
     <>
-      <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col gap-[var(--space-5)] px-[var(--space-10)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)] [&_.bg-auto-surface_.text-subtle]:text-muted [&_.text-faint]:text-subtle">
+      <div className="mx-auto box-border flex w-full max-w-[calc(var(--column-w)+var(--space-5))] flex-col gap-[var(--space-5)] px-[var(--space-10)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-5)] [&_.bg-auto-surface_.text-subtle]:text-muted [&_.text-faint]:text-subtle">
         {/* .agent-hero */}
         <div className="flex items-start gap-[var(--space-4)]">
           <PopoverPrimitive.Root
@@ -620,7 +620,7 @@ export function AgentEditor({
         {/* Баннер общего агента в папке (только чтение) */}
         {isReadOnlyInFolder && folderId ? (
           <div className="overflow-hidden rounded-lg border border-line bg-surface">
-            <div className="flex items-center gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)]">
+            <div className="flex items-center gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] max-md:flex-col max-md:items-start">
               <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
                 <span className="text-[length:var(--text-base)] leading-[var(--leading-normal)] text-ink">
                   Общий агент из «Моих агентов»

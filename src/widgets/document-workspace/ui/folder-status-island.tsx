@@ -123,7 +123,10 @@ export function FolderStatusIsland({
   return (
     <Island
       aria-label={`Контекст папки «${folderName}»`}
-      className={cn(className)}
+      className={cn(
+        "max-md:justify-center max-md:rounded-lg max-md:px-[var(--space-1-5)]",
+        className
+      )}
     >
       <IslandChip tile strong onClick={onOpenFolder ?? onOpenFolderSettings}>
         <Tile size="xs" tone="accent" aria-hidden="true">

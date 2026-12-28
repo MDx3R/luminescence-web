@@ -282,7 +282,10 @@ export function ChatSettingsPanel({
       <Panel
         variant="settings"
         aria-label="Настройки чата"
-        className={cn("h-full shrink-0", className)}
+        className={cn(
+          "h-full shrink-0 max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:z-30 max-md:h-auto max-md:w-full max-md:border-l-0",
+          className
+        )}
       >
         <PanelHead>
           <PanelTitle>Настройки чата</PanelTitle>
@@ -361,7 +364,10 @@ export function ChatSettingsPanel({
     <Panel
       variant="settings"
       aria-label="Настройки чата"
-      className={cn("ds-panel-in h-full shrink-0", className)}
+      className={cn(
+        "ds-panel-in h-full shrink-0 max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:z-30 max-md:h-auto max-md:w-full max-md:animate-none max-md:border-l-0",
+        className
+      )}
     >
       <PanelHead>
         <PanelTitle>Настройки чата</PanelTitle>

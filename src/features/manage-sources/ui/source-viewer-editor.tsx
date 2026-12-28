@@ -213,7 +213,7 @@ export function SourceViewerEditor({
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-6)] overflow-y-auto px-[max(var(--space-12),calc((100%-var(--column-w))/2))] pt-[var(--space-10)] pb-[var(--space-12)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-6)] overflow-y-auto px-[max(var(--space-12),calc((100%-var(--column-w))/2))] pt-[var(--space-10)] pb-[var(--space-12)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-5)] max-md:pb-[var(--space-8)]">
         <div className="flex flex-col gap-[var(--space-2-5)]">
           <h1
             id="stoc-title"
@@ -229,7 +229,7 @@ export function SourceViewerEditor({
         {activeVersion === null ? (
           <>
             {source.status === "error" ? (
-              <div className="flex items-center gap-[var(--space-3)] rounded-lg border border-danger-tint bg-danger-tint px-[var(--toast-pad-x)] py-[var(--space-3)]">
+              <div className="flex items-center gap-[var(--space-3)] rounded-lg border border-danger-tint bg-danger-tint px-[var(--toast-pad-x)] py-[var(--space-3)] max-md:flex-wrap">
                 <Icon
                   name="circle-alert"
                   size="lg"

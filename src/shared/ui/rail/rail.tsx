@@ -8,7 +8,7 @@ const railVariants = cva(
   {
     variants: {
       variant: {
-        bar: "border-r border-line py-[var(--space-2-5)]",
+        bar: "border-r border-line py-[var(--space-2-5)] max-md:h-[var(--rail-w)] max-md:w-full max-md:flex-row max-md:justify-around max-md:border-t max-md:border-r-0 max-md:px-[var(--space-2)] max-md:py-0",
         card: "rounded-md py-[var(--space-2)]",
       },
     },

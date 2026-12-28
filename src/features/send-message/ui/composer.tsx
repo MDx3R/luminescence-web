@@ -731,7 +731,7 @@ export function Composer({
                 }
                 aria-expanded={folderChip.expanded}
                 onClick={folderChip.onClick}
-                className="inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal text-ink hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent"
+                className="inline-flex h-[var(--control-sm)] max-w-full cursor-pointer items-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal text-ink hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent max-md:max-w-[calc(var(--space-12)*3)]"
               >
                 {folderChip.initial && folderChip.tone ? (
                   <Tile size="xs" tone={folderChip.tone} className="shrink-0">
@@ -745,7 +745,7 @@ export function Composer({
                     <Icon name="chat" size="12" aria-hidden />
                   </span>
                 )}
-                {folderChip.label}
+                <span className="truncate">{folderChip.label}</span>
                 <Icon
                   name="chevron-down"
                   size="12"
@@ -774,7 +774,7 @@ export function Composer({
 
             <div
               className={cn(
-                "ml-auto inline-flex items-center gap-[var(--space-1)]",
+                "ml-auto inline-flex min-w-0 items-center gap-[var(--space-1)]",
                 compact && "min-w-0"
               )}
             >
@@ -784,7 +784,7 @@ export function Composer({
                   aria-expanded={agentChip.expanded}
                   onClick={agentChip.onClick}
                   className={cn(
-                    "inline-flex h-[var(--control-sm)] cursor-pointer items-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal text-ink hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent",
+                    "inline-flex h-[var(--control-sm)] min-w-0 cursor-pointer items-center gap-[var(--space-1-5)] rounded-sm border-0 bg-transparent px-[var(--space-2)] font-sans text-[length:var(--text-xs)] leading-[var(--leading-snug)] font-normal text-ink hover:bg-hover focus-visible:outline-[length:var(--focus-ring)] focus-visible:outline-offset-[var(--focus-ring)] focus-visible:outline-accent max-md:max-w-[calc(var(--space-12)*3)]",
                     compact &&
                       "max-w-[calc(var(--space-12)*3)] min-w-0 flex-[0_1_auto] overflow-hidden whitespace-nowrap"
                   )}
@@ -792,11 +792,7 @@ export function Composer({
                   <Tile size="xs" tone={agentChip.tone} className="shrink-0">
                     {agentChip.initial}
                   </Tile>
-                  {compact ? (
-                    <span className="truncate">{agentChip.name}</span>
-                  ) : (
-                    agentChip.name
-                  )}
+                  <span className="truncate">{agentChip.name}</span>
                   <Icon
                     name="chevron-down"
                     size="12"

@@ -163,8 +163,8 @@ export function AgentLibraryBrowser({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[var(--catalog-w)] flex-col gap-[var(--space-5)] px-[var(--space-12)] pt-[var(--space-8)] pb-[var(--space-10)]">
-      <div className="flex items-center gap-[var(--space-3)]">
+    <div className="mx-auto flex w-full max-w-[var(--catalog-w)] flex-col gap-[var(--space-5)] px-[var(--space-12)] pt-[var(--space-8)] pb-[var(--space-10)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-5)] max-md:pb-[var(--space-8)]">
+      <div className="flex items-center gap-[var(--space-3)] max-sm:flex-wrap">
         <h1 className="m-0 flex-1 text-doc-title text-ink">
           Библиотека агентов
         </h1>
@@ -178,8 +178,8 @@ export function AgentLibraryBrowser({
       </div>
 
       <div className="flex flex-col gap-[var(--space-3)]">
-        <div className="flex items-center gap-[var(--space-3)]">
-          <div className="flex h-[var(--row-h)] flex-[0_1_var(--chat-panel-w)] items-center gap-[var(--space-2)] rounded-card border border-line-control bg-surface px-[var(--space-3)]">
+        <div className="flex items-center gap-[var(--space-3)] max-lg:flex-wrap">
+          <div className="flex h-[var(--row-h)] flex-[0_1_var(--chat-panel-w)] items-center gap-[var(--space-2)] rounded-card border border-line-control bg-surface px-[var(--space-3)] max-lg:flex-1 max-lg:basis-full">
             <Icon name="search" size="md" className="shrink-0 text-subtle" />
             <input
               type="search"
@@ -205,7 +205,7 @@ export function AgentLibraryBrowser({
             label="Раздел библиотеки"
             value={activeTab}
             onValueChange={handleTabChange}
-            className="w-[calc(var(--sidebar-w)+var(--space-12))] flex-none"
+            className="w-[calc(var(--sidebar-w)+var(--space-12))] flex-none max-sm:w-full"
             options={[
               { value: "tpl", label: "Шаблоны", count: tplCount },
               { value: "com", label: "Сообщество", count: comCount },
@@ -213,7 +213,7 @@ export function AgentLibraryBrowser({
             ]}
           />
 
-          <div className="ml-auto">
+          <div className="ml-auto max-sm:ml-0">
             <Menu>
               <MenuTrigger
                 render={
@@ -422,7 +422,7 @@ export function AgentLibraryBrowser({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-[var(--space-4)]">
+        <div className="grid grid-cols-3 gap-[var(--space-4)] max-lg:grid-cols-2 max-sm:grid-cols-1">
           {visibleItems.map((item) => {
             const badge = item.isOwn
               ? {

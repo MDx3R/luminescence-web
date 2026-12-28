@@ -40,6 +40,7 @@ import {
 import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
@@ -63,7 +64,10 @@ import {
   SidebarPaneHead,
   SidebarTitle,
 } from "@/widgets/sidebar";
-import { useWorkspaceSidebarState } from "@/widgets/workspace-shell";
+import {
+  useWorkspaceShellStore,
+  useWorkspaceSidebarState,
+} from "@/widgets/workspace-shell";
 
 type FilterSubmenu = "sort" | "kind" | "status" | null;
 
@@ -120,13 +124,17 @@ export interface SourceViewProps {
 export function SourceView({ sourceId, className }: SourceViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
   // Клиентски загруженный mock-источник живёт в кеше TanStack Query без серверного маршрута.
   const [clientSourceId, setClientSourceId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterSub, setFilterSub] = useState<FilterSubmenu>(null);
 
-  const { sidebarOpen, railSection, toggleSidebar } =
+  const { pathname, sidebarOpen, railSection, toggleSidebar } =
     useWorkspaceSidebarState();
+  const setSidebarOpen = useWorkspaceShellStore(
+    (state) => state.setSidebarOpen
+  );
   const openPalette = useCommandPaletteStore((state) => state.openPalette);
   const showToast = useToastStore((state) => state.showToast);
 
@@ -225,6 +233,9 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   }
 
   function handleOpenSource(item: Source) {
+    if (isMobile) {
+      setSidebarOpen(false, pathname);
+    }
     if (item.id.startsWith("src-upload-")) {
       setClientSourceId(item.id);
       selectSource(item.id);
@@ -353,240 +364,119 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
       )}
     >
       {sidebarOpen && railSection === "sources" ? (
-        <div className="ds-sidebar-in flex h-full shrink-0">
-          <Sidebar
-            shell
-            scrollable
-            ariaLabel="Источники"
-            head={
-              <SidebarHead>
-                <SidebarTitle>Источники</SidebarTitle>
-                <IconButton
-                  label="Найти в источниках"
-                  tooltip="Найти в источниках · Ctrl + K"
-                  onClick={() => openPalette(null)}
-                >
-                  <Icon name="search" size="md" />
-                </IconButton>
-              </SidebarHead>
-            }
-            paneHead={
-              <SidebarPaneHead>
-                <span className="truncate">Все источники</span>
-                <span className="flex items-center gap-[var(--space-0-5)]">
-                  {hasActiveFilter ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleClearFilter}
-                    >
-                      Сбросить
-                    </Button>
-                  ) : null}
+        <>
+          <button
+            type="button"
+            aria-label="Закрыть панель источников"
+            onClick={() => setSidebarOpen(false, pathname)}
+            className="fixed inset-x-0 top-0 bottom-[var(--rail-w)] z-30 hidden border-0 bg-backdrop p-0 max-md:block"
+          />
+          <div className="ds-sidebar-in flex h-full shrink-0 max-md:fixed max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:left-0 max-md:z-40 max-md:h-auto max-md:max-w-[calc(100vw-var(--space-10))] max-md:animate-none max-md:shadow-dialog">
+            <Sidebar
+              shell
+              scrollable
+              ariaLabel="Источники"
+              head={
+                <SidebarHead>
+                  <SidebarTitle>Источники</SidebarTitle>
+                  <IconButton
+                    label="Найти в источниках"
+                    tooltip="Найти в источниках · Ctrl + K"
+                    onClick={() => openPalette(null)}
+                  >
+                    <Icon name="search" size="md" />
+                  </IconButton>
+                </SidebarHead>
+              }
+              paneHead={
+                <SidebarPaneHead>
+                  <span className="truncate">Все источники</span>
+                  <span className="flex items-center gap-[var(--space-0-5)]">
+                    {hasActiveFilter ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleClearFilter}
+                      >
+                        Сбросить
+                      </Button>
+                    ) : null}
 
-                  <span className="relative inline-flex">
-                    <IconButton
-                      size="sm"
-                      active={filterOpen}
-                      aria-expanded={filterOpen}
-                      aria-haspopup="menu"
-                      label="Фильтр"
-                      tooltip="Фильтр"
-                      onClick={() => {
-                        setFilterOpen((prev) => {
-                          if (prev) setFilterSub(null);
-                          return !prev;
-                        });
-                      }}
-                    >
-                      <Icon name="funnel" size="md" />
-                      {hasActiveFilter ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
-                        />
-                      ) : null}
-                    </IconButton>
+                    <span className="relative inline-flex">
+                      <IconButton
+                        size="sm"
+                        active={filterOpen}
+                        aria-expanded={filterOpen}
+                        aria-haspopup="menu"
+                        label="Фильтр"
+                        tooltip="Фильтр"
+                        onClick={() => {
+                          setFilterOpen((prev) => {
+                            if (prev) setFilterSub(null);
+                            return !prev;
+                          });
+                        }}
+                      >
+                        <Icon name="funnel" size="md" />
+                        {hasActiveFilter ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-[var(--space-1)] right-[var(--space-1)] size-[var(--space-1-5)] rounded-pill bg-wait shadow-[0_0_0_var(--focus-ring)_var(--bg)]"
+                          />
+                        ) : null}
+                      </IconButton>
 
-                    {filterOpen ? (
-                      <>
-                        <div
-                          aria-hidden="true"
-                          onClick={() => {
-                            setFilterOpen(false);
-                            setFilterSub(null);
-                          }}
-                          className="fixed inset-0 z-30"
-                        />
-                        <div className="ds-pop-in absolute top-[calc(100%+var(--space-1-5))] right-0 z-40">
-                          <MenuSurface
-                            role="menu"
-                            aria-label="Фильтр источников"
-                            className="w-[var(--popover-w)] overflow-visible"
-                          >
-                            {/* 1. Сортировка */}
-                            <div
-                              className="relative"
-                              onMouseEnter={() => setFilterSub("sort")}
+                      {filterOpen ? (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            onClick={() => {
+                              setFilterOpen(false);
+                              setFilterSub(null);
+                            }}
+                            className="fixed inset-0 z-30"
+                          />
+                          <div className="ds-pop-in absolute top-[calc(100%+var(--space-1-5))] right-0 z-40">
+                            <MenuSurface
+                              role="menu"
+                              aria-label="Фильтр источников"
+                              className="w-[var(--popover-w)] overflow-visible"
                             >
-                              <ListRow
-                                active={filterSub === "sort"}
-                                leading={
-                                  <Icon
-                                    name="arrow-up-down"
-                                    size="md"
-                                    aria-hidden
-                                  />
-                                }
-                                title="Сортировка"
-                                meta={
-                                  <Icon
-                                    name="chevron-right"
-                                    size="12"
-                                    aria-hidden
-                                  />
-                                }
-                                onClick={() => setFilterSub("sort")}
-                              />
-                              {filterSub === "sort" ? (
-                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
-                                  <MenuSurface
-                                    role="menu"
-                                    aria-label="Сортировка"
-                                    className="w-[var(--popover-w)]"
-                                  >
-                                    {SORT_OPTIONS.map((opt) => (
-                                      <ListRow
-                                        key={opt.value}
-                                        active={sourceSort === opt.value}
-                                        leading={
-                                          <Icon
-                                            name={opt.icon}
-                                            size="md"
-                                            aria-hidden
-                                          />
-                                        }
-                                        title={opt.label}
-                                        meta={
-                                          sourceSort === opt.value ? (
-                                            <Icon
-                                              name="check"
-                                              size="md"
-                                              className="text-accent"
-                                              aria-hidden
-                                            />
-                                          ) : null
-                                        }
-                                        onClick={() => {
-                                          setSourceSort(opt.value);
-                                          setFilterOpen(false);
-                                          setFilterSub(null);
-                                        }}
-                                      />
-                                    ))}
-                                  </MenuSurface>
-                                </div>
-                              ) : null}
-                            </div>
-
-                            {/* 2. Тип */}
-                            <div
-                              className="relative"
-                              onMouseEnter={() => setFilterSub("kind")}
-                            >
-                              <ListRow
-                                active={filterSub === "kind"}
-                                leading={
-                                  <Icon name="layers" size="md" aria-hidden />
-                                }
-                                title="Тип"
-                                meta={
-                                  <Icon
-                                    name="chevron-right"
-                                    size="12"
-                                    aria-hidden
-                                  />
-                                }
-                                onClick={() => setFilterSub("kind")}
-                              />
-                              {filterSub === "kind" ? (
-                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
-                                  <MenuSurface
-                                    role="menu"
-                                    aria-label="Тип источника"
-                                    className="w-[var(--popover-w)]"
-                                  >
-                                    {KIND_OPTIONS.map((opt) => (
-                                      <ListRow
-                                        key={opt.value}
-                                        active={sourceKindFilter === opt.value}
-                                        leading={
-                                          <Icon
-                                            name={opt.icon}
-                                            size="md"
-                                            aria-hidden
-                                          />
-                                        }
-                                        title={opt.label}
-                                        meta={
-                                          sourceKindFilter === opt.value ? (
-                                            <Icon
-                                              name="check"
-                                              size="md"
-                                              className="text-accent"
-                                              aria-hidden
-                                            />
-                                          ) : null
-                                        }
-                                        onClick={() => {
-                                          setSourceKindFilter(opt.value);
-                                          setFilterOpen(false);
-                                          setFilterSub(null);
-                                        }}
-                                      />
-                                    ))}
-                                  </MenuSurface>
-                                </div>
-                              ) : null}
-                            </div>
-
-                            {/* 3. Состояние */}
-                            <div
-                              className="relative"
-                              onMouseEnter={() => setFilterSub("status")}
-                            >
-                              <ListRow
-                                active={filterSub === "status"}
-                                leading={
-                                  <Icon
-                                    name="circle-alert"
-                                    size="md"
-                                    aria-hidden
-                                  />
-                                }
-                                title="Состояние"
-                                meta={
-                                  <Icon
-                                    name="chevron-right"
-                                    size="12"
-                                    aria-hidden
-                                  />
-                                }
-                                onClick={() => setFilterSub("status")}
-                              />
-                              {filterSub === "status" ? (
-                                <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
-                                  <MenuSurface
-                                    role="menu"
-                                    aria-label="Состояние"
-                                    className="w-[var(--popover-w)]"
-                                  >
-                                    {STATUS_OPTIONS.map((opt) => {
-                                      const on = sourceStatusFilter[opt.key];
-                                      return (
+                              {/* 1. Сортировка */}
+                              <div
+                                className="relative"
+                                onMouseEnter={() => setFilterSub("sort")}
+                              >
+                                <ListRow
+                                  active={filterSub === "sort"}
+                                  leading={
+                                    <Icon
+                                      name="arrow-up-down"
+                                      size="md"
+                                      aria-hidden
+                                    />
+                                  }
+                                  title="Сортировка"
+                                  meta={
+                                    <Icon
+                                      name="chevron-right"
+                                      size="12"
+                                      aria-hidden
+                                    />
+                                  }
+                                  onClick={() => setFilterSub("sort")}
+                                />
+                                {filterSub === "sort" ? (
+                                  <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                    <MenuSurface
+                                      role="menu"
+                                      aria-label="Сортировка"
+                                      className="w-[var(--popover-w)]"
+                                    >
+                                      {SORT_OPTIONS.map((opt) => (
                                         <ListRow
-                                          key={opt.key}
-                                          active={on}
+                                          key={opt.value}
+                                          active={sourceSort === opt.value}
                                           leading={
                                             <Icon
                                               name={opt.icon}
@@ -596,7 +486,7 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
                                           }
                                           title={opt.label}
                                           meta={
-                                            on ? (
+                                            sourceSort === opt.value ? (
                                               <Icon
                                                 name="check"
                                                 size="md"
@@ -605,101 +495,232 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
                                               />
                                             ) : null
                                           }
-                                          onClick={() =>
-                                            toggleSourceStatusFilter(opt.key)
-                                          }
+                                          onClick={() => {
+                                            setSourceSort(opt.value);
+                                            setFilterOpen(false);
+                                            setFilterSub(null);
+                                          }}
                                         />
-                                      );
-                                    })}
-                                  </MenuSurface>
-                                </div>
-                              ) : null}
-                            </div>
-                          </MenuSurface>
-                        </div>
-                      </>
-                    ) : null}
+                                      ))}
+                                    </MenuSurface>
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              {/* 2. Тип */}
+                              <div
+                                className="relative"
+                                onMouseEnter={() => setFilterSub("kind")}
+                              >
+                                <ListRow
+                                  active={filterSub === "kind"}
+                                  leading={
+                                    <Icon name="layers" size="md" aria-hidden />
+                                  }
+                                  title="Тип"
+                                  meta={
+                                    <Icon
+                                      name="chevron-right"
+                                      size="12"
+                                      aria-hidden
+                                    />
+                                  }
+                                  onClick={() => setFilterSub("kind")}
+                                />
+                                {filterSub === "kind" ? (
+                                  <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                    <MenuSurface
+                                      role="menu"
+                                      aria-label="Тип источника"
+                                      className="w-[var(--popover-w)]"
+                                    >
+                                      {KIND_OPTIONS.map((opt) => (
+                                        <ListRow
+                                          key={opt.value}
+                                          active={
+                                            sourceKindFilter === opt.value
+                                          }
+                                          leading={
+                                            <Icon
+                                              name={opt.icon}
+                                              size="md"
+                                              aria-hidden
+                                            />
+                                          }
+                                          title={opt.label}
+                                          meta={
+                                            sourceKindFilter === opt.value ? (
+                                              <Icon
+                                                name="check"
+                                                size="md"
+                                                className="text-accent"
+                                                aria-hidden
+                                              />
+                                            ) : null
+                                          }
+                                          onClick={() => {
+                                            setSourceKindFilter(opt.value);
+                                            setFilterOpen(false);
+                                            setFilterSub(null);
+                                          }}
+                                        />
+                                      ))}
+                                    </MenuSurface>
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              {/* 3. Состояние */}
+                              <div
+                                className="relative"
+                                onMouseEnter={() => setFilterSub("status")}
+                              >
+                                <ListRow
+                                  active={filterSub === "status"}
+                                  leading={
+                                    <Icon
+                                      name="circle-alert"
+                                      size="md"
+                                      aria-hidden
+                                    />
+                                  }
+                                  title="Состояние"
+                                  meta={
+                                    <Icon
+                                      name="chevron-right"
+                                      size="12"
+                                      aria-hidden
+                                    />
+                                  }
+                                  onClick={() => setFilterSub("status")}
+                                />
+                                {filterSub === "status" ? (
+                                  <div className="ds-pop-in absolute top-0 left-[calc(100%+var(--space-1))] z-50">
+                                    <MenuSurface
+                                      role="menu"
+                                      aria-label="Состояние"
+                                      className="w-[var(--popover-w)]"
+                                    >
+                                      {STATUS_OPTIONS.map((opt) => {
+                                        const on = sourceStatusFilter[opt.key];
+                                        return (
+                                          <ListRow
+                                            key={opt.key}
+                                            active={on}
+                                            leading={
+                                              <Icon
+                                                name={opt.icon}
+                                                size="md"
+                                                aria-hidden
+                                              />
+                                            }
+                                            title={opt.label}
+                                            meta={
+                                              on ? (
+                                                <Icon
+                                                  name="check"
+                                                  size="md"
+                                                  className="text-accent"
+                                                  aria-hidden
+                                                />
+                                              ) : null
+                                            }
+                                            onClick={() =>
+                                              toggleSourceStatusFilter(opt.key)
+                                            }
+                                          />
+                                        );
+                                      })}
+                                    </MenuSurface>
+                                  </div>
+                                ) : null}
+                              </div>
+                            </MenuSurface>
+                          </div>
+                        </>
+                      ) : null}
+                    </span>
+
+                    <IconButton
+                      size="sm"
+                      label="Добавить источники"
+                      tooltip="Добавить источники · Ctrl + U"
+                      onClick={() => setUploadModalOpen(true)}
+                    >
+                      <Icon name="plus" size="md" />
+                    </IconButton>
                   </span>
+                </SidebarPaneHead>
+              }
+            >
+              {filteredSources.length === 0 ? (
+                <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
+              ) : (
+                filteredSources.map((item) => {
+                  const isCurrent = item.id === activeSourceId;
+                  const isIndexing = item.status === "indexing";
+                  const isError = item.status === "error";
 
-                  <IconButton
-                    size="sm"
-                    label="Добавить источники"
-                    tooltip="Добавить источники · Ctrl + U"
-                    onClick={() => setUploadModalOpen(true)}
-                  >
-                    <Icon name="plus" size="md" />
-                  </IconButton>
-                </span>
-              </SidebarPaneHead>
-            }
-          >
-            {filteredSources.length === 0 ? (
-              <SidebarEmpty>Ничего не нашлось</SidebarEmpty>
-            ) : (
-              filteredSources.map((item) => {
-                const isCurrent = item.id === activeSourceId;
-                const isIndexing = item.status === "indexing";
-                const isError = item.status === "error";
-
-                return (
-                  <ListRow
-                    key={item.id}
-                    active={isCurrent}
-                    leading={<SourceRowTile source={item} />}
-                    title={item.name}
-                    className={
-                      isIndexing ? "[&_span.truncate]:text-subtle" : undefined
-                    }
-                    meta={
-                      isIndexing ? (
-                        <StatusIndicator
-                          status="working"
-                          wrapped
-                          label={`Читаем и индексируем · ${item.indexProgress ?? 46}%`}
-                        />
-                      ) : isError ? (
-                        <StatusIndicator
-                          status="error"
-                          label="Не удалось прочитать · откройте, чтобы исправить"
-                        />
-                      ) : undefined
-                    }
-                    onClick={() => handleOpenSource(item)}
-                    actions={
-                      <Menu>
-                        <MenuTrigger
-                          render={
-                            <IconButton
-                              size="sm"
-                              label={`Действия с источником «${item.name}»`}
-                              tooltip={false}
+                  return (
+                    <ListRow
+                      key={item.id}
+                      active={isCurrent}
+                      leading={<SourceRowTile source={item} />}
+                      title={item.name}
+                      className={
+                        isIndexing ? "[&_span.truncate]:text-subtle" : undefined
+                      }
+                      meta={
+                        isIndexing ? (
+                          <StatusIndicator
+                            status="working"
+                            wrapped
+                            label={`Читаем и индексируем · ${item.indexProgress ?? 46}%`}
+                          />
+                        ) : isError ? (
+                          <StatusIndicator
+                            status="error"
+                            label="Не удалось прочитать · откройте, чтобы исправить"
+                          />
+                        ) : undefined
+                      }
+                      onClick={() => handleOpenSource(item)}
+                      actions={
+                        <Menu>
+                          <MenuTrigger
+                            render={
+                              <IconButton
+                                size="sm"
+                                label={`Действия с источником «${item.name}»`}
+                                tooltip={false}
+                              >
+                                <Icon name="ellipsis" size="md" />
+                              </IconButton>
+                            }
+                          />
+                          <MenuContent align="end">
+                            <MenuItem onClick={() => handleAskInNewChat(item)}>
+                              <Icon name="chat" size="md" aria-hidden />
+                              Спросить в новом чате
+                            </MenuItem>
+                            <MenuSeparator />
+                            <MenuItem
+                              className="text-danger"
+                              onClick={() => deleteSource(item.id)}
                             >
-                              <Icon name="ellipsis" size="md" />
-                            </IconButton>
-                          }
-                        />
-                        <MenuContent align="end">
-                          <MenuItem onClick={() => handleAskInNewChat(item)}>
-                            <Icon name="chat" size="md" aria-hidden />
-                            Спросить в новом чате
-                          </MenuItem>
-                          <MenuSeparator />
-                          <MenuItem
-                            className="text-danger"
-                            onClick={() => deleteSource(item.id)}
-                          >
-                            <Icon name="trash-2" size="md" aria-hidden />
-                            Удалить
-                          </MenuItem>
-                        </MenuContent>
-                      </Menu>
-                    }
-                  />
-                );
-              })
-            )}
-          </Sidebar>
-        </div>
+                              <Icon name="trash-2" size="md" aria-hidden />
+                              Удалить
+                            </MenuItem>
+                          </MenuContent>
+                        </Menu>
+                      }
+                    />
+                  );
+                })
+              )}
+            </Sidebar>
+          </div>
+        </>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">

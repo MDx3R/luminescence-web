@@ -74,7 +74,7 @@ export function Picker({
       role={role}
       data-slot="picker"
       className={cn(
-        "box-border flex flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop",
+        "box-border flex max-w-[calc(100vw-var(--space-6))] flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-pop",
         variant === "wide" ? "w-[var(--panel-w)]" : "w-[var(--sidebar-w)]",
         className
       )}

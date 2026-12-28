@@ -178,7 +178,7 @@ function HeadingWithGutter({
       <span
         aria-hidden="true"
         className={cn(
-          "absolute right-full mr-[var(--space-2)] h-[var(--status)] px-[var(--space-1)] font-sans text-[length:var(--text-xs)] leading-[var(--status)] font-semibold text-subtle",
+          "absolute right-full mr-[var(--space-2)] h-[var(--status)] px-[var(--space-1)] font-sans text-[length:var(--text-xs)] leading-[var(--status)] font-semibold text-subtle max-md:hidden",
           level === 1 ? "top-[var(--space-1-5)]" : "top-[var(--space-0-5)]"
         )}
       >
@@ -558,7 +558,7 @@ export function DocumentEditor({
   if (viewMode === "source") {
     return (
       <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
-        <div className="mx-auto box-border w-[min(100%,var(--doc-w))] px-[var(--space-6)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)]">
+        <div className="mx-auto box-border w-[min(100%,var(--doc-w))] px-[var(--space-6)] pt-[var(--space-10)] pb-[calc(var(--space-12)*2)] max-md:px-[var(--space-4)] max-md:pt-[var(--space-5)]">
           <textarea
             aria-label="Исходный Markdown документа"
             value={freeDraft}
@@ -677,10 +677,10 @@ export function DocumentEditor({
     <div className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
       <Document
         className={cn(
-          "doc-page mx-auto pt-[var(--space-10)]",
+          "doc-page mx-auto pt-[var(--space-10)] max-md:pt-[var(--space-5)]",
           reviewMode
-            ? "box-content w-auto max-w-[var(--column-w)] px-[var(--space-10)] pb-[calc(var(--space-12)*3+var(--space-4))] [&_p]:my-[var(--space-4)] [&_ul]:my-[var(--space-4)]"
-            : "w-[min(100%,var(--doc-w))] px-[var(--space-6)] pb-[var(--space-12)]"
+            ? "box-content w-auto max-w-[var(--column-w)] px-[var(--space-10)] pb-[calc(var(--space-12)*3+var(--space-4))] max-md:box-border max-md:w-full max-md:px-[var(--space-4)] [&_p]:my-[var(--space-4)] [&_ul]:my-[var(--space-4)]"
+            : "w-[min(100%,var(--doc-w))] px-[var(--space-6)] pb-[var(--space-12)] max-md:px-[var(--space-4)] max-md:pb-[calc(var(--space-12)*2)]"
         )}
       >
         {isChapterOne ? (
@@ -754,7 +754,12 @@ export function DocumentEditor({
               .
             </p>
 
-            <div className={cn("relative", !reviewMode && "inline-block")}>
+            <div
+              className={cn(
+                "relative",
+                !reviewMode && "inline-block max-w-full"
+              )}
+            >
               <p>
                 {passageList === "ul" ? "• " : null}
                 {passageList === "ol" ? "1. " : null}
@@ -796,8 +801,11 @@ export function DocumentEditor({
               </p>
 
               {showEditingIsland ? (
-                <div className="absolute -top-[calc(var(--rail-w)+var(--space-0-5))] left-0 z-20 leading-[var(--leading-normal)]">
-                  <EditingIsland ariaLabel="Островок редактирования">
+                <div className="absolute -top-[calc(var(--rail-w)+var(--space-0-5))] left-0 z-20 leading-[var(--leading-normal)] max-md:static max-md:mt-[var(--space-2)] max-md:max-w-full">
+                  <EditingIsland
+                    ariaLabel="Островок редактирования"
+                    className="max-md:w-full max-md:rounded-lg"
+                  >
                     <EditingIslandButton
                       icon="quick-actions"
                       active={activePopover === "ai"}

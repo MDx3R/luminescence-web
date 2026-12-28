@@ -397,7 +397,7 @@ export function DraftChatView({
         onToggleSidebar={toggleSidebar}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-[var(--space-6)] text-center">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-[var(--space-6)] text-center max-md:px-[var(--space-4)]">
         <div className="flex max-w-[var(--column-w)] flex-col items-center gap-[var(--space-2)]">
           <h1 className="m-0 text-[length:var(--text-xl)] leading-[var(--leading-tight)] font-semibold text-ink">
             Новый чат
@@ -408,7 +408,7 @@ export function DraftChatView({
         </div>
       </div>
 
-      <div className="shrink-0 px-[var(--space-6)] pt-[var(--space-2)] pb-[var(--space-5)]">
+      <div className="shrink-0 px-[var(--space-6)] pt-[var(--space-2)] pb-[var(--space-5)] max-md:px-[var(--space-4)] max-md:pb-[var(--space-3)]">
         <div className="relative mx-auto w-full max-w-[var(--column-w)]">
           {activePicker === "folder" ? (
             <div className="absolute bottom-[calc(100%+var(--space-2))] left-0 z-40">

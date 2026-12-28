@@ -45,7 +45,7 @@ export function Citation({
       className={cn(
         "box-border block w-max max-w-full rounded-lg border border-line-strong bg-surface p-[var(--space-3)] shadow-pop",
         mode === "anchor" &&
-          "ds-pop-up absolute bottom-[calc(100%+var(--space-1-5))] left-0 z-[70] hidden w-[var(--panel-w)] max-w-none group-focus-within/cite-anchor:block group-hover/cite-anchor:block",
+          "ds-pop-up absolute bottom-[calc(100%+var(--space-1-5))] left-0 z-[70] hidden w-[var(--panel-w)] max-w-none group-focus-within/cite-anchor:block group-hover/cite-anchor:block max-md:w-[min(var(--panel-w),calc(100vw-var(--space-8)))]",
         mode === "card" && className
       )}
     >

@@ -44,7 +44,7 @@ export function Sidebar({
       className={cn(
         "box-border flex w-[var(--sidebar-w)] flex-col gap-[var(--space-1)] rounded-md bg-bg pt-0 pr-0 pb-[var(--space-2)] pl-0",
         shell &&
-          "relative h-full flex-[0_0_var(--sidebar-w)] rounded-none border-r border-line",
+          "relative h-full flex-[0_0_var(--sidebar-w)] rounded-none border-r border-line max-md:max-w-[calc(100vw-var(--space-10))]",
         className
       )}
       {...props}

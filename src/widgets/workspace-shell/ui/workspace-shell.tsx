@@ -13,6 +13,7 @@ import {
 } from "@/entities/account";
 import { CommandPaletteDialog } from "@/features/command-palette";
 import { isFolderPath, isHomePath, routes } from "@/shared/config/routes";
+import { useIsMobile } from "@/shared/lib/use-is-mobile";
 import { cn } from "@/shared/lib/utils";
 import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
@@ -42,12 +43,19 @@ export function WorkspaceShell({
   className,
 }: WorkspaceShellProps) {
   const router = useRouter();
+  const isMobile = useIsMobile();
   const {
     pathname,
     sidebarOpen,
     railSection: activeRailSection,
     toggleSidebar,
   } = useWorkspaceSidebarState();
+  const sidebarOverridePath = useWorkspaceShellStore(
+    (state) => state.sidebarOverridePath
+  );
+  const setSidebarOpen = useWorkspaceShellStore(
+    (state) => state.setSidebarOpen
+  );
   const setActiveFolderId = useWorkspaceShellStore(
     (state) => state.setActiveFolderId
   );
@@ -70,6 +78,12 @@ export function WorkspaceShell({
     pathname.startsWith("/sources/") ||
     (activeRailSection === "sources" && sidebarOpen);
 
+  useEffect(() => {
+    if (isMobile && sidebarOpen && sidebarOverridePath !== pathname) {
+      setSidebarOpen(false, pathname);
+    }
+  }, [isMobile, pathname, setSidebarOpen, sidebarOpen, sidebarOverridePath]);
+
   const handleFoldersClick = () => {
     if (activeRailSection === "folders" && sidebarOpen) {
       toggleSidebar();
@@ -79,12 +93,30 @@ export function WorkspaceShell({
   };
 
   const handleAgentsClick = () => {
+    const onAgentsRoute =
+      pathname === routes.agents || pathname.startsWith(`${routes.agents}/`);
+    if (isMobile && onAgentsRoute) {
+      if (activeRailSection === "agents" && sidebarOpen) {
+        toggleSidebar();
+      } else {
+        setActiveRailSection("agents", pathname);
+      }
+      return;
+    }
     setActiveRailSection("agents");
     router.push(routes.agents);
   };
 
   const handleSourcesClick = () => {
     const targetPath = routes.source("s1");
+    if (isMobile && pathname.startsWith("/sources/")) {
+      if (activeRailSection === "sources" && sidebarOpen) {
+        toggleSidebar();
+      } else {
+        setActiveRailSection("sources", pathname);
+      }
+      return;
+    }
     setActiveRailSection("sources");
     if (!pathname.startsWith("/sources/")) {
       router.push(targetPath);
@@ -113,7 +145,7 @@ export function WorkspaceShell({
   return (
     <div
       className={cn(
-        "flex h-dvh w-full overflow-hidden bg-bg text-ink",
+        "flex h-dvh w-full overflow-hidden bg-bg text-ink max-md:flex-col-reverse",
         className
       )}
     >
@@ -169,7 +201,7 @@ export function WorkspaceShell({
           <Icon name="sources" size="lg" />
         </IconButton>
 
-        <div className="mt-auto flex flex-col items-center gap-[var(--space-1)]">
+        <div className="mt-auto flex flex-col items-center gap-[var(--space-1)] max-md:mt-0 max-md:flex-row">
           <Menu>
             <MenuTrigger
               aria-label="Аккаунт"
@@ -186,9 +218,9 @@ export function WorkspaceShell({
               </Tile>
             </MenuTrigger>
             <MenuContent
-              side="right"
+              side={isMobile ? "top" : "right"}
               align="end"
-              className="w-[var(--popover-w)]"
+              className="w-[var(--popover-w)] max-w-[calc(100vw-var(--space-6))]"
             >
               <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2-5)] border-b border-line px-[var(--space-2)] pt-[var(--space-2)] pb-[var(--space-2-5)]">
                 <Tile
@@ -222,7 +254,17 @@ export function WorkspaceShell({
       </Rail>
 
       {sidebarOpen && sidebar ? (
-        <div className="ds-sidebar-in flex h-full shrink-0">{sidebar}</div>
+        <>
+          <button
+            type="button"
+            aria-label="Закрыть боковую панель"
+            onClick={() => setSidebarOpen(false, pathname)}
+            className="fixed inset-x-0 top-0 bottom-[var(--rail-w)] z-30 hidden border-0 bg-backdrop p-0 max-md:block"
+          />
+          <div className="ds-sidebar-in flex h-full shrink-0 max-md:fixed max-md:top-0 max-md:bottom-[var(--rail-w)] max-md:left-0 max-md:z-40 max-md:h-auto max-md:max-w-[calc(100vw-var(--space-10))] max-md:animate-none max-md:shadow-dialog">
+            {sidebar}
+          </div>
+        </>
       ) : null}
 
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg">
