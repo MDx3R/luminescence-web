@@ -62,6 +62,10 @@ export function AgentsView({
     (state) => state.selectedAgentId
   );
   const selectAgent = useManageAgentsStore((state) => state.selectAgent);
+  const createDialog = useManageAgentsStore((state) => state.createDialog);
+  const closeCreateDialog = useManageAgentsStore(
+    (state) => state.closeCreateDialog
+  );
 
   const { data: myAgents = [] } = useQuery(myAgentsQueryOptions());
   const { data: folderAgents = [] } = useQuery({
@@ -137,7 +141,9 @@ export function AgentsView({
     }
   }
 
-  function handleCreateAgent() {
+  function handleCreateAgent(targetFolderId?: string | null) {
+    const scopeFolderId =
+      targetFolderId !== undefined ? targetFolderId : resolvedFolderId;
     const now = getNow();
     const created = createAgent({
       id: nextCustomAgentId(allAgents),
@@ -147,7 +153,7 @@ export function AgentsView({
       icon: { kind: "letter", letter: "Н", hue: "accent" },
       model: {
         auto: true,
-        modelId: "sonnet-5.5",
+        modelId: "deepseek/deepseek-v4.1-flash",
         depth: "flex",
         history: "compress",
         temperature: 0.5,
@@ -157,8 +163,8 @@ export function AgentsView({
       permissions: createDefaultPermissionPolicy(),
       kbIds: [],
       tags: [],
-      scope: resolvedFolderId
-        ? { kind: "local", folderId: resolvedFolderId }
+      scope: scopeFolderId
+        ? { kind: "local", folderId: scopeFolderId }
         : { kind: "global", linkedFolderIds: [] },
       memory: [],
       folderMemory: {},
@@ -167,6 +173,18 @@ export function AgentsView({
     });
     handleSelectAgent(created.id);
   }
+
+  const createAgentRef = useRef(handleCreateAgent);
+  useEffect(() => {
+    createAgentRef.current = handleCreateAgent;
+  });
+
+  useEffect(() => {
+    if (!createDialog.open) return;
+    const targetFolder = createDialog.folderId;
+    closeCreateDialog();
+    createAgentRef.current(targetFolder);
+  }, [createDialog.open, createDialog.folderId, closeCreateDialog]);
 
   function handleAgentDeleted() {
     const remaining = allAgents.filter((item) => item.id !== activeAgent?.id);
@@ -219,7 +237,11 @@ export function AgentsView({
                 Агентов пока нет — создайте своего.
               </p>
               <div className="flex items-center gap-[var(--space-2)]">
-                <Button variant="primary" size="sm" onClick={handleCreateAgent}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleCreateAgent()}
+                >
                   Создать агента
                 </Button>
               </div>

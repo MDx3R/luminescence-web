@@ -18,7 +18,7 @@ import { makeQueryClient } from "@/shared/api/query-client";
 import { FolderView } from "@/views/folder";
 
 export async function generateStaticParams() {
-  if (isApiEnabled()) return [];
+  if (isApiEnabled()) return [{ folderId: "__placeholder__" }];
   const queryClient = makeQueryClient();
   const tree = await queryClient.fetchQuery(folderTreeQueryOptions());
   return tree.folders.map((folder) => ({ folderId: folder.id }));

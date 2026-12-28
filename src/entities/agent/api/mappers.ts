@@ -40,12 +40,14 @@ export interface ApiAgentDto {
   id?: string;
   name: string;
   description?: string | null;
+  category?: string | null;
   instruction?: string | null;
   icon?: ApiAgentIconDto | null;
   model?: ApiAgentModelDto | null;
   source_ids?: string[];
   tags?: string[];
   scope?: string | null;
+  linked_folder_ids?: string[];
   folder_ids?: string[];
   created_at?: string | null;
   updated_at?: string | null;
@@ -135,7 +137,7 @@ export function mapApiAgent(dto: ApiAgentDto): AgentRecord {
   const id = dto.agent_id ?? dto.id ?? "agent";
   const createdAt = dto.created_at ?? nowFallback;
   const updatedAt = dto.updated_at ?? createdAt;
-  const folderIds = dto.folder_ids ?? [];
+  const folderIds = dto.linked_folder_ids ?? dto.folder_ids ?? [];
   const scope: AgentRecord["scope"] =
     dto.scope === "folder" && folderIds[0]
       ? { kind: "local", folderId: folderIds[0] }
@@ -168,7 +170,7 @@ export function mapApiSystemAgent(dto: ApiAgentDto): LibraryAgentItem {
     name: record.name,
     author: "Luminescence",
     official: true,
-    category: record.tags[0] ?? "Общие",
+    category: dto.category?.trim() || record.tags[0] || "Общие",
     description: record.description,
     instruction: record.instruction,
     icon: record.icon,

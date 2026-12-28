@@ -176,15 +176,22 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
   const { data: library, isLoading: isLibraryLoading } = useQuery(
     sourceLibraryQueryOptions()
   );
+  const sources = library?.sources ?? [];
+  const effectiveSourceId =
+    isApiEnabled() && !isUuid(activeSourceId)
+      ? (sources[0]?.id ?? activeSourceId)
+      : activeSourceId;
+
   const { data: sourceDetail, isLoading: isDetailLoading } = useQuery(
-    sourceQueryOptions(sourceId)
+    sourceQueryOptions(effectiveSourceId)
   );
 
-  const sources = library?.sources ?? [];
-
   const source =
-    sources.find((item) => item.id === activeSourceId) ??
-    (activeSourceId === sourceId ? (sourceDetail ?? null) : null);
+    (sourceDetail && sourceDetail.id === effectiveSourceId
+      ? sourceDetail
+      : null) ??
+    sources.find((item) => item.id === effectiveSourceId) ??
+    null;
   const isLoading = (isLibraryLoading || isDetailLoading) && !source;
 
   const filteredSources = filterAndSortSources(sources, {
@@ -704,6 +711,13 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
             source={source}
             sidebarOpen={sidebarOpen}
             onToggleSidebar={toggleSidebar}
+          />
+        ) : isApiEnabled() &&
+          !isUuid(activeSourceId) &&
+          sources.length === 0 ? (
+          <RemovedScreen
+            title="Источников пока нет"
+            note="Загрузите PDF, DOCX, Markdown или добавьте веб-ссылку кнопкой «+» слева."
           />
         ) : (
           <RemovedScreen

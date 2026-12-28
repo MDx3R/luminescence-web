@@ -631,9 +631,9 @@ export function ChatThread({
 
   useEffect(() => {
     if (isApiEnabled() && isUuid(chat.id)) {
-      void markChatReadRemote(chat.id).catch(() => undefined);
+      void markChatReadRemote(chat.id, chat.folderId).catch(() => undefined);
     }
-  }, [chat.id]);
+  }, [chat.folderId, chat.id]);
 
   useEffect(() => {
     if (!draft.recording.active) return;

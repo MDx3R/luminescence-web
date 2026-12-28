@@ -67,9 +67,14 @@ function upsertStep(
   steps: readonly ApiSseStepDto[],
   incoming: ApiSseStepDto
 ): ApiSseStepDto[] {
-  const idx = steps.findIndex(
-    (s) => s.step_type === incoming.step_type && s.label === incoming.label
-  );
+  const incomingKind = incoming.kind ?? incoming.step_type ?? "";
+  const idx = steps.findIndex((s) => {
+    if (s.id && incoming.id) return s.id === incoming.id;
+    return (
+      (s.kind ?? s.step_type ?? "") === incomingKind &&
+      s.label === incoming.label
+    );
+  });
   if (idx >= 0) {
     return steps.map((s, i) => (i === idx ? incoming : s));
   }
@@ -161,7 +166,9 @@ async function consumeChatSseIntoCache(params: {
             ? {
                 ...latestAssistant.head,
                 meta:
-                  event.generation_info?.model_id ?? latestAssistant.head.meta,
+                  event.generation_info?.model ??
+                  event.generation_info?.model_id ??
+                  latestAssistant.head.meta,
               }
             : undefined,
           blocks: parseAssistantMarkdownBlocks(accumulated, indexSet),

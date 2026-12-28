@@ -1,5 +1,7 @@
 export interface ApiSseStepDto {
-  step_type: string;
+  id?: string;
+  kind?: string;
+  step_type?: string;
   label: string;
   detail?: string;
   status?: "running" | "done" | string;
@@ -15,6 +17,7 @@ export interface ApiSseCitationDto {
 }
 
 export interface ApiSseGenerationInfoDto {
+  model?: string | null;
   model_id?: string | null;
   duration_ms?: number | null;
 }
@@ -49,6 +52,7 @@ export type ApiSseEvent =
       message_id?: string;
       status?: "completed" | "cancelled" | string;
       text?: string;
+      content?: string;
       citations?: ApiSseCitationDto[];
       trace?: ApiSseTraceDto | null;
       generation_info?: ApiSseGenerationInfoDto | null;
@@ -75,7 +79,8 @@ export function isApiSseEvent(value: unknown): value is ApiSseEvent {
     case "step":
       return (
         isRecord(value.step) &&
-        typeof value.step.step_type === "string" &&
+        (typeof value.step.kind === "string" ||
+          typeof value.step.step_type === "string") &&
         typeof value.step.label === "string"
       );
     case "citations":
@@ -96,7 +101,7 @@ export function isApiSseEvent(value: unknown): value is ApiSseEvent {
  * - `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/inline/stream`
  * - `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/autocomplete/stream`
  *
- * Возвращает накопленный текст ответа (`done.text` если передан, иначе сумма `delta.content`).
+ * Возвращает накопленный текст ответа (`done.text` / `done.content` если передан, иначе сумма `delta.content`).
  */
 export async function readApiSseStream(
   response: Response,
@@ -133,8 +138,16 @@ export async function readApiSseStream(
 
     if (parsed.type === "delta") {
       accumulated += parsed.content;
-    } else if (parsed.type === "done" && typeof parsed.text === "string") {
-      accumulated = parsed.text;
+    } else if (parsed.type === "done") {
+      const finalText =
+        typeof parsed.text === "string"
+          ? parsed.text
+          : typeof parsed.content === "string"
+            ? parsed.content
+            : null;
+      if (finalText !== null) {
+        accumulated = finalText;
+      }
     }
     onEvent?.(parsed, accumulated);
   };

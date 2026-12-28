@@ -15,7 +15,7 @@ import { makeQueryClient } from "@/shared/api/query-client";
 import { DocumentView } from "@/views/document";
 
 export async function generateStaticParams() {
-  if (isApiEnabled()) return [];
+  if (isApiEnabled()) return [{ documentId: "__placeholder__" }];
   const queryClient = makeQueryClient();
   const documents = await queryClient.fetchQuery(documentsListQueryOptions());
   return documents.map((document) => ({ documentId: document.id }));

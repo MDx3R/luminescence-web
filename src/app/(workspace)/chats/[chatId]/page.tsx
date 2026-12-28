@@ -13,7 +13,7 @@ import { makeQueryClient } from "@/shared/api/query-client";
 import { ChatPending, ChatView } from "@/views/chat";
 
 export async function generateStaticParams() {
-  if (isApiEnabled()) return [];
+  if (isApiEnabled()) return [{ chatId: "__placeholder__" }];
   const queryClient = makeQueryClient();
   const chats = await queryClient.fetchQuery(chatsListQueryOptions());
   return chats.map((chat) => ({ chatId: chat.id }));

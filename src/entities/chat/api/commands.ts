@@ -1,5 +1,8 @@
+import { isUuid } from "@/shared/api/config";
 import { apiRequest, apiStream } from "@/shared/api/http-client";
 import { readApiSseStream, type ApiSseEvent } from "@/shared/api/sse";
+
+const DEFAULT_SYSTEM_AGENT_ID = "00000000-0000-4000-8000-000000000101";
 
 export interface ApiChatIdResponse {
   chat_id: string;
@@ -35,7 +38,12 @@ export function createChatRemote(
 ): Promise<ApiChatIdResponse> {
   return apiRequest<ApiChatIdResponse>("/api/v1/chats", {
     method: "POST",
-    body: payload,
+    body: {
+      ...payload,
+      agent_id: isUuid(payload.agent_id)
+        ? payload.agent_id
+        : DEFAULT_SYSTEM_AGENT_ID,
+    },
   });
 }
 
@@ -65,11 +73,16 @@ export function restoreChatRemote(chatId: string): Promise<void> {
   );
 }
 
-/** `POST /api/v1/chats/{chat_id}/read` */
-export function markChatReadRemote(chatId: string): Promise<void> {
-  return apiRequest<void>(`/api/v1/chats/${encodeURIComponent(chatId)}/read`, {
-    method: "POST",
-  });
+/** `POST /api/v1/chats/{chat_id}/read` или `POST /api/v1/folders/{folder_id}/chats/{chat_id}/read`. */
+export function markChatReadRemote(
+  chatId: string,
+  folderId?: string | null
+): Promise<void> {
+  const path =
+    folderId && isUuid(folderId)
+      ? `/api/v1/folders/${encodeURIComponent(folderId)}/chats/${encodeURIComponent(chatId)}/read`
+      : `/api/v1/chats/${encodeURIComponent(chatId)}/read`;
+  return apiRequest<void>(path, { method: "POST" });
 }
 
 /** Шаг 1 отправки: `POST /api/v1/chats/{chat_id}/messages` -> `{ user_message_id, assistant_message_id }`. */

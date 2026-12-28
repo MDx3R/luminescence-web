@@ -188,8 +188,8 @@ export function mapApiTrace(
   const hasRunning =
     workingOverride ?? rawSteps.some((step) => step.status === "running");
   const steps: TraceStep[] = rawSteps.map((step, idx) => ({
-    id: `step-${idx + 1}`,
-    tone: mapStepTone(step.step_type),
+    id: step.id ?? `step-${idx + 1}`,
+    tone: mapStepTone(step.kind ?? step.step_type ?? ""),
     label: step.label,
     summary: step.detail ?? "",
     detail: step.detail,
@@ -215,8 +215,9 @@ export function mapApiTrace(
 export function mapApiGenerationInfo(
   raw: ApiSseGenerationInfoDto | null | undefined
 ): ChatGenerationInfo | undefined {
-  if (!raw || (!raw.model_id && !raw.duration_ms)) return undefined;
-  const modelName = raw.model_id ?? "DeepSeek";
+  const resolvedModel = raw?.model ?? raw?.model_id ?? null;
+  if (!raw || (!resolvedModel && raw.duration_ms == null)) return undefined;
+  const modelName = resolvedModel ?? "DeepSeek";
   const seconds =
     typeof raw.duration_ms === "number"
       ? `${(raw.duration_ms / 1000).toFixed(1)} с`
@@ -290,7 +291,10 @@ export function mapApiChatMessage(
       name: assistantName,
       initial: assistantName.slice(0, 1).toUpperCase() || "А",
       tone: "accent",
-      meta: dto.generation_info?.model_id ?? undefined,
+      meta:
+        dto.generation_info?.model ??
+        dto.generation_info?.model_id ??
+        undefined,
     },
     trace,
     citations,

@@ -16,7 +16,7 @@ import { makeQueryClient } from "@/shared/api/query-client";
 import { SourceView } from "@/views/source";
 
 export async function generateStaticParams() {
-  if (isApiEnabled()) return [];
+  if (isApiEnabled()) return [{ sourceId: "__placeholder__" }];
   const queryClient = makeQueryClient();
   const sources = await queryClient.fetchQuery(sourcesQueryOptions());
   return sources.map((source) => ({ sourceId: source.id }));

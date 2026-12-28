@@ -1,4 +1,7 @@
+import { isUuid } from "@/shared/api/config";
 import { apiRequest } from "@/shared/api/http-client";
+
+const DEFAULT_SYSTEM_AGENT_ID = "00000000-0000-4000-8000-000000000101";
 
 export interface ApiFolderIdResponse {
   folder_id: string;
@@ -115,7 +118,12 @@ export function createFolderChatRemote(
     `/api/v1/folders/${encodeURIComponent(folderId)}/chats`,
     {
       method: "POST",
-      body: payload,
+      body: {
+        ...payload,
+        agent_id: isUuid(payload.agent_id)
+          ? payload.agent_id
+          : DEFAULT_SYSTEM_AGENT_ID,
+      },
     }
   );
 }

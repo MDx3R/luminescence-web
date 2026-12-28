@@ -18,7 +18,10 @@ import {
   type ApiAgentDto,
   type LibraryAgentItem,
 } from "@/entities/agent";
-import type { AgentPublishVisibility } from "@/features/manage-agents/model/store";
+import {
+  useManageAgentsStore,
+  type AgentPublishVisibility,
+} from "@/features/manage-agents/model/store";
 import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { apiRequest } from "@/shared/api/http-client";
 import { getNow } from "@/shared/lib/clock";
@@ -39,31 +42,76 @@ function nextAgentId(prefix: string): string {
   return `${prefix}-${agentSequence}`;
 }
 
-function serializeAgentIcon(icon: AgentRecord["icon"]) {
-  if (icon.kind === "glyph") {
-    return { kind: "glyph", glyph: icon.glyph, hue: icon.hue };
+const BACKEND_AGENT_GLYPHS = new Set<string>([
+  "book",
+  "shield-check",
+  "compass",
+  "flask-conical",
+  "pencil",
+  "chart-column",
+  "globe",
+  "code",
+  "languages",
+  "target",
+  "lightbulb",
+  "chat",
+  "sigma",
+  "star",
+  "calendar",
+  "agents",
+  "leaf",
+  "music",
+  "scale",
+  "heart",
+  "graduation-cap",
+  "rocket",
+  "folder",
+  "sparkles",
+]);
+
+const BACKEND_AGENT_HUES = new Set<string>([
+  "accent",
+  "teal",
+  "csv",
+  "amber",
+  "danger",
+  "rose",
+  "tag",
+  "slate",
+]);
+
+function serializeAgentIcon(icon: AgentRecord["icon"]): {
+  glyph: string;
+  hue: string;
+} {
+  const rawHue = "hue" in icon ? icon.hue : "accent";
+  const hue = BACKEND_AGENT_HUES.has(rawHue) ? rawHue : "accent";
+  if (icon.kind === "glyph" && BACKEND_AGENT_GLYPHS.has(icon.glyph)) {
+    return { glyph: icon.glyph, hue };
   }
-  if (icon.kind === "emoji") {
-    return { kind: "emoji", emoji: icon.emoji, hue: icon.hue };
-  }
-  if (icon.kind === "letter") {
-    return { kind: "letter", letter: icon.letter, hue: icon.hue };
-  }
-  return { kind: "letter", letter: "А", hue: "accent" };
+  return { glyph: "sparkles", hue };
 }
 
 function serializeAgentModel(model: AgentRecord["model"]) {
+  const auto = Boolean(model.auto);
   return {
-    auto: model.auto,
-    model_id: model.modelId,
+    auto,
+    model_id: auto ? null : model.modelId?.trim() || null,
     depth: model.depth,
     history: model.history,
     temperature: model.temperature,
     top_p: model.topP,
-    top_k: model.topK ?? null,
+    top_k:
+      typeof model.topK === "number" && model.topK >= 1
+        ? Math.round(model.topK)
+        : 40,
     max_tokens: model.maxTokens,
     seed: model.seed ?? null,
-    repetition_penalty: model.repetitionPenalty ?? null,
+    repetition_penalty:
+      typeof model.repetitionPenalty === "number" &&
+      model.repetitionPenalty >= 0
+        ? model.repetitionPenalty
+        : 0.0,
   };
 }
 
@@ -125,15 +173,18 @@ export function useAgentMutations() {
     }
     if (isApiEnabled() && isUuid(next.id)) {
       const encodedId = encodeURIComponent(next.id);
+      const trimmedInstruction = next.instruction.trim();
       void apiRequest<void>(`/api/v1/agents/${encodedId}`, {
         method: "PATCH",
         body: {
-          name: next.name,
-          description: next.description,
-          instruction: next.instruction,
-          icon: serializeAgentIcon(next.icon),
+          info: {
+            name: next.name.trim() || "Агент",
+            description: next.description ?? "",
+            category: next.tags[0] ?? null,
+            icon: serializeAgentIcon(next.icon),
+          },
+          ...(trimmedInstruction ? { instruction: trimmedInstruction } : {}),
           model: serializeAgentModel(next.model),
-          tags: [...next.tags],
         },
       }).catch(() => {
         showToast("Не удалось сохранить изменения агента на сервере");
@@ -154,13 +205,15 @@ export function useAgentMutations() {
       void apiRequest<ApiAgentIdResponse>(endpoint, {
         method: "POST",
         body: {
-          name: agent.name,
-          description: agent.description,
-          instruction: agent.instruction,
+          name: agent.name.trim() || "Новый агент",
+          description: agent.description ?? "",
+          category: agent.tags[0] ?? null,
+          instruction:
+            agent.instruction.trim() ||
+            "Ты — полезный AI-ассистент. Отвечай структурированно и по делу.",
           icon: serializeAgentIcon(agent.icon),
           model: serializeAgentModel(agent.model),
           source_ids: [...(agent.sourceIds ?? [])].filter(isUuid),
-          tags: [...agent.tags],
         },
       })
         .then(({ agent_id }) =>
@@ -212,6 +265,10 @@ export function useAgentMutations() {
                     ]
                   : [serverAgent]
             );
+          }
+          const agentsStore = useManageAgentsStore.getState();
+          if (agentsStore.selectedAgentId === agent.id) {
+            agentsStore.selectAgent(serverAgent.id);
           }
         })
         .catch(() => {

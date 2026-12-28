@@ -21,6 +21,7 @@ import { formatActivityTime } from "@/shared/lib/activity-time";
 import { getNow } from "@/shared/lib/clock";
 
 interface ApiHomeRecentDto {
+  item_id?: string;
   id?: string;
   chat_id?: string;
   document_id?: string;
@@ -47,6 +48,7 @@ interface ApiHomeAgentDto {
   agent_id?: string;
   name: string;
   letter?: string | null;
+  hue?: string | null;
   tone?: string | null;
   icon?: { glyph?: string | null; hue?: string | null } | null;
 }
@@ -160,7 +162,10 @@ async function fetchHomeFeed(): Promise<HomeFeed> {
           agent.letter?.trim() ||
           agent.name.trim().slice(0, 1).toUpperCase() ||
           "А",
-        tone: resolveAgentTone(agent.tone ?? agent.icon?.hue, index),
+        tone: resolveAgentTone(
+          agent.hue ?? agent.tone ?? agent.icon?.hue,
+          index
+        ),
       };
     }
   );
@@ -173,9 +178,11 @@ async function fetchHomeFeed(): Promise<HomeFeed> {
     .map((item, index) => {
       const kind = item.kind === "document" ? "document" : "chat";
       const id =
+        item.item_id ??
         (kind === "document"
           ? (item.document_id ?? item.id)
-          : (item.chat_id ?? item.id)) ?? `recent-${index + 1}`;
+          : (item.chat_id ?? item.id)) ??
+        `recent-${index + 1}`;
       const when =
         item.when?.trim() ||
         (item.updated_at

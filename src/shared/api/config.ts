@@ -26,7 +26,7 @@ export function isUuid(value: string | null | undefined): value is string {
 /** Собирает абсолютный URL эндпоинта из относительного пути (`/api/v1/...`). */
 export function buildApiUrl(path: string): string {
   const base = getApiBaseUrl();
-  if (!base) {
+  if (base === null) {
     throw new Error("NEXT_PUBLIC_API_URL не задан для сетевого запроса");
   }
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
