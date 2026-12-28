@@ -1,22 +1,36 @@
 import type {
+  DocumentCitationRef,
   DocumentRecord,
   DocumentSummary,
   TipTapDocument,
   TipTapNode,
 } from "@/entities/document/model/types";
 
-export interface LuminaryFolderEditorSourceDto {
-  id: string;
-  name: string;
-  editor: {
-    text: string;
-    updated_at: string;
-  } | null;
-  chats: readonly { id: string }[];
-  created_at: string;
+export interface ApiDocumentCitationDto {
+  index: number;
+  source_id: string;
+  title?: string | null;
+  source_name?: string | null;
+  where?: string | null;
+  where_label?: string | null;
+  quote?: string | null;
+  quote_excerpt?: string | null;
 }
 
-/** Извлекает заголовок первого H1 из Markdown, иначе использует имя папки. */
+/** Ответ `GET /api/v1/folders/{folder_id}/documents` и `GET .../documents/{document_id}`. */
+export interface ApiDocumentDto {
+  document_id: string;
+  folder_id: string;
+  owner_id?: string | null;
+  title: string;
+  path: string;
+  markdown?: string | null;
+  citations?: ApiDocumentCitationDto[] | null;
+  created_at?: string;
+  updated_at: string;
+}
+
+/** Извлекает заголовок первого H1 из Markdown, иначе использует fallback. */
 export function extractMarkdownTitle(
   markdown: string,
   fallbackTitle: string
@@ -58,43 +72,48 @@ export function markdownToTipTap(markdown: string): TipTapDocument {
   return { type: "doc", content };
 }
 
-/**
- * Проецирует встроенный редактор папки Luminary (`FolderResponse.editor`)
- * в `DocumentRecord`, где `id === folder.id`.
- */
-export function mapLuminaryFolderToDocument(
-  folder: LuminaryFolderEditorSourceDto
+function mapCitations(
+  raw: readonly ApiDocumentCitationDto[] | null | undefined
+): DocumentCitationRef[] {
+  return (raw ?? []).map((item) => ({
+    index: item.index,
+    sourceId: item.source_id,
+    title: item.title ?? item.source_name ?? "Источник",
+    location: item.where ?? item.where_label ?? "",
+  }));
+}
+
+/** Преобразует `DocumentResponse` из luminescence API в `DocumentRecord`. */
+export function mapApiDocument(
+  dto: ApiDocumentDto,
+  defaultChatId?: string
 ): DocumentRecord {
-  const markdown = folder.editor?.text ?? `# ${folder.name}\n\n`;
-  const title = extractMarkdownTitle(markdown, folder.name);
-  const updatedAt = folder.editor?.updated_at ?? folder.created_at;
+  const markdown = dto.markdown ?? "";
+  const title = dto.title.trim() || extractMarkdownTitle(markdown, dto.path);
 
   return {
-    id: folder.id,
-    folderId: folder.id,
-    chatId: folder.chats[0]?.id,
+    id: dto.document_id,
+    folderId: dto.folder_id,
+    chatId: defaultChatId,
     title,
-    path: `${title}.md`,
-    updatedAt,
+    path: dto.path,
+    updatedAt: dto.updated_at,
     markdown,
     tiptap: markdownToTipTap(markdown),
-    citations: [],
+    citations: mapCitations(dto.citations),
     comments: [],
     edits: [],
   };
 }
 
-/** Проецирует `FolderResponse` в краткую запись `DocumentSummary`. */
-export function mapLuminaryFolderToDocumentSummary(
-  folder: LuminaryFolderEditorSourceDto
-): DocumentSummary {
-  const record = mapLuminaryFolderToDocument(folder);
+/** Преобразует `DocumentResponse` в краткую запись `DocumentSummary`. */
+export function mapApiDocumentSummary(dto: ApiDocumentDto): DocumentSummary {
   return {
-    id: record.id,
-    folderId: record.folderId,
-    title: record.title,
-    path: record.path,
-    updatedAt: record.updatedAt,
+    id: dto.document_id,
+    folderId: dto.folder_id,
+    title: dto.title,
+    path: dto.path,
+    updatedAt: dto.updated_at,
     pendingEditsCount: 0,
     unreadCommentsCount: 0,
   };

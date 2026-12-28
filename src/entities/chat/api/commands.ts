@@ -1,77 +1,53 @@
-import {
-  apiRequest,
-  apiStream,
-  type LuminaryIdResponse,
-} from "@/shared/api/http-client";
-import {
-  readLuminarySseStream,
-  type LuminaryStreamChunk,
-} from "@/shared/api/sse";
+import { apiRequest, apiStream } from "@/shared/api/http-client";
+import { readApiSseStream, type ApiSseEvent } from "@/shared/api/sse";
 
-export interface CreateLuminaryChatPayload {
-  name?: string | null;
-  assistant_id?: string | null;
+export interface ApiChatIdResponse {
+  chat_id: string;
 }
 
-/** `POST /api/v1/chats/` — создание самостоятельного чата (вне папки). */
+export interface ApiSendMessageResponse {
+  user_message_id: string;
+  assistant_message_id: string;
+}
+
+export interface CreateChatRemotePayload {
+  agent_id?: string | null;
+  title: string;
+  model_override?: string | null;
+  source_ids?: string[];
+  all_library?: boolean;
+  pinned?: boolean;
+}
+
+export interface UpdateChatRemotePayload {
+  title?: string;
+  agent_id?: string | null;
+  model_override?: string | null;
+  clear_model_override?: boolean;
+  source_ids?: string[];
+  all_library?: boolean;
+  pinned?: boolean;
+}
+
+/** `POST /api/v1/chats` — создание самостоятельного чата (вне папки). */
 export function createChatRemote(
-  payload: CreateLuminaryChatPayload = {}
-): Promise<LuminaryIdResponse> {
-  return apiRequest<LuminaryIdResponse>("/api/v1/chats/", {
+  payload: CreateChatRemotePayload
+): Promise<ApiChatIdResponse> {
+  return apiRequest<ApiChatIdResponse>("/api/v1/chats", {
     method: "POST",
     body: payload,
   });
 }
 
-/** `PUT /api/v1/chats/{chat_id}/name` */
-export function updateChatNameRemote(
+/** `PATCH /api/v1/chats/{chat_id}` — обновление названия, агента, модели, источников, pin. */
+export function updateChatRemote(
   chatId: string,
-  name: string
+  payload: UpdateChatRemotePayload
 ): Promise<void> {
-  return apiRequest<void>(`/api/v1/chats/${encodeURIComponent(chatId)}/name`, {
-    method: "PUT",
-    body: { name },
+  return apiRequest<void>(`/api/v1/chats/${encodeURIComponent(chatId)}`, {
+    method: "PATCH",
+    body: payload,
   });
-}
-
-/** `PUT /api/v1/chats/{chat_id}/assistant` или `DELETE` при `assistantId === null`. */
-export function setChatAssistantRemote(
-  chatId: string,
-  assistantId: string | null
-): Promise<void> {
-  const path = `/api/v1/chats/${encodeURIComponent(chatId)}/assistant`;
-  if (!assistantId) {
-    return apiRequest<void>(path, { method: "DELETE" });
-  }
-  return apiRequest<void>(path, {
-    method: "PUT",
-    body: { assistant_id: assistantId },
-  });
-}
-
-/** `POST /api/v1/chats/{chat_id}/sources` */
-export function addSourceToChatRemote(
-  chatId: string,
-  sourceId: string
-): Promise<void> {
-  return apiRequest<void>(
-    `/api/v1/chats/${encodeURIComponent(chatId)}/sources`,
-    {
-      method: "POST",
-      body: { source_id: sourceId },
-    }
-  );
-}
-
-/** `DELETE /api/v1/chats/{chat_id}/sources/{source_id}` */
-export function removeSourceFromChatRemote(
-  chatId: string,
-  sourceId: string
-): Promise<void> {
-  return apiRequest<void>(
-    `/api/v1/chats/${encodeURIComponent(chatId)}/sources/${encodeURIComponent(sourceId)}`,
-    { method: "DELETE" }
-  );
 }
 
 /** `DELETE /api/v1/chats/{chat_id}` */
@@ -81,38 +57,76 @@ export function deleteChatRemote(chatId: string): Promise<void> {
   });
 }
 
-/** Шаг 1 отправки: `POST /api/v1/chats/{chat_id}/messages` -> `{ id: messageId }`. */
+/** `POST /api/v1/chats/{chat_id}/restore` */
+export function restoreChatRemote(chatId: string): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/chats/${encodeURIComponent(chatId)}/restore`,
+    { method: "POST" }
+  );
+}
+
+/** `POST /api/v1/chats/{chat_id}/read` */
+export function markChatReadRemote(chatId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/chats/${encodeURIComponent(chatId)}/read`, {
+    method: "POST",
+  });
+}
+
+/** Шаг 1 отправки: `POST /api/v1/chats/{chat_id}/messages` -> `{ user_message_id, assistant_message_id }`. */
 export function sendChatMessageRemote(
   chatId: string,
-  content: string
-): Promise<LuminaryIdResponse> {
-  return apiRequest<LuminaryIdResponse>(
+  content: string,
+  attachmentIds?: readonly string[]
+): Promise<ApiSendMessageResponse> {
+  return apiRequest<ApiSendMessageResponse>(
     `/api/v1/chats/${encodeURIComponent(chatId)}/messages`,
     {
       method: "POST",
-      body: { content },
+      body: {
+        content,
+        ...(attachmentIds && attachmentIds.length > 0
+          ? { attachment_ids: [...attachmentIds] }
+          : {}),
+      },
     }
   );
 }
 
-/** Шаг 2 отправки: `POST /api/v1/chats/{chat_id}/messages/{message_id}/response` (SSE). */
-export async function streamChatMessageResponseRemote(
+/** Шаг 2 отправки: `POST /api/v1/chats/{chat_id}/messages/{message_id}/stream` (SSE). */
+export async function streamChatMessageRemote(
   chatId: string,
   messageId: string,
-  onChunk?: (chunk: LuminaryStreamChunk, accumulated: string) => void,
+  onEvent?: (event: ApiSseEvent, accumulated: string) => void,
   signal?: AbortSignal
 ): Promise<string> {
   const response = await apiStream(
-    `/api/v1/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/response`,
+    `/api/v1/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/stream`,
     {
       method: "POST",
       signal,
     }
   );
-  return readLuminarySseStream(response, onChunk);
+  return readApiSseStream(response, onEvent);
 }
 
-/** `POST /api/v1/chats/{chat_id}/messages/{message_id}/cancel` — отмена стрима генерации. */
+/** Перегенерация ответа ассистента: `POST /api/v1/chats/{chat_id}/messages/{message_id}/regenerate` (SSE). */
+export async function regenerateChatMessageRemote(
+  chatId: string,
+  messageId: string,
+  onEvent?: (event: ApiSseEvent, accumulated: string) => void,
+  signal?: AbortSignal
+): Promise<string> {
+  const response = await apiStream(
+    `/api/v1/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/regenerate`,
+    {
+      method: "POST",
+      signal,
+    }
+  );
+  return readApiSseStream(response, onEvent);
+}
+
+/** `POST /api/v1/chats/{chat_id}/messages/{message_id}/cancel` — реальная серверная остановка генерации. */
 export function cancelChatMessageRemote(
   chatId: string,
   messageId: string

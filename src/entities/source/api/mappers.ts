@@ -2,58 +2,143 @@ import type {
   Source,
   SourceExt,
   SourceKind,
+  SourceSection,
   SourceStatus,
+  SourceWatchFrequency,
 } from "@/entities/source/model/types";
+import { formatFileSizeRu } from "@/entities/source/model/upload-parser";
 
-/** Ответ `GET /api/v1/sources/` и `GET /api/v1/sources/{source_id}` (`SourceResponse`). */
-export interface LuminarySourceDto {
-  id: string;
-  title: string;
-  type: string;
-  fetch_status: string;
-  created_at: string;
+/** Ответ элемента `GET /api/v1/sources` и `GET /api/v1/sources/{source_id}`. */
+export interface ApiSourceDto {
+  source_id: string;
+  name: string;
+  kind: string;
+  processing_status: string;
+  mime?: string | null;
+  size_bytes?: number | null;
   url?: string | null;
-  file_id?: string | null;
-  editable?: boolean | null;
+  watch_frequency?: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export function mapLuminarySourceKind(type: string): SourceKind {
-  if (type === "link") return "link";
-  if (type === "page") return "folder-document";
+export interface ApiSourceContentSectionDto {
+  section_id: string;
+  heading: string;
+  text: string;
+  line_start: number;
+  line_end: number;
+}
+
+/** Ответ `GET /api/v1/sources/{source_id}/content`. */
+export interface ApiSourceContentDto {
+  source_id: string;
+  name: string;
+  kind: string;
+  processing_status: string;
+  mime?: string | null;
+  text: string;
+  total_lines: number;
+  sections: ApiSourceContentSectionDto[];
+}
+
+const IN_PROGRESS_STATUSES = new Set<string>([
+  "pending",
+  "loading",
+  "loaded",
+  "parsing",
+  "parsed",
+  "indexing",
+]);
+
+export function isSourceProcessingInProgress(
+  processingStatus: string
+): boolean {
+  return IN_PROGRESS_STATUSES.has(processingStatus);
+}
+
+export function mapApiSourceKind(kind: string): SourceKind {
+  if (kind === "link") return "link";
+  if (kind === "document") return "folder-document";
+  if (kind === "chat") return "chat";
   return "file";
 }
 
-export function mapLuminaryFetchStatus(fetchStatus: string): SourceStatus {
-  if (fetchStatus === "embedded") return "ready";
-  if (fetchStatus === "failed") return "error";
-  return "indexing";
+export function mapApiProcessingStatus(processingStatus: string): SourceStatus {
+  if (processingStatus === "failed") return "error";
+  if (isSourceProcessingInProgress(processingStatus)) return "indexing";
+  return "ready";
+}
+
+function mapProcessingProgress(processingStatus: string): number | undefined {
+  switch (processingStatus) {
+    case "pending":
+      return 10;
+    case "loading":
+      return 25;
+    case "loaded":
+      return 40;
+    case "parsing":
+      return 60;
+    case "parsed":
+      return 75;
+    case "indexing":
+      return 90;
+    case "ready":
+    case "empty":
+      return 100;
+    default:
+      return undefined;
+  }
 }
 
 export function inferSourceExt(
-  title: string,
-  type: string,
-  url?: string | null
+  name: string,
+  kind: string,
+  url?: string | null,
+  mime?: string | null
 ): SourceExt {
-  const lowerTitle = title.toLowerCase();
+  const lowerName = name.toLowerCase();
   const lowerUrl = (url ?? "").toLowerCase();
+  const lowerMime = (mime ?? "").toLowerCase();
 
   if (lowerUrl.includes("arxiv.org")) return "arX";
-  if (lowerTitle.endsWith(".pdf")) return "PDF";
-  if (lowerTitle.endsWith(".doc") || lowerTitle.endsWith(".docx")) return "DOC";
-  if (lowerTitle.endsWith(".md") || lowerTitle.endsWith(".markdown")) {
+  if (lowerName.endsWith(".pdf") || lowerMime.includes("pdf")) return "PDF";
+  if (
+    lowerName.endsWith(".doc") ||
+    lowerName.endsWith(".docx") ||
+    lowerMime.includes("wordprocessingml")
+  ) {
+    return "DOC";
+  }
+  if (
+    lowerName.endsWith(".md") ||
+    lowerName.endsWith(".markdown") ||
+    lowerMime.includes("markdown")
+  ) {
     return "MD";
   }
-  if (lowerTitle.endsWith(".xls") || lowerTitle.endsWith(".xlsx")) return "XLS";
-  if (lowerTitle.endsWith(".csv")) return "CSV";
-  if (lowerTitle.endsWith(".ppt") || lowerTitle.endsWith(".pptx")) return "PPT";
-  if (type === "link") return "WEB";
-  if (type === "page") return "MD";
+  if (lowerName.endsWith(".xls") || lowerName.endsWith(".xlsx")) return "XLS";
+  if (lowerName.endsWith(".csv") || lowerMime.includes("csv")) return "CSV";
+  if (lowerName.endsWith(".ppt") || lowerName.endsWith(".pptx")) return "PPT";
+  if (kind === "link") return "WEB";
+  if (kind === "document") return "MD";
   return "PDF";
+}
+
+function normalizeWatchFrequency(
+  raw: string | null | undefined
+): SourceWatchFrequency | undefined {
+  if (raw === "manual" || raw === "day" || raw === "week" || raw === "month") {
+    return raw;
+  }
+  return undefined;
 }
 
 function buildSourceMeta(
   ext: SourceExt,
   status: SourceStatus,
+  sizeLabel?: string,
   url?: string | null
 ): string {
   const statusLabel =
@@ -63,44 +148,69 @@ function buildSourceMeta(
         ? "Ошибка обработки"
         : "Индексируется";
 
-  if (url) {
+  const parts: string[] = [ext];
+  if (sizeLabel) {
+    parts.push(sizeLabel);
+  } else if (url) {
     try {
-      const host = new URL(url).hostname.replace(/^www\./, "");
-      return `${ext} · ${host} · ${statusLabel}`;
+      parts.push(new URL(url).hostname.replace(/^www\./, ""));
     } catch {
-      return `${ext} · ${statusLabel}`;
+      // Игнорируем некорректный URL в метаданных.
     }
   }
-  return `${ext} · ${statusLabel}`;
+  parts.push(statusLabel);
+  return parts.join(" · ");
 }
 
-/** Преобразует `SourceResponse` из Luminary в доменную модель `Source`. */
-export function mapLuminarySource(dto: LuminarySourceDto): Source {
-  const kind = mapLuminarySourceKind(dto.type);
-  const status = mapLuminaryFetchStatus(dto.fetch_status);
-  const ext = inferSourceExt(dto.title, dto.type, dto.url);
+/** Преобразует `SourceResponse` (и опциональный `/content`) в доменную модель `Source`. */
+export function mapApiSource(
+  dto: ApiSourceDto,
+  content?: ApiSourceContentDto | null
+): Source {
+  const kind = mapApiSourceKind(dto.kind);
+  const status = mapApiProcessingStatus(dto.processing_status);
+  const ext = inferSourceExt(dto.name, dto.kind, dto.url, dto.mime);
+  const sizeLabel =
+    typeof dto.size_bytes === "number" && dto.size_bytes > 0
+      ? formatFileSizeRu(dto.size_bytes)
+      : undefined;
   const origin =
-    dto.url ?? (dto.type === "page" ? "Страница" : "Загруженный файл");
+    dto.url ??
+    (dto.kind === "document"
+      ? "Документ папки"
+      : dto.kind === "chat"
+        ? "Чат"
+        : "Загруженный файл");
+
+  const sections: SourceSection[] = (content?.sections ?? []).map((sec) => ({
+    id: sec.section_id,
+    heading: sec.heading,
+    body: sec.text,
+  }));
+
+  const previewText =
+    content?.text?.trim() ||
+    (dto.url
+      ? `Источник по ссылке: ${dto.url}`
+      : `Источник «${dto.name}» (${status === "ready" ? "проиндексирован" : status === "error" ? "ошибка чтения" : "выполняется индексация"}).`);
 
   return {
-    id: dto.id,
-    name: dto.title,
+    id: dto.source_id,
+    name: dto.name,
     kind,
     ext,
     origin,
-    meta: buildSourceMeta(ext, status, dto.url),
+    size: sizeLabel,
+    meta: buildSourceMeta(ext, status, sizeLabel, dto.url),
     status,
-    indexProgress:
-      status === "ready" ? 100 : status === "indexing" ? 50 : undefined,
+    indexProgress: mapProcessingProgress(dto.processing_status),
     version: 1,
+    watchFrequency: normalizeWatchFrequency(dto.watch_frequency),
     kbIds: [],
     tags: [],
-    previewText:
-      dto.url !== undefined && dto.url !== null
-        ? `Источник по ссылке: ${dto.url}`
-        : `Источник «${dto.title}» (${status === "ready" ? "проиндексирован" : status === "error" ? "ошибка чтения" : "выполняется индексация"}).`,
-    sections: [],
+    previewText,
+    sections,
     createdAt: dto.created_at,
-    updatedAt: dto.created_at,
+    updatedAt: dto.updated_at,
   };
 }

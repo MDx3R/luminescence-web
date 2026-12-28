@@ -12,12 +12,14 @@ import {
   knowledgeBasesQueryOptions,
   sourcesQueryOptions,
 } from "@/entities/source";
+import { commandPaletteSearchQueryOptions } from "@/features/command-palette/api/queries";
 import {
   buildCommandPaletteSections,
   flattenPaletteEntries,
   type PaletteEntry,
 } from "@/features/command-palette/model/search";
 import { useCommandPaletteStore } from "@/features/command-palette/model/store";
+import { isApiEnabled } from "@/shared/api/config";
 import {
   CommandPalette,
   type CommandPaletteGroup,
@@ -71,6 +73,12 @@ export function CommandPaletteDialog({
     enabled: open,
   });
 
+  const trimmedQuery = query.trim();
+  const { data: remoteSections } = useQuery({
+    ...commandPaletteSearchQueryOptions(trimmedQuery),
+    enabled: isApiEnabled() && open && trimmedQuery.length > 0,
+  });
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -82,16 +90,19 @@ export function CommandPaletteDialog({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [togglePalette]);
 
-  const sections = buildCommandPaletteSections({
-    query,
-    scopeFolderId: scope?.folderId ?? null,
-    folders: tree?.folders ?? [],
-    chats,
-    documents,
-    sources,
-    knowledgeBases,
-    agents,
-  });
+  const sections =
+    isApiEnabled() && trimmedQuery.length > 0 && remoteSections
+      ? remoteSections
+      : buildCommandPaletteSections({
+          query,
+          scopeFolderId: scope?.folderId ?? null,
+          folders: tree?.folders ?? [],
+          chats,
+          documents,
+          sources,
+          knowledgeBases,
+          agents,
+        });
 
   const flatItems = flattenPaletteEntries(sections);
   const clampedIndex =

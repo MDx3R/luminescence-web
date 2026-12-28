@@ -1,24 +1,33 @@
-/** Структурированная ошибка HTTP-вызова к бэкенду Luminary. */
+/** Структурированная ошибка HTTP-вызова к бэкенду luminescence API. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly field: string | null;
   readonly detail: unknown;
 
-  constructor(status: number, code: string, message: string, detail?: unknown) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    detail?: unknown,
+    field: string | null = null
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.field = field;
     this.detail = detail;
   }
 }
 
 const KNOWN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  InvalidUsernameOrPasswordError: "Неверный логин или пароль",
-  UsernameAlreadyTakenError: "Пользователь с таким адресом уже зарегистрирован",
-  NotFoundError: "Запрашиваемый ресурс не найден",
-  OptimisticLockError: "Данные изменились, попробуйте повторить действие",
-  DuplicateEntryError: "Такая запись уже существует",
+  NOT_FOUND: "Запрашиваемый ресурс не найден",
+  FORBIDDEN: "Недостаточно прав для выполнения действия",
+  CONFLICT: "Конфликт данных — запись уже существует или была изменена",
+  VALIDATION_ERROR: "Проверьте корректность введённых данных",
+  BAD_REQUEST: "Некорректный запрос",
+  SERVICE_UNAVAILABLE: "Сервис временно недоступен, попробуйте позже",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -26,53 +35,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Разбирает форматы ошибок FastAPI / ErrorHandlingMiddleware в Luminary:
- * - `{ error: string, detail: string }`
- * - `{ detail: { error: string, message?: string } }`
- * - `{ detail: string }`
- * - FastAPI 422 `{ detail: Array<{ msg: string }> }`
+ * Разбирает форматы ошибок luminescence API / FastAPI:
+ * - Канонический конверт: `{ error: { code, message, field } }`
+ * - FastAPI 422: `{ detail: Array<{ msg, loc? }> }`
+ * - Строковый fallback: `{ detail: string }`
  */
 export function parseApiError(status: number, payload: unknown): ApiError {
   if (isRecord(payload)) {
-    if (typeof payload.error === "string") {
-      const code = payload.error;
-      const rawDetail =
-        typeof payload.detail === "string"
-          ? payload.detail
-          : typeof payload.message === "string"
-            ? payload.message
-            : "";
-      const message =
-        KNOWN_ERROR_MESSAGES[code] ??
-        (rawDetail || `Ошибка запроса (${status})`);
-      return new ApiError(status, code, message, payload);
-    }
-
-    if (isRecord(payload.detail)) {
+    if (isRecord(payload.error)) {
       const code =
-        typeof payload.detail.error === "string"
-          ? payload.detail.error
+        typeof payload.error.code === "string"
+          ? payload.error.code
           : `HTTP_${status}`;
       const rawMessage =
-        typeof payload.detail.message === "string"
-          ? payload.detail.message
+        typeof payload.error.message === "string"
+          ? payload.error.message.trim()
           : "";
+      const field =
+        typeof payload.error.field === "string" ? payload.error.field : null;
       const message =
-        KNOWN_ERROR_MESSAGES[code] ??
-        (rawMessage || `Ошибка запроса (${status})`);
-      return new ApiError(status, code, message, payload.detail);
+        rawMessage ||
+        KNOWN_ERROR_MESSAGES[code] ||
+        `Ошибка запроса (${status})`;
+      return new ApiError(status, code, message, payload.error, field);
     }
 
-    if (typeof payload.detail === "string") {
-      if (status === 401) {
-        return new ApiError(
-          status,
-          "UNAUTHORIZED",
-          "Требуется вход в аккаунт",
-          payload.detail
-        );
-      }
-      return new ApiError(status, `HTTP_${status}`, payload.detail, payload);
+    if (typeof payload.error === "string") {
+      const code = payload.error;
+      const rawMessage =
+        typeof payload.message === "string"
+          ? payload.message
+          : typeof payload.detail === "string"
+            ? payload.detail
+            : "";
+      const message =
+        rawMessage ||
+        KNOWN_ERROR_MESSAGES[code] ||
+        `Ошибка запроса (${status})`;
+      return new ApiError(status, code, message, payload);
     }
 
     if (Array.isArray(payload.detail) && payload.detail.length > 0) {
@@ -80,15 +80,29 @@ export function parseApiError(status: number, payload: unknown): ApiError {
       const msg =
         isRecord(first) && typeof first.msg === "string"
           ? first.msg
-          : "Проверьте корректность введённых данных";
-      return new ApiError(status, "VALIDATION_ERROR", msg, payload.detail);
+          : KNOWN_ERROR_MESSAGES.VALIDATION_ERROR;
+      const loc =
+        isRecord(first) && Array.isArray(first.loc) ? first.loc : null;
+      const lastLoc = loc && loc.length > 0 ? loc[loc.length - 1] : null;
+      const field = typeof lastLoc === "string" ? lastLoc : null;
+      return new ApiError(
+        status,
+        "VALIDATION_ERROR",
+        msg ?? "Проверьте корректность введённых данных",
+        payload.detail,
+        field
+      );
+    }
+
+    if (typeof payload.detail === "string") {
+      return new ApiError(status, `HTTP_${status}`, payload.detail, payload);
     }
   }
 
   return new ApiError(
     status,
     `HTTP_${status}`,
-    status === 401 ? "Требуется вход в аккаунт" : `Ошибка сервера (${status})`,
+    `Ошибка сервера (${status})`,
     payload
   );
 }

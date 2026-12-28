@@ -1,62 +1,106 @@
-export type LuminaryStreamState = "start" | "delta" | "end" | "error";
-export type LuminaryStreamAuthor = "system" | "user" | "assistant";
-export type LuminaryMessageStatus =
-  "pending" | "processing" | "streaming" | "completed" | "failed" | "cancelled";
-
-/**
- * Канонический SSE-чанк Luminary (`StreamingMessageResponse`):
- * `data: {"message_id":"...","state":"delta","content":"...","author":"assistant","status":"streaming"}\n\n`
- */
-export interface LuminaryStreamChunk {
-  message_id: string;
-  state: LuminaryStreamState;
-  content: string;
-  author: LuminaryStreamAuthor;
-  status: LuminaryMessageStatus;
+export interface ApiSseStepDto {
+  step_type: string;
+  label: string;
+  detail?: string;
+  status?: "running" | "done" | string;
 }
 
-const VALID_STATES = new Set<string>(["start", "delta", "end", "error"]);
-const VALID_AUTHORS = new Set<string>(["system", "user", "assistant"]);
-const VALID_STATUSES = new Set<string>([
-  "pending",
-  "processing",
-  "streaming",
-  "completed",
-  "failed",
-  "cancelled",
-]);
+export interface ApiSseCitationDto {
+  index: number;
+  source_id: string;
+  source_name: string;
+  heading?: string | null;
+  where_label?: string | null;
+  quote_excerpt?: string | null;
+}
 
-export function isLuminaryStreamChunk(
-  value: unknown
-): value is LuminaryStreamChunk {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
+export interface ApiSseGenerationInfoDto {
+  model_id?: string | null;
+  duration_ms?: number | null;
+}
+
+export interface ApiSseTraceDto {
+  steps: ApiSseStepDto[];
+}
+
+export type ApiSseEvent =
+  | {
+      type: "start";
+      message_id?: string;
+      status?: string;
+    }
+  | {
+      type: "step";
+      message_id?: string;
+      step: ApiSseStepDto;
+    }
+  | {
+      type: "citations";
+      message_id?: string;
+      citations: ApiSseCitationDto[];
+    }
+  | {
+      type: "delta";
+      message_id?: string;
+      content: string;
+    }
+  | {
+      type: "done";
+      message_id?: string;
+      status?: "completed" | "cancelled" | string;
+      text?: string;
+      citations?: ApiSseCitationDto[];
+      trace?: ApiSseTraceDto | null;
+      generation_info?: ApiSseGenerationInfoDto | null;
+    }
+  | {
+      type: "error";
+      message_id?: string;
+      status?: string;
+      error: string;
+    };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Проверяет, соответствует ли JSON-объект единому SSE-формату luminescence API. */
+export function isApiSseEvent(value: unknown): value is ApiSseEvent {
+  if (!isRecord(value) || typeof value.type !== "string") return false;
+  switch (value.type) {
+    case "start":
+      return true;
+    case "delta":
+      return typeof value.content === "string";
+    case "step":
+      return (
+        isRecord(value.step) &&
+        typeof value.step.step_type === "string" &&
+        typeof value.step.label === "string"
+      );
+    case "citations":
+      return Array.isArray(value.citations);
+    case "done":
+      return true;
+    case "error":
+      return typeof value.error === "string";
+    default:
+      return false;
   }
-  // После проверки на не-null объект без массива сужаем тип для валидации полей SSE-чанка.
-  const obj = value as Record<string, unknown>;
-  return (
-    typeof obj.message_id === "string" &&
-    typeof obj.state === "string" &&
-    VALID_STATES.has(obj.state) &&
-    typeof obj.content === "string" &&
-    typeof obj.author === "string" &&
-    VALID_AUTHORS.has(obj.author) &&
-    typeof obj.status === "string" &&
-    VALID_STATUSES.has(obj.status)
-  );
 }
 
 /**
- * Разбирает SSE-поток `text/event-stream` от эндпоинтов Luminary:
- * - `POST /api/v1/chats/{chat_id}/messages/{message_id}/response`
- * - `POST /api/v1/folders/{folder_id}/editor/inline/stream`
- * - `POST /api/v1/folders/{folder_id}/editor/autocomplete/stream`
+ * Разбирает SSE-поток `text/event-stream` (`data: <JSON>\n\n`) от luminescence API:
+ * - `POST /api/v1/chats/{chat_id}/messages/{message_id}/stream`
+ * - `POST /api/v1/chats/{chat_id}/messages/{message_id}/regenerate`
+ * - `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/inline/stream`
+ * - `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/autocomplete/stream`
  *
- * Возвращает накопленный текст всех `state === "delta"` фрагментов.
+ * Возвращает накопленный текст ответа (`done.text` если передан, иначе сумма `delta.content`).
  */
-export async function readLuminarySseStream(
+export async function readApiSseStream(
   response: Response,
-  onChunk?: (chunk: LuminaryStreamChunk, accumulated: string) => void
+  onEvent?: (event: ApiSseEvent, accumulated: string) => void
 ): Promise<string> {
   if (!response.body) return "";
 
@@ -85,12 +129,14 @@ export async function readLuminarySseStream(
       return;
     }
 
-    if (!isLuminaryStreamChunk(parsed)) return;
+    if (!isApiSseEvent(parsed)) return;
 
-    if (parsed.state === "delta") {
+    if (parsed.type === "delta") {
       accumulated += parsed.content;
+    } else if (parsed.type === "done" && typeof parsed.text === "string") {
+      accumulated = parsed.text;
     }
-    onChunk?.(parsed, accumulated);
+    onEvent?.(parsed, accumulated);
   };
 
   try {

@@ -7,13 +7,16 @@ import {
   CANONICAL_PERMISSIONS,
   chatKeys,
   PERMISSION_LABELS,
-  removeSourceFromChatRemote,
   resetChatPermissions,
   setChatModelOverride,
+  updateChatRemote,
   type ChatPermissionId,
   type ChatThread,
 } from "@/entities/chat";
-import { folderSettingsQueryOptions } from "@/entities/folder";
+import {
+  folderSettingsQueryOptions,
+  updateFolderChatRemote,
+} from "@/entities/folder";
 import {
   AUTO_MODEL_ID,
   DEFAULT_GENERATION_PARAMS,
@@ -29,7 +32,7 @@ import {
   type ReasoningDepth,
 } from "@/entities/model";
 import { sourcesQueryOptions, type Source } from "@/entities/source";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
 import { Button } from "@/shared/ui/button";
@@ -143,6 +146,18 @@ export function ChatSettingsPanel({
     queryClient.setQueryData<ChatThread>(chatKeys.detail(chat.id), (current) =>
       current ? setChatModelOverride(current, modelId) : current
     );
+    if (isApiEnabled() && isUuid(chat.id)) {
+      const payload = modelId
+        ? { model_override: modelId }
+        : { clear_model_override: true };
+      const req =
+        chat.folderId && isUuid(chat.folderId)
+          ? updateFolderChatRemote(chat.folderId, chat.id, payload)
+          : updateChatRemote(chat.id, payload);
+      void req.catch(() => {
+        showToast("Не удалось обновить модель чата на сервере");
+      });
+    }
   };
 
   const handleToggleAuto = (checked: boolean) => {
@@ -212,27 +227,35 @@ export function ChatSettingsPanel({
   });
 
   const handleRemoveChatSource = (sourceId: string, sourceName: string) => {
+    const nextSourceIds = (chat.sourceIds ?? []).filter(
+      (id) => id !== sourceId
+    );
     queryClient.setQueryData<ChatThread>(chatKeys.detail(chat.id), (current) =>
       current
         ? {
             ...current,
-            sourceIds: (current.sourceIds ?? []).filter(
-              (id) => id !== sourceId
-            ),
+            sourceIds: nextSourceIds,
           }
         : current
     );
-    void removeSourceFromChatRemote(chat.id, sourceId)
-      .then(() => {
-        showToast(`Источник «${sourceName}» убран из чата`);
-      })
-      .catch((error: unknown) => {
-        showToast(
-          error instanceof Error
-            ? error.message
-            : "Не удалось убрать источник из чата"
-        );
-      });
+    if (isApiEnabled() && isUuid(chat.id)) {
+      const payload = { source_ids: nextSourceIds.filter(isUuid) };
+      const req =
+        chat.folderId && isUuid(chat.folderId)
+          ? updateFolderChatRemote(chat.folderId, chat.id, payload)
+          : updateChatRemote(chat.id, payload);
+      void req
+        .then(() => {
+          showToast(`Источник «${sourceName}» убран из чата`);
+        })
+        .catch((error: unknown) => {
+          showToast(
+            error instanceof Error
+              ? error.message
+              : "Не удалось убрать источник из чата"
+          );
+        });
+    }
   };
 
   const grantedIds = new Set(

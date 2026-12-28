@@ -310,21 +310,30 @@ export function DraftChatView({
     setActivePicker("none");
 
     if (isApiEnabled()) {
-      const remoteAssistantId = isUuid(resolvedAgentId)
-        ? resolvedAgentId
-        : null;
-      const createPromise = folderId
-        ? createFolderChatRemote(folderId, {
-            name: chatTitle,
-            assistant_id: remoteAssistantId,
-          })
-        : createChatRemote({
-            name: chatTitle,
-            assistant_id: remoteAssistantId,
-          });
+      const remoteAgentId = isUuid(resolvedAgentId) ? resolvedAgentId : null;
+      const createPromise =
+        folderId && isUuid(folderId)
+          ? createFolderChatRemote(folderId, {
+              title: chatTitle,
+              agent_id: remoteAgentId,
+              model_override:
+                modelOverride && modelOverride !== AUTO_MODEL_ID
+                  ? modelOverride
+                  : null,
+              all_library: allLibrary,
+            })
+          : createChatRemote({
+              title: chatTitle,
+              agent_id: remoteAgentId,
+              model_override:
+                modelOverride && modelOverride !== AUTO_MODEL_ID
+                  ? modelOverride
+                  : null,
+              all_library: allLibrary,
+            });
 
       void createPromise
-        .then(async ({ id: serverChatId }) => {
+        .then(async ({ chat_id: serverChatId }) => {
           hydrateAndNavigate(serverChatId);
           await sendAndStreamReplyIntoCache({
             queryClient,

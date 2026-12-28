@@ -9,6 +9,7 @@ import {
   chatKeys,
   generateMockReply,
   PERMISSION_LABELS,
+  regenerateAndStreamReplyIntoCache,
   resolveAskInChat,
   resolveConfirmInChat,
   sendAndStreamReplyIntoCache,
@@ -22,7 +23,7 @@ import {
   type UserAnswerItem,
   type UserMessage,
 } from "@/entities/chat";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { getNow } from "@/shared/lib/clock";
 import type { TileTone } from "@/shared/ui/tile";
 
@@ -45,6 +46,13 @@ export interface SendMessageVariables {
 export interface CancelMessageVariables {
   chatId: string;
   messageId: string;
+}
+
+export interface RegenerateMessageVariables {
+  chatId: string;
+  messageId: string;
+  signal?: AbortSignal;
+  onCancelableMessageId?: (messageId: string) => void;
 }
 
 export interface ResolveAskVariables {
@@ -97,9 +105,9 @@ function syncChatListsCache(
 
 /**
  * Мутация отправки сообщения пользователя.
- * В режиме Luminary (`NEXT_PUBLIC_API_URL`) выполняет 2-шаговый контракт:
- * 1) `POST /api/v1/chats/{chat_id}/messages` -> `{ id }`,
- * 2) `POST /api/v1/chats/{chat_id}/messages/{message_id}/response` (SSE) с потоковым обновлением кэша.
+ * В режиме API (`NEXT_PUBLIC_API_URL`) выполняет 2-шаговый контракт:
+ * 1) `POST /api/v1/chats/{chat_id}/messages` -> `{ user_message_id, assistant_message_id }`,
+ * 2) `POST /api/v1/chats/{chat_id}/messages/{assistant_message_id}/stream` (SSE).
  */
 export function useSendMessage() {
   const queryClient = useQueryClient();
@@ -142,7 +150,7 @@ export function useSendMessage() {
         }
       );
 
-      if (isApiEnabled()) {
+      if (isApiEnabled() && isUuid(variables.chatId)) {
         return sendAndStreamReplyIntoCache({
           queryClient,
           chatId: variables.chatId,
@@ -190,8 +198,34 @@ export function useSendMessage() {
 export function useCancelMessage() {
   return useMutation<void, Error, CancelMessageVariables>({
     mutationFn: async ({ chatId, messageId }) => {
-      if (!isApiEnabled()) return;
+      if (!isApiEnabled() || !isUuid(chatId) || !isUuid(messageId)) return;
       await cancelChatMessageRemote(chatId, messageId);
+    },
+  });
+}
+
+/** Мутация перегенерации ответа ассистента (`POST /api/v1/chats/{id}/messages/{mid}/regenerate`). */
+export function useRegenerateMessage() {
+  const queryClient = useQueryClient();
+
+  return useMutation<AssistantMessage, Error, RegenerateMessageVariables>({
+    mutationFn: async (variables) => {
+      if (
+        !isApiEnabled() ||
+        !isUuid(variables.chatId) ||
+        !isUuid(variables.messageId)
+      ) {
+        throw new Error(
+          "Перегенерация доступна только для сохранённых чатов API"
+        );
+      }
+      return regenerateAndStreamReplyIntoCache({
+        queryClient,
+        chatId: variables.chatId,
+        messageId: variables.messageId,
+        signal: variables.signal,
+        onCancelableMessageId: variables.onCancelableMessageId,
+      });
     },
   });
 }

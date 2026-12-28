@@ -19,10 +19,10 @@ import {
   EditingIslandButton,
   replyToCommentThread,
   ReviewIsland,
-  saveFolderEditorRemote,
-  streamFolderEditorAutocompleteRemote,
-  streamFolderEditorInlineRemote,
+  streamDocumentAutocompleteRemote,
+  streamDocumentInlineRemote,
   toDocumentSummary,
+  updateDocumentRemote,
 } from "@/entities/document";
 import {
   type AvailableCommentAgent,
@@ -31,7 +31,7 @@ import {
   extractAgentMention,
 } from "@/features/edit-document/model/comments";
 import { useEditDocumentStore } from "@/features/edit-document/model/store";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -375,8 +375,15 @@ export function DocumentEditor({
       markdown: nextMarkdown,
       updatedAt: getNow(),
     }));
-    if (isApiEnabled() && document.folderId) {
-      void saveFolderEditorRemote(document.folderId, nextMarkdown).catch(() => {
+    if (
+      isApiEnabled() &&
+      document.folderId &&
+      isUuid(document.folderId) &&
+      isUuid(document.id)
+    ) {
+      void updateDocumentRemote(document.folderId, document.id, {
+        markdown: nextMarkdown,
+      }).catch(() => {
         showToast("Не удалось сохранить документ на сервере");
       });
     }
@@ -384,7 +391,13 @@ export function DocumentEditor({
       label: "Отменить",
       onSelect: () => setGhostState("idle"),
     });
-  }, [document.folderId, document.markdown, showToast, updateDocumentCache]);
+  }, [
+    document.folderId,
+    document.id,
+    document.markdown,
+    showToast,
+    updateDocumentCache,
+  ]);
 
   // Клавиатурное управление автодополнением (Tab принять / Esc скрыть) и закрытие дропдаунов.
   useEffect(() => {
@@ -563,20 +576,24 @@ export function DocumentEditor({
                 event.key === "Tab" &&
                 isApiEnabled() &&
                 autocompleteEnabled &&
-                document.folderId
+                document.folderId &&
+                isUuid(document.folderId) &&
+                isUuid(document.id)
               ) {
                 event.preventDefault();
                 const cursor = event.currentTarget.selectionStart;
                 const before = freeDraft.slice(0, cursor);
                 const after = freeDraft.slice(cursor);
                 const folderId = document.folderId;
-                void streamFolderEditorAutocompleteRemote(
+                const docId = document.id;
+                void streamDocumentAutocompleteRemote(
                   folderId,
+                  docId,
                   {
                     text_before_cursor: before,
                     text_after_cursor: after,
                   },
-                  (_chunk, accumulated) => {
+                  (_event, accumulated) => {
                     const merged = `${before}${accumulated}${after}`;
                     setFreeDraft(merged);
                     updateDocumentCache((prev) => ({
@@ -589,9 +606,9 @@ export function DocumentEditor({
                   .then((completion) => {
                     if (!completion) return;
                     const merged = `${before}${completion}${after}`;
-                    void saveFolderEditorRemote(folderId, merged).catch(
-                      () => undefined
-                    );
+                    void updateDocumentRemote(folderId, docId, {
+                      markdown: merged,
+                    }).catch(() => undefined);
                   })
                   .catch(() => {
                     showToast("Не удалось получить автодополнение от сервера");
@@ -599,12 +616,17 @@ export function DocumentEditor({
               }
             }}
             onBlur={() => {
-              if (isApiEnabled() && document.folderId) {
-                void saveFolderEditorRemote(document.folderId, freeDraft).catch(
-                  () => {
-                    showToast("Не удалось сохранить документ на сервере");
-                  }
-                );
+              if (
+                isApiEnabled() &&
+                document.folderId &&
+                isUuid(document.folderId) &&
+                isUuid(document.id)
+              ) {
+                void updateDocumentRemote(document.folderId, document.id, {
+                  markdown: freeDraft,
+                }).catch(() => {
+                  showToast("Не удалось сохранить документ на сервере");
+                });
               }
             }}
             rows={26}
@@ -895,14 +917,21 @@ export function DocumentEditor({
                           onClick: () => {
                             const prevText = passageText;
                             setActivePopover("none");
-                            if (isApiEnabled() && document.folderId) {
-                              void streamFolderEditorInlineRemote(
+                            if (
+                              isApiEnabled() &&
+                              document.folderId &&
+                              isUuid(document.folderId) &&
+                              isUuid(document.id)
+                            ) {
+                              void streamDocumentInlineRemote(
                                 document.folderId,
+                                document.id,
                                 {
                                   instruction: action.label,
-                                  document_markdown: prevText,
+                                  document_markdown: document.markdown,
+                                  selection: prevText,
                                 },
-                                (_chunk, accumulated) => {
+                                (_event, accumulated) => {
                                   if (accumulated.trim()) {
                                     setPassageText(accumulated);
                                   }
@@ -1231,6 +1260,98 @@ export function DocumentEditor({
             <HeadingWithGutter id="toc-h1" level={1}>
               {document.title}
             </HeadingWithGutter>
+            {!reviewMode &&
+            isApiEnabled() &&
+            document.folderId &&
+            isUuid(document.folderId) &&
+            isUuid(document.id) ? (
+              <div className="relative mb-[var(--space-3)] inline-block">
+                <EditingIsland>
+                  <EditingIslandButton
+                    icon="quick-actions"
+                    active={activePopover === "ai"}
+                    aria-label="Быстрые действия ИИ"
+                    aria-haspopup="menu"
+                    aria-expanded={activePopover === "ai"}
+                    onClick={() =>
+                      setActivePopover((prev) =>
+                        prev === "ai" ? "none" : "ai"
+                      )
+                    }
+                  />
+                </EditingIsland>
+                {activePopover === "ai" ? (
+                  <div className="ds-pop-in absolute top-[calc(100%+var(--space-1))] left-0 z-21">
+                    <MenuSurface
+                      aria-label="Быстрые действия ИИ"
+                      className="w-[var(--popover-w)]"
+                      items={AI_QUICK_ACTIONS.map((action) => ({
+                        id: action.id,
+                        icon: action.icon,
+                        label: action.label,
+                        onClick: () => {
+                          const prevMd = document.markdown;
+                          const targetFolderId = document.folderId;
+                          const targetDocId = document.id;
+                          setActivePopover("none");
+                          void streamDocumentInlineRemote(
+                            targetFolderId,
+                            targetDocId,
+                            {
+                              instruction: action.label,
+                              document_markdown: prevMd,
+                            },
+                            (_event, accumulated) => {
+                              if (!accumulated.trim()) return;
+                              setFreeDraft(accumulated);
+                              updateDocumentCache((prev) => ({
+                                ...prev,
+                                markdown: accumulated,
+                                updatedAt: getNow(),
+                              }));
+                            }
+                          )
+                            .then((finalText) => {
+                              const nextMd = finalText.trim();
+                              if (!nextMd) return;
+                              setFreeDraft(nextMd);
+                              updateDocumentCache((prev) => ({
+                                ...prev,
+                                markdown: nextMd,
+                                updatedAt: getNow(),
+                              }));
+                              void updateDocumentRemote(
+                                targetFolderId,
+                                targetDocId,
+                                { markdown: nextMd }
+                              ).catch(() => undefined);
+                              showToast(`Применено: ${action.label}`, {
+                                label: "Отменить",
+                                onSelect: () => {
+                                  setFreeDraft(prevMd);
+                                  updateDocumentCache((prev) => ({
+                                    ...prev,
+                                    markdown: prevMd,
+                                    updatedAt: getNow(),
+                                  }));
+                                  void updateDocumentRemote(
+                                    targetFolderId,
+                                    targetDocId,
+                                    { markdown: prevMd }
+                                  ).catch(() => undefined);
+                                },
+                              });
+                            })
+                            .catch(() => {
+                              showToast("Не удалось выполнить ИИ-действие");
+                            });
+                        },
+                      }))}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {document.markdown
               .split(/\n{2,}/)
               .filter((block) => block.trim() && !block.startsWith("# "))
@@ -1248,6 +1369,37 @@ export function DocumentEditor({
                     key={`p-${index}`}
                     contentEditable={!reviewMode}
                     suppressContentEditableWarning
+                    onBlur={(event) => {
+                      if (
+                        reviewMode ||
+                        !isApiEnabled() ||
+                        !document.folderId ||
+                        !isUuid(document.folderId) ||
+                        !isUuid(document.id)
+                      ) {
+                        return;
+                      }
+                      const nextParagraph =
+                        event.currentTarget.textContent?.trim() ?? "";
+                      if (!nextParagraph || nextParagraph === block) return;
+                      const nextMd = document.markdown.replace(
+                        block,
+                        nextParagraph
+                      );
+                      setFreeDraft(nextMd);
+                      updateDocumentCache((prev) => ({
+                        ...prev,
+                        markdown: nextMd,
+                        updatedAt: getNow(),
+                      }));
+                      void updateDocumentRemote(
+                        document.folderId,
+                        document.id,
+                        { markdown: nextMd }
+                      ).catch(() => {
+                        showToast("Не удалось сохранить документ на сервере");
+                      });
+                    }}
                     className="relative outline-none"
                   >
                     {matchingEdit ? (
@@ -1271,6 +1423,30 @@ export function DocumentEditor({
                 contentEditable
                 suppressContentEditableWarning
                 data-placeholder="Начните писать текст документа…"
+                onBlur={(event) => {
+                  const added = event.currentTarget.textContent?.trim() ?? "";
+                  if (!added) return;
+                  const nextMd = `${document.markdown.trimEnd()}\n\n${added}`;
+                  event.currentTarget.textContent = "";
+                  setFreeDraft(nextMd);
+                  updateDocumentCache((prev) => ({
+                    ...prev,
+                    markdown: nextMd,
+                    updatedAt: getNow(),
+                  }));
+                  if (
+                    isApiEnabled() &&
+                    document.folderId &&
+                    isUuid(document.folderId) &&
+                    isUuid(document.id)
+                  ) {
+                    void updateDocumentRemote(document.folderId, document.id, {
+                      markdown: nextMd,
+                    }).catch(() => {
+                      showToast("Не удалось сохранить документ на сервере");
+                    });
+                  }
+                }}
                 className="min-h-[var(--space-10)] outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]"
               />
             ) : null}

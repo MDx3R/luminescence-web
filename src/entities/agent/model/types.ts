@@ -17,6 +17,9 @@ export type AgentModelSettings = {
   temperature: number;
   topP: number;
   maxTokens: number;
+  topK?: number;
+  seed?: number | null;
+  repetitionPenalty?: number;
 };
 
 /** Данные публикации агента в библиотеке. */
@@ -88,6 +91,8 @@ export type AgentRecord = {
   permissions: PermissionPolicy;
   /** Привязанные базы знаний (IDs без cross-импорта сущности). */
   kbIds: readonly string[];
+  /** Напрямую привязанные источники агента (`POST/DELETE /api/v1/agents/{id}/sources`). */
+  sourceIds?: readonly string[];
   /** Плоские теги для фильтрации. */
   tags: readonly string[];
   scope: AgentScope;

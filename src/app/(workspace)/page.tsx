@@ -21,9 +21,8 @@ import { HomeView } from "@/views/home";
 async function prefetchHome(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
-  // В режиме Luminary на сервере нет Bearer-токена: префетчим только статический каталог моделей.
+  // В режиме API данные загружаются на клиенте, чтобы сборка не зависела от живого бэкенда.
   if (isApiEnabled()) {
-    await queryClient.prefetchQuery(modelCatalogQueryOptions());
     return dehydrate(queryClient);
   }
   await Promise.all([

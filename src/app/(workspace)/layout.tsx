@@ -35,8 +35,7 @@ import { WorkspaceSidebarSlot } from "./workspace-sidebar-slot";
 async function prefetchSidebar(): Promise<DehydratedState> {
   "use cache";
   const queryClient = makeQueryClient();
-  // В режиме Luminary на сервере нет Bearer-токена пользователя: не кладём пустые
-  // ответы в HydrationBoundary, чтобы клиент загрузил реальные данные после гидратации.
+  // В режиме API данные загружаются на клиенте, чтобы сборка не зависела от живого бэкенда.
   if (isApiEnabled()) {
     return dehydrate(queryClient);
   }

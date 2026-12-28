@@ -1,9 +1,11 @@
 export {
   useCancelMessage,
+  useRegenerateMessage,
   useResolveAsk,
   useResolveConfirm,
   useSendMessage,
   type CancelMessageVariables,
+  type RegenerateMessageVariables,
   type ResolveAskVariables,
   type ResolveConfirmVariables,
   type SendMessageVariables,

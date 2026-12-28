@@ -11,22 +11,22 @@ import type {
   ChatSummary,
   ChatThread,
 } from "@/entities/chat/model/types";
+import type { ApiSseEvent, ApiSseStepDto } from "@/shared/api/sse";
 import { getNow } from "@/shared/lib/clock";
 import type { TileTone } from "@/shared/ui/tile";
 
 import {
+  regenerateChatMessageRemote,
   sendChatMessageRemote,
-  streamChatMessageResponseRemote,
+  streamChatMessageRemote,
 } from "./commands";
-import { parseAssistantMarkdownBlocks } from "./mappers";
+import {
+  mapApiCitations,
+  mapApiGenerationInfo,
+  mapApiTrace,
+  parseAssistantMarkdownBlocks,
+} from "./mappers";
 import { chatKeys } from "./queries";
-
-let remoteStreamSeq = 0;
-
-function nextStreamPlaceholderId(): string {
-  remoteStreamSeq += 1;
-  return `assistant-stream-${remoteStreamSeq}`;
-}
 
 function syncChatSummaryCaches(
   queryClient: QueryClient,
@@ -46,10 +46,10 @@ function syncChatSummaryCaches(
 
 function patchAssistantMessage(
   current: ChatThread,
-  previousId: string,
+  targetId: string,
   nextMessage: AssistantMessage
 ): ChatThread {
-  const replaced = replaceMessageInChat(current, previousId, () => nextMessage);
+  const replaced = replaceMessageInChat(current, targetId, () => nextMessage);
   const nextStatus =
     nextMessage.status === "writing"
       ? "working"
@@ -63,10 +63,174 @@ function patchAssistantMessage(
   };
 }
 
+function upsertStep(
+  steps: readonly ApiSseStepDto[],
+  incoming: ApiSseStepDto
+): ApiSseStepDto[] {
+  const idx = steps.findIndex(
+    (s) => s.step_type === incoming.step_type && s.label === incoming.label
+  );
+  if (idx >= 0) {
+    return steps.map((s, i) => (i === idx ? incoming : s));
+  }
+  return [...steps, incoming];
+}
+
+async function consumeChatSseIntoCache(params: {
+  queryClient: QueryClient;
+  chatId: string;
+  assistantMessageId: string;
+  initialAssistant: AssistantMessage;
+  streamFn: (
+    onEvent: (event: ApiSseEvent, accumulated: string) => void
+  ) => Promise<string>;
+}): Promise<AssistantMessage> {
+  const { queryClient, chatId, initialAssistant, streamFn } = params;
+  let trackedId = params.assistantMessageId;
+  let latestAssistant: AssistantMessage = initialAssistant;
+  let collectedSteps: ApiSseStepDto[] = [];
+
+  const commit = (previousId: string, next: AssistantMessage) => {
+    queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
+      if (!current) return current;
+      const updated = patchAssistantMessage(current, previousId, next);
+      syncChatSummaryCaches(queryClient, updated);
+      return updated;
+    });
+  };
+
+  try {
+    const fullText = await streamFn((event, accumulated) => {
+      const previousId = trackedId;
+      const nextId = event.message_id || trackedId;
+
+      if (event.type === "start") {
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          status: "writing",
+        };
+      } else if (event.type === "step") {
+        collectedSteps = upsertStep(collectedSteps, event.step);
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          status: "writing",
+          trace: mapApiTrace(collectedSteps, true),
+        };
+      } else if (event.type === "citations") {
+        const citations = mapApiCitations(event.citations);
+        const indexSet = citations
+          ? new Set(citations.map((c) => c.index))
+          : undefined;
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          citations,
+          blocks: parseAssistantMarkdownBlocks(accumulated, indexSet),
+        };
+      } else if (event.type === "delta") {
+        const indexSet = latestAssistant.citations
+          ? new Set(latestAssistant.citations.map((c) => c.index))
+          : undefined;
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          status: "writing",
+          blocks: parseAssistantMarkdownBlocks(accumulated, indexSet),
+        };
+      } else if (event.type === "done") {
+        const citations =
+          mapApiCitations(event.citations) ?? latestAssistant.citations;
+        const indexSet = citations
+          ? new Set(citations.map((c) => c.index))
+          : undefined;
+        const finalSteps = event.trace?.steps ?? collectedSteps;
+        const generationInfo =
+          mapApiGenerationInfo(event.generation_info) ??
+          latestAssistant.generationInfo;
+
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          status: "ready",
+          citations,
+          trace: mapApiTrace(finalSteps, false),
+          generationInfo,
+          head: latestAssistant.head
+            ? {
+                ...latestAssistant.head,
+                meta:
+                  event.generation_info?.model_id ?? latestAssistant.head.meta,
+              }
+            : undefined,
+          blocks: parseAssistantMarkdownBlocks(accumulated, indexSet),
+        };
+      } else if (event.type === "error") {
+        latestAssistant = {
+          ...latestAssistant,
+          id: nextId,
+          status: "error",
+          trace: mapApiTrace(collectedSteps, false),
+          errorText: event.error || "Ошибка генерации ответа",
+        };
+      }
+
+      trackedId = latestAssistant.id;
+      commit(previousId, latestAssistant);
+    });
+
+    if (latestAssistant.status === "writing") {
+      const previousId = trackedId;
+      const indexSet = latestAssistant.citations
+        ? new Set(latestAssistant.citations.map((c) => c.index))
+        : undefined;
+      latestAssistant = {
+        ...latestAssistant,
+        status: "ready",
+        trace: mapApiTrace(collectedSteps, false),
+        blocks: parseAssistantMarkdownBlocks(fullText, indexSet),
+      };
+      commit(previousId, latestAssistant);
+    }
+
+    return latestAssistant;
+  } catch (error) {
+    // Прерывание пользователем (кнопка «Остановить») завершает текущий текст без баннера ошибки.
+    if (
+      (error instanceof DOMException || error instanceof Error) &&
+      error.name === "AbortError"
+    ) {
+      const previousId = trackedId;
+      const stopped: AssistantMessage = {
+        ...latestAssistant,
+        status: "ready",
+        trace: mapApiTrace(collectedSteps, false),
+      };
+      commit(previousId, stopped);
+      return stopped;
+    }
+
+    const previousId = trackedId;
+    const failed: AssistantMessage = {
+      ...latestAssistant,
+      status: "error",
+      trace: mapApiTrace(collectedSteps, false),
+      errorText:
+        error instanceof Error
+          ? error.message
+          : "Не удалось получить ответ от сервера",
+    };
+    commit(previousId, failed);
+    throw error;
+  }
+}
+
 export interface SendAndStreamReplyOptions {
   queryClient: QueryClient;
   chatId: string;
   content: string;
+  attachmentIds?: readonly string[];
   agentId?: string;
   agentName?: string;
   agentInitial?: string;
@@ -74,17 +238,14 @@ export interface SendAndStreamReplyOptions {
   modelLabel?: string;
   compact?: boolean;
   signal?: AbortSignal;
-  /**
-   * Вызывается сразу после шага 1 (`POST /messages`) с серверным UUID сохранённого
-   * сообщения пользователя — именно его принимает `POST /messages/{id}/cancel` в Luminary.
-   */
+  /** Вызывается сразу после шага 1 с `assistant_message_id` для отмены через `/cancel`. */
   onCancelableMessageId?: (messageId: string) => void;
 }
 
 /**
- * Выполняет 2-шаговый контракт отправки сообщения в Luminary и потоково обновляет кэш TanStack Query:
- * 1) `POST /api/v1/chats/{chat_id}/messages` -> UUID сообщения пользователя;
- * 2) `POST /api/v1/chats/{chat_id}/messages/{message_id}/response` (SSE) -> потоковое заполнение ответа.
+ * Выполняет 2-шаговый контракт отправки сообщения в luminescence API:
+ * 1) `POST /api/v1/chats/{chat_id}/messages` -> `{ user_message_id, assistant_message_id }`;
+ * 2) `POST /api/v1/chats/{chat_id}/messages/{assistant_message_id}/stream` (SSE: start/step/citations/delta/done/error).
  */
 export async function sendAndStreamReplyIntoCache(
   options: SendAndStreamReplyOptions
@@ -93,6 +254,7 @@ export async function sendAndStreamReplyIntoCache(
     queryClient,
     chatId,
     content,
+    attachmentIds,
     agentId = "assistant",
     agentName = "Ассистент",
     agentInitial,
@@ -103,13 +265,15 @@ export async function sendAndStreamReplyIntoCache(
     onCancelableMessageId,
   } = options;
 
-  const { id: userMessageId } = await sendChatMessageRemote(chatId, content);
-  onCancelableMessageId?.(userMessageId);
+  const { assistant_message_id } = await sendChatMessageRemote(
+    chatId,
+    content,
+    attachmentIds
+  );
+  onCancelableMessageId?.(assistant_message_id);
 
-  let trackedAssistantId = nextStreamPlaceholderId();
-
-  let latestAssistant: AssistantMessage = {
-    id: trackedAssistantId,
+  const initialAssistant: AssistantMessage = {
+    id: assistant_message_id,
     role: "assistant",
     createdAt: getNow(),
     status: "writing",
@@ -127,119 +291,82 @@ export async function sendAndStreamReplyIntoCache(
 
   queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
     if (!current) return current;
-    const next = appendAssistantMessage(current, latestAssistant);
+    const next = appendAssistantMessage(current, initialAssistant);
     syncChatSummaryCaches(queryClient, next);
     return next;
   });
 
-  try {
-    const fullText = await streamChatMessageResponseRemote(
-      chatId,
-      userMessageId,
-      (chunk, accumulated) => {
-        const nextStatus: AssistantMessage["status"] =
-          chunk.state === "error" || chunk.status === "failed"
-            ? "error"
-            : chunk.state === "end" ||
-                chunk.status === "completed" ||
-                chunk.status === "cancelled"
-              ? "ready"
-              : "writing";
+  return consumeChatSseIntoCache({
+    queryClient,
+    chatId,
+    assistantMessageId: assistant_message_id,
+    initialAssistant,
+    streamFn: (onEvent) =>
+      streamChatMessageRemote(chatId, assistant_message_id, onEvent, signal),
+  });
+}
 
-        const resolvedId = chunk.message_id || trackedAssistantId;
+export interface RegenerateAndStreamReplyOptions {
+  queryClient: QueryClient;
+  chatId: string;
+  messageId: string;
+  signal?: AbortSignal;
+  onCancelableMessageId?: (messageId: string) => void;
+}
 
-        const previousId = trackedAssistantId;
-        latestAssistant = {
-          ...latestAssistant,
-          id: resolvedId,
-          status: nextStatus,
-          blocks: parseAssistantMarkdownBlocks(accumulated),
-          errorText:
-            nextStatus === "error"
-              ? chunk.content || "Ошибка генерации ответа"
-              : undefined,
-        };
-        trackedAssistantId = resolvedId;
+/**
+ * Перегенерирует существующий ответ ассистента через
+ * `POST /api/v1/chats/{chat_id}/messages/{message_id}/regenerate` (SSE).
+ */
+export async function regenerateAndStreamReplyIntoCache(
+  options: RegenerateAndStreamReplyOptions
+): Promise<AssistantMessage> {
+  const { queryClient, chatId, messageId, signal, onCancelableMessageId } =
+    options;
+  onCancelableMessageId?.(messageId);
 
-        queryClient.setQueryData<ChatThread>(
-          chatKeys.detail(chatId),
-          (current) => {
-            if (!current) return current;
-            const next = patchAssistantMessage(
-              current,
-              previousId,
-              latestAssistant
-            );
-            syncChatSummaryCaches(queryClient, next);
-            return next;
-          }
-        );
-      },
-      signal
-    );
+  const existingChat = queryClient.getQueryData<ChatThread>(
+    chatKeys.detail(chatId)
+  );
+  const existingMsg = existingChat?.messages.find(
+    (item): item is AssistantMessage =>
+      item.role === "assistant" && item.id === messageId
+  );
 
-    if (latestAssistant.status === "writing") {
-      const previousId = trackedAssistantId;
-      latestAssistant = {
-        ...latestAssistant,
-        status: "ready",
-        blocks: parseAssistantMarkdownBlocks(fullText),
+  const initialAssistant: AssistantMessage = existingMsg
+    ? {
+        ...existingMsg,
+        status: "writing",
+        blocks: [],
+        errorText: undefined,
+      }
+    : {
+        id: messageId,
+        role: "assistant",
+        createdAt: getNow(),
+        status: "writing",
+        head: {
+          agentId: "assistant",
+          name: "Ассистент",
+          initial: "А",
+          tone: "accent",
+        },
+        blocks: [],
       };
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(chatId),
-        (current) => {
-          if (!current) return current;
-          const next = patchAssistantMessage(
-            current,
-            previousId,
-            latestAssistant
-          );
-          syncChatSummaryCaches(queryClient, next);
-          return next;
-        }
-      );
-    }
 
-    return latestAssistant;
-  } catch (error) {
-    // Прерывание пользователем (кнопка «Остановить») завершает текущий текст без баннера ошибки.
-    if (error instanceof DOMException && error.name === "AbortError") {
-      const previousId = trackedAssistantId;
-      const stoppedAssistant: AssistantMessage = {
-        ...latestAssistant,
-        status: "ready",
-      };
-      queryClient.setQueryData<ChatThread>(
-        chatKeys.detail(chatId),
-        (current) => {
-          if (!current) return current;
-          const next = patchAssistantMessage(
-            current,
-            previousId,
-            stoppedAssistant
-          );
-          syncChatSummaryCaches(queryClient, next);
-          return next;
-        }
-      );
-      return stoppedAssistant;
-    }
+  queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
+    if (!current) return current;
+    const next = patchAssistantMessage(current, messageId, initialAssistant);
+    syncChatSummaryCaches(queryClient, next);
+    return next;
+  });
 
-    const previousId = trackedAssistantId;
-    const errorMessage: AssistantMessage = {
-      ...latestAssistant,
-      status: "error",
-      errorText:
-        error instanceof Error
-          ? error.message
-          : "Не удалось получить ответ от сервера",
-    };
-    queryClient.setQueryData<ChatThread>(chatKeys.detail(chatId), (current) => {
-      if (!current) return current;
-      const next = patchAssistantMessage(current, previousId, errorMessage);
-      syncChatSummaryCaches(queryClient, next);
-      return next;
-    });
-    throw error;
-  }
+  return consumeChatSseIntoCache({
+    queryClient,
+    chatId,
+    assistantMessageId: messageId,
+    initialAssistant,
+    streamFn: (onEvent) =>
+      regenerateChatMessageRemote(chatId, messageId, onEvent, signal),
+  });
 }

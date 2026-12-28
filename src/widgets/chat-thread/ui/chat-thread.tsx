@@ -17,19 +17,19 @@ import {
   type AgentRecord,
 } from "@/entities/agent";
 import {
-  addSourceToChatRemote,
   Ask,
   chatKeys,
   Citation,
   FileEdits,
+  markChatReadRemote,
   Message,
   MessageCaret,
   MessageCode,
   MessageGenerationInfo,
   MessageHandoff,
   MessageStepDot,
-  setChatAssistantRemote,
   setChatModelOverride,
+  updateChatRemote,
   updateFileEditDecision,
   type AskPayload,
   type AssistantMessage,
@@ -41,6 +41,7 @@ import {
   type UserAnswerItem,
   type UserMessage,
 } from "@/entities/chat";
+import { updateFolderChatRemote } from "@/entities/folder";
 import {
   AUTO_MODEL_ID,
   modelCatalogQueryOptions,
@@ -57,12 +58,13 @@ import {
   getChatDraft,
   useCancelMessage,
   useComposerStore,
+  useRegenerateMessage,
   useResolveAsk,
   useResolveConfirm,
   useSendMessage,
   type ComposerDraftSegment,
 } from "@/features/send-message";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { cn } from "@/shared/lib/utils";
 import { useToastStore } from "@/shared/model/toast";
@@ -621,10 +623,17 @@ export function ChatThread({
 
   const sendMessage = useSendMessage();
   const cancelMessage = useCancelMessage();
+  const regenerateMessage = useRegenerateMessage();
   const resolveAsk = useResolveAsk();
   const resolveConfirm = useResolveConfirm();
   const streamAbortRef = useRef<AbortController | null>(null);
   const activeAssistantMsgIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isApiEnabled() && isUuid(chat.id)) {
+      void markChatReadRemote(chat.id).catch(() => undefined);
+    }
+  }, [chat.id]);
 
   useEffect(() => {
     if (!draft.recording.active) return;
@@ -659,6 +668,18 @@ export function ChatThread({
       chatKeys.detail(chat.id),
       (current) => (current ? setChatModelOverride(current, modelId) : current)
     );
+    if (isApiEnabled() && isUuid(chat.id)) {
+      const payload = modelId
+        ? { model_override: modelId }
+        : { clear_model_override: true };
+      const req =
+        chat.folderId && isUuid(chat.folderId)
+          ? updateFolderChatRemote(chat.folderId, chat.id, payload)
+          : updateChatRemote(chat.id, payload);
+      void req.catch(() => {
+        showToast("Не удалось обновить модель чата на сервере");
+      });
+    }
   };
 
   const handleSend = (overrideText?: string) => {
@@ -696,6 +717,25 @@ export function ChatThread({
       cancelMessage.mutate({ chatId: chat.id, messageId: activeMessageId });
     }
     activeAssistantMsgIdRef.current = null;
+  };
+
+  const handleRegenerate = (messageId: string, fallbackPrompt: string) => {
+    if (!isApiEnabled() || !isUuid(chat.id) || !isUuid(messageId)) {
+      handleSend(fallbackPrompt);
+      return;
+    }
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    activeAssistantMsgIdRef.current = messageId;
+    regenerateMessage.mutate({
+      chatId: chat.id,
+      messageId,
+      signal: controller.signal,
+      onCancelableMessageId: (id) => {
+        activeAssistantMsgIdRef.current = id;
+      },
+    });
   };
 
   const handleSelectMention = (mention: MessageMention) => {
@@ -1150,7 +1190,7 @@ export function ChatThread({
                 <IconButton
                   size="sm"
                   label="Ответить заново"
-                  onClick={() => handleSend(retryPrompt)}
+                  onClick={() => handleRegenerate(msg.id, retryPrompt)}
                 >
                   <Icon name="rotate-cw" size="sm" aria-hidden />
                 </IconButton>
@@ -1372,21 +1412,25 @@ export function ChatThread({
                       onSelect={(id) => {
                         setSelectedAgentId(chat.id, id);
                         setActivePicker(chat.id, "none");
-                        if (isApiEnabled()) {
+                        if (isApiEnabled() && isUuid(chat.id) && isUuid(id)) {
                           queryClient.setQueryData<ChatThreadRecord>(
                             chatKeys.detail(chat.id),
                             (current) =>
                               current ? { ...current, agentId: id } : current
                           );
-                          void setChatAssistantRemote(chat.id, id).catch(
-                            (error: unknown) => {
-                              showToast(
-                                error instanceof Error
-                                  ? error.message
-                                  : "Не удалось сменить агента чата"
-                              );
-                            }
-                          );
+                          const req =
+                            chat.folderId && isUuid(chat.folderId)
+                              ? updateFolderChatRemote(chat.folderId, chat.id, {
+                                  agent_id: id,
+                                })
+                              : updateChatRemote(chat.id, { agent_id: id });
+                          void req.catch((error: unknown) => {
+                            showToast(
+                              error instanceof Error
+                                ? error.message
+                                : "Не удалось сменить агента чата"
+                            );
+                          });
                         }
                       }}
                       footerActions={[
@@ -1460,34 +1504,43 @@ export function ChatThread({
                                 isApiEnabled() &&
                                 draft.activePicker === "source"
                               ) {
+                                const nextSourceIds = Array.from(
+                                  new Set([...(chat.sourceIds ?? []), src.id])
+                                );
                                 queryClient.setQueryData<ChatThreadRecord>(
                                   chatKeys.detail(chat.id),
-                                  (current) => {
-                                    if (!current) return current;
-                                    const existing = current.sourceIds ?? [];
-                                    if (existing.includes(src.id)) {
-                                      return current;
-                                    }
-                                    return {
-                                      ...current,
-                                      sourceIds: [...existing, src.id],
-                                    };
-                                  }
+                                  (current) =>
+                                    current
+                                      ? { ...current, sourceIds: nextSourceIds }
+                                      : current
                                 );
                                 setActivePicker(chat.id, "none");
-                                void addSourceToChatRemote(chat.id, src.id)
-                                  .then(() => {
-                                    showToast(
-                                      `Источник «${src.name}» добавлен в чат`
-                                    );
-                                  })
-                                  .catch((error: unknown) => {
-                                    showToast(
-                                      error instanceof Error
-                                        ? error.message
-                                        : "Не удалось добавить источник в чат"
-                                    );
-                                  });
+                                if (isUuid(chat.id)) {
+                                  const payload = {
+                                    source_ids: nextSourceIds.filter(isUuid),
+                                  };
+                                  const req =
+                                    chat.folderId && isUuid(chat.folderId)
+                                      ? updateFolderChatRemote(
+                                          chat.folderId,
+                                          chat.id,
+                                          payload
+                                        )
+                                      : updateChatRemote(chat.id, payload);
+                                  void req
+                                    .then(() => {
+                                      showToast(
+                                        `Источник «${src.name}» добавлен в чат`
+                                      );
+                                    })
+                                    .catch((error: unknown) => {
+                                      showToast(
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Не удалось добавить источник в чат"
+                                      );
+                                    });
+                                }
                                 return;
                               }
                               handleSelectMention({
@@ -1746,8 +1799,12 @@ export function ChatThread({
                   }}
                   onSend={() => handleSend()}
                   onStop={handleStop}
-                  isStreaming={sendMessage.isPending}
-                  sendDisabled={sendMessage.isPending}
+                  isStreaming={
+                    sendMessage.isPending || regenerateMessage.isPending
+                  }
+                  sendDisabled={
+                    sendMessage.isPending || regenerateMessage.isPending
+                  }
                 />
               </>
             )}

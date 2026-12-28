@@ -20,23 +20,27 @@ import {
   detachSourceFromKnowledgeBase,
   duplicateKnowledgeBase,
   formatTagHash,
-  mapLuminarySource,
+  mapApiSource,
   normalizeTagName,
   parseMockUploadedFile,
   removeTagFromSource,
   renameKnowledgeBase,
   sourceKeys,
+  type ApiSourceDto,
   type KnowledgeBase,
-  type LuminarySourceDto,
   type MockUploadedFileInput,
   type Source,
   type SourceLibrarySnapshot,
   type SourceWatchFrequency,
 } from "@/entities/source";
-import { isApiEnabled } from "@/shared/api/config";
-import { apiRequest, type LuminaryIdResponse } from "@/shared/api/http-client";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
+import { apiRequest } from "@/shared/api/http-client";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
+
+interface ApiSourceIdResponse {
+  source_id: string;
+}
 
 const EMPTY_SNAPSHOT: SourceLibrarySnapshot = {
   knowledgeBases: [],
@@ -289,19 +293,19 @@ export function useSourceMutations() {
           type: file.mimeType ?? "application/octet-stream",
         });
       formData.append("file", blob, file.name);
-      formData.append("title", file.name);
+      formData.append("name", file.name);
 
-      void apiRequest<LuminaryIdResponse>("/api/v1/sources/file", {
+      void apiRequest<ApiSourceIdResponse>("/api/v1/sources/files", {
         method: "POST",
         body: formData,
       })
-        .then(({ id }) =>
-          apiRequest<LuminarySourceDto>(
-            `/api/v1/sources/${encodeURIComponent(id)}`
+        .then(({ source_id }) =>
+          apiRequest<ApiSourceDto>(
+            `/api/v1/sources/${encodeURIComponent(source_id)}`
           )
         )
         .then((dto) => {
-          const created = mapLuminarySource(dto);
+          const created = mapApiSource(dto);
           const snap = readSnapshot(queryClient);
           writeSnapshot(queryClient, {
             ...snap,
@@ -356,17 +360,17 @@ export function useSourceMutations() {
     showToast(`Ссылка «${title}» добавлена в источники`);
 
     if (isApiEnabled()) {
-      void apiRequest<LuminaryIdResponse>("/api/v1/sources/link", {
+      void apiRequest<ApiSourceIdResponse>("/api/v1/sources/links", {
         method: "POST",
-        body: { title, url },
+        body: { name: title, url },
       })
-        .then(({ id }) =>
-          apiRequest<LuminarySourceDto>(
-            `/api/v1/sources/${encodeURIComponent(id)}`
+        .then(({ source_id }) =>
+          apiRequest<ApiSourceDto>(
+            `/api/v1/sources/${encodeURIComponent(source_id)}`
           )
         )
         .then((dto) => {
-          const created = mapLuminarySource(dto);
+          const created = mapApiSource(dto);
           const snap = readSnapshot(queryClient);
           writeSnapshot(queryClient, {
             ...snap,
@@ -413,14 +417,14 @@ export function useSourceMutations() {
     if (!saved) return null;
     writeSnapshot(queryClient, { ...current, sources });
     showToast("Источник сохранён");
-    if (isApiEnabled()) {
-      const nextTitle = patch.name.trim();
-      if (nextTitle) {
+    if (isApiEnabled() && isUuid(sourceId)) {
+      const nextName = patch.name.trim();
+      if (nextName) {
         void apiRequest<void>(
           `/api/v1/sources/${encodeURIComponent(sourceId)}`,
           {
-            method: "PUT",
-            body: { title: nextTitle },
+            method: "PATCH",
+            body: { name: nextName },
           }
         ).catch(() => {
           showToast("Не удалось обновить источник на сервере");
@@ -463,13 +467,24 @@ export function useSourceMutations() {
       sources: current.sources.filter((item) => item.id !== sourceId),
     };
     writeSnapshot(queryClient, nextSnapshot);
-    if (isApiEnabled()) {
-      showToast("Источник удалён");
-      void apiRequest<void>(`/api/v1/sources/${encodeURIComponent(sourceId)}`, {
+    if (isApiEnabled() && isUuid(sourceId)) {
+      const encodedId = encodeURIComponent(sourceId);
+      void apiRequest<void>(`/api/v1/sources/${encodedId}`, {
         method: "DELETE",
       }).catch(() => {
         writeSnapshot(queryClient, current);
         showToast("Не удалось удалить источник на сервере");
+      });
+      showToast("Источник удалён", {
+        label: "Отменить",
+        onSelect: () => {
+          writeSnapshot(queryClient, current);
+          void apiRequest<void>(`/api/v1/sources/${encodedId}/restore`, {
+            method: "POST",
+          }).catch(() => {
+            showToast("Не удалось восстановить источник на сервере");
+          });
+        },
       });
       return;
     }
@@ -499,12 +514,21 @@ export function useSourceMutations() {
       };
     });
     writeSnapshot(queryClient, { ...current, sources });
-    if (isApiEnabled() && patch.name?.trim()) {
+    if (
+      isApiEnabled() &&
+      isUuid(sourceId) &&
+      (patch.name?.trim() || patch.watchFrequency)
+    ) {
       void apiRequest<void>(`/api/v1/sources/${encodeURIComponent(sourceId)}`, {
-        method: "PUT",
-        body: { title: patch.name.trim() },
+        method: "PATCH",
+        body: {
+          ...(patch.name?.trim() ? { name: patch.name.trim() } : {}),
+          ...(patch.watchFrequency
+            ? { watch_frequency: patch.watchFrequency }
+            : {}),
+        },
       }).catch(() => {
-        showToast("Не удалось переименовать источник на сервере");
+        showToast("Не удалось обновить источник на сервере");
       });
     }
   }

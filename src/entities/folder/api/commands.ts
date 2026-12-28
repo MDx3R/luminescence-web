@@ -1,38 +1,64 @@
-import { apiRequest, type LuminaryIdResponse } from "@/shared/api/http-client";
+import { apiRequest } from "@/shared/api/http-client";
 
-export interface CreateLuminaryFolderPayload {
+export interface ApiFolderIdResponse {
+  folder_id: string;
+}
+
+export interface ApiFolderChatIdResponse {
+  chat_id: string;
+}
+
+export interface CreateFolderRemotePayload {
   name: string;
   description?: string | null;
-  assistant_id?: string | null;
+  tone?: string | null;
 }
 
-export interface UpdateLuminaryFolderInfoPayload {
-  name: string;
+export interface UpdateFolderRemotePayload {
+  name?: string;
   description?: string | null;
+  tone?: string | null;
+  pinned?: boolean;
+  autocomplete_enabled?: boolean;
+  agent_id?: string | null;
 }
 
-export interface CreateLuminaryFolderChatPayload {
-  name?: string | null;
-  assistant_id?: string | null;
+export interface CreateFolderChatRemotePayload {
+  agent_id?: string | null;
+  title: string;
+  model_override?: string | null;
+  source_ids?: string[];
+  all_library?: boolean;
+  pinned?: boolean;
 }
 
-/** `POST /api/v1/folders/` */
+export interface UpdateFolderChatRemotePayload {
+  title?: string;
+  agent_id?: string | null;
+  model_override?: string | null;
+  clear_model_override?: boolean;
+  source_ids?: string[];
+  all_library?: boolean;
+  pinned?: boolean;
+}
+
+/** `POST /api/v1/folders` */
 export function createFolderRemote(
-  payload: CreateLuminaryFolderPayload
-): Promise<LuminaryIdResponse> {
-  return apiRequest<LuminaryIdResponse>("/api/v1/folders/", {
+  payload: CreateFolderRemotePayload
+): Promise<ApiFolderIdResponse> {
+  return apiRequest<ApiFolderIdResponse>("/api/v1/folders", {
     method: "POST",
     body: payload,
   });
 }
 
-/** `PUT /api/v1/folders/{folder_id}` */
-export function updateFolderInfoRemote(
+/** `PATCH /api/v1/folders/{folder_id}` */
+export function updateFolderRemote(
   folderId: string,
-  payload: UpdateLuminaryFolderInfoPayload
+  payload: UpdateFolderRemotePayload
 ): Promise<void> {
   return apiRequest<void>(`/api/v1/folders/${encodeURIComponent(folderId)}`, {
-    method: "PUT",
+    method: "PATCH",
     body: payload,
   });
 }
@@ -44,22 +70,15 @@ export function deleteFolderRemote(folderId: string): Promise<void> {
   });
 }
 
-/** `PUT /api/v1/folders/{folder_id}/assistant` или `DELETE` при `assistantId === null`. */
-export function setFolderAssistantRemote(
-  folderId: string,
-  assistantId: string | null
-): Promise<void> {
-  const path = `/api/v1/folders/${encodeURIComponent(folderId)}/assistant`;
-  if (!assistantId) {
-    return apiRequest<void>(path, { method: "DELETE" });
-  }
-  return apiRequest<void>(path, {
-    method: "PUT",
-    body: { assistant_id: assistantId },
-  });
+/** `POST /api/v1/folders/{folder_id}/restore` */
+export function restoreFolderRemote(folderId: string): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/restore`,
+    { method: "POST" }
+  );
 }
 
-/** `POST /api/v1/folders/{folder_id}/sources` */
+/** `POST /api/v1/folders/{folder_id}/sources` (`{ source_ids: UUID[] }`) */
 export function addSourceToFolderRemote(
   folderId: string,
   sourceId: string
@@ -68,28 +87,31 @@ export function addSourceToFolderRemote(
     `/api/v1/folders/${encodeURIComponent(folderId)}/sources`,
     {
       method: "POST",
-      body: { source_id: sourceId },
+      body: { source_ids: [sourceId] },
     }
   );
 }
 
-/** `DELETE /api/v1/folders/{folder_id}/sources/{source_id}` */
+/** `DELETE /api/v1/folders/{folder_id}/sources` (`{ source_ids: UUID[] }`) */
 export function removeSourceFromFolderRemote(
   folderId: string,
   sourceId: string
 ): Promise<void> {
   return apiRequest<void>(
-    `/api/v1/folders/${encodeURIComponent(folderId)}/sources/${encodeURIComponent(sourceId)}`,
-    { method: "DELETE" }
+    `/api/v1/folders/${encodeURIComponent(folderId)}/sources`,
+    {
+      method: "DELETE",
+      body: { source_ids: [sourceId] },
+    }
   );
 }
 
 /** `POST /api/v1/folders/{folder_id}/chats` */
 export function createFolderChatRemote(
   folderId: string,
-  payload: CreateLuminaryFolderChatPayload = {}
-): Promise<LuminaryIdResponse> {
-  return apiRequest<LuminaryIdResponse>(
+  payload: CreateFolderChatRemotePayload
+): Promise<ApiFolderChatIdResponse> {
+  return apiRequest<ApiFolderChatIdResponse>(
     `/api/v1/folders/${encodeURIComponent(folderId)}/chats`,
     {
       method: "POST",
@@ -98,13 +120,39 @@ export function createFolderChatRemote(
   );
 }
 
+/** `PATCH /api/v1/folders/{folder_id}/chats/{chat_id}` */
+export function updateFolderChatRemote(
+  folderId: string,
+  chatId: string,
+  payload: UpdateFolderChatRemotePayload
+): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/chats/${encodeURIComponent(chatId)}`,
+    {
+      method: "PATCH",
+      body: payload,
+    }
+  );
+}
+
 /** `DELETE /api/v1/folders/{folder_id}/chats/{chat_id}` */
-export function removeChatFromFolderRemote(
+export function deleteFolderChatRemote(
   folderId: string,
   chatId: string
 ): Promise<void> {
   return apiRequest<void>(
     `/api/v1/folders/${encodeURIComponent(folderId)}/chats/${encodeURIComponent(chatId)}`,
     { method: "DELETE" }
+  );
+}
+
+/** `POST /api/v1/folders/{folder_id}/chats/{chat_id}/restore` */
+export function restoreFolderChatRemote(
+  folderId: string,
+  chatId: string
+): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/chats/${encodeURIComponent(chatId)}/restore`,
+    { method: "POST" }
   );
 }

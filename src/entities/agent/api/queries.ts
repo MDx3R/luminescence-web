@@ -4,18 +4,12 @@ import type {
   AgentRecord,
   LibraryAgentItem,
 } from "@/entities/agent/model/types";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { ApiError } from "@/shared/api/errors";
 import { apiRequest } from "@/shared/api/http-client";
 import { respond } from "@/shared/api/respond";
-import { hasSessionToken } from "@/shared/api/token-storage";
 
-import {
-  mapLuminaryAssistant,
-  mapLuminaryPublicAssistant,
-  type LuminaryAssistantDetailDto,
-  type LuminaryAssistantSummaryDto,
-} from "./mappers";
+import { mapApiAgent, mapApiSystemAgent, type ApiAgentDto } from "./mappers";
 import {
   createMockFolderLocalAgents,
   createMockLibraryAgents,
@@ -32,29 +26,20 @@ export const agentQueryKeys = {
   library: () => [...agentQueryKeys.all, "library"] as const,
 };
 
-async function fetchUserAssistantsWithDetails(
-  linkedFolderId?: string
-): Promise<AgentRecord[]> {
-  if (!hasSessionToken()) return [];
-  const summaries = await apiRequest<LuminaryAssistantSummaryDto[]>(
-    "/api/v1/assistants/"
-  );
-  const details = await Promise.all(
-    summaries.map(async (summary) => {
-      try {
-        return await apiRequest<LuminaryAssistantDetailDto>(
-          `/api/v1/assistants/${encodeURIComponent(summary.id)}`
-        );
-      } catch {
-        return summary;
-      }
-    })
-  );
-  const linked = linkedFolderId ? [linkedFolderId] : [];
-  return details.map((item) => mapLuminaryAssistant(item, linked));
+async function fetchAllAvailableAgents(): Promise<AgentRecord[]> {
+  const [personalDtos, systemDtos] = await Promise.all([
+    apiRequest<ApiAgentDto[]>("/api/v1/agents"),
+    apiRequest<ApiAgentDto[]>("/api/v1/system-agents").catch(() => []),
+  ]);
+  const personal = personalDtos.map(mapApiAgent);
+  const seen = new Set(personal.map((item) => item.id));
+  const system = systemDtos
+    .map(mapApiAgent)
+    .filter((item) => !seen.has(item.id));
+  return [...personal, ...system];
 }
 
-/** Список глобальных агентов пользователя (`GET /api/v1/assistants/`). */
+/** Список агентов пользователя (`GET /api/v1/agents` + сидируемые системные агенты). */
 export function myAgentsQueryOptions() {
   return queryOptions<AgentRecord[]>({
     queryKey: agentQueryKeys.myList(),
@@ -62,34 +47,40 @@ export function myAgentsQueryOptions() {
       if (!isApiEnabled()) {
         return respond(createMockMyAgents());
       }
-      return fetchUserAssistantsWithDetails();
+      return fetchAllAvailableAgents();
     },
   });
 }
 
-/** Список агентов конкретной папки (в Luminary все личные ассистенты доступны в папке). */
+/** Агенты конкретной папки (`GET /api/v1/agents`, привязанные к `folderId`, с fallback на общие). */
 export function folderAgentsQueryOptions(folderId: string) {
   return queryOptions<AgentRecord[]>({
     queryKey: agentQueryKeys.folderList(folderId),
     queryFn: async () => {
       if (!isApiEnabled()) {
-        const local = createMockFolderLocalAgents().filter(
-          (agent) =>
-            agent.scope.kind === "local" && agent.scope.folderId === folderId
-        );
-        const shared = createMockMyAgents().filter(
+        const my = createMockMyAgents().filter(
           (agent) =>
             agent.scope.kind === "global" &&
             agent.scope.linkedFolderIds.includes(folderId)
         );
-        return respond([...local, ...shared]);
+        const local = createMockFolderLocalAgents().filter(
+          (agent) =>
+            agent.scope.kind === "local" && agent.scope.folderId === folderId
+        );
+        return respond([...my, ...local]);
       }
-      return fetchUserAssistantsWithDetails(folderId);
+      const all = await fetchAllAvailableAgents();
+      const linked = all.filter((agent) =>
+        agent.scope.kind === "local"
+          ? agent.scope.folderId === folderId
+          : agent.scope.linkedFolderIds.includes(folderId)
+      );
+      return linked.length > 0 ? linked : all;
     },
   });
 }
 
-/** Детальная карточка агента по идентификатору (`GET /api/v1/assistants/{assistant_id}`). */
+/** Карточка конкретного агента (`GET /api/v1/agents/{agent_id}` с fallback на системного). */
 export function agentDetailQueryOptions(agentId: string) {
   return queryOptions<AgentRecord | null>({
     queryKey: agentQueryKeys.detail(agentId),
@@ -98,15 +89,26 @@ export function agentDetailQueryOptions(agentId: string) {
         const all = [...createMockMyAgents(), ...createMockFolderLocalAgents()];
         return respond(all.find((agent) => agent.id === agentId) ?? null);
       }
-      if (!hasSessionToken()) return null;
+      if (!isUuid(agentId)) return null;
+      const encodedId = encodeURIComponent(agentId);
       try {
-        const dto = await apiRequest<LuminaryAssistantDetailDto>(
-          `/api/v1/assistants/${encodeURIComponent(agentId)}`
+        const dto = await apiRequest<ApiAgentDto>(
+          `/api/v1/agents/${encodedId}`
         );
-        return mapLuminaryAssistant(dto);
+        return mapApiAgent(dto);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
-          return null;
+          try {
+            const sysDto = await apiRequest<ApiAgentDto>(
+              `/api/v1/system-agents/${encodedId}`
+            );
+            return mapApiAgent(sysDto);
+          } catch (sysError) {
+            if (sysError instanceof ApiError && sysError.status === 404) {
+              return null;
+            }
+            throw sysError;
+          }
         }
         throw error;
       }
@@ -114,7 +116,7 @@ export function agentDetailQueryOptions(agentId: string) {
   });
 }
 
-/** Каталог опубликованных агентов (`GET /api/v1/assistants/public`). */
+/** Системные агенты (`GET /api/v1/system-agents`). */
 export function libraryAgentsQueryOptions() {
   return queryOptions<LibraryAgentItem[]>({
     queryKey: agentQueryKeys.library(),
@@ -122,10 +124,8 @@ export function libraryAgentsQueryOptions() {
       if (!isApiEnabled()) {
         return respond(createMockLibraryAgents());
       }
-      const list = await apiRequest<LuminaryAssistantSummaryDto[]>(
-        "/api/v1/assistants/public?offset=0&limit=50"
-      );
-      return list.map(mapLuminaryPublicAssistant);
+      const list = await apiRequest<ApiAgentDto[]>("/api/v1/system-agents");
+      return list.map(mapApiSystemAgent);
     },
   });
 }

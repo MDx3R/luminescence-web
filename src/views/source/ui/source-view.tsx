@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
-  addSourceToChatRemote,
   appendAssistantMessage,
   chatKeys,
   createChatRemote,
@@ -38,7 +37,7 @@ import {
   type SourcesSortMode,
   type SourcesStatusFilter,
 } from "@/features/manage-sources";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -291,9 +290,11 @@ export function SourceView({ sourceId, className }: SourceViewProps) {
     };
 
     if (isApiEnabled()) {
-      void createChatRemote({ name: chatTitle })
-        .then(async ({ id: serverChatId }) => {
-          await addSourceToChatRemote(serverChatId, item.id);
+      void createChatRemote({
+        title: chatTitle,
+        source_ids: isUuid(item.id) ? [item.id] : [],
+      })
+        .then(async ({ chat_id: serverChatId }) => {
           hydrateAndOpen(serverChatId);
           await sendAndStreamReplyIntoCache({
             queryClient,

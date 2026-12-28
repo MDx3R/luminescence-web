@@ -23,16 +23,17 @@ import {
   MessageCode,
   MessageHandoff,
   sendAndStreamReplyIntoCache,
-  setChatAssistantRemote,
+  updateChatRemote,
   type UserMessage,
 } from "@/entities/chat";
 import { getPendingEdits } from "@/entities/document";
+import { updateFolderChatRemote } from "@/entities/folder";
 import {
   syncReviewToDocumentCache,
   useReviewEditsStore,
 } from "@/features/review-edits";
 import { AgentPicker, Composer } from "@/features/send-message";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
@@ -442,7 +443,7 @@ export function PanelChatTab({
     setIsSending(true);
 
     try {
-      if (isApiEnabled() && chat) {
+      if (isApiEnabled() && chat && isUuid(chat.id)) {
         await sendAndStreamReplyIntoCache({
           queryClient,
           chatId: chat.id,
@@ -994,11 +995,23 @@ export function PanelChatTab({
                                 onSelect: () => {
                                   setSelectedOrchestratorId(agent.id);
                                   setLeadPickerOpen(false);
-                                  if (isApiEnabled() && chat) {
-                                    void setChatAssistantRemote(
-                                      chat.id,
-                                      agent.id
-                                    ).catch((error: unknown) => {
+                                  if (
+                                    isApiEnabled() &&
+                                    chat &&
+                                    isUuid(chat.id) &&
+                                    isUuid(agent.id)
+                                  ) {
+                                    const req =
+                                      chat.folderId && isUuid(chat.folderId)
+                                        ? updateFolderChatRemote(
+                                            chat.folderId,
+                                            chat.id,
+                                            { agent_id: agent.id }
+                                          )
+                                        : updateChatRemote(chat.id, {
+                                            agent_id: agent.id,
+                                          });
+                                    void req.catch((error: unknown) => {
                                       showToast(
                                         error instanceof Error
                                           ? error.message

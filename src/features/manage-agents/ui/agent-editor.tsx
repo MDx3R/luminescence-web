@@ -140,9 +140,19 @@ export function AgentEditor({
     resolveDefaultAgentCategory(agent)
   );
   const [paramsOpen, setParamsOpen] = useState(false);
-  const [topK, setTopK] = useState("40");
-  const [seed, setSeed] = useState("");
-  const [repetitionPenalty, setRepetitionPenalty] = useState("0");
+  const [topK, setTopK] = useState(() =>
+    agent.model.topK !== undefined ? String(agent.model.topK) : "40"
+  );
+  const [seed, setSeed] = useState(() =>
+    agent.model.seed !== undefined && agent.model.seed !== null
+      ? String(agent.model.seed)
+      : ""
+  );
+  const [repetitionPenalty, setRepetitionPenalty] = useState(() =>
+    agent.model.repetitionPenalty !== undefined
+      ? String(agent.model.repetitionPenalty)
+      : "0"
+  );
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const modelAnchorRef = useRef<HTMLDivElement>(null);
   const [modelQuery, setModelQuery] = useState("");
@@ -162,6 +172,8 @@ export function AgentEditor({
     saveAgent,
     duplicateAgent,
     deleteAgent,
+    toggleAgentSource,
+    improveAgentInstruction,
     moveAgentToMyAgents,
     copyAgentToMyAgents,
     makeLocalAgentCopy,
@@ -270,26 +282,35 @@ export function AgentEditor({
   function handleRewriteInstruction() {
     if (isReadOnlyInFolder || isRewritingInstr) return;
     setIsRewritingInstr(true);
-    const rewritten = agent.instruction.includes("Ты помогаешь")
-      ? agent.instruction.replace("Ты помогаешь", "Ты — помощник")
-      : agent.instruction;
-    patchAgent({ instruction: rewritten });
-    setIsRewritingInstr(false);
-    showToast("Инструкция переписана · Ctrl + Z — вернуть");
+    void improveAgentInstruction(agent)
+      .then((rewritten) => {
+        patchAgent({ instruction: rewritten });
+        showToast("Инструкция переписана · Ctrl + Z — вернуть");
+      })
+      .catch(() => {
+        showToast("Не удалось улучшить инструкцию на сервере");
+      })
+      .finally(() => {
+        setIsRewritingInstr(false);
+      });
   }
 
   const effectiveSourceIds =
     selectedSourceIds ??
-    allSources
-      .filter((src) => src.kbIds.some((kb) => agent.kbIds.includes(kb)))
-      .map((src) => src.id);
+    (agent.sourceIds !== undefined
+      ? [...agent.sourceIds]
+      : allSources
+          .filter((src) => src.kbIds.some((kb) => agent.kbIds.includes(kb)))
+          .map((src) => src.id));
 
   function toggleSource(sourceId: string) {
     if (isReadOnlyInFolder) return;
-    const next = effectiveSourceIds.includes(sourceId)
+    const isCurrentlyAttached = effectiveSourceIds.includes(sourceId);
+    const next = isCurrentlyAttached
       ? effectiveSourceIds.filter((id) => id !== sourceId)
       : [...effectiveSourceIds, sourceId];
     setSelectedSourceIds(next);
+    toggleAgentSource(agent, sourceId, !isCurrentlyAttached);
     markDirty(true);
   }
 
@@ -383,15 +404,16 @@ export function AgentEditor({
     };
 
     if (isApiEnabled()) {
-      const remoteAssistantId = isUuid(agent.id) ? agent.id : null;
-      const req = targetFolderId
-        ? createFolderChatRemote(targetFolderId, {
-            name: title,
-            assistant_id: remoteAssistantId,
-          })
-        : createChatRemote({ name: title, assistant_id: remoteAssistantId });
+      const remoteAgentId = isUuid(agent.id) ? agent.id : null;
+      const req =
+        targetFolderId && isUuid(targetFolderId)
+          ? createFolderChatRemote(targetFolderId, {
+              title,
+              agent_id: remoteAgentId,
+            })
+          : createChatRemote({ title, agent_id: remoteAgentId });
       void req
-        .then(({ id }) => commitAndNavigate(id))
+        .then(({ chat_id }) => commitAndNavigate(chat_id))
         .catch(() => {
           showToast("Не удалось создать чат на сервере");
         });
@@ -814,7 +836,14 @@ export function AgentEditor({
                         onChange: (value) => {
                           if (isReadOnlyInFolder) return;
                           setTopK(value);
-                          markDirty(true);
+                          const parsed = Number(value);
+                          if (!Number.isNaN(parsed)) {
+                            patchAgent({
+                              model: { ...agent.model, topK: parsed },
+                            });
+                          } else {
+                            markDirty(true);
+                          }
                         },
                       },
                       {
@@ -840,7 +869,21 @@ export function AgentEditor({
                         onChange: (value) => {
                           if (isReadOnlyInFolder) return;
                           setSeed(value);
-                          markDirty(true);
+                          const trimmed = value.trim();
+                          if (!trimmed) {
+                            patchAgent({
+                              model: { ...agent.model, seed: null },
+                            });
+                          } else {
+                            const parsed = Number(trimmed);
+                            if (!Number.isNaN(parsed)) {
+                              patchAgent({
+                                model: { ...agent.model, seed: parsed },
+                              });
+                            } else {
+                              markDirty(true);
+                            }
+                          }
                         },
                       },
                       {
@@ -852,7 +895,17 @@ export function AgentEditor({
                         onChange: (value) => {
                           if (isReadOnlyInFolder) return;
                           setRepetitionPenalty(value);
-                          markDirty(true);
+                          const parsed = Number(value);
+                          if (!Number.isNaN(parsed)) {
+                            patchAgent({
+                              model: {
+                                ...agent.model,
+                                repetitionPenalty: parsed,
+                              },
+                            });
+                          } else {
+                            markDirty(true);
+                          }
                         },
                       },
                     ]}

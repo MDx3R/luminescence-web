@@ -5,21 +5,69 @@ import type {
   DocumentRecord,
   DocumentSummary,
 } from "@/entities/document/model/types";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { ApiError } from "@/shared/api/errors";
 import { apiRequest } from "@/shared/api/http-client";
 import { respond } from "@/shared/api/respond";
-import { hasSessionToken } from "@/shared/api/token-storage";
 
 import {
-  mapLuminaryFolderToDocument,
-  mapLuminaryFolderToDocumentSummary,
-  type LuminaryFolderEditorSourceDto,
+  mapApiDocument,
+  mapApiDocumentSummary,
+  type ApiDocumentDto,
 } from "./mappers";
 import { MOCK_DOCUMENTS } from "./mocks/documents";
 
-interface LuminaryFolderIdItem {
-  id: string;
+interface TreeFolderNodeRef {
+  folder_id: string;
+  subfolders?: TreeFolderNodeRef[];
+  documents?: { document_id: string; name: string; updated_at: string }[];
+  chats?: { chat_id: string }[];
+}
+
+interface TreeResponseRef {
+  folders: TreeFolderNodeRef[];
+}
+
+function collectDocumentsFromTree(
+  nodes: readonly TreeFolderNodeRef[]
+): DocumentSummary[] {
+  const result: DocumentSummary[] = [];
+  for (const node of nodes) {
+    for (const doc of node.documents ?? []) {
+      result.push({
+        id: doc.document_id,
+        folderId: node.folder_id,
+        title: doc.name,
+        path: doc.name.endsWith(".md") ? doc.name : `${doc.name}.md`,
+        updatedAt: doc.updated_at,
+        pendingEditsCount: 0,
+        unreadCommentsCount: 0,
+      });
+    }
+    if (node.subfolders && node.subfolders.length > 0) {
+      result.push(...collectDocumentsFromTree(node.subfolders));
+    }
+  }
+  return result;
+}
+
+function findDocumentFolderInTree(
+  nodes: readonly TreeFolderNodeRef[],
+  documentId: string
+): { folderId: string; firstChatId?: string } | null {
+  for (const node of nodes) {
+    if (node.documents?.some((doc) => doc.document_id === documentId)) {
+      return {
+        folderId: node.folder_id,
+        firstChatId: node.chats?.[0]?.chat_id,
+      };
+    }
+    if (node.subfolders && node.subfolders.length > 0) {
+      const nested = findDocumentFolderInTree(node.subfolders, documentId);
+      if (nested) return nested;
+    }
+  }
+  return null;
 }
 
 export const documentKeys = {
@@ -32,7 +80,7 @@ export const documentKeys = {
     [...documentKeys.details(), documentId] as const,
 };
 
-/** Список всех документов (в Luminary — по одному редактору на папку). */
+/** Список всех документов пользователя (извлекается из `GET /api/v1/folders/tree` без N+1). */
 export function documentsListQueryOptions() {
   return queryOptions<DocumentSummary[]>({
     queryKey: documentKeys.lists(),
@@ -40,22 +88,13 @@ export function documentsListQueryOptions() {
       if (!isApiEnabled()) {
         return respond(MOCK_DOCUMENTS.map(toDocumentSummary));
       }
-      if (!hasSessionToken()) return [];
-      const folders =
-        await apiRequest<LuminaryFolderIdItem[]>("/api/v1/folders/");
-      const details = await Promise.all(
-        folders.map((folder) =>
-          apiRequest<LuminaryFolderEditorSourceDto>(
-            `/api/v1/folders/${encodeURIComponent(folder.id)}`
-          )
-        )
-      );
-      return details.map(mapLuminaryFolderToDocumentSummary);
+      const tree = await apiRequest<TreeResponseRef>("/api/v1/folders/tree");
+      return collectDocumentsFromTree(tree.folders ?? []);
     },
   });
 }
 
-/** Список документов конкретной папки (`GET /api/v1/folders/{folder_id}`). */
+/** Список документов конкретной папки (`GET /api/v1/folders/{folder_id}/documents`). */
 export function folderDocumentsQueryOptions(folderId: string) {
   return queryOptions<DocumentSummary[]>({
     queryKey: documentKeys.byFolder(folderId),
@@ -67,12 +106,12 @@ export function folderDocumentsQueryOptions(folderId: string) {
           )
         );
       }
-      if (!hasSessionToken() || !folderId) return [];
+      if (!isUuid(folderId)) return [];
       try {
-        const folder = await apiRequest<LuminaryFolderEditorSourceDto>(
-          `/api/v1/folders/${encodeURIComponent(folderId)}`
+        const list = await apiRequest<ApiDocumentDto[]>(
+          `/api/v1/folders/${encodeURIComponent(folderId)}/documents`
         );
-        return [mapLuminaryFolderToDocumentSummary(folder)];
+        return list.map(mapApiDocumentSummary);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           return [];
@@ -83,7 +122,7 @@ export function folderDocumentsQueryOptions(folderId: string) {
   });
 }
 
-/** Полное содержимое документа (`GET /api/v1/folders/{documentId}` -> `editor`). */
+/** Полные данные документа (`GET /api/v1/folders/{folder_id}/documents/{document_id}`). */
 export function documentDetailQueryOptions(documentId: string) {
   return queryOptions<DocumentRecord | null>({
     queryKey: documentKeys.detail(documentId),
@@ -93,12 +132,16 @@ export function documentDetailQueryOptions(documentId: string) {
           MOCK_DOCUMENTS.find((doc) => doc.id === documentId) ?? null;
         return respond(found);
       }
-      if (!hasSessionToken() || !documentId) return null;
+      if (!isUuid(documentId)) return null;
+      const tree = await apiRequest<TreeResponseRef>("/api/v1/folders/tree");
+      const owner = findDocumentFolderInTree(tree.folders ?? [], documentId);
+      if (!owner) return null;
+
       try {
-        const folder = await apiRequest<LuminaryFolderEditorSourceDto>(
-          `/api/v1/folders/${encodeURIComponent(documentId)}`
+        const dto = await apiRequest<ApiDocumentDto>(
+          `/api/v1/folders/${encodeURIComponent(owner.folderId)}/documents/${encodeURIComponent(documentId)}`
         );
-        return mapLuminaryFolderToDocument(folder);
+        return mapApiDocument(dto, owner.firstChatId);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           return null;

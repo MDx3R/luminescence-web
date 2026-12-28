@@ -1,6 +1,7 @@
 import type {
   ChatEntry,
   DocumentEntry,
+  FolderChatStatus,
   FolderEntry,
   FolderNode,
   FolderSettings,
@@ -8,52 +9,51 @@ import type {
   FolderTree,
 } from "@/entities/folder/model/types";
 
-/** Ответ элемента списка `GET /api/v1/folders/` (`FolderSummaryResponse`). */
-export interface LuminaryFolderSummaryDto {
-  id: string;
+export interface ApiFolderTreeDocumentDto {
+  document_id: string;
   name: string;
-  description: string | null;
-  created_at: string;
-}
-
-export interface LuminaryFolderSourceItemDto {
-  id: string;
-  title: string;
-  type: string;
-  fetch_status: string;
-  url?: string | null;
-  file_id?: string | null;
-  editable?: boolean | null;
-}
-
-export interface LuminaryFolderChatItemDto {
-  id: string;
-  name: string;
-  created_at: string;
-}
-
-export interface LuminaryFolderEditorDto {
-  text: string;
   updated_at: string;
 }
 
-/** Ответ `GET /api/v1/folders/{folder_id}` (`FolderResponse`). */
-export interface LuminaryFolderDetailDto {
-  id: string;
+export interface ApiFolderTreeChatDto {
+  chat_id: string;
   name: string;
-  description: string | null;
-  assistant_id: string | null;
-  assistant_name: string | null;
-  editor: LuminaryFolderEditorDto | null;
-  chats: LuminaryFolderChatItemDto[];
-  sources: LuminaryFolderSourceItemDto[];
-  created_at: string;
+  status?: string | null;
+  updated_at: string;
 }
 
-export interface LuminaryUserChatSummaryDto {
-  id: string;
+export interface ApiFolderTreeNodeDto {
+  folder_id: string;
   name: string;
-  created_at: string;
+  description?: string | null;
+  tone?: string | null;
+  pinned?: boolean;
+  subfolders?: ApiFolderTreeNodeDto[];
+  documents?: ApiFolderTreeDocumentDto[];
+  chats?: ApiFolderTreeChatDto[];
+}
+
+/** Ответ `GET /api/v1/folders/tree` (без N+1). */
+export interface ApiFolderTreeDto {
+  folders: ApiFolderTreeNodeDto[];
+  loose_chats: ApiFolderTreeChatDto[];
+}
+
+/** Ответ `GET /api/v1/folders/{folder_id}` (и расширенного `GET /api/v1/folders`). */
+export interface ApiFolderDetailDto {
+  folder_id: string;
+  name: string;
+  description?: string | null;
+  tone?: string | null;
+  pinned?: boolean;
+  autocomplete_enabled?: boolean;
+  agent_id?: string | null;
+  agent_ids?: string[];
+  source_ids?: string[];
+  document_ids?: string[];
+  chat_ids?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 const FOLDER_TONES: readonly FolderTone[] = [
@@ -73,93 +73,80 @@ function pickStableFolderTone(id: string): FolderTone {
   return FOLDER_TONES[hash % FOLDER_TONES.length] ?? "accent";
 }
 
-function deriveEditorDocumentName(
-  editor: LuminaryFolderEditorDto | null,
-  folderName: string
-): string {
-  if (editor?.text) {
-    const firstHeading = editor.text
-      .split(/\r?\n/)
-      .find((line) => /^#\s+/.test(line.trim()));
-    if (firstHeading) {
-      return firstHeading.trim().replace(/^#\s+/, "").trim();
-    }
+function normalizeFolderTone(
+  raw: string | null | undefined,
+  fallbackId: string
+): FolderTone {
+  if (raw && FOLDER_TONES.includes(raw as FolderTone)) {
+    // Проверено принадлежностью к массиву FOLDER_TONES.
+    return raw as FolderTone;
   }
-  return `${folderName}.md`;
+  return pickStableFolderTone(fallbackId);
 }
 
-/** Преобразует `FolderResponse` в `FolderSettings`. */
-export function mapLuminaryFolderSettings(
-  dto: LuminaryFolderDetailDto
-): FolderSettings {
+function normalizeChatStatus(
+  raw: string | null | undefined
+): FolderChatStatus | undefined {
+  if (raw === "running" || raw === "working") return "running";
+  if (raw === "waiting") return "waiting";
+  if (raw === "error") return "error";
+  if (raw === "unread" || raw === "new") return "unread";
+  return undefined;
+}
+
+function mapChatEntry(dto: ApiFolderTreeChatDto): ChatEntry {
   return {
-    folderId: dto.id,
-    kbIds: [],
-    sourceIds: dto.sources.map((src) => src.id),
-    agentId: dto.assistant_id ?? "",
-    autocompleteEnabled: true,
+    kind: "chat",
+    id: dto.chat_id,
+    name: dto.name,
+    status: normalizeChatStatus(dto.status),
+    lastActivityAt: dto.updated_at,
   };
 }
 
-/** Преобразует `FolderResponse` в узел `FolderNode` для дерева сайдбара. */
-export function mapLuminaryFolderNode(
-  dto: LuminaryFolderDetailDto
-): FolderNode {
-  const entries: FolderEntry[] = [];
-
-  // В Luminary на каждую папку приходится один встроенный редактор (`folder.editor`),
-  // который на фронтенде открывается как документ `/documents/{folderId}`.
-  const editorDoc: DocumentEntry = {
+function mapDocumentEntry(dto: ApiFolderTreeDocumentDto): DocumentEntry {
+  return {
     kind: "document",
-    id: dto.id,
-    name: deriveEditorDocumentName(dto.editor, dto.name),
-    updatedAt: dto.editor?.updated_at ?? dto.created_at,
+    id: dto.document_id,
+    name: dto.name,
+    updatedAt: dto.updated_at,
   };
-  entries.push(editorDoc);
+}
 
-  for (const chat of dto.chats) {
-    entries.push({
-      kind: "chat",
-      id: chat.id,
-      name: chat.name,
-      lastActivityAt: chat.created_at,
-    });
-  }
+/** Преобразует узел `GET /api/v1/folders/tree` в рекурсивный `FolderNode`. */
+export function mapApiFolderTreeNode(dto: ApiFolderTreeNodeDto): FolderNode {
+  const entries: FolderEntry[] = [
+    ...(dto.subfolders ?? []).map(mapApiFolderTreeNode),
+    ...(dto.documents ?? []).map(mapDocumentEntry),
+    ...(dto.chats ?? []).map(mapChatEntry),
+  ];
 
   return {
     kind: "folder",
-    id: dto.id,
+    id: dto.folder_id,
     name: dto.name,
     initials: dto.name.trim().slice(0, 1).toUpperCase() || "П",
-    tone: pickStableFolderTone(dto.id),
+    tone: normalizeFolderTone(dto.tone, dto.folder_id),
+    pinned: Boolean(dto.pinned),
     entries,
   };
 }
 
-/** Собирает `FolderTree` из списка детализированных папок и всех чатов пользователя. */
-export function mapLuminaryFolderTree(
-  folders: readonly LuminaryFolderDetailDto[],
-  allUserChats: readonly LuminaryUserChatSummaryDto[]
-): FolderTree {
-  const folderChatIds = new Set<string>();
-  const folderNodes = folders.map((folder) => {
-    for (const chat of folder.chats) {
-      folderChatIds.add(chat.id);
-    }
-    return mapLuminaryFolderNode(folder);
-  });
-
-  const looseChats: ChatEntry[] = allUserChats
-    .filter((chat) => !folderChatIds.has(chat.id))
-    .map((chat) => ({
-      kind: "chat",
-      id: chat.id,
-      name: chat.name,
-      lastActivityAt: chat.created_at,
-    }));
-
+/** Преобразует ответ `GET /api/v1/folders/tree` в `FolderTree`. */
+export function mapApiFolderTree(dto: ApiFolderTreeDto): FolderTree {
   return {
-    folders: folderNodes,
-    looseChats,
+    folders: (dto.folders ?? []).map(mapApiFolderTreeNode),
+    looseChats: (dto.loose_chats ?? []).map(mapChatEntry),
+  };
+}
+
+/** Преобразует ответ `GET /api/v1/folders/{folder_id}` в `FolderSettings`. */
+export function mapApiFolderSettings(dto: ApiFolderDetailDto): FolderSettings {
+  return {
+    folderId: dto.folder_id,
+    kbIds: [],
+    sourceIds: [...(dto.source_ids ?? [])],
+    agentId: dto.agent_id ?? "",
+    autocompleteEnabled: dto.autocomplete_enabled ?? true,
   };
 }

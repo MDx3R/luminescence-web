@@ -1,33 +1,49 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildApiUrl, getApiBaseUrl, isUuid } from "./config";
 import { ApiError, parseApiError } from "./errors";
 import { apiRequest } from "./http-client";
-import { clearAuthTokens, getAuthTokens, setAuthTokens } from "./token-storage";
 
-describe("parseApiError", () => {
-  it("распознаёт формат ErrorHandlingMiddleware ({ error, detail }) с русским переводом", () => {
-    const err = parseApiError(401, {
-      error: "InvalidUsernameOrPasswordError",
-      detail: "Invalid credentials",
-    });
-    expect(err).toBeInstanceOf(ApiError);
-    expect(err.status).toBe(401);
-    expect(err.code).toBe("InvalidUsernameOrPasswordError");
-    expect(err.message).toBe("Неверный логин или пароль");
+describe("api config helpers", () => {
+  const originalEnv = process.env.NEXT_PUBLIC_API_URL;
+
+  afterEach(() => {
+    if (originalEnv === undefined) {
+      delete process.env.NEXT_PUBLIC_API_URL;
+    } else {
+      process.env.NEXT_PUBLIC_API_URL = originalEnv;
+    }
   });
 
-  it("распознаёт вложенный объект detail ({ detail: { error, message } })", () => {
+  it("нормализует NEXT_PUBLIC_API_URL с или без суффикса /api/v1", () => {
+    process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000/api/v1/";
+    expect(getApiBaseUrl()).toBe("http://localhost:8000");
+    expect(buildApiUrl("/api/v1/models")).toBe(
+      "http://localhost:8000/api/v1/models"
+    );
+  });
+
+  it("валидирует UUID без ложных срабатываний на моковые slug-идентификаторы", () => {
+    expect(isUuid("00000000-0000-4000-8000-000000000101")).toBe(true);
+    expect(isUuid("universal")).toBe(false);
+    expect(isUuid(null)).toBe(false);
+  });
+});
+
+describe("parseApiError", () => {
+  it("распознаёт канонический конверт { error: { code, message, field } }", () => {
     const err = parseApiError(409, {
-      detail: {
-        error: "UsernameAlreadyTakenError",
-        message: "Taken",
+      error: {
+        code: "CONFLICT",
+        message: "Папка с таким именем уже существует",
+        field: "name",
       },
     });
+    expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(409);
-    expect(err.code).toBe("UsernameAlreadyTakenError");
-    expect(err.message).toBe(
-      "Пользователь с таким адресом уже зарегистрирован"
-    );
+    expect(err.code).toBe("CONFLICT");
+    expect(err.field).toBe("name");
+    expect(err.message).toBe("Папка с таким именем уже существует");
   });
 
   it("распознаёт строковый detail и массив валидации FastAPI 422", () => {
@@ -35,9 +51,10 @@ describe("parseApiError", () => {
     expect(strErr.message).toBe("Bad input");
 
     const valErr = parseApiError(422, {
-      detail: [{ loc: ["body", "name"], msg: "Field required" }],
+      detail: [{ loc: ["body", "title"], msg: "Field required" }],
     });
     expect(valErr.code).toBe("VALIDATION_ERROR");
+    expect(valErr.field).toBe("title");
     expect(valErr.message).toBe("Field required");
   });
 });
@@ -48,14 +65,12 @@ describe("apiRequest", () => {
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
-    clearAuthTokens();
     fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    clearAuthTokens();
     if (originalEnv === undefined) {
       delete process.env.NEXT_PUBLIC_API_URL;
     } else {
@@ -63,149 +78,51 @@ describe("apiRequest", () => {
     }
   });
 
-  it("не отправляет Authorization при auth: 'none' (требование require_unauthenticated)", async () => {
-    setAuthTokens({
-      userId: "u1",
-      accessToken: "acc-1",
-      refreshToken: "ref-1",
-    });
-
+  it("выполняет JSON-запрос без заголовка Authorization (No-Auth Demo Mode)", async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          user_id: "u1",
-          access_token: "acc-2",
-          refresh_token: "ref-2",
-        }),
-        {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }
-      )
+      new Response(JSON.stringify({ folder_id: "f-1" }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      })
     );
 
-    const form = new URLSearchParams();
-    form.set("username", "user@example.com");
-    form.set("password", "secret");
-
-    await apiRequest("/auth/login", {
+    const res = await apiRequest<{ folder_id: string }>("/api/v1/folders", {
       method: "POST",
-      auth: "none",
-      body: form,
+      body: { name: "Курсовая" },
     });
 
+    expect(res.folder_id).toBe("f-1");
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe("http://localhost:8000/auth/login");
+    expect(url).toBe("http://localhost:8000/api/v1/folders");
     const headers = new Headers(init?.headers);
     expect(headers.get("Authorization")).toBeNull();
+    expect(headers.get("Content-Type")).toBe("application/json");
   });
 
-  it("отправляет Bearer refresh_token при auth: 'refresh' (POST /auth/logout)", async () => {
-    setAuthTokens({
-      userId: "u1",
-      accessToken: "acc-1",
-      refreshToken: "ref-secret",
-    });
-
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-
-    const result = await apiRequest<void>("/auth/logout", {
-      method: "POST",
-      auth: "refresh",
-    });
-
-    expect(result).toBeUndefined();
-    const [, init] = fetchMock.mock.calls[0] ?? [];
-    const headers = new Headers(init?.headers);
-    expect(headers.get("Authorization")).toBe("Bearer ref-secret");
-  });
-
-  it("выполняет однопоточный refresh при 401 для параллельных запросов и повторяет их", async () => {
-    setAuthTokens({
-      userId: "u1",
-      accessToken: "expired-access",
-      refreshToken: "valid-refresh",
-    });
-
-    let refreshCount = 0;
-
-    fetchMock.mockImplementation(async (input, init) => {
-      const url = typeof input === "string" ? input : input.toString();
-      const headers = new Headers(init?.headers);
-
-      if (url.endsWith("/auth/refresh")) {
-        refreshCount += 1;
-        expect(headers.get("Authorization")).toBeNull();
-        expect(headers.get("Content-Type")).toBe(
-          "application/x-www-form-urlencoded"
-        );
-        const bodyText = init?.body ? String(init.body) : "";
-        expect(bodyText).toContain("refresh_token=valid-refresh");
-        expect(bodyText).toContain("grant_type=refresh_token");
-
-        return new Response(
+  it("корректно обрабатывает 204 No Content и выбрасывает ApiError при 404", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(
           JSON.stringify({
-            user_id: "u1",
-            access_token: "fresh-access",
-            refresh_token: "fresh-refresh",
+            error: { code: "NOT_FOUND", message: "Чат не найден", field: null },
           }),
           {
-            status: 200,
+            status: 404,
             headers: { "Content-Type": "application/json" },
           }
-        );
-      }
-
-      if (headers.get("Authorization") === "Bearer expired-access") {
-        return new Response(JSON.stringify({ detail: "Token expired" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-
-      expect(headers.get("Authorization")).toBe("Bearer fresh-access");
-      return new Response(JSON.stringify({ ok: url }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    });
-
-    const [res1, res2] = await Promise.all([
-      apiRequest<{ ok: string }>("/api/v1/folders/"),
-      apiRequest<{ ok: string }>("/api/v1/chats/"),
-    ]);
-
-    expect(refreshCount).toBe(1);
-    expect(res1.ok).toBe("http://localhost:8000/api/v1/folders/");
-    expect(res2.ok).toBe("http://localhost:8000/api/v1/chats/");
-    expect(getAuthTokens()?.accessToken).toBe("fresh-access");
-    expect(getAuthTokens()?.refreshToken).toBe("fresh-refresh");
-  });
-
-  it("очищает токены и выбрасывает ApiError, если refresh тоже вернул 401", async () => {
-    setAuthTokens({
-      userId: "u1",
-      accessToken: "expired-access",
-      refreshToken: "revoked-refresh",
-    });
-
-    fetchMock
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ detail: "Expired" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        })
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ detail: "Invalid refresh" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        })
+        )
       );
 
-    await expect(apiRequest("/users/me")).rejects.toMatchObject({
-      status: 401,
+    const noContent = await apiRequest<void>("/api/v1/chats/c-1/read", {
+      method: "POST",
     });
-    expect(getAuthTokens()).toBeNull();
+    expect(noContent).toBeUndefined();
+
+    await expect(apiRequest("/api/v1/chats/missing")).rejects.toMatchObject({
+      status: 404,
+      code: "NOT_FOUND",
+      message: "Чат не найден",
+    });
   });
 });

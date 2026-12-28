@@ -21,6 +21,7 @@ import {
   type ChatThread,
 } from "@/entities/chat";
 import {
+  createDocumentRemote,
   documentKeys,
   type DocumentRecord,
   type DocumentSummary,
@@ -292,7 +293,9 @@ export function FolderView({ folderId }: FolderViewProps) {
       ? settings.sourceIds
           .map((id) => sourceById.get(id))
           .filter((s): s is Source => s !== undefined)
-      : sources.slice(0, 6);
+      : isApiEnabled()
+        ? []
+        : sources.slice(0, 6);
 
   const shownDocs = allDocs ? folderDocs : folderDocs.slice(0, 3);
   const shownSources = allSources ? folderSources : folderSources.slice(0, 3);
@@ -314,66 +317,84 @@ export function FolderView({ folderId }: FolderViewProps) {
   };
 
   const handleCreateDoc = () => {
-    const docId = nextFolderDocId();
     const createdAt = getNow();
     const title = "Новый документ";
     const path = `${title}.md`;
+    const markdown = `# ${title}\n\nНачните писать текст документа…`;
 
-    const newRecord: DocumentRecord = {
-      id: docId,
-      folderId: folder.id,
-      chatId: folderChats[0]?.id ?? "chat-methodology",
-      title,
-      path,
-      updatedAt: createdAt,
-      markdown: `# ${title}\n\nНачните писать текст документа…`,
-      tiptap: {
-        type: "doc",
-        content: [
-          {
-            type: "heading",
-            attrs: { level: 1 },
-            content: [{ type: "text", text: title }],
-          },
-        ],
-      },
-      citations: [],
-      comments: [],
-      edits: [],
-    };
-    const summary: DocumentSummary = {
-      id: docId,
-      folderId: folder.id,
-      title,
-      path,
-      updatedAt: createdAt,
-      pendingEditsCount: 0,
-      unreadCommentsCount: 0,
+    const commitDoc = (docId: string) => {
+      const newRecord: DocumentRecord = {
+        id: docId,
+        folderId: folder.id,
+        chatId: folderChats[0]?.id ?? "chat-methodology",
+        title,
+        path,
+        updatedAt: createdAt,
+        markdown,
+        tiptap: {
+          type: "doc",
+          content: [
+            {
+              type: "heading",
+              attrs: { level: 1 },
+              content: [{ type: "text", text: title }],
+            },
+          ],
+        },
+        citations: [],
+        comments: [],
+        edits: [],
+      };
+      const summary: DocumentSummary = {
+        id: docId,
+        folderId: folder.id,
+        title,
+        path,
+        updatedAt: createdAt,
+        pendingEditsCount: 0,
+        unreadCommentsCount: 0,
+      };
+
+      queryClient.setQueryData<DocumentRecord>(
+        documentKeys.detail(docId),
+        newRecord
+      );
+      queryClient.setQueryData<DocumentSummary[]>(
+        documentKeys.lists(),
+        (list) => (list ? [summary, ...list] : [summary])
+      );
+      queryClient.setQueryData<DocumentSummary[]>(
+        documentKeys.byFolder(folder.id),
+        (list) => (list ? [summary, ...list] : [summary])
+      );
+      queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
+        current
+          ? addDocumentToFolder(current, folder.id, {
+              kind: "document",
+              id: docId,
+              name: title,
+              updatedAt: createdAt,
+            })
+          : current
+      );
+      showToast(`Создан документ «${title}»`);
+      router.push(routes.document(docId));
     };
 
-    queryClient.setQueryData<DocumentRecord>(
-      documentKeys.detail(docId),
-      newRecord
-    );
-    queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), (list) =>
-      list ? [summary, ...list] : [summary]
-    );
-    queryClient.setQueryData<DocumentSummary[]>(
-      documentKeys.byFolder(folder.id),
-      (list) => (list ? [summary, ...list] : [summary])
-    );
-    queryClient.setQueryData<FolderTree>(folderKeys.tree(), (current) =>
-      current
-        ? addDocumentToFolder(current, folder.id, {
-            kind: "document",
-            id: docId,
-            name: title,
-            updatedAt: createdAt,
-          })
-        : current
-    );
-    showToast(`Создан документ «${title}»`);
-    router.push(routes.document(docId));
+    if (isApiEnabled() && isUuid(folder.id)) {
+      void createDocumentRemote(folder.id, { title, path, markdown })
+        .then(({ document_id }) => commitDoc(document_id))
+        .catch((error: unknown) => {
+          showToast(
+            error instanceof Error
+              ? error.message
+              : "Не удалось создать документ"
+          );
+        });
+      return;
+    }
+
+    commitDoc(nextFolderDocId());
   };
 
   const handleSourceUploaded = (created: Source) => {
@@ -389,7 +410,7 @@ export function FolderView({ folderId }: FolderViewProps) {
           ? { ...current, sourceIds: [created.id, ...current.sourceIds] }
           : current
     );
-    if (isApiEnabled() && isUuid(created.id)) {
+    if (isApiEnabled() && isUuid(folder.id) && isUuid(created.id)) {
       void addSourceToFolderRemote(folder.id, created.id).catch(
         (error: unknown) => {
           showToast(
@@ -486,12 +507,12 @@ export function FolderView({ folderId }: FolderViewProps) {
     setDraft("");
     setAttachedFiles([]);
 
-    if (isApiEnabled()) {
+    if (isApiEnabled() && isUuid(folder.id)) {
       void createFolderChatRemote(folder.id, {
-        name: chatTitle,
-        assistant_id: isUuid(currentAgent?.id) ? currentAgent.id : null,
+        title: chatTitle,
+        agent_id: isUuid(currentAgent?.id) ? currentAgent.id : null,
       })
-        .then(async ({ id: serverChatId }) => {
+        .then(async ({ chat_id: serverChatId }) => {
           hydrateAndNavigate(serverChatId);
           await sendAndStreamReplyIntoCache({
             queryClient,

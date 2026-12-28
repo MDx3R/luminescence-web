@@ -11,34 +11,51 @@ import {
   type HomeFolderChoice,
   type HomeFolderTone,
   type HomeRecentItem,
+  type HomeRecentStatus,
 } from "@/entities/home/model/types";
 import { isApiEnabled } from "@/shared/api/config";
 import { apiRequest } from "@/shared/api/http-client";
 import { respond } from "@/shared/api/respond";
-import { hasSessionToken } from "@/shared/api/token-storage";
 import { routes } from "@/shared/config/routes";
 import { formatActivityTime } from "@/shared/lib/activity-time";
 import { getNow } from "@/shared/lib/clock";
 
-interface LuminaryFolderSummaryDto {
-  id: string;
-  name: string;
-  description: string | null;
-  created_at: string;
+interface ApiHomeRecentDto {
+  id?: string;
+  chat_id?: string;
+  document_id?: string;
+  kind?: "chat" | "document" | string;
+  title?: string;
+  name?: string;
+  folder_id?: string | null;
+  folder_name?: string | null;
+  when?: string | null;
+  updated_at?: string | null;
+  status?: string | null;
+  status_tip?: string | null;
 }
 
-interface LuminaryChatSummaryDto {
-  id: string;
+interface ApiHomeFolderDto {
+  id?: string;
+  folder_id?: string;
   name: string;
-  created_at: string;
+  tone?: string | null;
 }
 
-interface LuminaryAssistantSummaryDto {
-  id: string;
+interface ApiHomeAgentDto {
+  id?: string;
+  agent_id?: string;
   name: string;
-  description: string;
-  type: string;
-  tags: string[];
+  letter?: string | null;
+  tone?: string | null;
+  icon?: { glyph?: string | null; hue?: string | null } | null;
+}
+
+/** Ответ `GET /api/v1/home/feed`. */
+interface ApiHomeFeedDto {
+  recent: ApiHomeRecentDto[];
+  folders: ApiHomeFolderDto[];
+  agents: ApiHomeAgentDto[];
 }
 
 const DEFAULT_FOLDER_PALETTE: {
@@ -51,17 +68,20 @@ const DEFAULT_FOLDER_PALETTE: {
   tint: "var(--accent-tint)",
 };
 
-const FOLDER_PALETTE: readonly {
-  tone: HomeFolderTone;
-  hue: string;
-  tint: string;
-}[] = [
-  DEFAULT_FOLDER_PALETTE,
-  { tone: "teal", hue: "var(--teal)", tint: "var(--teal-tint)" },
-  { tone: "amber", hue: "var(--amber)", tint: "var(--amber-tint)" },
-  { tone: "rose", hue: "var(--rose)", tint: "var(--rose-tint)" },
-  { tone: "tag", hue: "var(--tag)", tint: "var(--tag-tint)" },
-];
+const FOLDER_PALETTE_BY_TONE: Readonly<
+  Record<HomeFolderTone, { tone: HomeFolderTone; hue: string; tint: string }>
+> = {
+  accent: DEFAULT_FOLDER_PALETTE,
+  teal: { tone: "teal", hue: "var(--teal)", tint: "var(--teal-tint)" },
+  csv: { tone: "csv", hue: "var(--csv)", tint: "var(--csv-tint)" },
+  amber: { tone: "amber", hue: "var(--amber)", tint: "var(--amber-tint)" },
+  danger: { tone: "danger", hue: "var(--danger)", tint: "var(--danger-tint)" },
+  rose: { tone: "rose", hue: "var(--rose)", tint: "var(--rose-tint)" },
+  tag: { tone: "tag", hue: "var(--tag)", tint: "var(--tag-tint)" },
+  slate: { tone: "slate", hue: "var(--slate)", tint: "var(--slate-tint)" },
+};
+
+const FOLDER_PALETTE_LIST = Object.values(FOLDER_PALETTE_BY_TONE);
 
 const AGENT_TONES: readonly HomeAgentTone[] = [
   "folder",
@@ -70,33 +90,58 @@ const AGENT_TONES: readonly HomeAgentTone[] = [
   "amber",
 ];
 
+function resolveFolderPalette(
+  tone: string | null | undefined,
+  index: number
+): { tone: HomeFolderTone; hue: string; tint: string } {
+  if (tone && tone in FOLDER_PALETTE_BY_TONE) {
+    // Ключ проверен оператором `in` по словарю FOLDER_PALETTE_BY_TONE.
+    return FOLDER_PALETTE_BY_TONE[tone as HomeFolderTone];
+  }
+  return (
+    FOLDER_PALETTE_LIST[index % FOLDER_PALETTE_LIST.length] ??
+    DEFAULT_FOLDER_PALETTE
+  );
+}
+
+function resolveAgentTone(
+  tone: string | null | undefined,
+  index: number
+): HomeAgentTone {
+  if (
+    tone === "folder" ||
+    tone === "accent" ||
+    tone === "teal" ||
+    tone === "amber"
+  ) {
+    return tone;
+  }
+  return AGENT_TONES[index % AGENT_TONES.length] ?? "folder";
+}
+
+function resolveRecentStatus(
+  status: string | null | undefined
+): HomeRecentStatus | null {
+  if (status === "working" || status === "running") return "working";
+  if (status === "new" || status === "unread") return "new";
+  return null;
+}
+
 async function fetchHomeFeed(): Promise<HomeFeed> {
   if (!isApiEnabled()) {
     return respond(buildMockHomeFeed());
   }
-  if (!hasSessionToken()) {
-    return {
-      waits: [],
-      recent: [],
-      folders: [HOME_FOLDER_NONE],
-      agents: [...HOME_AGENTS],
-      news: { text: "", releaseNotice: "" },
-    };
-  }
 
-  const [foldersDto, chatsDto, assistantsDto] = await Promise.all([
-    apiRequest<LuminaryFolderSummaryDto[]>("/api/v1/folders/"),
-    apiRequest<LuminaryChatSummaryDto[]>("/api/v1/chats/"),
-    apiRequest<LuminaryAssistantSummaryDto[]>("/api/v1/assistants/"),
-  ]);
+  const dto = await apiRequest<ApiHomeFeedDto>("/api/v1/home/feed");
+  const nowIso = getNow();
 
   const folders: HomeFolderChoice[] = [
     HOME_FOLDER_NONE,
-    ...foldersDto.map((folder, index) => {
-      const palette =
-        FOLDER_PALETTE[index % FOLDER_PALETTE.length] ?? DEFAULT_FOLDER_PALETTE;
+    ...(dto.folders ?? []).map((folder, index) => {
+      const id = folder.folder_id ?? folder.id ?? `folder-${index + 1}`;
+      const palette = resolveFolderPalette(folder.tone, index);
       return {
-        id: folder.id,
+        id,
         name: folder.name,
         tone: palette.tone,
         hue: palette.hue,
@@ -105,31 +150,50 @@ async function fetchHomeFeed(): Promise<HomeFeed> {
     }),
   ];
 
-  const agents: HomeAgentChoice[] =
-    assistantsDto.length > 0
-      ? assistantsDto.map((assistant, index) => ({
-          id: assistant.id,
-          name: assistant.name,
-          letter: assistant.name.trim().slice(0, 1).toUpperCase() || "А",
-          tone: AGENT_TONES[index % AGENT_TONES.length] ?? "folder",
-        }))
-      : [...HOME_AGENTS];
+  const mappedAgents: HomeAgentChoice[] = (dto.agents ?? []).map(
+    (agent, index) => {
+      const id = agent.agent_id ?? agent.id ?? `agent-${index + 1}`;
+      return {
+        id,
+        name: agent.name,
+        letter:
+          agent.letter?.trim() ||
+          agent.name.trim().slice(0, 1).toUpperCase() ||
+          "А",
+        tone: resolveAgentTone(agent.tone ?? agent.icon?.hue, index),
+      };
+    }
+  );
 
-  const nowIso = getNow();
-  const recent: HomeRecentItem[] = [...chatsDto]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const agents: HomeAgentChoice[] =
+    mappedAgents.length > 0 ? mappedAgents : [...HOME_AGENTS];
+
+  const recent: HomeRecentItem[] = (dto.recent ?? [])
     .slice(0, RECENT_LIMIT)
-    .map((chat) => ({
-      id: chat.id,
-      kind: "chat",
-      title: chat.name,
-      folderId: HOME_FOLDER_NONE.id,
-      folderName: NO_FOLDER_NAME,
-      when: formatActivityTime(chat.created_at, nowIso) ?? "сейчас",
-      href: routes.chat(chat.id),
-      status: null,
-      statusTip: null,
-    }));
+    .map((item, index) => {
+      const kind = item.kind === "document" ? "document" : "chat";
+      const id =
+        (kind === "document"
+          ? (item.document_id ?? item.id)
+          : (item.chat_id ?? item.id)) ?? `recent-${index + 1}`;
+      const when =
+        item.when?.trim() ||
+        (item.updated_at
+          ? formatActivityTime(item.updated_at, nowIso)
+          : null) ||
+        "сейчас";
+      return {
+        id,
+        kind,
+        title: item.title ?? item.name ?? "Без названия",
+        folderId: item.folder_id ?? HOME_FOLDER_NONE.id,
+        folderName: item.folder_name?.trim() || NO_FOLDER_NAME,
+        when,
+        href: kind === "document" ? routes.document(id) : routes.chat(id),
+        status: resolveRecentStatus(item.status),
+        statusTip: item.status_tip ?? null,
+      };
+    });
 
   return {
     waits: [],

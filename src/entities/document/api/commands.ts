@@ -1,71 +1,124 @@
 import { apiRequest, apiStream } from "@/shared/api/http-client";
-import {
-  readLuminarySseStream,
-  type LuminaryStreamChunk,
-} from "@/shared/api/sse";
+import { readApiSseStream, type ApiSseEvent } from "@/shared/api/sse";
 
-export interface StreamEditorInlinePayload {
-  instruction: string;
-  document_markdown: string;
+export interface ApiDocumentIdResponse {
+  document_id: string;
 }
 
-export interface StreamEditorAutocompletePayload {
+export interface CreateDocumentRemotePayload {
+  title: string;
+  path: string;
+  markdown?: string;
+}
+
+export interface UpdateDocumentRemotePayload {
+  title?: string;
+  path?: string;
+  markdown?: string;
+}
+
+export interface StreamDocumentInlinePayload {
+  instruction: string;
+  document_markdown: string;
+  selection?: string;
+}
+
+export interface StreamDocumentAutocompletePayload {
   text_before_cursor: string;
   text_after_cursor: string;
 }
 
-/** `PUT /api/v1/folders/{folder_id}/editor` — сохранение текста редактора папки. */
-export function saveFolderEditorRemote(
+/** `POST /api/v1/folders/{folder_id}/documents` */
+export function createDocumentRemote(
   folderId: string,
-  text: string
+  payload: CreateDocumentRemotePayload
+): Promise<ApiDocumentIdResponse> {
+  return apiRequest<ApiDocumentIdResponse>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents`,
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
+/** `PATCH /api/v1/folders/{folder_id}/documents/{document_id}` */
+export function updateDocumentRemote(
+  folderId: string,
+  documentId: string,
+  payload: UpdateDocumentRemotePayload
 ): Promise<void> {
   return apiRequest<void>(
-    `/api/v1/folders/${encodeURIComponent(folderId)}/editor`,
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents/${encodeURIComponent(documentId)}`,
     {
-      method: "PUT",
-      body: { text },
+      method: "PATCH",
+      body: payload,
     }
   );
 }
 
-/**
- * `POST /api/v1/folders/{folder_id}/editor/inline/stream` — потоковое ИИ-редактирование
- * фрагмента документа (вызывается из `EditingIsland`).
- */
-export async function streamFolderEditorInlineRemote(
+/** `DELETE /api/v1/folders/{folder_id}/documents/{document_id}` */
+export function deleteDocumentRemote(
   folderId: string,
-  payload: StreamEditorInlinePayload,
-  onChunk?: (chunk: LuminaryStreamChunk, accumulated: string) => void,
+  documentId: string
+): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents/${encodeURIComponent(documentId)}`,
+    { method: "DELETE" }
+  );
+}
+
+/** `POST /api/v1/folders/{folder_id}/documents/{document_id}/restore` */
+export function restoreDocumentRemote(
+  folderId: string,
+  documentId: string
+): Promise<void> {
+  return apiRequest<void>(
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents/${encodeURIComponent(documentId)}/restore`,
+    { method: "POST" }
+  );
+}
+
+/**
+ * `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/inline/stream` —
+ * потоковое ИИ-редактирование фрагмента документа (SSE: `start` / `delta` / `done` / `error`).
+ */
+export async function streamDocumentInlineRemote(
+  folderId: string,
+  documentId: string,
+  payload: StreamDocumentInlinePayload,
+  onEvent?: (event: ApiSseEvent, accumulated: string) => void,
   signal?: AbortSignal
 ): Promise<string> {
   const response = await apiStream(
-    `/api/v1/folders/${encodeURIComponent(folderId)}/editor/inline/stream`,
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents/${encodeURIComponent(documentId)}/ai/inline/stream`,
     {
       method: "POST",
       body: payload,
       signal,
     }
   );
-  return readLuminarySseStream(response, onChunk);
+  return readApiSseStream(response, onEvent);
 }
 
 /**
- * `POST /api/v1/folders/{folder_id}/editor/autocomplete/stream` — потоковое
- * inline-автодополнение на позиции курсора (`Tab` — принять).
+ * `POST /api/v1/folders/{folder_id}/documents/{document_id}/ai/autocomplete/stream` —
+ * потоковое inline-автодополнение на позиции курсора (`Tab`).
  */
-export async function streamFolderEditorAutocompleteRemote(
+export async function streamDocumentAutocompleteRemote(
   folderId: string,
-  payload: StreamEditorAutocompletePayload,
-  onChunk?: (chunk: LuminaryStreamChunk, accumulated: string) => void,
+  documentId: string,
+  payload: StreamDocumentAutocompletePayload,
+  onEvent?: (event: ApiSseEvent, accumulated: string) => void,
   signal?: AbortSignal
 ): Promise<string> {
   const response = await apiStream(
-    `/api/v1/folders/${encodeURIComponent(folderId)}/editor/autocomplete/stream`,
+    `/api/v1/folders/${encodeURIComponent(folderId)}/documents/${encodeURIComponent(documentId)}/ai/autocomplete/stream`,
     {
       method: "POST",
       body: payload,
       signal,
     }
   );
-  return readLuminarySseStream(response, onChunk);
+  return readApiSseStream(response, onEvent);
 }

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   extractMarkdownTitle,
-  mapLuminaryFolderToDocument,
-  mapLuminaryFolderToDocumentSummary,
+  mapApiDocument,
+  mapApiDocumentSummary,
   markdownToTipTap,
 } from "./mappers";
 
 describe("entities/document mappers", () => {
-  it("извлекает H1 из Markdown или возвращает имя папки", () => {
+  it("извлекает H1 из Markdown или возвращает fallback", () => {
     expect(extractMarkdownTitle("# Заголовок\n\nАбзац", "Папка")).toBe(
       "Заголовок"
     );
@@ -24,29 +24,36 @@ describe("entities/document mappers", () => {
     expect(doc.content[2]?.type).toBe("heading");
   });
 
-  it("проецирует FolderResponse.editor в DocumentRecord и DocumentSummary", () => {
-    const folder = {
-      id: "folder-1",
-      name: "Курсовая",
-      editor: {
-        text: "# Введение\n\nТекст введения.",
-        updated_at: "2026-10-25T15:00:00Z",
-      },
-      chats: [{ id: "chat-1" }],
-      created_at: "2026-10-20T10:00:00Z",
+  it("маппит DocumentResponse с цитатами в DocumentRecord и DocumentSummary", () => {
+    const dto = {
+      document_id: "doc-uuid-1",
+      folder_id: "folder-uuid-1",
+      title: "Введение",
+      path: "notes/intro.md",
+      markdown: "# Введение\n\nТекст введения.",
+      citations: [
+        {
+          index: 1,
+          source_id: "src-1",
+          source_name: "RAG.pdf",
+          where_label: "с. 5",
+          quote_excerpt: "Точность выросла на 14%",
+        },
+      ],
+      updated_at: "2026-10-25T15:00:00Z",
     };
 
-    const record = mapLuminaryFolderToDocument(folder);
-    expect(record.id).toBe("folder-1");
-    expect(record.folderId).toBe("folder-1");
+    const record = mapApiDocument(dto, "chat-1");
+    expect(record.id).toBe("doc-uuid-1");
+    expect(record.folderId).toBe("folder-uuid-1");
     expect(record.chatId).toBe("chat-1");
-    expect(record.title).toBe("Введение");
-    expect(record.path).toBe("Введение.md");
-    expect(record.updatedAt).toBe("2026-10-25T15:00:00Z");
+    expect(record.path).toBe("notes/intro.md");
+    expect(record.citations).toHaveLength(1);
+    expect(record.citations[0]?.title).toBe("RAG.pdf");
 
-    const summary = mapLuminaryFolderToDocumentSummary(folder);
-    expect(summary.id).toBe("folder-1");
-    expect(summary.title).toBe("Введение");
+    const summary = mapApiDocumentSummary(dto);
+    expect(summary.id).toBe("doc-uuid-1");
+    expect(summary.folderId).toBe("folder-uuid-1");
     expect(summary.pendingEditsCount).toBe(0);
   });
 });

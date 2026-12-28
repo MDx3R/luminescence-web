@@ -1,18 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import type { FolderSettings, FolderTree } from "@/entities/folder/model/types";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { ApiError } from "@/shared/api/errors";
 import { apiRequest } from "@/shared/api/http-client";
 import { respond } from "@/shared/api/respond";
-import { hasSessionToken } from "@/shared/api/token-storage";
 
 import {
-  mapLuminaryFolderSettings,
-  mapLuminaryFolderTree,
-  type LuminaryFolderDetailDto,
-  type LuminaryFolderSummaryDto,
-  type LuminaryUserChatSummaryDto,
+  mapApiFolderSettings,
+  mapApiFolderTree,
+  type ApiFolderDetailDto,
+  type ApiFolderTreeDto,
 } from "./mappers";
 import { MOCK_FOLDER_SETTINGS, MOCK_FOLDER_TREE } from "./mocks/folders";
 
@@ -25,21 +23,7 @@ export const folderKeys = {
     [...folderKeys.settingsList(), folderId] as const,
 };
 
-async function fetchAllFolderDetails(): Promise<LuminaryFolderDetailDto[]> {
-  if (!hasSessionToken()) return [];
-  const summaries =
-    await apiRequest<LuminaryFolderSummaryDto[]>("/api/v1/folders/");
-  const details = await Promise.all(
-    summaries.map((summary) =>
-      apiRequest<LuminaryFolderDetailDto>(
-        `/api/v1/folders/${encodeURIComponent(summary.id)}`
-      )
-    )
-  );
-  return details;
-}
-
-/** Дерево папок, документов и свободных чатов (`GET /api/v1/folders/` + `/chats/`). */
+/** Дерево папок и чатов «Без папки» одним запросом (`GET /api/v1/folders/tree`). */
 export function folderTreeQueryOptions() {
   return queryOptions<FolderTree>({
     queryKey: folderKeys.tree(),
@@ -47,28 +31,24 @@ export function folderTreeQueryOptions() {
       if (!isApiEnabled()) {
         return respond(MOCK_FOLDER_TREE);
       }
-      if (!hasSessionToken()) {
-        return { folders: [], looseChats: [] };
-      }
-      const [folders, chats] = await Promise.all([
-        fetchAllFolderDetails(),
-        apiRequest<LuminaryUserChatSummaryDto[]>("/api/v1/chats/"),
-      ]);
-      return mapLuminaryFolderTree(folders, chats);
+      const treeDto = await apiRequest<ApiFolderTreeDto>(
+        "/api/v1/folders/tree"
+      );
+      return mapApiFolderTree(treeDto);
     },
   });
 }
 
-/** Список настроек всех папок (`GET /api/v1/folders/` + detail). */
+/** Настройки всех папок (`GET /api/v1/folders`). */
 export function folderSettingsListQueryOptions() {
   return queryOptions<FolderSettings[]>({
     queryKey: folderKeys.settingsList(),
     queryFn: async () => {
       if (!isApiEnabled()) {
-        return respond(MOCK_FOLDER_SETTINGS);
+        return respond([...MOCK_FOLDER_SETTINGS]);
       }
-      const details = await fetchAllFolderDetails();
-      return details.map(mapLuminaryFolderSettings);
+      const list = await apiRequest<ApiFolderDetailDto[]>("/api/v1/folders");
+      return list.map(mapApiFolderSettings);
     },
   });
 }
@@ -79,17 +59,17 @@ export function folderSettingsQueryOptions(folderId: string) {
     queryKey: folderKeys.settings(folderId),
     queryFn: async () => {
       if (!isApiEnabled()) {
-        return respond(
+        const found =
           MOCK_FOLDER_SETTINGS.find((item) => item.folderId === folderId) ??
-            null
-        );
+          null;
+        return respond(found);
       }
-      if (!hasSessionToken() || !folderId) return null;
+      if (!isUuid(folderId)) return null;
       try {
-        const dto = await apiRequest<LuminaryFolderDetailDto>(
+        const dto = await apiRequest<ApiFolderDetailDto>(
           `/api/v1/folders/${encodeURIComponent(folderId)}`
         );
-        return mapLuminaryFolderSettings(dto);
+        return mapApiFolderSettings(dto);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           return null;

@@ -17,14 +17,19 @@ import {
   deleteChatRemote,
   removeChatFromList,
   renameChatInList,
-  updateChatNameRemote,
+  restoreChatRemote,
+  updateChatRemote,
   upsertChatSummary,
   type ChatSummary,
   type ChatThread,
 } from "@/entities/chat";
 import {
+  createDocumentRemote,
+  deleteDocumentRemote,
   documentKeys,
   documentsListQueryOptions,
+  restoreDocumentRemote,
+  updateDocumentRemote,
   type DocumentRecord,
   type DocumentSummary,
 } from "@/entities/document";
@@ -39,6 +44,7 @@ import {
   deleteChatFromTree,
   deleteDocumentFromTree,
   deleteFolder,
+  deleteFolderChatRemote,
   deleteFolderRemote,
   findFolder,
   folderAggregateStatus,
@@ -50,15 +56,16 @@ import {
   folderSettingsQueryOptions,
   type FolderTree,
   folderTreeQueryOptions,
-  removeChatFromFolderRemote,
   removeSourceFromFolderRemote,
   renameChatInTree,
   renameDocumentInTree,
   renameFolder,
-  setFolderAssistantRemote,
+  restoreFolderChatRemote,
+  restoreFolderRemote,
   toggleFolderPin,
   toggleSourceInFolderSettings,
-  updateFolderInfoRemote,
+  updateFolderChatRemote,
+  updateFolderRemote,
   updateFolderSettings,
 } from "@/entities/folder";
 import {
@@ -288,9 +295,9 @@ export function WorkspaceSidebar({
       handleFolderPickerOpenChange(false);
       void createFolderRemote({
         name: folderName,
-        assistant_id: isUuid(agents[0]?.id) ? agents[0].id : null,
+        tone: "accent",
       })
-        .then(({ id: serverId }) => {
+        .then(({ folder_id: serverId }) => {
           const { tree: nextTree, created } = createFolder(tree, {
             id: serverId,
             name: folderName,
@@ -348,8 +355,8 @@ export function WorkspaceSidebar({
   const handleRenameFolder = (folderId: string, nextName: string) => {
     if (!tree) return;
     updateTreeCache(renameFolder(tree, folderId, nextName));
-    if (isApiEnabled()) {
-      void updateFolderInfoRemote(folderId, { name: nextName }).catch(
+    if (isApiEnabled() && isUuid(folderId)) {
+      void updateFolderRemote(folderId, { name: nextName }).catch(
         (error: unknown) => {
           showToast(
             error instanceof Error
@@ -365,24 +372,6 @@ export function WorkspaceSidebar({
     if (!tree) return;
     const result = deleteFolder(tree, folderId);
     if (!result) return;
-    if (isApiEnabled()) {
-      updateTreeCache(result.tree);
-      if (activeFolderId === folderId) {
-        onSelectFolder(result.tree.folders[0]?.id ?? null);
-      }
-      void deleteFolderRemote(folderId)
-        .then(() => {
-          showToast("Папка удалена");
-        })
-        .catch((error: unknown) => {
-          updateTreeCache(result.undoTree);
-          onSelectFolder(folderId);
-          showToast(
-            error instanceof Error ? error.message : "Не удалось удалить папку"
-          );
-        });
-      return;
-    }
     removeWithUndo({
       label: "Папка удалена",
       apply: () => {
@@ -390,10 +379,26 @@ export function WorkspaceSidebar({
         if (activeFolderId === folderId) {
           onSelectFolder(result.tree.folders[0]?.id ?? null);
         }
+        if (isApiEnabled() && isUuid(folderId)) {
+          void deleteFolderRemote(folderId).catch((error: unknown) => {
+            updateTreeCache(result.undoTree);
+            onSelectFolder(folderId);
+            showToast(
+              error instanceof Error
+                ? error.message
+                : "Не удалось удалить папку"
+            );
+          });
+        }
       },
       rollback: () => {
         updateTreeCache(result.undoTree);
         onSelectFolder(folderId);
+        if (isApiEnabled() && isUuid(folderId)) {
+          void restoreFolderRemote(folderId).catch(() => {
+            showToast("Не удалось восстановить папку на сервере");
+          });
+        }
       },
     });
   };
@@ -448,18 +453,19 @@ export function WorkspaceSidebar({
     };
 
     if (isApiEnabled()) {
-      const remoteAssistantId = isUuid(agentId) ? agentId : null;
-      const createPromise = folderId
-        ? createFolderChatRemote(folderId, {
-            name: "Новый чат",
-            assistant_id: remoteAssistantId,
-          })
-        : createChatRemote({
-            name: "Новый чат",
-            assistant_id: remoteAssistantId,
-          });
+      const remoteAgentId = isUuid(agentId) ? agentId : null;
+      const createPromise =
+        folderId && isUuid(folderId)
+          ? createFolderChatRemote(folderId, {
+              title: "Новый чат",
+              agent_id: remoteAgentId,
+            })
+          : createChatRemote({
+              title: "Новый чат",
+              agent_id: remoteAgentId,
+            });
       void createPromise
-        .then(({ id: serverChatId }) => {
+        .then(({ chat_id: serverChatId }) => {
           hydrateAndOpenChat(serverChatId);
         })
         .catch((error: unknown) => {
@@ -491,8 +497,20 @@ export function WorkspaceSidebar({
     if (tree) {
       updateTreeCache(renameChatInTree(tree, chatId, trimmed));
     }
-    if (isApiEnabled()) {
-      void updateChatNameRemote(chatId, trimmed).catch((error: unknown) => {
+    if (isApiEnabled() && isUuid(chatId)) {
+      const ownerFolderId =
+        tree?.folders.find((folder) =>
+          folder.entries.some(
+            (entry) => entry.kind === "chat" && entry.id === chatId
+          )
+        )?.id ??
+        chats.find((item) => item.id === chatId)?.folderId ??
+        null;
+      const req =
+        ownerFolderId && isUuid(ownerFolderId)
+          ? updateFolderChatRemote(ownerFolderId, chatId, { title: trimmed })
+          : updateChatRemote(chatId, { title: trimmed });
+      void req.catch((error: unknown) => {
         showToast(
           error instanceof Error
             ? error.message
@@ -509,47 +527,16 @@ export function WorkspaceSidebar({
     );
     const previousTree = tree;
     const next = removeChatFromList(chats, chatId);
-    if (isApiEnabled()) {
-      queryClient.setQueryData(chatKeys.lists(), next);
-      queryClient.setQueryData<ChatThread | null>(
-        chatKeys.detail(chatId),
-        null
-      );
-      if (previousTree) {
-        updateTreeCache(deleteChatFromTree(previousTree, chatId));
-      }
-      // Выбираем endpoint удаления по реальному владельцу чата (в папке или самостоятельный),
-      // а не по открытой в сайдбаре папке, чтобы избежать 204 no-op / InvariantViolationError.
-      const ownerFolderId =
-        previousTree?.folders.find((folder) =>
-          folder.entries.some(
-            (entry) => entry.kind === "chat" && entry.id === chatId
-          )
-        )?.id ??
-        previousDetail?.folderId ??
-        previous.find((item) => item.id === chatId)?.folderId ??
-        null;
-      const deletePromise = ownerFolderId
-        ? removeChatFromFolderRemote(ownerFolderId, chatId)
-        : deleteChatRemote(chatId);
-      void deletePromise
-        .then(() => {
-          showToast("Чат удалён");
-        })
-        .catch((error: unknown) => {
-          queryClient.setQueryData(chatKeys.lists(), previous);
-          if (previousDetail !== undefined) {
-            queryClient.setQueryData(chatKeys.detail(chatId), previousDetail);
-          }
-          if (previousTree) {
-            updateTreeCache(previousTree);
-          }
-          showToast(
-            error instanceof Error ? error.message : "Не удалось удалить чат"
-          );
-        });
-      return;
-    }
+    const ownerFolderId =
+      previousTree?.folders.find((folder) =>
+        folder.entries.some(
+          (entry) => entry.kind === "chat" && entry.id === chatId
+        )
+      )?.id ??
+      previousDetail?.folderId ??
+      previous.find((item) => item.id === chatId)?.folderId ??
+      null;
+
     removeWithUndo({
       label: "Чат удалён",
       apply: () => {
@@ -561,6 +548,24 @@ export function WorkspaceSidebar({
         if (previousTree) {
           updateTreeCache(deleteChatFromTree(previousTree, chatId));
         }
+        if (isApiEnabled() && isUuid(chatId)) {
+          const deletePromise =
+            ownerFolderId && isUuid(ownerFolderId)
+              ? deleteFolderChatRemote(ownerFolderId, chatId)
+              : deleteChatRemote(chatId);
+          void deletePromise.catch((error: unknown) => {
+            queryClient.setQueryData(chatKeys.lists(), previous);
+            if (previousDetail !== undefined) {
+              queryClient.setQueryData(chatKeys.detail(chatId), previousDetail);
+            }
+            if (previousTree) {
+              updateTreeCache(previousTree);
+            }
+            showToast(
+              error instanceof Error ? error.message : "Не удалось удалить чат"
+            );
+          });
+        }
       },
       rollback: () => {
         queryClient.setQueryData(chatKeys.lists(), previous);
@@ -570,76 +575,107 @@ export function WorkspaceSidebar({
         if (previousTree) {
           updateTreeCache(previousTree);
         }
+        if (isApiEnabled() && isUuid(chatId)) {
+          const restorePromise =
+            ownerFolderId && isUuid(ownerFolderId)
+              ? restoreFolderChatRemote(ownerFolderId, chatId)
+              : restoreChatRemote(chatId);
+          void restorePromise.catch(() => {
+            showToast("Не удалось восстановить чат на сервере");
+          });
+        }
       },
     });
   };
 
   const handleCreateDocument = (folderId: string) => {
     const nowIso = getNow();
+    const title = "Новый документ";
+    const path = `${title}.md`;
+    const markdown = `# ${title}\n\nНачните писать здесь…`;
+
+    const hydrateAndOpenDoc = (id: string) => {
+      const newRecord: DocumentRecord = {
+        id,
+        folderId,
+        chatId: scopedChats[0]?.id ?? "chat-edits",
+        title,
+        path,
+        updatedAt: nowIso,
+        markdown,
+        tiptap: {
+          type: "doc",
+          content: [
+            {
+              type: "heading",
+              attrs: { level: 1 },
+              content: [{ type: "text", text: title }],
+            },
+          ],
+        },
+        citations: [],
+        comments: [],
+        edits: [],
+      };
+      const newDoc: DocumentSummary = {
+        id,
+        folderId,
+        title,
+        path,
+        updatedAt: nowIso,
+        pendingEditsCount: 0,
+        unreadCommentsCount: 0,
+      };
+      queryClient.setQueryData<DocumentRecord>(
+        documentKeys.detail(id),
+        newRecord
+      );
+      queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), [
+        newDoc,
+        ...documents,
+      ]);
+      queryClient.setQueryData<DocumentSummary[]>(
+        documentKeys.byFolder(folderId),
+        (prev) => (prev ? [newDoc, ...prev] : [newDoc])
+      );
+      if (tree) {
+        updateTreeCache(
+          addDocumentToFolder(tree, folderId, {
+            kind: "document",
+            id,
+            name: title,
+            updatedAt: nowIso,
+          })
+        );
+      }
+      router.push(routes.document(id));
+    };
+
+    if (isApiEnabled() && isUuid(folderId)) {
+      void createDocumentRemote(folderId, { title, path, markdown })
+        .then(({ document_id }) => hydrateAndOpenDoc(document_id))
+        .catch((error: unknown) => {
+          showToast(
+            error instanceof Error
+              ? error.message
+              : "Не удалось создать документ"
+          );
+        });
+      return;
+    }
+
     const id = nextUniqueId(
       "doc",
       documents.map((doc) => doc.id)
     );
-    const title = "Новый документ";
-    const newRecord: DocumentRecord = {
-      id,
-      folderId,
-      chatId: scopedChats[0]?.id ?? "chat-edits",
-      title,
-      path: `${title}.md`,
-      updatedAt: nowIso,
-      markdown: `# ${title}\n\nНачните писать здесь…`,
-      tiptap: {
-        type: "doc",
-        content: [
-          {
-            type: "heading",
-            attrs: { level: 1 },
-            content: [{ type: "text", text: title }],
-          },
-        ],
-      },
-      citations: [],
-      comments: [],
-      edits: [],
-    };
-    const newDoc: DocumentSummary = {
-      id,
-      folderId,
-      title,
-      path: newRecord.path,
-      updatedAt: nowIso,
-      pendingEditsCount: 0,
-      unreadCommentsCount: 0,
-    };
-    queryClient.setQueryData<DocumentRecord>(
-      documentKeys.detail(id),
-      newRecord
-    );
-    queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), [
-      newDoc,
-      ...documents,
-    ]);
-    queryClient.setQueryData<DocumentSummary[]>(
-      documentKeys.byFolder(folderId),
-      (prev) => (prev ? [newDoc, ...prev] : [newDoc])
-    );
-    if (tree) {
-      updateTreeCache(
-        addDocumentToFolder(tree, folderId, {
-          kind: "document",
-          id,
-          name: title,
-          updatedAt: nowIso,
-        })
-      );
-    }
-    router.push(routes.document(id));
+    hydrateAndOpenDoc(id);
   };
 
   const handleRenameDocument = (docId: string, nextTitle: string) => {
     const trimmed = nextTitle.trim();
     if (!trimmed) return;
+    const ownerFolderId =
+      documents.find((doc) => doc.id === docId)?.folderId ?? activeFolderId;
     queryClient.setQueryData<DocumentSummary[]>(documentKeys.lists(), (list) =>
       list
         ? list.map((doc) =>
@@ -657,6 +693,19 @@ export function WorkspaceSidebar({
     if (tree) {
       updateTreeCache(renameDocumentInTree(tree, docId, trimmed));
     }
+    if (
+      isApiEnabled() &&
+      ownerFolderId &&
+      isUuid(ownerFolderId) &&
+      isUuid(docId)
+    ) {
+      void updateDocumentRemote(ownerFolderId, docId, {
+        title: trimmed,
+        path: `${trimmed}.md`,
+      }).catch(() => {
+        showToast("Не удалось переименовать документ на сервере");
+      });
+    }
   };
 
   const handleDeleteDocument = (docId: string) => {
@@ -665,6 +714,11 @@ export function WorkspaceSidebar({
       documentKeys.detail(docId)
     );
     const previousTree = tree;
+    const ownerFolderId =
+      previousDocs.find((doc) => doc.id === docId)?.folderId ??
+      previousDetail?.folderId ??
+      activeFolderId;
+
     removeWithUndo({
       label: "Документ удалён",
       apply: () => {
@@ -679,6 +733,29 @@ export function WorkspaceSidebar({
         if (previousTree) {
           updateTreeCache(deleteDocumentFromTree(previousTree, docId));
         }
+        if (
+          isApiEnabled() &&
+          ownerFolderId &&
+          isUuid(ownerFolderId) &&
+          isUuid(docId)
+        ) {
+          void deleteDocumentRemote(ownerFolderId, docId).catch(() => {
+            queryClient.setQueryData<DocumentSummary[]>(
+              documentKeys.lists(),
+              previousDocs
+            );
+            if (previousDetail !== undefined) {
+              queryClient.setQueryData(
+                documentKeys.detail(docId),
+                previousDetail
+              );
+            }
+            if (previousTree) {
+              updateTreeCache(previousTree);
+            }
+            showToast("Не удалось удалить документ на сервере");
+          });
+        }
       },
       rollback: () => {
         queryClient.setQueryData<DocumentSummary[]>(
@@ -690,6 +767,16 @@ export function WorkspaceSidebar({
         }
         if (previousTree) {
           updateTreeCache(previousTree);
+        }
+        if (
+          isApiEnabled() &&
+          ownerFolderId &&
+          isUuid(ownerFolderId) &&
+          isUuid(docId)
+        ) {
+          void restoreDocumentRemote(ownerFolderId, docId).catch(() => {
+            showToast("Не удалось восстановить документ на сервере");
+          });
         }
       },
     });
@@ -1117,6 +1204,11 @@ export function WorkspaceSidebar({
               pinned: true,
               onPin: () => {
                 if (tree) updateTreeCache(toggleFolderPin(tree, folder.id));
+                if (isApiEnabled() && isUuid(folder.id)) {
+                  void updateFolderRemote(folder.id, { pinned: false }).catch(
+                    () => undefined
+                  );
+                }
               },
               onSelect: () => {
                 onSelectFolder(folder.id);
@@ -1140,6 +1232,11 @@ export function WorkspaceSidebar({
         pinned: false,
         onPin: () => {
           if (tree) updateTreeCache(toggleFolderPin(tree, folder.id));
+          if (isApiEnabled() && isUuid(folder.id)) {
+            void updateFolderRemote(folder.id, { pinned: true }).catch(
+              () => undefined
+            );
+          }
         },
         onSelect: () => {
           onSelectFolder(folder.id);
@@ -1686,7 +1783,7 @@ export function WorkspaceSidebar({
           updateSettingsCache(folderId, (list) =>
             toggleSourceInFolderSettings(list, folderId, sourceId)
           );
-          if (isApiEnabled()) {
+          if (isApiEnabled() && isUuid(folderId) && isUuid(sourceId)) {
             const req = hadSource
               ? removeSourceFromFolderRemote(folderId, sourceId)
               : addSourceToFolderRemote(folderId, sourceId);
@@ -1703,8 +1800,8 @@ export function WorkspaceSidebar({
           updateSettingsCache(folderId, (list) =>
             updateFolderSettings(list, folderId, { agentId })
           );
-          if (isApiEnabled()) {
-            void setFolderAssistantRemote(folderId, agentId).catch(
+          if (isApiEnabled() && isUuid(folderId) && isUuid(agentId)) {
+            void updateFolderRemote(folderId, { agent_id: agentId }).catch(
               (error: unknown) => {
                 showToast(
                   error instanceof Error
@@ -1715,13 +1812,20 @@ export function WorkspaceSidebar({
             );
           }
         }}
-        onToggleAutocomplete={(folderId, enabled) =>
+        onToggleAutocomplete={(folderId, enabled) => {
           updateSettingsCache(folderId, (list) =>
             updateFolderSettings(list, folderId, {
               autocompleteEnabled: enabled,
             })
-          )
-        }
+          );
+          if (isApiEnabled() && isUuid(folderId)) {
+            void updateFolderRemote(folderId, {
+              autocomplete_enabled: enabled,
+            }).catch(() => {
+              showToast("Не удалось обновить автодополнение на сервере");
+            });
+          }
+        }}
         onDeleteFolder={handleDeleteFolder}
       />
     </>

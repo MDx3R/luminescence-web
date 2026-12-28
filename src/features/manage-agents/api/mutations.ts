@@ -8,27 +8,63 @@ import {
   applyLibraryUpdate,
   copyToMyAgents,
   makeLocalCopy,
-  mapLuminaryAssistant,
+  mapApiAgent,
   moveToMyAgents,
   removeAgentFromList,
   updateAgentInList,
   type AgentMemoryEntry,
   type AgentRecord,
   type AgentUpdateSelection,
+  type ApiAgentDto,
   type LibraryAgentItem,
-  type LuminaryAssistantDetailDto,
 } from "@/entities/agent";
 import type { AgentPublishVisibility } from "@/features/manage-agents/model/store";
 import { isApiEnabled, isUuid } from "@/shared/api/config";
-import { apiRequest, type LuminaryIdResponse } from "@/shared/api/http-client";
+import { apiRequest } from "@/shared/api/http-client";
 import { getNow } from "@/shared/lib/clock";
 import { useToastStore } from "@/shared/model/toast";
+
+interface ApiAgentIdResponse {
+  agent_id: string;
+}
+
+interface ApiImproveInstructionResponse {
+  instruction: string;
+}
 
 let agentSequence = 0;
 
 function nextAgentId(prefix: string): string {
   agentSequence += 1;
   return `${prefix}-${agentSequence}`;
+}
+
+function serializeAgentIcon(icon: AgentRecord["icon"]) {
+  if (icon.kind === "glyph") {
+    return { kind: "glyph", glyph: icon.glyph, hue: icon.hue };
+  }
+  if (icon.kind === "emoji") {
+    return { kind: "emoji", emoji: icon.emoji, hue: icon.hue };
+  }
+  if (icon.kind === "letter") {
+    return { kind: "letter", letter: icon.letter, hue: icon.hue };
+  }
+  return { kind: "letter", letter: "А", hue: "accent" };
+}
+
+function serializeAgentModel(model: AgentRecord["model"]) {
+  return {
+    auto: model.auto,
+    model_id: model.modelId,
+    depth: model.depth,
+    history: model.history,
+    temperature: model.temperature,
+    top_p: model.topP,
+    top_k: model.topK ?? null,
+    max_tokens: model.maxTokens,
+    seed: model.seed ?? null,
+    repetition_penalty: model.repetitionPenalty ?? null,
+  };
 }
 
 function syncAgentAcrossCaches(
@@ -89,20 +125,17 @@ export function useAgentMutations() {
     }
     if (isApiEnabled() && isUuid(next.id)) {
       const encodedId = encodeURIComponent(next.id);
-      void Promise.all([
-        apiRequest<void>(`/api/v1/assistants/${encodedId}`, {
-          method: "PUT",
-          body: {
-            name: next.name,
-            description: next.description,
-            tags: [...next.tags],
-          },
-        }),
-        apiRequest<void>(`/api/v1/assistants/${encodedId}/instructions`, {
-          method: "PUT",
-          body: { prompt: next.instruction },
-        }),
-      ]).catch(() => {
+      void apiRequest<void>(`/api/v1/agents/${encodedId}`, {
+        method: "PATCH",
+        body: {
+          name: next.name,
+          description: next.description,
+          instruction: next.instruction,
+          icon: serializeAgentIcon(next.icon),
+          model: serializeAgentModel(next.model),
+          tags: [...next.tags],
+        },
+      }).catch(() => {
         showToast("Не удалось сохранить изменения агента на сервере");
       });
     }
@@ -113,38 +146,73 @@ export function useAgentMutations() {
     syncAgentAcrossCaches(queryClient, agent);
     showToast(`Агент «${agent.name}» создан`);
     if (isApiEnabled()) {
-      void apiRequest<LuminaryIdResponse>("/api/v1/assistants/", {
+      const endpoint =
+        agent.scope.kind === "local" && isUuid(agent.scope.folderId)
+          ? `/api/v1/folders/${encodeURIComponent(agent.scope.folderId)}/agents`
+          : "/api/v1/agents";
+
+      void apiRequest<ApiAgentIdResponse>(endpoint, {
         method: "POST",
         body: {
           name: agent.name,
           description: agent.description,
-          prompt: agent.instruction || null,
+          instruction: agent.instruction,
+          icon: serializeAgentIcon(agent.icon),
+          model: serializeAgentModel(agent.model),
+          source_ids: [...(agent.sourceIds ?? [])].filter(isUuid),
+          tags: [...agent.tags],
         },
       })
-        .then(({ id }) =>
-          apiRequest<LuminaryAssistantDetailDto>(
-            `/api/v1/assistants/${encodeURIComponent(id)}`
+        .then(({ agent_id }) =>
+          apiRequest<ApiAgentDto>(
+            `/api/v1/agents/${encodeURIComponent(agent_id)}`
           )
         )
         .then((dto) => {
-          const serverAgent = mapLuminaryAssistant(dto);
-          queryClient.setQueryData<AgentRecord[]>(
-            agentQueryKeys.myList(),
-            (current) =>
-              current
-                ? [
-                    serverAgent,
-                    ...current.filter(
-                      (item) =>
-                        item.id !== agent.id && item.id !== serverAgent.id
-                    ),
-                  ]
-                : [serverAgent]
-          );
+          const serverAgent = mapApiAgent(dto);
+          queryClient.setQueryData(agentQueryKeys.detail(agent.id), null);
           queryClient.setQueryData(
             agentQueryKeys.detail(serverAgent.id),
             serverAgent
           );
+          if (agent.scope.kind === "local") {
+            const targetFolderId = agent.scope.folderId;
+            const localServerAgent: AgentRecord =
+              serverAgent.scope.kind === "local"
+                ? serverAgent
+                : {
+                    ...serverAgent,
+                    scope: { kind: "local", folderId: targetFolderId },
+                  };
+            queryClient.setQueryData<AgentRecord[]>(
+              agentQueryKeys.folderList(targetFolderId),
+              (current) =>
+                current
+                  ? [
+                      ...current.filter(
+                        (item) =>
+                          item.id !== agent.id &&
+                          item.id !== localServerAgent.id
+                      ),
+                      localServerAgent,
+                    ]
+                  : [localServerAgent]
+            );
+          } else {
+            queryClient.setQueryData<AgentRecord[]>(
+              agentQueryKeys.myList(),
+              (current) =>
+                current
+                  ? [
+                      serverAgent,
+                      ...current.filter(
+                        (item) =>
+                          item.id !== agent.id && item.id !== serverAgent.id
+                      ),
+                    ]
+                  : [serverAgent]
+            );
+          }
         })
         .catch(() => {
           showToast("Не удалось создать агента на сервере");
@@ -167,18 +235,25 @@ export function useAgentMutations() {
     };
     syncAgentAcrossCaches(queryClient, copy);
     showToast("Создана копия · память не копируется");
-    if (isApiEnabled()) {
-      void apiRequest<LuminaryIdResponse>(
-        `/api/v1/assistants/${encodeURIComponent(agent.id)}/clone`,
+    if (isApiEnabled() && isUuid(agent.id)) {
+      const encodedId = encodeURIComponent(agent.id);
+      void apiRequest<ApiAgentIdResponse>(
+        `/api/v1/agents/${encodedId}/duplicate`,
         { method: "POST" }
       )
-        .then(({ id }) =>
-          apiRequest<LuminaryAssistantDetailDto>(
-            `/api/v1/assistants/${encodeURIComponent(id)}`
+        .catch(() =>
+          apiRequest<ApiAgentIdResponse>(
+            `/api/v1/system-agents/${encodedId}/duplicate`,
+            { method: "POST" }
+          )
+        )
+        .then(({ agent_id }) =>
+          apiRequest<ApiAgentDto>(
+            `/api/v1/agents/${encodeURIComponent(agent_id)}`
           )
         )
         .then((dto) => {
-          const serverCopy = mapLuminaryAssistant(dto);
+          const serverCopy = mapApiAgent(dto);
           queryClient.setQueryData<AgentRecord[]>(
             agentQueryKeys.myList(),
             (current) =>
@@ -197,7 +272,7 @@ export function useAgentMutations() {
           );
         })
         .catch(() => {
-          showToast("Не удалось клонировать агента на сервере");
+          showToast("Не удалось дублировать агента на сервере");
         });
     }
     return copy;
@@ -235,40 +310,91 @@ export function useAgentMutations() {
       null
     );
 
-    if (isApiEnabled()) {
-      showToast(`Агент «${agent.name}» удалён`);
-      void apiRequest<void>(
-        `/api/v1/assistants/${encodeURIComponent(agent.id)}`,
-        { method: "DELETE" }
-      ).catch(() => {
-        if (previousMy) {
-          queryClient.setQueryData(agentQueryKeys.myList(), previousMy);
+    const rollbackCache = () => {
+      if (previousMy) {
+        queryClient.setQueryData(agentQueryKeys.myList(), previousMy);
+      }
+      for (const [folderId, prev] of previousFolders.entries()) {
+        if (prev) {
+          queryClient.setQueryData(agentQueryKeys.folderList(folderId), prev);
         }
-        for (const [folderId, prev] of previousFolders.entries()) {
-          if (prev) {
-            queryClient.setQueryData(agentQueryKeys.folderList(folderId), prev);
-          }
-        }
-        queryClient.setQueryData(agentQueryKeys.detail(agent.id), agent);
+      }
+      queryClient.setQueryData(agentQueryKeys.detail(agent.id), agent);
+    };
+
+    if (isApiEnabled() && isUuid(agent.id)) {
+      const encodedId = encodeURIComponent(agent.id);
+      void apiRequest<void>(`/api/v1/agents/${encodedId}`, {
+        method: "DELETE",
+      }).catch(() => {
+        rollbackCache();
         showToast("Не удалось удалить агента на сервере");
+      });
+
+      showToast(`Агент «${agent.name}» удалён`, {
+        label: "Отменить",
+        onSelect: () => {
+          rollbackCache();
+          void apiRequest<void>(`/api/v1/agents/${encodedId}/restore`, {
+            method: "POST",
+          }).catch(() => {
+            showToast("Не удалось восстановить агента на сервере");
+          });
+        },
       });
       return;
     }
 
     showToast(`Агент «${agent.name}» удалён`, {
       label: "Отменить",
-      onSelect: () => {
-        if (previousMy) {
-          queryClient.setQueryData(agentQueryKeys.myList(), previousMy);
-        }
-        for (const [folderId, prev] of previousFolders.entries()) {
-          if (prev) {
-            queryClient.setQueryData(agentQueryKeys.folderList(folderId), prev);
-          }
-        }
-        queryClient.setQueryData(agentQueryKeys.detail(agent.id), agent);
-      },
+      onSelect: rollbackCache,
     });
+  }
+
+  function toggleAgentSource(
+    agent: AgentRecord,
+    sourceId: string,
+    attached: boolean
+  ): AgentRecord {
+    const existing = agent.sourceIds ?? [];
+    const nextSourceIds = attached
+      ? Array.from(new Set([...existing, sourceId]))
+      : existing.filter((id) => id !== sourceId);
+    const updated: AgentRecord = {
+      ...agent,
+      sourceIds: nextSourceIds,
+      updatedAt: getNow(),
+    };
+    syncAgentAcrossCaches(queryClient, updated);
+
+    if (isApiEnabled() && isUuid(agent.id) && isUuid(sourceId)) {
+      void apiRequest<void>(
+        `/api/v1/agents/${encodeURIComponent(agent.id)}/sources`,
+        {
+          method: attached ? "POST" : "DELETE",
+          body: { source_ids: [sourceId] },
+        }
+      ).catch(() => {
+        showToast("Не удалось обновить источники агента на сервере");
+      });
+    }
+    return updated;
+  }
+
+  async function improveAgentInstruction(agent: AgentRecord): Promise<string> {
+    if (isApiEnabled() && isUuid(agent.id)) {
+      const result = await apiRequest<ApiImproveInstructionResponse>(
+        `/api/v1/agents/${encodeURIComponent(agent.id)}/improve-instruction`,
+        {
+          method: "POST",
+          body: { instruction: agent.instruction },
+        }
+      );
+      return result.instruction;
+    }
+    return agent.instruction.includes("Ты помогаешь")
+      ? agent.instruction.replace("Ты помогаешь", "Ты — помощник")
+      : agent.instruction;
   }
 
   function moveAgentToMyAgents(agent: AgentRecord): AgentRecord {
@@ -368,14 +494,6 @@ export function useAgentMutations() {
           ? "Опубликован по ссылке"
           : "Опубликован в библиотеке"
     );
-    if (isApiEnabled()) {
-      void apiRequest<void>(
-        `/api/v1/assistants/${encodeURIComponent(agent.id)}/publish`,
-        { method: "POST" }
-      ).catch(() => {
-        showToast("Не удалось опубликовать агента на сервере");
-      });
-    }
     return updated;
   }
 
@@ -426,18 +544,18 @@ export function useAgentMutations() {
     );
 
     showToast(`«${item.name}» добавлен в «Мои агенты»`);
-    if (isApiEnabled()) {
-      void apiRequest<LuminaryIdResponse>(
-        `/api/v1/assistants/${encodeURIComponent(item.id)}/clone`,
+    if (isApiEnabled() && isUuid(item.id)) {
+      void apiRequest<ApiAgentIdResponse>(
+        `/api/v1/system-agents/${encodeURIComponent(item.id)}/duplicate`,
         { method: "POST" }
       )
-        .then(({ id }) =>
-          apiRequest<LuminaryAssistantDetailDto>(
-            `/api/v1/assistants/${encodeURIComponent(id)}`
+        .then(({ agent_id }) =>
+          apiRequest<ApiAgentDto>(
+            `/api/v1/agents/${encodeURIComponent(agent_id)}`
           )
         )
         .then((dto) => {
-          const serverAgent = mapLuminaryAssistant(dto);
+          const serverAgent = mapApiAgent(dto);
           queryClient.setQueryData<AgentRecord[]>(
             agentQueryKeys.myList(),
             (current) =>
@@ -457,7 +575,7 @@ export function useAgentMutations() {
           );
         })
         .catch(() => {
-          showToast("Не удалось клонировать агента из библиотеки на сервере");
+          showToast("Не удалось скопировать системного агента на сервере");
         });
     }
     return installed;
@@ -513,6 +631,8 @@ export function useAgentMutations() {
     createAgent,
     duplicateAgent,
     deleteAgent,
+    toggleAgentSource,
+    improveAgentInstruction,
     moveAgentToMyAgents,
     copyAgentToMyAgents,
     makeLocalAgentCopy,

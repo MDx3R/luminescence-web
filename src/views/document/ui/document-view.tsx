@@ -34,15 +34,15 @@ import {
   type FolderTree,
   folderTreeQueryOptions,
   removeSourceFromFolderRemote,
-  setFolderAssistantRemote,
   toggleSourceInFolderSettings,
+  updateFolderRemote,
   updateFolderSettings,
 } from "@/entities/folder";
 import {
   knowledgeBasesQueryOptions,
   sourcesQueryOptions,
 } from "@/entities/source";
-import { isApiEnabled } from "@/shared/api/config";
+import { isApiEnabled, isUuid } from "@/shared/api/config";
 import { routes } from "@/shared/config/routes";
 import { getNow } from "@/shared/lib/clock";
 import { cn } from "@/shared/lib/utils";
@@ -326,7 +326,12 @@ export function DocumentView({
     patchFolderSettingsCache((list) =>
       toggleSourceInFolderSettings(list, resolvedFolderId, sourceId)
     );
-    if (isApiEnabled() && resolvedFolderId) {
+    if (
+      isApiEnabled() &&
+      resolvedFolderId &&
+      isUuid(resolvedFolderId) &&
+      isUuid(sourceId)
+    ) {
       const req = wasAttached
         ? removeSourceFromFolderRemote(resolvedFolderId, sourceId)
         : addSourceToFolderRemote(resolvedFolderId, sourceId);
@@ -344,10 +349,17 @@ export function DocumentView({
     if (picked) {
       showToast(`Оркестратор папки: ${picked.name}`);
     }
-    if (isApiEnabled() && resolvedFolderId) {
-      void setFolderAssistantRemote(resolvedFolderId, agentId).catch(() => {
-        showToast("Не удалось сменить ассистента папки на сервере");
-      });
+    if (
+      isApiEnabled() &&
+      resolvedFolderId &&
+      isUuid(resolvedFolderId) &&
+      isUuid(agentId)
+    ) {
+      void updateFolderRemote(resolvedFolderId, { agent_id: agentId }).catch(
+        () => {
+          showToast("Не удалось сменить ассистента папки на сервере");
+        }
+      );
     }
   }
 
@@ -357,6 +369,13 @@ export function DocumentView({
         autocompleteEnabled: enabled,
       })
     );
+    if (isApiEnabled() && resolvedFolderId && isUuid(resolvedFolderId)) {
+      void updateFolderRemote(resolvedFolderId, {
+        autocomplete_enabled: enabled,
+      }).catch(() => {
+        showToast("Не удалось обновить настройку автодополнения на сервере");
+      });
+    }
   }
 
   function handleCreateFolderChat() {
@@ -403,12 +422,12 @@ export function DocumentView({
       showToast(`Создан новый чат в папке «${folderName}»`);
     };
 
-    if (isApiEnabled() && resolvedFolderId) {
+    if (isApiEnabled() && resolvedFolderId && isUuid(resolvedFolderId)) {
       void createFolderChatRemote(resolvedFolderId, {
-        name: title,
-        assistant_id: orchestrator?.id ?? null,
+        title,
+        agent_id: isUuid(orchestrator?.id) ? orchestrator.id : null,
       })
-        .then(({ id }) => commitChatToCache(id))
+        .then(({ chat_id }) => commitChatToCache(chat_id))
         .catch(() => {
           showToast("Не удалось создать чат папки на сервере");
         });
